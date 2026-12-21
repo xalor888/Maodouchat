@@ -15,6 +15,12 @@ fun AppLinkRouter.parseMaodouScheme(afterScheme: String): AppLinkParseResult {
             if (segments.size > 2) return AppLinkParseResult.Rejected("bad_username")
             AppLinkParseResult.Accepted(AppLinkDestination.PublicProfile(username))
         }
+        "ch" -> {
+            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
+                ?: return AppLinkParseResult.Rejected("bad_channel")
+            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_channel")
+            AppLinkParseResult.Accepted(AppLinkDestination.PublicChannel(username))
+        }
         "chat" -> {
             val chatId = sanitizeChatId(segments.drop(1).firstOrNull().orEmpty())
                 ?: return AppLinkParseResult.Rejected("bad_chat")
@@ -53,6 +59,12 @@ fun AppLinkRouter.parseHttpsChatMdou(pathAndQuery: String): AppLinkParseResult {
                 ?: return AppLinkParseResult.Rejected("bad_username")
             if (segments.size > 2) return AppLinkParseResult.Rejected("bad_username")
             AppLinkParseResult.Accepted(AppLinkDestination.PublicProfile(username))
+        }
+        "ch" -> {
+            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
+                ?: return AppLinkParseResult.Rejected("bad_channel")
+            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_channel")
+            AppLinkParseResult.Accepted(AppLinkDestination.PublicChannel(username))
         }
         "c" -> {
             val chatId = sanitizeChatId(segments.drop(1).firstOrNull().orEmpty())

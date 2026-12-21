@@ -9,6 +9,7 @@ object NotificationTargetReplayPolicy {
      */
     fun bypassesOwnerCheck(target: NotificationTarget): Boolean =
         target is NotificationTarget.PublicProfile ||
+            target is NotificationTarget.PublicChannel ||
             target is NotificationTarget.GroupInvite
 
     fun evaluate(

@@ -99,6 +99,25 @@
                     android:scheme="maodouchat"
                     android:host="u" />
             </intent-filter>
+            <!-- 公开频道预览深链：chat.mdou.me/ch/{username}（避免与 /c/ 冲突） -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="chat.mdou.me"
+                    android:pathPrefix="/ch/" />
+            </intent-filter>
+            <!-- 公开频道预览自定义 scheme：maodouchat://ch/{username} -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="maodouchat"
+                    android:host="ch" />
+            </intent-filter>
             <!-- 群邀请深链：https://chat.mdou.me/join/{code} -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />

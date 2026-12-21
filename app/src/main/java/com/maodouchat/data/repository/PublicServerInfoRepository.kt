@@ -1,6 +1,7 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.network.ApiService
+import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
 
@@ -21,6 +22,9 @@ internal class PublicServerInfoRepository(
     private val fetchProfile: suspend (String) -> Result<PublicProfileResponse> = { username ->
         ApiService.getPublicProfile(username)
     },
+    private val fetchChannel: suspend (String) -> Result<PublicChannelResponse> = { username ->
+        ApiService.getPublicChannel(username)
+    },
 ) {
     /** 服务器公共状态（未登录也可读）；失败返回 null，调用方按「没有横幅」处理。 */
     suspend fun publicStatus(): String? = fetchStatus().getOrNull()?.takeIf(String::isNotBlank)
@@ -33,4 +37,10 @@ internal class PublicServerInfoRepository(
      */
     suspend fun publicProfile(username: String): Result<PublicProfileResponse> =
         fetchProfile(username)
+
+    /**
+     * 公开频道元数据（未登录也可读，不包含消息内容）。`ok=false` 或 `channel=null` 表示频道不存在。
+     */
+    suspend fun publicChannel(username: String): Result<PublicChannelResponse> =
+        fetchChannel(username)
 }

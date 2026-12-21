@@ -48,6 +48,7 @@ object Routes {
     const val GLOBAL_SEARCH = "global_search"
     const val NOTIFICATION_CENTER = "notification_center"
     const val PUBLIC_PROFILE = "public_profile/{username}"
+    const val PUBLIC_CHANNEL = "public_channel/{username}"
     // 群玩法：群投票 / 群签到+排行 / 群接龙 / 群 PK
     const val GROUP_POLL = "group_poll/{chatId}"
     const val GROUP_CHECKIN = "group_checkin/{chatId}"
@@ -62,6 +63,7 @@ object Routes {
     fun postDetail(postId: String, commentId: String? = null) =
         "post/${Uri.encode(postId)}?comment=${Uri.encode(commentId.orEmpty())}"
     fun publicProfile(username: String) = "public_profile/${Uri.encode(username)}"
+    fun publicChannel(username: String) = "public_channel/${Uri.encode(username)}"
     fun groupPoll(chatId: String) = "group_poll/${Uri.encode(chatId)}"
     fun groupCheckin(chatId: String) = "group_checkin/${Uri.encode(chatId)}"
     fun groupChain(chatId: String) = "group_chain/${Uri.encode(chatId)}"

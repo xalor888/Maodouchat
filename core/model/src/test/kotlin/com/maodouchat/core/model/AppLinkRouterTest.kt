@@ -26,6 +26,39 @@ class AppLinkRouterTest {
     }
 
     @Test
+    fun publicChannelLinksAcceptedAndDoNotCollideWithChatDetail() {
+        val maodou = AppLinkRouter.parseDeepLink("maodouchat://ch/maodou_news")
+        assertIs<AppLinkParseResult.Accepted>(maodou)
+        val dest = maodou.destination as AppLinkDestination.PublicChannel
+        assertEquals("maodou_news", dest.username)
+        assertTrue(dest.requiresAuth)
+        assertEquals("public_channel/maodou_news", dest.toRoute())
+
+        val https = AppLinkRouter.parseDeepLink("https://chat.mdou.me/ch/news_01?embed=1")
+        assertIs<AppLinkParseResult.Accepted>(https)
+        assertEquals("news_01", (https.destination as AppLinkDestination.PublicChannel).username)
+
+        // /c/ 与 maodouchat://chat/ 仍保留给 ChatDetail，不与 /ch/ 冲突。
+        val chatHttps = AppLinkRouter.parseDeepLink("https://chat.mdou.me/c/news_01")
+        assertIs<AppLinkParseResult.Accepted>(chatHttps)
+        assertIs<AppLinkDestination.ChatDetail>(chatHttps.destination)
+        assertEquals("news_01", (chatHttps.destination as AppLinkDestination.ChatDetail).chatId)
+
+        val chatScheme = AppLinkRouter.parseDeepLink("maodouchat://chat/news_01")
+        assertIs<AppLinkParseResult.Accepted>(chatScheme)
+        assertIs<AppLinkDestination.ChatDetail>(chatScheme.destination)
+    }
+
+    @Test
+    fun invalidPublicChannelLinksRejected() {
+        assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink("maodouchat://ch/"))
+        assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink("maodouchat://ch/news/extra"))
+        assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink("maodouchat://ch/a!b"))
+        assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink("https://chat.mdou.me/ch/a%20b"))
+        assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink("https://evil.com/ch/maodou_news"))
+    }
+
+    @Test
     fun traversalUsernameRejected() {
         // 与 MainActivity 旧旁路一致：多余路径段必须拒绝，而非静默取首段。
         val res = AppLinkRouter.parseDeepLink("maodouchat://u/alice/bob")
@@ -238,6 +271,14 @@ class AppLinkRouterTest {
             ),
             AppLinkRouter.groupInviteDeepLinkPatterns,
         )
+        assertEquals(
+            listOf(
+                "https://chat.mdou.me/ch/{username}",
+                "https://chat.mdou.me/ch/{username}?embed={embed}",
+                "maodouchat://ch/{username}",
+            ),
+            AppLinkRouter.publicChannelDeepLinkPatterns,
+        )
         // 每个模式都有对应的解析覆盖。
         assertTrue(
             AppLinkRouter.parseDeepLink("https://chat.mdou.me/u/alice") is AppLinkParseResult.Accepted
@@ -247,6 +288,15 @@ class AppLinkRouterTest {
         )
         assertTrue(
             AppLinkRouter.parseDeepLink("maodouchat://u/alice") is AppLinkParseResult.Accepted
+        )
+        assertTrue(
+            AppLinkRouter.parseDeepLink("https://chat.mdou.me/ch/maodou_news") is AppLinkParseResult.Accepted
+        )
+        assertTrue(
+            AppLinkRouter.parseDeepLink("https://chat.mdou.me/ch/maodou_news?embed=1") is AppLinkParseResult.Accepted
+        )
+        assertTrue(
+            AppLinkRouter.parseDeepLink("maodouchat://ch/maodou_news") is AppLinkParseResult.Accepted
         )
         assertTrue(
             AppLinkRouter.parseDeepLink("https://chat.mdou.me/join/XYZ-9") is AppLinkParseResult.Accepted
@@ -338,6 +388,10 @@ class AppLinkRouterTest {
         val profile = AppLinkRouter.resolveUserFacingUrl("https://chat.mdou.me/u/alice")
         assertIs<AppLinkParseResult.Accepted>(profile)
         assertEquals(AppLinkDestination.PublicProfile("alice"), profile.destination)
+
+        val channel = AppLinkRouter.resolveUserFacingUrl("https://chat.mdou.me/ch/maodou_news")
+        assertIs<AppLinkParseResult.Accepted>(channel)
+        assertEquals(AppLinkDestination.PublicChannel("maodou_news"), channel.destination)
 
         val invite = AppLinkRouter.resolveUserFacingUrl("https://chat.mdou.me/join/" + "A".repeat(40))
         assertIs<AppLinkParseResult.Accepted>(invite)

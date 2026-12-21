@@ -31,6 +31,12 @@ sealed interface AppLinkDestination {
         override fun toRoute(): String = "public_profile/${AppLinkRouter.encodePathSegment(username)}"
     }
 
+    /** 公开频道预览页（`/ch/{username}` / `maodouchat://ch/{username}`，避免与 ChatDetail `/c/` 冲突）。 */
+    data class PublicChannel(val username: String) : AppLinkDestination {
+        override val requiresAuth: Boolean = true
+        override fun toRoute(): String = "public_channel/${AppLinkRouter.encodePathSegment(username)}"
+    }
+
     data class PostDetail(val postId: String, val commentId: String? = null) : AppLinkDestination {
         override val requiresAuth: Boolean = true
         override fun toRoute(): String {

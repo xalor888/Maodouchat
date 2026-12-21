@@ -37,6 +37,8 @@ internal class ContactNetworkRepository(
         { token, inviteId -> ApiService.declineGroupInvitation(token, inviteId) },
     private val joinByInviteApi: suspend (String, String) -> Result<ChatDto> =
         { token, inviteToken -> ApiService.joinGroupByInvite(token, inviteToken) },
+    private val joinChannelApi: suspend (String, String) -> Result<ChatDto> =
+        { token, username -> ApiService.joinChannel(token, username) },
 ) {
     suspend fun friends(token: String? = null): Result<List<UserDto>> = friendsApi(token ?: currentAccessToken())
 
@@ -57,4 +59,8 @@ internal class ContactNetworkRepository(
     /** 用邀请令牌直接进群（`inviteToken` 不是 chatId）。 */
     suspend fun joinGroupByInvite(token: String? = null, inviteToken: String): Result<ChatDto> =
         joinByInviteApi(token ?: currentAccessToken(), inviteToken)
+
+    /** 按公开频道用户名订阅频道（服务端幂等返回 ChatResponse）。 */
+    suspend fun joinChannel(token: String? = null, username: String): Result<ChatDto> =
+        joinChannelApi(token ?: currentAccessToken(), username)
 }

@@ -118,4 +118,26 @@ fun NavGraphBuilder.exploreDestinations(navController: NavHostController) {
             )
         }
     }
+    composable(
+        route = Routes.PUBLIC_CHANNEL,
+        arguments = listOf(navArgument("username") { type = NavType.StringType }),
+        // 深链模式唯一事实源见 AppLinkRouter.publicChannelDeepLinkPatterns（/ch/ 避免与 /c/ 冲突）。
+        deepLinks = AppLinkRouter.publicChannelDeepLinkPatterns.map { pattern ->
+            navDeepLink { uriPattern = pattern }
+        }
+    ) { entry ->
+        val username = Uri.decode(entry.arguments?.getString("username") ?: "")
+        if (username.isNotBlank()) {
+            com.maodouchat.ui.screen.explore.PublicChannelScreen(
+                username = username,
+                onBack = { navController.popBackStack() },
+                onSubscribed = { chatId ->
+                    navController.navigate(Routes.chatDetail(chatId)) {
+                        popUpTo(Routes.PUBLIC_CHANNEL) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+    }
 }

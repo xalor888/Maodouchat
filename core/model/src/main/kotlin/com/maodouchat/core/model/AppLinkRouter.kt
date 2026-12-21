@@ -26,12 +26,21 @@ object AppLinkRouter {
     // Manifest 镜像：
     //   https + chat.mdou.me + pathPrefix /u/
     //   maodouchat + host u
+    //   https + chat.mdou.me + pathPrefix /ch/
+    //   maodouchat + host ch
     //   https + chat.mdou.me + pathPrefix /join/
     //   maodouchat + host invite
     val publicProfileDeepLinkPatterns: List<String> = listOf(
         "https://chat.mdou.me/u/{username}",
         "https://chat.mdou.me/u/{username}?embed={embed}",
         "maodouchat://u/{username}",
+    )
+
+    /** 公开频道深链模式（避免与 ChatDetail 的 `/c/` 冲突；与 Manifest intent-filter / parseDeepLink 白名单同步）。 */
+    val publicChannelDeepLinkPatterns: List<String> = listOf(
+        "https://chat.mdou.me/ch/{username}",
+        "https://chat.mdou.me/ch/{username}?embed={embed}",
+        "maodouchat://ch/{username}",
     )
 
     /** 群邀请深链模式（与 Manifest intent-filter / parseDeepLink 白名单同步）。 */

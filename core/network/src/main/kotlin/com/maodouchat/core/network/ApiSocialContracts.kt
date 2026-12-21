@@ -19,6 +19,7 @@ import com.maodouchat.core.model.PinnedMessagesListResponse
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PostLikersResponse
+import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
 import com.maodouchat.core.model.ReportResponse
@@ -34,6 +35,8 @@ import com.maodouchat.core.model.UserPrivacyDto
 /** Remaining endpoints retained through ApiService during the migration. */
 interface ApiSurface : SocialApi {
     suspend fun getPublicStatus(): Result<String>
+
+    suspend fun getPublicChannel(username: String): Result<PublicChannelResponse>
 
     suspend fun deleteChat(token: String, chatId: String): Result<Unit>
 

@@ -102,4 +102,16 @@ override suspend fun getGroupAudit(token: String, chatId: String, limit: Int, of
 
 override suspend fun joinGroupByInvite(token: String, inviteToken: String): Result<ChatDto> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/chats/join-by-invite").addHeader("Authorization", "Bearer $token").post(jsonBody(json.encodeToString(JoinGroupInviteRequest.serializer(), JoinGroupInviteRequest(inviteToken)))).build(), ChatDto.serializer())
+
+override suspend fun joinChannel(token: String, username: String): Result<ChatDto> {
+    val encoded = java.net.URLEncoder.encode(username, Charsets.UTF_8.name())
+    return send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/channels/$encoded/join")
+            .addHeader("Authorization", "Bearer $token")
+            .post(jsonBody("{}"))
+            .build(),
+        ChatDto.serializer(),
+    )
+}
 }

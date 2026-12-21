@@ -6,6 +6,7 @@ import com.maodouchat.core.model.NearbyLocationStatusResponse
 import com.maodouchat.core.model.NearbyUserResponse
 import com.maodouchat.core.model.NotificationSettingsRequest
 import com.maodouchat.core.model.NotificationSettingsResponse
+import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
 import com.maodouchat.core.model.RegisterPushTokenRequest
@@ -107,6 +108,13 @@ suspend fun getCurrentUserPublic(token: String): Result<CurrentUserPublicRespons
 suspend fun getPublicProfile(username: String): Result<PublicProfileResponse> {
     val url = "${ApiConfig.BASE_URL}/api/public/profile/${java.net.URLEncoder.encode(username, "UTF-8")}"
     return send(Request.Builder().url(url).get().build(), PublicProfileResponse.serializer())
+}
+
+/** 获取公开频道元数据（无需认证，仅返回元数据） */
+
+suspend fun getPublicChannel(username: String): Result<PublicChannelResponse> {
+    val url = "${ApiConfig.BASE_URL}/api/public/channel/${java.net.URLEncoder.encode(username, Charsets.UTF_8.name())}"
+    return send(Request.Builder().url(url).get().build(), PublicChannelResponse.serializer())
 }
 
 /** 设置用户名 */

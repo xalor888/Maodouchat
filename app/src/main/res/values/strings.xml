@@ -247,6 +247,26 @@
     <string name="public_profile_share_chooser">分享个人主页</string>
     <string name="public_profile_share_text">来毛豆聊天找我！\n%1$s (%2$s)</string>
     <string name="public_profile_retry">重试</string>
+    <string name="public_channel_title">公开频道</string>
+    <string name="public_channel_not_found">频道不存在</string>
+    <string name="public_channel_load_failed">加载失败</string>
+    <string name="public_channel_network_error">网络错误</string>
+    <string name="public_channel_retry">重试</string>
+    <string name="public_channel_subscriber_count">%1$d 位订阅者</string>
+    <string name="public_channel_e2ee_notice">频道消息采用端到端加密，预览页仅展示公开信息，订阅后可查看消息。</string>
+    <string name="public_channel_subscribe">订阅频道</string>
+    <string name="public_channel_subscribing">订阅中…</string>
+    <string name="public_channel_login_required">请先登录后再订阅频道</string>
+    <string name="public_channel_join_disabled">频道功能已关闭，请联系管理员</string>
+    <string name="public_channel_join_blocked">无法订阅含已屏蔽用户的频道</string>
+    <string name="public_channel_join_limit">频道订阅人数已达上限</string>
+    <string name="public_channel_join_rate_limited">操作过于频繁，请稍后再试</string>
+    <string name="public_channel_join_failed">订阅失败，请重试</string>
+    <string name="public_channel_copy_link">复制链接</string>
+    <string name="public_channel_share">分享</string>
+    <string name="public_channel_link_copied">链接已复制到剪贴板</string>
+    <string name="public_channel_share_chooser">分享频道</string>
+    <string name="public_channel_share_text">推荐关注毛豆聊天频道：%1$s\n%2$s</string>
     <plurals name="explore_author_post_count">
         <item quantity="other">共 %1$d 条动态</item>
     </plurals>

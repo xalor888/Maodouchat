@@ -7,6 +7,8 @@ package com.maodouchat.core.model
  * 支持形态：
  * - maodouchat://u/{username}
  * - https://chat.mdou.me/u/{username}（容忍 ?embed= 查询）
+ * - maodouchat://ch/{username}
+ * - https://chat.mdou.me/ch/{username}（公开频道预览；容忍 ?embed= 查询，避免与 /c/ 冲突）
  * - maodouchat://chat/{chatId}[?messageId=...]
  * - https://chat.mdou.me/c/{chatId}
  * - maodouchat://post/{postId}[?comment=...]

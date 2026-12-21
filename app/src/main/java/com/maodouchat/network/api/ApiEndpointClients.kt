@@ -19,6 +19,7 @@ import com.maodouchat.core.model.PinnedMessagesListResponse
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PostLikersResponse
+import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
 import com.maodouchat.core.model.ReportResponse
@@ -33,6 +34,7 @@ import com.maodouchat.core.model.UserPrivacyDto
 import com.maodouchat.core.network.ApiSurface
 internal object ApiEndpointClients : ApiSurface {
 override suspend fun getPublicStatus(): Result<String> = ApiMessagingEndpoints.getPublicStatus()
+override suspend fun getPublicChannel(username: String): Result<PublicChannelResponse> = ApiSocialEndpoints.getPublicChannel(username)
 override suspend fun deleteChat(token: String, chatId: String): Result<Unit> = ApiMessagingEndpoints.deleteChat(token, chatId)
 override suspend fun toggleStarMessage(token: String, messageId: String): Result<StarMessageResponse> = ApiMessagingEndpoints.toggleStarMessage(token, messageId)
 override suspend fun getPinnedMessages(token: String, chatId: String): Result<PinnedMessagesListResponse> = ApiMessagingEndpoints.getPinnedMessages(token, chatId)

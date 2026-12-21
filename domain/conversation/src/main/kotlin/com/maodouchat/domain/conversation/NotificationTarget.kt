@@ -30,6 +30,13 @@ sealed interface NotificationTarget {
         override val ownerUserId: String,
     ) : NotificationTarget
 
+    /** 深链接打开公开频道预览页（maodouchat://ch/<username> 或 https://chat.mdou.me/ch/<username>）。 */
+    data class PublicChannel(
+        val username: String,
+        override val sessionGeneration: Long,
+        override val ownerUserId: String,
+    ) : NotificationTarget
+
     /**
      * 群邀请加入（`maodouchat:chat-invite:v1:` / `maodouchat://invite/` / `https://chat.mdou.me/join/`）。
      * 登录前到达时 ownerUserId 可能为空，登录后不得因 owner 校验丢弃（同 PublicProfile）。

@@ -56,6 +56,8 @@ interface GroupApi {
     suspend fun getGroupAudit(token: String, chatId: String, limit: Int = 50, offset: Int = 0): Result<List<GroupAuditLogDto>>
 
     suspend fun joinGroupByInvite(token: String, inviteToken: String): Result<ChatDto>
+
+    suspend fun joinChannel(token: String, username: String): Result<ChatDto>
 }
 
 

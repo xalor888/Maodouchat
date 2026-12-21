@@ -80,6 +80,11 @@ class NotificationIntentConsumer(
                             sessionGeneration = sessionGen,
                             ownerUserId = ownerUserId,
                         )
+                        is AppLinkDestination.PublicChannel -> NotificationTarget.PublicChannel(
+                            username = dest.username,
+                            sessionGeneration = sessionGen,
+                            ownerUserId = ownerUserId,
+                        )
                         is AppLinkDestination.ChatDetail -> NotificationTarget.Chat(
                             id = dest.chatId,
                             sessionGeneration = sessionGen,
