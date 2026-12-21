@@ -45,9 +45,9 @@ fun Application.configureRateLimit() {
 
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
-        // Only rate-limit API endpoints + the /ws handshake（握手在认证前要做 JWT 校验和两次
-        // DB 查询，不设 IP 限流会成为未认证客户端的免费打点面）
-        if (!path.startsWith("/api/") && path != "/ws") return@intercept
+        // Only rate-limit API endpoints + the /ws handshake + /v1/mcp（MCP 走同一 JWT 体系，
+        // 之前漏在 gate 外 = 无限流入口）
+        if (!path.startsWith("/api/") && path != "/ws" && path != "/v1/mcp") return@intercept
         // IP 黑名单必须先于所有路径豁免：附件上传、WebRTC .so、APK 下载都是带宽/存储敏感入口，
         // 之前的提前 return 让被封禁 IP 完全绕过黑名单。
         val clientIp = call.remoteHost()
