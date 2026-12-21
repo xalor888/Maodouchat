@@ -51,6 +51,8 @@
 | 394546741 | 主题包解析前线性扫描 JSON 嵌套深度（>64 拒绝），堵住 64KB 深嵌套 JSON 触发 StackOverflowError；字符串字面量内括号不计数。 |
 | 0610bc9fc | 离线优先收尾：聊天详情缓存首帧即执行回执/阅后即焚武装（恰好一次），退出/取消不再丢阅读侧效果；远端返回若首帧已执行则不重复。 |
 | 1a3b27b62 | 愿景 P1-3 续：presence_exceptions 表 + 迁移 v13，`GET/PUT /api/privacy/presence-exceptions` 例外名单（ALLOW/DENY，DENY 优先，各≤200）；接入 shouldShowOnlineTo / onlineVisibleViewerIds / getPublicById；测试绿。 |
+| 4d75054c7 | 客户端接线在线状态例外名单：`PresenceExceptionsDto`/`UpdatePresenceExceptionsRequest`、`ApiSocialEndpoints.getPresenceExceptions/updatePresenceExceptions`、`AccountSecurityNetworkRepository` 方法与序列化/转发单测（UI 待接）。 |
+| 6262a57f1 | 修全量门禁：把两条 presence-exceptions 新路由登记进 `ApiRouteSurfaceSnapshot` 与 `ApiRouteSetInvarianceTest` 冻结基线（ServerAuthzSurfaceRouteTest/ApiRouteSetInvarianceTest 13s 绿）。 |
 
 ## 验证
 
