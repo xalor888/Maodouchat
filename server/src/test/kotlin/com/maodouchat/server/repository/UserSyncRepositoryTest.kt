@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -304,6 +305,75 @@ class UserSyncRepositoryTest {
 
         // 其他用户不可见 u1 的在线事件
         assertTrue(repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10).events.isEmpty())
+    }
+
+    @Test
+    fun `purgeEventsOlderThan deletes only events strictly older than cutoff and is idempotent`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedChat("g1", isGroup = true, memberIds = listOf("u1"))
+        val cutoff = 10_000L
+
+        val oldDirect = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m-old", nowMs = cutoff - 500L)
+        val oldSentinel = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g1", "gm-old", nowMs = cutoff - 1L)
+        val atCutoff = repo.recordEvent("u1", UserEventKind.PRESENCE, null, UserEventPayloadRef.PRESENCE, nowMs = cutoff)
+        val freshDirect = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m-new", nowMs = cutoff + 1L)
+        val freshSentinel = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.CONVERSATION, "g1", UserEventPayloadRef.METADATA_CHANGED, nowMs = cutoff + 5_000L)
+
+        // 记录一个停留在已清理区间的旧水位，验证清理后拉取会安全跳过已删事件
+        repo.advanceSyncPoint("u1", deviceId = 1, pts = oldDirect, nowMs = cutoff - 400L)
+
+        val firstDeleted = repo.purgeEventsOlderThan(cutoff)
+        assertEquals(2, firstDeleted)
+
+        // 重复执行幂等
+        assertEquals(0, repo.purgeEventsOlderThan(cutoff))
+
+        val remainingIds = transaction {
+            UserEvents.selectAll().map { it[UserEvents.id] }.sorted()
+        }
+        assertEquals(listOf(atCutoff, freshDirect, freshSentinel), remainingIds)
+
+        val synced = repo.eventsSince("u1", deviceId = 1, sincePts = oldDirect, limit = 10)
+        assertEquals(listOf(atCutoff, freshDirect, freshSentinel), synced.events.map { it.pts })
+        assertFalse(synced.events.any { it.pts == oldSentinel })
+        assertEquals(freshSentinel, synced.nextPts)
+    }
+
+    @Test
+    fun `purgeEventsOlderThan deletes across multiple batches and rejects invalid batch size`() = runBlocking {
+        val cutoff = 50_000L
+        // 7 条过期事件（跨 3 批：3 + 3 + 1），另有 2 条保留事件
+        repeat(7) { idx ->
+            repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "old-$idx", nowMs = 1_000L + idx)
+        }
+        val kept1 = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "new-1", nowMs = cutoff)
+        val kept2 = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "new-2", nowMs = cutoff + 100L)
+
+        assertFailsWith<IllegalArgumentException> {
+            repo.purgeEventsOlderThan(cutoff, batchSize = 0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            repo.purgeEventsOlderThan(cutoff, batchSize = UserSyncRepository.MAX_PURGE_BATCH_SIZE + 1)
+        }
+
+        val deleted = repo.purgeEventsOlderThan(cutoff, batchSize = 3)
+        assertEquals(7, deleted)
+        val remainingIds = transaction {
+            UserEvents.selectAll().map { it[UserEvents.id] }.sorted()
+        }
+        assertEquals(listOf(kept1, kept2), remainingIds)
+        assertEquals(0, repo.purgeEventsOlderThan(cutoff, batchSize = 3))
+
+        // 恰好为 batchSize 整数倍时也能正常收敛（6 条过期，每批 3 条）
+        repeat(6) { idx ->
+            repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "exact-$idx", nowMs = 2_000L + idx)
+        }
+        assertEquals(6, repo.purgeEventsOlderThan(cutoff, batchSize = 3))
+        assertEquals(0, repo.purgeEventsOlderThan(cutoff, batchSize = 3))
+        val afterExact = transaction {
+            UserEvents.selectAll().map { it[UserEvents.id] }.sorted()
+        }
+        assertEquals(listOf(kept1, kept2), afterExact)
     }
 
     private fun seedUserWithDevice(userId: String, deviceId: Int) {

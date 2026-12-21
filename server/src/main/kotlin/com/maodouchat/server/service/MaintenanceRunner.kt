@@ -1,5 +1,6 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.repository.expireStalePending
 import com.maodouchat.server.repository.purgeAdminOperationalData
 import com.maodouchat.server.repository.purgeResolvedOlderThan
@@ -14,6 +15,7 @@ import com.maodouchat.server.repository.OidcAuthRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.SignalKeyRepository
+import com.maodouchat.server.repository.UserSyncRepository
 import com.maodouchat.server.repository.purgeConsumedPreKeys
 import com.maodouchat.server.repository.purgeOldAuditLogs
 import com.maodouchat.server.messaging.retention.MailboxRetentionService
@@ -27,7 +29,7 @@ import org.slf4j.LoggerFactory
 /**
  * 后台周期维护运行时（循环本体彻底出 `Routing.kt`）。
  *
- * 两个循环：6h 清理组（12 个幂等清理任务）+ 15min 会话过期组。
+ * 两个循环：6h 清理组（13 个幂等清理任务）+ 15min 会话过期组。
  * 每个任务按名抢 `JobLease`（双实例互斥），执行经 `runTracked`
  * 接入 `BackgroundTaskHealth`（readiness 可见）。
  */
@@ -44,6 +46,7 @@ class MaintenanceRunner(
     private val jobLease: JobLease = JobLease(),
     private val accountDeletionOrchestrator: AccountDeletionOrchestrator? = null,
     private val oidcAuthRepo: OidcAuthRepository = OidcAuthRepository(),
+    private val userSyncRepo: UserSyncRepository = UserSyncRepository(),
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
 
@@ -69,6 +72,10 @@ class MaintenanceRunner(
                     // 清理已删除评论的残留点赞
                     runLeased("orphanCommentLikePurge", SIX_HOURS_PLUS, "Orphaned comment like purge failed") { postRepo.purgeOrphanedCommentLikes() }
                     runLeased("reportPurge", SIX_HOURS_PLUS, "Resolved report purge failed") { reportRepo.purgeResolvedOlderThan() }
+                    runLeased("userEventsPurge", SIX_HOURS_PLUS, "User sync event purge failed") {
+                        val cutoffMs = System.currentTimeMillis() - ServerConfig.userEventRetentionDays * MILLIS_PER_DAY
+                        userSyncRepo.purgeEventsOlderThan(cutoffMs)
+                    }
                     delay(SIX_HOURS_MS)
                 }
             },
@@ -143,6 +150,7 @@ class MaintenanceRunner(
 
     companion object {
         private const val SIX_HOURS_MS = 6L * 60L * 60L * 1_000L
+        private const val MILLIS_PER_DAY = 86_400_000L
         private const val MAILBOX_RETENTION_INTERVAL_MS = 60L * 60L * 1_000L
         private const val MAILBOX_RETENTION_LEASE_MS = 2L * 60L * 60L * 1_000L
         private const val MAILBOX_RETENTION_MAX_BATCHES = 20

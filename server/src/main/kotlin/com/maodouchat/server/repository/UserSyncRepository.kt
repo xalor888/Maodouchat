@@ -11,7 +11,9 @@ import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.max
 import org.jetbrains.exposed.sql.or
@@ -449,6 +451,51 @@ class UserSyncRepository(
         currentPtsInTx(userId, memberChatIdsInTx(userId))
     }
 
+    /**
+     * 分批清理 `created_at < cutoffMs` 的 `user_events` 过期事件，返回累计删除行数。
+     *
+     * **分批策略**：每批最多按 `id` 升序选取 [batchSize]（默认 [DEFAULT_PURGE_BATCH_SIZE] = 1000，
+     * 范围 `1..[MAX_PURGE_BATCH_SIZE]`）条过期记录主键并在独立短事务内按主键批量删除，
+     * 循环直到查出的待删主键数小于 [batchSize]（或为空），避免单条大 `DELETE` 长时间持锁。
+     *
+     * **同步水位安全护栏**：`user_sync_points` 记录各设备已消费并 ACK 的 `pts` 水位。
+     * 若某台长期离线设备的 `pts` 对应的早期事件被本方法清理，客户端下次携带 `since=pts`
+     * 拉取时会「跳过」已清理区间，仅返回仍保留在窗口内的后续事件——这是预期语义：
+     * `user_events` 只是短生命周期的事件指针，E2EE 消息密文仍由设备信箱
+     * （`messaging_v2_envelopes`）独立投递。
+     * 调用方必须保证保留窗口（默认 `ServerConfig.userEventRetentionDays` = 30 天）
+     * 显著大于客户端正常离线时间。
+     */
+    suspend fun purgeEventsOlderThan(
+        cutoffMs: Long,
+        batchSize: Int = DEFAULT_PURGE_BATCH_SIZE,
+    ): Int {
+        require(batchSize in 1..MAX_PURGE_BATCH_SIZE) {
+            "batchSize must be in 1..$MAX_PURGE_BATCH_SIZE"
+        }
+        var totalDeleted = 0
+        while (true) {
+            val (fetchedCount, batchDeleted) = serverTransaction {
+                val staleIds = UserEvents
+                    .select(UserEvents.id)
+                    .where { UserEvents.createdAt less cutoffMs }
+                    .orderBy(UserEvents.id to SortOrder.ASC)
+                    .limit(batchSize)
+                    .map { it[UserEvents.id] }
+                if (staleIds.isEmpty()) {
+                    0 to 0
+                } else {
+                    staleIds.size to UserEvents.deleteWhere { UserEvents.id inList staleIds }
+                }
+            }
+            totalDeleted += batchDeleted
+            if (fetchedCount < batchSize) {
+                break
+            }
+        }
+        return totalDeleted
+    }
+
     private fun memberChatIdsInTx(userId: String): Set<String> =
         ChatParticipants
             .select(ChatParticipants.chatId)
@@ -497,5 +544,7 @@ class UserSyncRepository(
     companion object {
         const val DEFAULT_SYNC_LIMIT = 100
         const val MAX_SYNC_LIMIT = 500
+        const val DEFAULT_PURGE_BATCH_SIZE = 1_000
+        const val MAX_PURGE_BATCH_SIZE = 5_000
     }
 }

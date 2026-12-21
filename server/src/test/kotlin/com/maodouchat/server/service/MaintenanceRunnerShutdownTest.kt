@@ -1,5 +1,6 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.db.UserEvents
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.AiRepository
 import com.maodouchat.server.repository.AuthTokenRepository
@@ -10,12 +11,16 @@ import com.maodouchat.server.repository.GroupMediaReferenceRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.SignalKeyRepository
+import com.maodouchat.server.repository.UserEventKind
+import com.maodouchat.server.repository.UserSyncRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.transactions.transaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -84,6 +89,52 @@ class MaintenanceRunnerShutdownTest {
         }
     }
 
+    @Test
+    fun `userEventsPurge runs under lease and purges only expired user events`() = runBlocking {
+        val previousRetention = System.getProperty("USER_EVENT_RETENTION_DAYS")
+        System.setProperty("USER_EVENT_RETENTION_DAYS", "30")
+        try {
+            withSwitch("true") {
+                connectFreshDatabase()
+                val userSyncRepo = UserSyncRepository()
+                val now = System.currentTimeMillis()
+                val dayMs = 86_400_000L
+                val expiredId = userSyncRepo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "old", nowMs = now - 40L * dayMs)
+                val freshId = userSyncRepo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "new", nowMs = now - 1L * dayMs)
+
+                val before = BackgroundTaskHealth.global.snapshot()["userEventsPurge"]
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                val runner = newRunner(userSyncRepo = userSyncRepo)
+                val jobs = runner.start(scope)
+                try {
+                    val deadline = System.currentTimeMillis() + 10_000
+                    while (System.currentTimeMillis() < deadline &&
+                        BackgroundTaskHealth.global.snapshot()["userEventsPurge"] == before
+                    ) {
+                        delay(20)
+                    }
+                    val status = BackgroundTaskHealth.global.snapshot()["userEventsPurge"]
+                    assertTrue(status != null && status != before, "userEventsPurge 必须在首轮维护中执行并上报健康状态")
+                    assertEquals(0, status.consecutiveFailures, "userEventsPurge 不应失败：$status")
+                } finally {
+                    runner.stop(jobs)
+                }
+
+                val remainingIds = transaction {
+                    UserEvents.selectAll().map { it[UserEvents.id] }
+                }
+                assertFalse(expiredId in remainingIds, "超过 30 天的 user_events 行应被清理")
+                assertTrue(freshId in remainingIds, "未超期的 user_events 行应保留")
+            }
+        } finally {
+            if (previousRetention == null) {
+                System.clearProperty("USER_EVENT_RETENTION_DAYS")
+            } else {
+                System.setProperty("USER_EVENT_RETENTION_DAYS", previousRetention)
+            }
+        }
+    }
+
     private suspend fun withSwitch(value: String, block: suspend () -> Unit) {
         val previous = System.getProperty(MaintenanceRunner.ENABLED_PROPERTY)
         System.setProperty(MaintenanceRunner.ENABLED_PROPERTY, value)
@@ -106,7 +157,7 @@ class MaintenanceRunnerShutdownTest {
         initDatabase()
     }
 
-    private fun newRunner(): MaintenanceRunner {
+    private fun newRunner(userSyncRepo: UserSyncRepository = UserSyncRepository()): MaintenanceRunner {
         val attachmentRepo = EncryptedAttachmentRepository()
         val postRepo = PostRepository()
         return MaintenanceRunner(
@@ -122,6 +173,7 @@ class MaintenanceRunnerShutdownTest {
             postRepo = postRepo,
             reportRepo = ReportWorkflow(),
             authTokenRepo = AuthTokenRepository(),
+            userSyncRepo = userSyncRepo,
         )
     }
 }

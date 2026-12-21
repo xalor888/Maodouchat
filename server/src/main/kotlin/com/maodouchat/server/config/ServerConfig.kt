@@ -164,6 +164,19 @@ object ServerConfig {
     val maxAttachmentBytes: Long get() = env("MAX_ATTACHMENT_BYTES", "104857600").toLongOrNull()?.coerceIn(1_048_576L, 524_288_000L) ?: 104_857_600L
     /** Per-user storage quota in bytes (20 GB default, env-tunable between 1 GB and 1 TB). */
     val userStorageQuotaBytes: Long get() = env("USER_STORAGE_QUOTA_BYTES", "21474836480").toLongOrNull()?.coerceIn(1_073_741_824L, 1_099_511_627_776L) ?: 21_474_836_480L
+    /**
+     * `user_events` 统一同步事件日志保留天数（默认 30 天，clamp 到 1..365）。
+     *
+     * 安全护栏：保留窗口应显著大于客户端正常离线时长；若设备 `user_sync_points` 对应的
+     * 早期事件已被清理，下次 `since=pts` 拉取会跳过已清理区间（E2EE 密文仍由设备信箱独立投递）。
+     * 非法数值回退至默认值 [DEFAULT_USER_EVENT_RETENTION_DAYS]，越界值收敛到
+     * [MIN_USER_EVENT_RETENTION_DAYS]..[MAX_USER_EVENT_RETENTION_DAYS]。
+     */
+    val userEventRetentionDays: Int get() =
+        env("USER_EVENT_RETENTION_DAYS", DEFAULT_USER_EVENT_RETENTION_DAYS.toString())
+            .toIntOrNull()
+            ?.coerceIn(MIN_USER_EVENT_RETENTION_DAYS, MAX_USER_EVENT_RETENTION_DAYS)
+            ?: DEFAULT_USER_EVENT_RETENTION_DAYS
 
     /**
      * Global API rate limit: requests per minute per IP for UNAUTHENTICATED requests only.
@@ -326,6 +339,9 @@ object ServerConfig {
         require(
             redisUrl.isBlank() || redisUrl.startsWith("redis://") || redisUrl.startsWith("rediss://")
         ) { "REDIS_URL must start with redis:// or rediss:// (or stay empty for local-only fanout)." }
+        require(userEventRetentionDays in MIN_USER_EVENT_RETENTION_DAYS..MAX_USER_EVENT_RETENTION_DAYS) {
+            "USER_EVENT_RETENTION_DAYS must be between $MIN_USER_EVENT_RETENTION_DAYS and $MAX_USER_EVENT_RETENTION_DAYS."
+        }
 
         validateOidcConfig(
             enabled = oidcEnabled,
@@ -381,6 +397,9 @@ object ServerConfig {
     const val DEFAULT_REDIS_REALTIME_CHANNEL = "maodouchat:realtime"
     const val DEFAULT_OIDC_SCOPES = "openid email profile"
     const val OIDC_CALLBACK_PATH = "/api/auth/oidc/callback"
+    const val DEFAULT_USER_EVENT_RETENTION_DAYS = 30
+    const val MIN_USER_EVENT_RETENTION_DAYS = 1
+    const val MAX_USER_EVENT_RETENTION_DAYS = 365
 
     /**
      * 用途子密钥（密钥分离）。
