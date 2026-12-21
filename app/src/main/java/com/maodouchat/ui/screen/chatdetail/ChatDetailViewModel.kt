@@ -85,73 +85,8 @@ class ChatDetailViewModel(
         updatePeer: Boolean = false,
     ) = sessionCipherController.occupySessionCipher(targetChatId, peerUserId, updatePeer)
 
-    private var lastMessagesSeen
-        get() = deps.readReceiptBookkeeping.lastMessagesSeen
-        set(value) { deps.readReceiptBookkeeping.lastMessagesSeen = value }
-    internal var pendingAiAction
-        get() = deps.aiBookkeeping.pendingAiAction
-        set(value) { deps.aiBookkeeping.pendingAiAction = value }
-    internal var pendingAiOperationRetryId
-        get() = deps.aiBookkeeping.pendingAiOperationRetryId
-        set(value) { deps.aiBookkeeping.pendingAiOperationRetryId = value }
-    internal var aiSettingsLoaded
-        get() = deps.aiBookkeeping.aiSettingsLoaded
-        set(value) { deps.aiBookkeeping.aiSettingsLoaded = value }
-    internal var unreadSummaryAttemptedForKey
-        get() = deps.aiBookkeeping.unreadSummaryAttemptedForKey
-        set(value) { deps.aiBookkeeping.unreadSummaryAttemptedForKey = value }
-    internal var unreadSummaryInFlightKey
-        get() = deps.aiBookkeeping.unreadSummaryInFlightKey
-        set(value) { deps.aiBookkeeping.unreadSummaryInFlightKey = value }
-    internal val semanticSearchGate get() = deps.aiBookkeeping.semanticSearchGate
     private val attachmentPreparationJobs get() = deps.attachmentPreparationJobs
-    internal val aiOperationJobs get() = deps.aiBookkeeping.aiOperationJobs
-    internal val aiAutoRetryJobs get() = deps.aiBookkeeping.aiAutoRetryJobs
-    internal val aiAutoRetryAt get() = deps.aiBookkeeping.aiAutoRetryAt
-    internal val aiOperationQueueMutex get() = deps.aiBookkeeping.aiOperationQueueMutex
-    internal val aiOperationJson get() = deps.aiBookkeeping.aiOperationJson
-    internal var aiRewriteStreamJob
-        get() = deps.aiBookkeeping.aiRewriteStreamJob
-        set(value) { deps.aiBookkeeping.aiRewriteStreamJob = value }
-    internal var aiReplyStreamJob
-        get() = deps.aiBookkeeping.aiReplyStreamJob
-        set(value) { deps.aiBookkeeping.aiReplyStreamJob = value }
-    internal var semanticSearchJob
-        get() = deps.aiBookkeeping.semanticSearchJob
-        set(value) { deps.aiBookkeeping.semanticSearchJob = value }
-    internal var groupAiJob
-        get() = deps.aiBookkeeping.groupAiJob
-        set(value) { deps.aiBookkeeping.groupAiJob = value }
-    internal var manualSummaryJob
-        get() = deps.aiBookkeeping.manualSummaryJob
-        set(value) { deps.aiBookkeeping.manualSummaryJob = value }
-    internal var unreadSummaryJob
-        get() = deps.aiBookkeeping.unreadSummaryJob
-        set(value) { deps.aiBookkeeping.unreadSummaryJob = value }
-    internal val aiRewriteGate get() = deps.aiBookkeeping.aiRewriteGate
-    internal val aiReplyGate get() = deps.aiBookkeeping.aiReplyGate
-    internal val groupAiGate get() = deps.aiBookkeeping.groupAiGate
-    internal val manualSummaryGate get() = deps.aiBookkeeping.manualSummaryGate
-    internal var lastAiRewriteMode
-        get() = deps.aiBookkeeping.lastAiRewriteMode
-        set(value) { deps.aiBookkeeping.lastAiRewriteMode = value }
-    internal var lastAiRewriteTargetLanguage
-        get() = deps.aiBookkeeping.lastAiRewriteTargetLanguage
-        set(value) { deps.aiBookkeeping.lastAiRewriteTargetLanguage = value }
-    internal var lastAiReplyTone
-        get() = deps.aiBookkeeping.lastAiReplyTone
-        set(value) { deps.aiBookkeeping.lastAiReplyTone = value }
-    internal var liveLocationJob
-        get() = deps.liveLocationBookkeeping.liveLocationJob
-        set(value) { deps.liveLocationBookkeeping.liveLocationJob = value }
-    internal var liveLocationCancel
-        get() = deps.liveLocationBookkeeping.liveLocationCancel
-        set(value) { deps.liveLocationBookkeeping.liveLocationCancel = value }
-    internal val liveLocationUpdateMutex get() = deps.liveLocationBookkeeping.liveLocationUpdateMutex
     internal val inlineSendCompletions get() = deps.inlineSendCompletions
-    internal var lastLiveLocationPayload
-        get() = deps.liveLocationBookkeeping.lastLiveLocationPayload
-        set(value) { deps.liveLocationBookkeeping.lastLiveLocationPayload = value }
     internal var draftSaveJob
         get() = deps.draftBookkeeping.draftSaveJob
         set(value) { deps.draftBookkeeping.draftSaveJob = value }
@@ -171,7 +106,7 @@ class ChatDetailViewModel(
      * G328c 装配已搬到 [ChatDetailDeps]。注意：必须声明在 `_uiState` 之后：Deps 构造要读 `host._uiState`，
      * 声明顺序在前会读到 null → 真机打开任一聊天即崩（NPE: Parameter specified as non-null is null）。
      */
-    private val deps = ChatDetailDeps(application, host = this)
+    internal val deps = ChatDetailDeps(application, host = this)
 
     private val timelineStateController get() = deps.timelineStateController
     internal val searchSelectionStateController get() = deps.searchSelectionStateController
