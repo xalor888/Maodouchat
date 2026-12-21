@@ -107,6 +107,8 @@ private fun createSchemaTablesUnlocked() {
             AccountDeletionJobs,
             // P1-3 TG 式在线状态例外名单（Always Share With / Never Share With）。
             PresenceExceptions,
+            // P1-5 频道消息去重阅读数。
+            ChannelMessageViews,
     )
 }
 

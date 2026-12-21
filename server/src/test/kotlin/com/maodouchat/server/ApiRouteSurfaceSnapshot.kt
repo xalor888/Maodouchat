@@ -418,6 +418,8 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "GET /api/calls/ice-config",
     "GET /api/chains/{chainId}",
     "POST /api/chains/{chainId}/entries",
+    "GET /api/channels/{chatId}/messages/{messageId}/views",
+    "POST /api/channels/{chatId}/messages/{messageId}/views",
     "POST /api/channels/{username}/join",
     "GET /api/chat-folders",
     "PUT /api/chat-folders",

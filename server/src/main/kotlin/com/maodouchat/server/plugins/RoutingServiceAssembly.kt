@@ -47,6 +47,7 @@ internal class RoutingServiceAssembly(
     val moderationRuleRepo: ModerationRuleRepository,
     val nearbyRepo: NearbyRepository,
     val adminManagementRepo: AdminManagementRepository,
+    val channelViewRepo: ChannelViewRepository,
 )
 
 internal fun buildRoutingServiceAssembly(
@@ -99,6 +100,7 @@ internal fun buildRoutingServiceAssembly(
     val moderationRuleRepo = ModerationRuleRepository()
     val nearbyRepo = NearbyRepository()
     val adminManagementRepo = AdminManagementRepository()
+    val channelViewRepo = ChannelViewRepository()
     return RoutingServiceAssembly(
         signalKeyRepo = signalKeyRepo,
         starMessageRepo = starMessageRepo,
@@ -134,5 +136,6 @@ internal fun buildRoutingServiceAssembly(
         moderationRuleRepo = moderationRuleRepo,
         nearbyRepo = nearbyRepo,
         adminManagementRepo = adminManagementRepo,
+        channelViewRepo = channelViewRepo,
     )
 }

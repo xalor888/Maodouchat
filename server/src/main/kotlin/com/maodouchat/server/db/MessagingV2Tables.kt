@@ -60,6 +60,19 @@ object MessagingV2Envelopes : Table("messaging_v2_envelopes") {
     }
 }
 
+/** Per-viewer deduplicated view records for channel messages (P1-5). */
+object ChannelMessageViews : Table("channel_message_views") {
+    val chatId = varchar("chat_id", 50)
+    val messageId = varchar("message_id", 100)
+    val viewerId = varchar("viewer_id", 50)
+    val viewedAt = long("viewed_at")
+    override val primaryKey = PrimaryKey(chatId, messageId, viewerId)
+
+    init {
+        index("idx_channel_message_views_chat_message", false, chatId, messageId)
+    }
+}
+
 internal const val MESSAGING_V2_DELETE_CHUNK_SIZE = 1000
 
 /** 把 `IN (...)` 的参数切成有上限的批次；单个语句的参数数不得超过 PostgreSQL 驱动上限。 */
@@ -81,6 +94,7 @@ fun deleteMessagingV2ConversationInTx(
     // Service rows can exist without transport metadata (for example, after a
     // partially migrated Bot conversation), so they must not depend on messageIds.
     ServiceMessages.deleteWhere { ServiceMessages.chatId eq conversationId }
+    ChannelMessageViews.deleteWhere { ChannelMessageViews.chatId eq conversationId }
     val messageIds = MessagingV2Messages.select(MessagingV2Messages.id)
         .where { MessagingV2Messages.conversationId eq conversationId }
         .forUpdate()

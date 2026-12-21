@@ -247,5 +247,29 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 14
+            override val description = "Add channel_message_views for deduplicated channel message view counts"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 v1 基线建表时已包含该表（createSchemaTables），这里只给既有库补表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS channel_message_views (
+                        chat_id VARCHAR(50) NOT NULL,
+                        message_id VARCHAR(100) NOT NULL,
+                        viewer_id VARCHAR(50) NOT NULL,
+                        viewed_at BIGINT NOT NULL,
+                        CONSTRAINT pk_channel_message_views PRIMARY KEY (chat_id, message_id, viewer_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_channel_message_views_chat_message " +
+                        "ON channel_message_views (chat_id, message_id)"
+                )
+            }
+        },
     )
 }

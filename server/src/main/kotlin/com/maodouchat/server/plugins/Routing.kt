@@ -171,6 +171,10 @@ fun Application.configureRouting(
             participantRepository = services.conversationParticipantRepo,
             json = json,
         )
+        configureChannelViewRoutes(
+            userRepo = userRepo,
+            channelViewRepo = services.channelViewRepo,
+        )
         configureFriendRoutes(
             userRepository = userRepo,
             friendRepository = services.friendRepo,
