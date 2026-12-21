@@ -63,6 +63,7 @@
 | 2a644c711 | 频道阅读数复核续修：`ChannelViewRepository` 仅接受 `MessagingV2Messages.recordClass == MESSAGE`（排除 EVENT/INTERNAL）；views 路由 per-user 600/min 限流。 |
 | fc224884c | 复核风险收尾：注销时清理 `presence_exceptions`（owner/target 双向）且读路径过滤已注销目标；`ChannelViewTracker` 去重集合 FIFO 封顶 4096 防无限增长。 |
 | cd3fdf904 | 主题预览配色逐项对齐真实 `applyOverrides`（chat_inText 覆盖 primaryText/incomingText、接收气泡边框 alpha 0.25、hint/system 文本不被覆盖）；新增严格一致性测试；settings 81 tests 绿。 |
+| (Round42 设计) | 新增 `docs/oauth-oidc-design.md`：第三方授权登录（Authorization Code + PKCE、state/nonce、JWKS 验签、绑定表、安全清单与分阶段测试计划），尚未实现。 |
 
 ## 验证
 
