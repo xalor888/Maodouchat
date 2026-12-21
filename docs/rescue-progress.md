@@ -50,6 +50,7 @@
 | 6278b8cb6 | 复核修复（客户端）：pendingSendCount 异常/取消/已取消 scope 恰好 endSend 一次；话题串回复同步锁防同帧双击；离线首帧后远端返回不再翻回 hasMoreOlderMessages；主题哨兵用 contains 保留 #80000000、主题包剥 UTF-8 BOM。 |
 | 394546741 | 主题包解析前线性扫描 JSON 嵌套深度（>64 拒绝），堵住 64KB 深嵌套 JSON 触发 StackOverflowError；字符串字面量内括号不计数。 |
 | 0610bc9fc | 离线优先收尾：聊天详情缓存首帧即执行回执/阅后即焚武装（恰好一次），退出/取消不再丢阅读侧效果；远端返回若首帧已执行则不重复。 |
+| 1a3b27b62 | 愿景 P1-3 续：presence_exceptions 表 + 迁移 v13，`GET/PUT /api/privacy/presence-exceptions` 例外名单（ALLOW/DENY，DENY 优先，各≤200）；接入 shouldShowOnlineTo / onlineVisibleViewerIds / getPublicById；测试绿。 |
 
 ## 验证
 
