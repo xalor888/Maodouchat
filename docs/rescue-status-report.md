@@ -66,7 +66,7 @@
 ### 4.2 核心蓝图 Phase 2–4 未完成
 
 - Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；core 模块合并（`27f8bc355`，core 6→3）与 domain 模块合并（`c0c5ea8fb`，domain 5→1，包名均不变）已落地，settings 由 12 模块降为 **6**（`:app` `:core:model` `:core:platform` `:core:testing` `:domain:core` `:feature:matrix`）。**仍未做**：Bot/Admin 路由表驱动、`plugins` 真实子包、进一步合并（core:testing/core:platform/core:model → 更少模块）、`ChatDetailViewModel` 三 Store 拆分、WebRTCManager 三块拆分、手写 AppGraph/AccountSessionComponent 取代 `MaodouchatApp`。
-- Phase 4 统一事件流协议（`user_pts/chat_seq/device_seq` 单同步游标、群密文单份+指针投递等）：**未做**。
+- Phase 4 统一事件流协议：**服务端第一切片已落地**（`bd1be1a7b`）——`user_events` 单份指针事件 + `user_sync_points` 每设备水位（迁移 v17），群消息 **O(1) 扇出**（`user_id="*"` 群哨兵 + conversation 维度过滤），`GET /api/v2/sync` / `POST /api/v2/sync/ack` 提供单一同步游标（与现有设备级 inbox 密文信箱共存）。**仍未做**：客户端统一消费游标、Bot/系统消息与 presence/conversation 事件生产、实时推送帧携带 pts、群历史按入群时间截断、`user_events` 保留窗口清理。
 - `Maodouchat_Matrix` 分支收尾：**已合入 main**（`0b9ee36a9`，merge commit；`:feature:matrix` 独立模块 8 suites / 39 tests 通过，`MatrixLiveHomeserverTest` 需真实 homeserver 故跳过；`:app:testDebugUnitTest` 6204 / 0 failed / 1 skipped，`:app:compileDebugAndroidTestKotlin` 通过）。原分支指针仍停在 `5978f06f3`，可删除或继续维护。
 
 ### 4.3 已知风险/待后续
