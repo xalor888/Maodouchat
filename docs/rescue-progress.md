@@ -85,6 +85,7 @@
 | d3f950517 | 复核整改：OIDC JDK transport 发请求前解析域名并拒绝解析到回环/私网/链路本地/CGNAT/ULA 的任一地址（字面量拦截之外）；JWKS force refresh 默认 30s 冷却防未知 kid/错签洪泛绕过 1h 缓存；OidcProviderClientTest 18 绿。 |
 | 290a62300 | 复核整改：Android OIDC pendingAttempt 持久化到 SharedPreferences（仅 baseUrl+startedAt，不存 code/token），进程重建后深链回调仍可恢复并一次性消费清 prefs；8 条持久化/恢复测试 + OIDC/深链测试 22 绿。 |
 | (复核 PG 验证) | 启动本地真实 PostgreSQL 16.16（127.0.0.1:55432），`POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest`：**22 suites / 60 tests / 0 failed / 0 skipped**（1m21s），含 PostgresMigrationMatrixTest（v1→v16）、PostgresUpgradeDataPreservationTest、PostgresLegacySchemaUpgradeTest 等。 |
+| bb49e5589 | 复核整改 Phase2 切片：新增 `SERVER_PROFILE=lite|full`（默认 full）；lite 不注册 Bot/Admin/Developer 路由面、保留核心 IM/E2EE/频道/隐私/OIDC；非法值 validate fail-closed；ServerProfileConfigTest + full 路由快照门禁绿。 |
 
 ## 验证
 
