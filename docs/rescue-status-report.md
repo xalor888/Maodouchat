@@ -1,0 +1,86 @@
+# Maodouchat 拯救阶段状态报告
+
+> 更新时间：2026-12-21（Round 31）。基线 `802e09dc0`，当前包含本文件提交前 HEAD `58f31e035`。
+> 本文只记录有代码/测试证据的结果；**不代表** Phase 2–4 已全部完成。
+
+## 1. 代码规模（`.kt` / `.java`，排除 build/reference）
+
+| 范围 | 文件 | 行数 |
+|---|---:|---:|
+| 生产 | 3,512 | 283,168 |
+| 测试 | 1,913 | 288,531 |
+| 合计 | 5,425 | 571,699 |
+
+- 相对基线 `802e09dc0`：`3,282 files changed, +17,546 / -379,577`（净删约 36.2 万行，主要来自删除同义反复 FuzzTest、死代码与僵尸栈）。
+- 最近 31 个 Round 共 79 个提交（`802e09dc0..58f31e035`）。
+
+## 2. 最新验证口径（2026-12-21）
+
+- server `../gradlew test`：**919 tests / 0 failed**（16m17s，含迁移 v13、presence-exceptions、频道 @username、审核总开关等新用例）。
+- `:app:testDebugUnitTest`：**6162 tests / 0 failed / 1 skipped**（Round 28 时点；Round 30 客户端 presence 接线后相关 `core:model` / `core:network` / `app` 定向测试绿）。
+- `:domain:messaging:test`：**4127 tests / 0 failed**（Round 26 时点）。
+- `:core:model:test`：**816 tests / 0 failed**（Round 26 时点；Round 30 新增 4 条序列化用例后 `AuthApiModelsTest` 47 条通过）。
+- `scripts/check-string-parity.py`：zh = en = 3011，parity OK（Round 21 主题包后）。
+
+## 3. 已落地的主要改动
+
+### 3.1 P0 / 正确性 / 安全
+
+- Signal v2：FutureEpoch 未来群 epoch 重试、HoL 按 `(owner,device,conv,sender,senderDevice)` 分区、SenderKey 重试清除条件、blocked peer 查询下沉、群设备快照字段补全。
+- 快速连发：`pendingSendCount` + `beginSend()/endSend()`，发送异常/取消/已取消 scope 恰好释放一次，附件/位置/语音统一计数。
+- 离线优先：会话列表本地缓存先上屏（过滤已删、同步 secretChatIds）；聊天详情本地缓存聊天头+最近消息先上屏，首帧即执行回执/阅后即焚武装（恰好一次），远端返回不翻回 `hasMoreOlderMessages`。
+- 隐私：last seen 模糊档位（RECENTLY/WITHIN_WEEK/WITHIN_MONTH/LONG_AGO）+ 互惠降级 + target 自身隐私门禁；presence-exceptions 例外名单（ALLOW/DENY，DENY 优先）+ 迁移 v13。
+- 服务端：删除僵尸 FcmPush 栈（-1074L）、`/v1/mcp` 限流、Bot 只读 surface 限流 120/min、WS 空闲 watchdog 30s→5min（到期瞬间精确复检/过期 5s 重试）、`RuntimeConfigService.shutdown()` 可重启、`refreshScope` 不再泄漏。
+- 审核：`content_moderation_enabled` 统一总开关（默认 true；关键词规则 + AI 分类总闸）。
+- 主题包：`maodou-theme/1` 导出/导入/分享；64KB 上限、严格色值校验、JSON 嵌套深度 ≤64、UTF-8 BOM 兼容、`#80000000` 哨兵修复。
+- 测试瘦身：两批共删 923 个 Oracle/FuzzTest 类，保留 47 个安全/解析守卫并恢复 4 个被误删的有效安全测试。
+
+### 3.2 新功能（用户愿景）
+
+- 频道公开 `@username`：迁移 v12、`GET /api/public/channel/{username}`、`POST /api/channels/{username}/join`、`PUT /api/chats/{chatId}/username`；客户端 `PublicChannelScreen` + `/ch/{username}` / `maodouchat://ch` 深链。
+- 在线状态例外名单：`presence_exceptions` 表、`GET/PUT /api/privacy/presence-exceptions`、客户端 DTO/API/Repository 接线。
+- 主题包（见上）。
+
+### 3.3 体验 / 性能
+
+- Compose：`inlineMarkdown` remember、媒体气泡 `AsyncImage` + ImageRequest remember + 按像素解码、语音气泡局部订阅、组合期 IO 移出。
+- 会话列表/聊天详情离线优先（见上）。
+- 设置首页去重 12+ 条假别名入口（-155L）。
+- 消息快速连发 + 附件/位置/语音统一 pending 计数。
+
+## 4. 仍未完成 / 已知缺口
+
+### 4.1 用户愿景未完成项
+
+- **第三方授权登录（OAuth2/OIDC）**：全库仍缺失（仅 JwtConfig 注释提到 OAuth scope）。
+- **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
+- **频道阅读数、讨论群评论区、@username 网页 HTML 预览**：未做（仅 JSON 元数据 + 客户端预览页）。
+- **主题实时预览/完整 .attheme 键覆盖率/外观偏好备份**：部分；主题包已做。
+- **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；进一步单二进制/SQLite 或 `lite` profile 未做。
+- **在线状态例外名单 Android 设置 UI**：服务端与客户端数据层已就绪，设置页 UI 未接。
+- **「想曰」式水印消息加密**：仅已有图片/密聊整页 DWT+SVD 盲水印；消息级水印协议未定义/未实现。
+- **去中心化联邦 / 通用插件沙箱 / 离线 STT / 群 Topics / Stories / SFU**：未做（P2）。
+
+### 4.2 核心蓝图 Phase 2–4 未完成
+
+- Phase 2 服务端 Bot/Admin 路由表驱动、`plugins` 真实子包 + `SERVER_PROFILE=lite|full`、客户端模块从 12 个继续收敛到 4 个、`ChatDetailViewModel` 三 Store 拆分、WebRTCManager 三块拆分、手写 AppGraph/AccountSessionComponent 取代上帝 `MaodouchatApp`：**未做**。
+- Phase 4 统一事件流协议（`user_pts/chat_seq/device_seq` 单同步游标、群密文单份+指针投递等）：**未做**。
+- `Maodouchat_Matrix` 分支收尾：**未开始**（按用户要求最后处理）。
+
+### 4.3 已知风险/待后续
+
+- 频道 `channel_username` 迁移索引名与 Exposed 新库 DDL 命名可能不一致（无功能影响）。
+- 真实 PostgreSQL 上 v12/v13 迁移矩阵与 5000 人频道 `EXPLAIN` 未跑（H2 `MODE=PostgreSQL` 已验证）。
+- `presence_exceptions` 新增 DENY 未实时向被隐藏方广播撤回状态（下次查询/状态变更生效）。
+- 隐私 `showOnline=false` 为全局总闸，ALLOW 例外不能覆盖它；通过旧接口设 `nobody` 会同步把 `showOnline` 置 false。
+- 聊天详情离线首帧若已执行回执，同一轮 `loadChat` 远端返回更高 `memberRevision`/新边界时不重复发送（交由状态观察/下次打开）。
+- `secretSurfaceReadRateLimiter` 为进程级单例，测试同 JVM 复用 bot id 可能串台（与既有 hint 限流模式一致）。
+
+## 5. 建议的下一批切片（按价值）
+
+1. 在线状态例外名单 Android 设置 UI（服务端/仓库已就绪，成本低）。
+2. 频道阅读数 + 讨论群绑定（服务端计数/权限/广播）。
+3. OAuth2/OIDC 通用第三方登录（服务端 state+PKCE/回调+绑定表，客户端按 capabilities 显示）。
+4. 服务端表驱动收敛 Bot/Admin 路由（Phase 2 核心）。
+5. Phase 4 统一事件流协议内核（单同步游标）。
+6. 最后处理 `Maodouchat_Matrix` 分支。
