@@ -14,35 +14,8 @@ internal fun Route.configureBotHintSpecRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotHintSpecCallThemeRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotHintSpecNotifyRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotHintSpecFeelMotionRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotHintSpecSecretLeakRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotHintSpecSecretPrivacyRoutes(
+    configureBotHintSpecTableRoutes(
+        specs = BOT_HINT_SPEC_TABLE,
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
