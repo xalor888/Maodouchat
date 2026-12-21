@@ -49,7 +49,7 @@ class NotificationIntentConsumerDeepLinkAuthTest {
 
     @After
     fun tearDown() {
-        OidcCallbackBus.clear()
+        OidcCallbackBus.clear(context)
         unmockkAll()
     }
 
@@ -139,7 +139,7 @@ class NotificationIntentConsumerDeepLinkAuthTest {
     @Test
     fun oidcCallbackEmitsCodeWhenLoggedOutAndIgnoresWhenLoggedIn() {
         every { tokenManager.isLoggedIn() } returns false
-        OidcCallbackBus.markStarted(ApiConfig.BASE_URL)
+        OidcCallbackBus.markStarted(context, ApiConfig.BASE_URL)
         val loggedOutIntent = viewIntent("maodouchat://oidc?oidc_code=abc_123")
 
         consumer.consume(loggedOutIntent, callingPackage = "com.android.chrome", callingActivityPackage = null)
@@ -148,7 +148,7 @@ class NotificationIntentConsumerDeepLinkAuthTest {
         assertEquals(emptyList<NotificationTarget?>(), targets)
         assertNull(loggedOutIntent.data)
 
-        OidcCallbackBus.clear()
+        OidcCallbackBus.clear(context)
         every { tokenManager.isLoggedIn() } returns true
         val loggedInIntent = viewIntent("maodouchat://oidc?oidc_code=xyz_789")
 
@@ -157,5 +157,23 @@ class NotificationIntentConsumerDeepLinkAuthTest {
         assertNull(OidcCallbackBus.pendingCode.value)
         assertEquals(emptyList<NotificationTarget?>(), targets)
         assertNull(loggedInIntent.data)
+    }
+
+    @Test
+    fun oidcCallbackRecoversPendingAttemptAfterProcessRestart() {
+        every { tokenManager.isLoggedIn() } returns false
+        OidcCallbackBus.markStarted(context, ApiConfig.BASE_URL)
+        OidcCallbackBus.simulateProcessRestartForTest()
+
+        val intent = viewIntent("maodouchat://oidc?oidc_code=restored_456")
+        consumer.consume(intent, callingPackage = "com.android.chrome", callingActivityPackage = null)
+
+        assertEquals("restored_456", OidcCallbackBus.pendingCode.value)
+        assertEquals(emptyList<NotificationTarget?>(), targets)
+        assertNull(intent.data)
+
+        val prefs = context.getSharedPreferences(OidcCallbackBus.PREFS_NAME, Context.MODE_PRIVATE)
+        assertEquals(false, prefs.contains(OidcCallbackBus.KEY_BASE_URL))
+        assertEquals(false, prefs.contains(OidcCallbackBus.KEY_STARTED_AT_MS))
     }
 }

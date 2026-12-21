@@ -288,7 +288,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 when (val result = oidcController.start()) {
                     is OidcStartResult.Launch -> {
-                        OidcCallbackBus.markStarted(ApiConfig.BASE_URL)
+                        OidcCallbackBus.markStarted(getApplication(), ApiConfig.BASE_URL)
                         _uiState.update { it.copy(oidcLoading = false) }
                         onLaunchUrl(result.authorizationUrl)
                     }
@@ -307,7 +307,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onOidcLaunchFailed() {
-        OidcCallbackBus.clearPendingAttempt()
+        OidcCallbackBus.clearPendingAttempt(getApplication())
         _uiState.update {
             it.copy(oidcLoading = false, errorMessage = text(R.string.login_oidc_browser_failed))
         }

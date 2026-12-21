@@ -66,7 +66,11 @@ class NotificationIntentConsumer(
                     if (dest is AppLinkDestination.OidcCallback) {
                         // OIDC 回调免登录：仅未登录时投递一次性 code 到登录流程，不进入 notificationTarget 回放队列。
                         if (!tokenManager.isLoggedIn()) {
-                            OidcCallbackBus.emit(dest.code, currentBaseUrl = ApiConfig.BASE_URL)
+                            OidcCallbackBus.emit(
+                                appContext,
+                                dest.code,
+                                currentBaseUrl = ApiConfig.BASE_URL,
+                            )
                         }
                         intent.data = null
                         return

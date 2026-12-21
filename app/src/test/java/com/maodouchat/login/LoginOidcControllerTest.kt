@@ -1,5 +1,8 @@
 package com.maodouchat.login
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.OidcStartResponse
@@ -15,13 +18,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import kotlin.test.assertIs
 
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class LoginOidcControllerTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
 
     @After
     fun tearDown() {
-        OidcCallbackBus.clear()
+        OidcCallbackBus.clear(context)
     }
 
     @Test
@@ -143,14 +152,15 @@ class LoginOidcControllerTest {
     @Test
     fun `OidcCallbackBus consumes pending code once`() {
         assertNull(OidcCallbackBus.pendingCode.value)
-        OidcCallbackBus.markStarted("https://a.example")
-        assertFalse(OidcCallbackBus.emit("code-1", currentBaseUrl = "https://b.example"))
-        assertTrue(OidcCallbackBus.emit("code-1", currentBaseUrl = "https://a.example"))
+        OidcCallbackBus.markStarted(context, "https://a.example")
+        assertFalse(OidcCallbackBus.emit(context, "code-1", currentBaseUrl = "https://b.example"))
+        assertTrue(OidcCallbackBus.emit(context, "code-1", currentBaseUrl = "https://a.example"))
         assertEquals("code-1", OidcCallbackBus.pendingCode.value)
         assertFalse(OidcCallbackBus.consume("other-code"))
         assertEquals("code-1", OidcCallbackBus.pendingCode.value)
         assertTrue(OidcCallbackBus.consume("code-1"))
         assertNull(OidcCallbackBus.pendingCode.value)
         assertFalse(OidcCallbackBus.consume("code-1"))
+        assertFalse(OidcCallbackBus.emit(context, "code-2", currentBaseUrl = "https://a.example"))
     }
 }
