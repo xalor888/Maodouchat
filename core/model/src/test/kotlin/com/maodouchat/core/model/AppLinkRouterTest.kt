@@ -437,11 +437,13 @@ class AppLinkRouterTest {
         assertEquals("oidc_callback/abc_123-XYZ", dest.toRoute())
 
         val withExtraQuery = AppLinkRouter.parseDeepLink("maodouchat://oidc?foo=1&oidc_code=abc")
-        assertIs<AppLinkParseResult.Accepted>(withExtraQuery)
-        assertEquals(AppLinkDestination.OidcCallback("abc"), withExtraQuery.destination)
+        assertIs<AppLinkParseResult.Rejected>(withExtraQuery)
 
         val rejected = listOf(
             "maodouchat://oidc",
+            "maodouchat://oidc?oidc_code=abc&oidc_code=def",
+            "maodouchat://oidc?oidc_code=abc&",
+            "maodouchat://oidc?oidc_code=abc&foo=1",
             "maodouchat://oidc?oidc_code=",
             "maodouchat://oidc?other=abc",
             "maodouchat://oidc/?oidc_code=abc",

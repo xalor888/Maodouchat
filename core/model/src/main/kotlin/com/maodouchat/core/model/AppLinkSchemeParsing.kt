@@ -50,6 +50,11 @@ fun AppLinkRouter.parseMaodouScheme(afterScheme: String): AppLinkParseResult {
                 return AppLinkParseResult.Rejected("bad_oidc")
             }
             if (query.contains('#')) return AppLinkParseResult.Rejected("bad_oidc")
+            // 严格 allowlist：只接受唯一的 oidc_code 参数，拒绝额外/重复参数（防参数走私与歧义）。
+            val queryPairs = query.split('&')
+            if (queryPairs.size != 1 || queryPairs.single().substringBefore('=') != "oidc_code") {
+                return AppLinkParseResult.Rejected("bad_oidc")
+            }
             val rawCode = parseQueryParam(query, "oidc_code")
                 ?: return AppLinkParseResult.Rejected("bad_oidc_code")
             val code = sanitizeOidcCode(rawCode)
