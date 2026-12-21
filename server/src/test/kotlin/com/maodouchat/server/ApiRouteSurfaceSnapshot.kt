@@ -535,6 +535,8 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "DELETE /api/posts/{id}/like",
     "POST /api/posts/{id}/like",
     "GET /api/posts/{id}/likers",
+    "GET /api/privacy/presence-exceptions",
+    "PUT /api/privacy/presence-exceptions",
     "GET /api/public/app-update/latest.apk",
     "GET /api/public/channel/{username}",
     "GET /api/public/profile/{username}",
