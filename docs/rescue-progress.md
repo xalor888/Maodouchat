@@ -64,6 +64,7 @@
 | fc224884c | 复核风险收尾：注销时清理 `presence_exceptions`（owner/target 双向）且读路径过滤已注销目标；`ChannelViewTracker` 去重集合 FIFO 封顶 4096 防无限增长。 |
 | cd3fdf904 | 主题预览配色逐项对齐真实 `applyOverrides`（chat_inText 覆盖 primaryText/incomingText、接收气泡边框 alpha 0.25、hint/system 文本不被覆盖）；新增严格一致性测试；settings 81 tests 绿。 |
 | (Round42 设计) | 新增 `docs/oauth-oidc-design.md`：第三方授权登录（Authorization Code + PKCE、state/nonce、JWKS 验签、绑定表、安全清单与分阶段测试计划），尚未实现。 |
+| 1f2eb9980 | OIDC P0：ServerConfig OIDC 配置与校验；`OidcSupport` PKCE S256/state/nonce/verifier/redirectTo 清洗/ID Token claims 校验（iss/aud/exp/iat/nbf/nonce/sub/email_verified）/JWKS RSA≥2048 与 EC P-256 解析/RS256+ES256 验签；25 测试绿（路由/DB/HTTP 客户端待 P1）。 |
 
 ## 验证
 

@@ -1,6 +1,6 @@
 # 第三方授权登录（OIDC / OAuth2）设计草案
 
-> 状态：设计草案（2026-12-21，Round 42），尚未实现。目标：为 Maodouchat 增加可配置的通用 OpenID Connect 登录，
+> 状态：设计草案（2026-12-21，Round 42）；**P0 基础设施已落地（`1f2eb9980`：配置校验 + PKCE/state/nonce/claims/JWKS 验签纯函数与测试）**，P1 路由/DB/HTTP 客户端尚未实现。目标：为 Maodouchat 增加可配置的通用 OpenID Connect 登录，
 > 不自造密码/OAuth 协议，不引入「前端隐式流」。
 
 ## 1. 范围与目标
