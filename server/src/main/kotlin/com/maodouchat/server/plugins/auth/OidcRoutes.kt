@@ -15,6 +15,7 @@ import com.maodouchat.server.auth.oidcSha256Hex
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.AuthTokenRepository
+import com.maodouchat.server.repository.BindIdentityResult
 import com.maodouchat.server.repository.InactiveAuthSessionException
 import com.maodouchat.server.repository.OidcAuthRepository
 import com.maodouchat.server.repository.OidcLoginMode
@@ -23,7 +24,11 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.getSuspendedUntil
 import com.maodouchat.server.service.MfaService
+import com.maodouchat.server.service.CredentialService
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isRegistrationAllowed
 import com.maodouchat.server.service.isTotpEnabled
+import com.maodouchat.server.service.register
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -43,6 +48,7 @@ import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 import java.net.URLEncoder
 import java.net.URLDecoder
+import java.util.UUID
 
 private val oidcRoutesLogger = LoggerFactory.getLogger("OidcRoutes")
 private const val DEFAULT_OIDC_PROVIDER = "oidc"
@@ -389,15 +395,42 @@ internal fun Route.configureOidcRoutes(
             return@get
         }
 
-        // P1 仅允许已绑定账号登录；禁止按邮箱自动合并或自动注册，防账号接管。
+        // 已绑定账号直接登录；未绑定时**绝不按邮箱合并已有账号**（防接管）。
+        // 仅在 OIDC_ALLOW_REGISTRATION=true 且全局允许注册、邮箱已验证且未被占用时创建全新账号。
         val linked = oidcAuthRepo.findIdentity(DEFAULT_OIDC_PROVIDER, identity.subject)
-        if (linked == null) {
-            call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
-            return@get
+        var userId = linked?.userId
+        if (userId == null) {
+            val email = identity.email
+            val canRegister = ServerConfig.oidcAllowRegistration &&
+                RuntimeConfigService.isRegistrationAllowed() &&
+                !email.isNullOrBlank() &&
+                !isRegistrationEmailDomainBlocked(email)
+            if (!canRegister) {
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
+                return@get
+            }
+            val displayName = identity.name?.takeIf { it.isNotBlank() } ?: email!!.substringBefore('@')
+            // 随机不可猜密码：账号只能经 OIDC 登录，或走找回密码后设置密码。
+            val randomPassword = oidcGenerateState() + UUID.randomUUID().toString()
+            val created = withContext(Dispatchers.IO) {
+                CredentialService().register(name = displayName, email = email!!, password = randomPassword)
+            }
+            if (created == null) {
+                // 邮箱已存在：不自动合并，要求先用密码登录后在安全中心绑定。
+                call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
+                return@get
+            }
+            when (oidcAuthRepo.bindIdentity(DEFAULT_OIDC_PROVIDER, identity.subject, created.id, email, clockMs())) {
+                BindIdentityResult.Ok -> userId = created.id
+                else -> {
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败"))
+                    return@get
+                }
+            }
         }
 
-        val user = userRepo.getById(linked.userId)
-        if (user == null || userRepo.getSuspendedUntil(linked.userId) > 0L) {
+        val user = userRepo.getById(userId)
+        if (user == null || userRepo.getSuspendedUntil(userId) > 0L) {
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败"))
             return@get
         }
