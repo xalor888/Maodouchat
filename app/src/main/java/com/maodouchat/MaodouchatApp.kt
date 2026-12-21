@@ -1,51 +1,52 @@
 package com.maodouchat
 
-import com.maodouchat.core.model.IncomingCallWake
-import com.maodouchat.core.model.Message
-import com.maodouchat.core.model.OpenContactsRequest
-import com.maodouchat.core.model.OpenMissedCallsRequest
-import com.maodouchat.core.realtime.WebSocketEventBridge
-import com.maodouchat.domain.conversation.AttachmentFinalizedEvent
-import com.maodouchat.domain.conversation.ChatMessageSentEvent
-import com.maodouchat.domain.conversation.ChatReadEvent
-import com.maodouchat.domain.messaging.TypingPresenceStore
-import com.maodouchat.notification.NotificationInfrastructure
-import com.maodouchat.notification.MessageNotificationService
 import android.app.Application
 import android.content.Context
 import android.os.Build
-import com.maodouchat.crypto.SenderKeyRetryManager
 import com.maodouchat.ai.AiTaskReminderScheduler
 import com.maodouchat.attachment.AttachmentTransferCoordinator
-import com.maodouchat.crypto.SignalProtocol
-import com.maodouchat.messaging.v2.MessagingV2Runtime
-import com.maodouchat.data.local.AppDatabase
-import com.maodouchat.data.local.entity.toDomain
+import com.maodouchat.core.model.IncomingCallWake
+import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.NotificationCenterItem
+import com.maodouchat.core.model.OpenContactsRequest
+import com.maodouchat.core.model.OpenMissedCallsRequest
+import com.maodouchat.core.realtime.WebSocketEventBridge
+import com.maodouchat.crypto.SenderKeyRetryManager
+import com.maodouchat.crypto.SignalProtocol
+import com.maodouchat.data.local.AppDatabase
 import com.maodouchat.data.repository.NotificationCenterRepository
+import com.maodouchat.di.AccountSessionComponent
+import com.maodouchat.di.AppGraph
+import com.maodouchat.di.SessionGenerationCounter
+import com.maodouchat.domain.messaging.TypingPresenceStore
+import com.maodouchat.messaging.v2.MessagingV2Runtime
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
-import com.maodouchat.network.WebSocketTransport
-import com.maodouchat.core.realtime.AccountScopedRealtimeConnectionManager
-import com.maodouchat.session.TokenManagerSessionContextProvider
 import com.maodouchat.push.PushRegistrationManager
-import com.maodouchat.util.AppLocaleManager
 import com.maodouchat.security.SecureSessionManager
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
+import com.maodouchat.session.TokenManagerSessionContextProvider
+import com.maodouchat.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * Application 类 — 全局初始化
+ * Application 类 — 全局初始化与薄壳委托入口。
+ *
+ * 依赖图已拆分为两层：
+ * - [AppGraph]（进程级、无 Context/账号依赖）：`applicationScope`、实时事件分发/桥接、
+ *   V2 变更总线、群成员内存快照及跨 ViewModel 事件流；
+ * - [AccountSessionComponent]（账号/加密存储作用域）：实时连接管理器、Room/SQLCipher、
+ *   Signal 协议栈、`SecureSessionManager`、`SenderKeyRetryManager`、OCR 索引器、
+ *   `MessagingV2Runtime`、私密会话控制器及会话世代计数。
+ *
+ * 本类仅保留 Android Application 生命周期、`ImageLoader` 重建、本地存储重建编排入口，
+ * 以及强绑定 `MaodouchatApp` Context / 重建清空链的 `sendFacadeCache`、`repositoryCache`、
+ * `conversationReadReceiptCoordinator`；全部既有公开与 internal 成员签名保持逐字不变。
  *
  * 启动优化：加密数据库（SQLCipher ~100ms+ 解密）+ SignalProtocol 初始化移到后台线程，
  * 不阻塞首帧渲染。database / signalProtocol / secureSessionManager 均延迟到首次访问时创建，
@@ -59,121 +60,110 @@ class MaodouchatApp : Application() {
         com.maodouchat.perf.StartupTracer.beginColdStart()
     }
 
-    @Volatile internal var _database: AppDatabase? = null
-    @Volatile internal var _signalProtocol: SignalProtocol? = null
-    @Volatile internal var _secureSessionManager: SecureSessionManager? = null
-    @Volatile internal var _senderKeyRetryManager: SenderKeyRetryManager? = null
-    @Volatile internal var _imageOcrAutoIndexer: com.maodouchat.ai.ImageOcrAutoIndexer? = null
-    @Volatile internal var _messagingV2Runtime: MessagingV2Runtime? = null
-    @Volatile internal var _secretConversationController: com.maodouchat.security.DefaultSecretConversationController? = null
-    val realtimeEventDispatcher: com.maodouchat.core.realtime.RealtimeEventDispatcher by lazy {
-        com.maodouchat.core.realtime.DefaultRealtimeEventDispatcher()
-    }
-
-    val webSocketEventBridge: WebSocketEventBridge by lazy {
-        WebSocketEventBridge(realtimeEventDispatcher)
-    }
-
-    private val realtimeConnectionManager by lazy {
-        AccountScopedRealtimeConnectionManager(
-            sessionContextProvider = TokenManagerSessionContextProvider(TokenManager.getInstance(this)),
-            transport = WebSocketTransport,
+    private val accountSession: AccountSessionComponent by lazy {
+        AccountSessionComponent(
+            app = this,
+            sessionContextProviderFactory = {
+                TokenManagerSessionContextProvider(TokenManager.getInstance(this))
+            },
             scope = applicationScope,
+            realtimeEventDispatcher = realtimeEventDispatcher,
+            sessionGeneration = sessionGenerationCounter,
+            tokenManagerProvider = { TokenManager.getInstance(this) },
+            onEncryptedDatabaseDestroyed = { rebuildLocalStorage() },
         )
     }
 
-    fun ensureRealtimeConnected() {
-        val token = TokenManager.getInstance(this).getToken()
-        val userId = TokenManager.getInstance(this).getUserId()
-        if (!token.isNullOrBlank() && !userId.isNullOrBlank()) {
-            realtimeConnectionManager.start(
-                serverUrl = ApiConfig.WS_URL,
-                accessToken = token,
-                owner = com.maodouchat.core.session.SessionContext(ownerUserId = userId, generation = currentSessionGeneration()),
-                reconnect = true
-            )
+    internal var _database: AppDatabase?
+        get() = accountSession._database
+        set(value) {
+            accountSession._database = value
         }
+
+    internal var _signalProtocol: SignalProtocol?
+        get() = accountSession._signalProtocol
+        set(value) {
+            accountSession._signalProtocol = value
+        }
+
+    internal var _secureSessionManager: SecureSessionManager?
+        get() = accountSession._secureSessionManager
+        set(value) {
+            accountSession._secureSessionManager = value
+        }
+
+    internal var _senderKeyRetryManager: SenderKeyRetryManager?
+        get() = accountSession._senderKeyRetryManager
+        set(value) {
+            accountSession._senderKeyRetryManager = value
+        }
+
+    internal var _imageOcrAutoIndexer: com.maodouchat.ai.ImageOcrAutoIndexer?
+        get() = accountSession._imageOcrAutoIndexer
+        set(value) {
+            accountSession._imageOcrAutoIndexer = value
+        }
+
+    internal var _messagingV2Runtime: MessagingV2Runtime?
+        get() = accountSession._messagingV2Runtime
+        set(value) {
+            accountSession._messagingV2Runtime = value
+        }
+
+    internal var _secretConversationController: com.maodouchat.security.DefaultSecretConversationController?
+        get() = accountSession._secretConversationController
+        set(value) {
+            accountSession._secretConversationController = value
+        }
+
+    val realtimeEventDispatcher: com.maodouchat.core.realtime.RealtimeEventDispatcher
+        get() = appGraph.realtimeEventDispatcher
+
+    val webSocketEventBridge: WebSocketEventBridge
+        get() = appGraph.webSocketEventBridge
+
+    fun ensureRealtimeConnected() {
+        accountSession.ensureRealtimeConnected()
     }
 
     fun disconnectRealtime() {
-        realtimeConnectionManager.stopCurrent()
+        accountSession.disconnectRealtime()
     }
 
     // 延迟初始化 + 双检锁：后台线程首次访问时创建，不阻塞 onCreate
     val database: AppDatabase
-        get() = _database ?: synchronized(this) {
-            _database ?: AppDatabase.getInstance(this).also { _database = it }
-        }
+        get() = accountSession.database
 
     val signalProtocol: SignalProtocol
-        get() = _signalProtocol ?: synchronized(this) {
-            _signalProtocol ?: SignalProtocol(database.signalKeyDao(), database.identityTrustDao())
-                .also { _signalProtocol = it }
-        }
+        get() = accountSession.signalProtocol
 
     val secureSessionManager: SecureSessionManager
-        get() = _secureSessionManager ?: synchronized(this) {
-            _secureSessionManager ?: SecureSessionManager(
-                context = this,
-                database = database,
-                signalProtocol = signalProtocol,
-                tokenManager = TokenManager.getInstance(this),
-                realtimeConnectionManager = realtimeConnectionManager,
-                onEncryptedDatabaseDestroyed = { rebuildLocalStorage() }
-            ).also { _secureSessionManager = it }
-        }
+        get() = accountSession.secureSessionManager
 
     val senderKeyRetryManager: SenderKeyRetryManager
-        get() = _senderKeyRetryManager ?: synchronized(this) {
-            _senderKeyRetryManager ?: SenderKeyRetryManager(
-                retryDao = database.senderKeyRetryDao(),
-                signalProtocol = signalProtocol,
-                tokenManager = TokenManager.getInstance(this),
-                context = this
-            ).also { _senderKeyRetryManager = it }
-        }
+        get() = accountSession.senderKeyRetryManager
 
     val imageOcrAutoIndexer: com.maodouchat.ai.ImageOcrAutoIndexer
-        get() = _imageOcrAutoIndexer ?: synchronized(this) {
-            _imageOcrAutoIndexer ?: com.maodouchat.ai.ImageOcrAutoIndexer(
-                context = this,
-                database = database
-            ).also { _imageOcrAutoIndexer = it }
-        }
+        get() = accountSession.imageOcrAutoIndexer
 
     val messagingV2Runtime: MessagingV2Runtime
-        get() = _messagingV2Runtime ?: synchronized(this) {
-            _messagingV2Runtime ?: MessagingV2Runtime(
-                app = this,
-                scope = applicationScope,
-                realtimeDispatcher = realtimeEventDispatcher,
-            ).also {
-                _messagingV2Runtime = it
-            }
-        }
+        get() = accountSession.messagingV2Runtime
 
     val messagingV2Outbox: com.maodouchat.messaging.v2.MessagingV2Outbox
-        get() = messagingV2Runtime.outboxWriter
+        get() = accountSession.messagingV2Outbox
 
     /** 登录成功/删库重建后的统一钩子，V2 收发与 sender-key 重试都必须重新在跑。 */
     fun ensureMessagingRuntimeStarted() {
-        messagingV2Runtime.start()
-        senderKeyRetryManager.start(applicationScope)
+        accountSession.ensureMessagingRuntimeStarted()
     }
 
     val secretConversationController: com.maodouchat.security.DefaultSecretConversationController
-        get() = _secretConversationController ?: synchronized(this) {
-            _secretConversationController ?: com.maodouchat.security.DefaultSecretConversationController(
-                context = this,
-                database = database,
-                scope = applicationScope,
-            ).also {
-                _secretConversationController = it
-            }
-        }
+        get() = accountSession.secretConversationController
 
     // 发送门面只保留一个 App 作用域实例：主聊天、Agent、快捷回复共用同一份
     // 持久化幂等台账；删库重建时由 sendFacadeCache.clear() 丢弃旧库引用。
+    // 留在 MaodouchatApp 原因：AppSendFacadeCache 直接持有 MaodouchatApp 实例并跨
+    // AppGraph / AccountSessionComponent 组合数据库、outbox 与私密会话控制器。
     internal val sendFacadeCache by lazy {
         com.maodouchat.AppSendFacadeCache(
             app = this,
@@ -192,6 +182,8 @@ class MaodouchatApp : Application() {
         get() =
             sendFacadeCache.quickReplyUseCase
 
+    // 留在 MaodouchatApp 原因：每次访问按当前 Context/database/outbox/chatRepository 现装，
+    // 横跨账户作用域存储与应用级仓库缓存。
     val conversationReadReceiptCoordinator: com.maodouchat.conversation.ConversationReadReceiptCoordinator
         get() = com.maodouchat.conversation.DefaultConversationReadReceiptCoordinator(
             context = this,
@@ -202,30 +194,25 @@ class MaodouchatApp : Application() {
             chatRepository = chatRepository,
         )
 
-    internal val messagingV2MutationEvents by lazy {
-        com.maodouchat.domain.messaging.MessagingV2MutationEventBus()
-    }
-
+    internal val messagingV2MutationEvents
+        get() = appGraph.messagingV2MutationEvents
 
     /** 通知中心聚合仓库：统一持久化所有的应用层通知事件 */
     val notificationCenter: NotificationCenterRepository get() = repositoryCache.notificationCenter
 
     /** 群成员状态与快照存储（U06） */
-    val groupMembershipStore: com.maodouchat.domain.groups.GroupMembershipStore by lazy {
-        com.maodouchat.domain.groups.InMemoryGroupMembershipStore()
-    }
+    val groupMembershipStore: com.maodouchat.domain.groups.GroupMembershipStore
+        get() = appGraph.groupMembershipStore
 
     val userRepository: com.maodouchat.data.repository.UserRepository get() = repositoryCache.user
 
     val chatRepository: com.maodouchat.data.repository.ChatRepository get() = repositoryCache.chat
 
     // 全局应用作用域 — 用 SupervisorJob + CoroutineExceptionHandler 避免未捕获异常直接崩溃
-    val applicationScope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, throwable ->
-            android.util.Log.e("MaodouchatApp", "applicationScope coroutine failed", throwable)
-        }
-    )
+    val applicationScope get() = appGraph.applicationScope
 
+    // 留在 MaodouchatApp 原因：AppRepositoryCache 直接持有 MaodouchatApp 引用并由
+    // rebuildLocalStorageLifecycle() 显式清空，避免把 Context 泄漏到无状态 AppGraph。
     internal val repositoryCache by lazy {
         AppRepositoryCache(this, { database }, applicationScope)
     }
@@ -255,7 +242,7 @@ class MaodouchatApp : Application() {
         com.maodouchat.network.ServerIdentity.refreshAsync()
         // TokenManager is a process singleton; initialize it before any network worker may read tokens.
         TokenManager.getInstance(this)
-        WebSocketClient.install(realtimeConnectionManager)
+        WebSocketClient.install(accountSession.realtimeConnectionManager)
         webSocketEventBridge.start(WebSocketClient.events, applicationScope)
         applicationScope.launch { PushRegistrationManager.initialize(this@MaodouchatApp) }
         runCatching {
@@ -516,64 +503,39 @@ class MaodouchatApp : Application() {
         lateinit var instance: MaodouchatApp
             private set
 
-        /**
-         * 跨 ViewModel 共享的"已读事件"流：
-         * ChatDetailViewModel 标记消息已读后 emit chatId，
-         * ChatListViewModel 收集后将对应聊天的 unreadCount 归零。
-         */
-        private val _chatReadEvents = kotlinx.coroutines.flow.MutableSharedFlow<ChatReadEvent>(extraBufferCapacity = 16)
-        val chatReadEvents = _chatReadEvents.asSharedFlow()
+        private val sessionGenerationCounter = SessionGenerationCounter()
+        private val appGraph = AppGraph(
+            sessionGenerationProvider = sessionGenerationCounter::current,
+        )
+
+        val chatReadEvents = appGraph.chatReadEvents
         fun emitChatRead(chatId: String) {
-            _chatReadEvents.tryEmit(ChatReadEvent(chatId = chatId, sessionGeneration = sessionGeneration))
+            appGraph.emitChatRead(chatId)
         }
 
-        /**
-         * 跨 ViewModel 共享的"列表预览变更"流：
-         * - 发送/附件 finalize：带 previewText + typeWire，列表单调更新时间
-         * - delete/revoke 本地成功：forceFromLocal=true，列表从 Room 重算 tail（可清空/回退）
-         */
-        private val _chatMessageSentEvents =
-            kotlinx.coroutines.flow.MutableSharedFlow<ChatMessageSentEvent>(extraBufferCapacity = 16)
-        val chatMessageSentEvents = _chatMessageSentEvents.asSharedFlow()
+        val chatMessageSentEvents = appGraph.chatMessageSentEvents
         fun emitMessageSent(
             chatId: String,
             previewText: String,
             messageTypeWire: String = "TEXT",
             playSendSound: Boolean = true,
         ) {
-            // 只在用户真正发出消息时响。解密预览/进会话刷新不得走发送音。
-            if (playSendSound) {
-                com.maodouchat.util.InAppSoundPlayer.playSendTone()
-            }
-            _chatMessageSentEvents.tryEmit(
-                ChatMessageSentEvent(
-                    chatId = chatId,
-                    previewText = previewText,
-                    messageTypeWire = messageTypeWire,
-                    forceFromLocal = false,
-                    sessionGeneration = sessionGeneration,
-                )
-            )
-        }
-        /** After local delete/revoke (or head edit), list recomputes lastMessage from Room. */
-        fun emitChatListPreviewRefresh(chatId: String) {
-            if (chatId.isBlank()) return
-            _chatMessageSentEvents.tryEmit(
-                ChatMessageSentEvent(
-                    chatId = chatId,
-                    forceFromLocal = true,
-                    sessionGeneration = sessionGeneration,
-                )
+            appGraph.emitMessageSent(
+                chatId = chatId,
+                previewText = previewText,
+                messageTypeWire = messageTypeWire,
+                playSendSound = playSendSound,
             )
         }
 
-        private val _attachmentFinalizedEvents =
-            kotlinx.coroutines.flow.MutableSharedFlow<AttachmentFinalizedEvent>(extraBufferCapacity = 16)
-        val attachmentFinalizedEvents = _attachmentFinalizedEvents.asSharedFlow()
+        /** After local delete/revoke (or head edit), list recomputes lastMessage from Room. */
+        fun emitChatListPreviewRefresh(chatId: String) {
+            appGraph.emitChatListPreviewRefresh(chatId)
+        }
+
+        val attachmentFinalizedEvents = appGraph.attachmentFinalizedEvents
         fun emitAttachmentFinalized(message: Message) {
-            _attachmentFinalizedEvents.tryEmit(
-                AttachmentFinalizedEvent(message = message, sessionGeneration = sessionGeneration)
-            )
+            appGraph.emitAttachmentFinalized(message)
         }
 
         /**
@@ -599,19 +561,10 @@ class MaodouchatApp : Application() {
         @Volatile
         var activeChatOpenedAtMs: Long = 0L
 
-        /**
-         * Process-local session epoch for deep-links / buffered navigation.
-         * Bumped on logout so pending notification targets and open-missed events
-         * from the previous account cannot fire after the next login.
-         */
-        @Volatile
-        private var sessionGeneration: Long = 0L
-        private val navigationRequestSequence = java.util.concurrent.atomic.AtomicLong(0L)
-
-        fun currentSessionGeneration(): Long = sessionGeneration
+        fun currentSessionGeneration(): Long = sessionGenerationCounter.current()
 
         fun invalidateSessionGeneration() {
-            sessionGeneration += 1L
+            sessionGenerationCounter.invalidate()
         }
 
         /** 推送/通知中心统一入口：保存"通知中心聚合"条目。 */
@@ -619,45 +572,28 @@ class MaodouchatApp : Application() {
             instance.notificationCenter.add(item, expectedUserId)
         }
 
-        private val _incomingCallWakeEvents =
-            kotlinx.coroutines.flow.MutableStateFlow<IncomingCallWake?>(null)
-        val incomingCallWakeEvents = _incomingCallWakeEvents.filterNotNull()
+        val incomingCallWakeEvents = appGraph.incomingCallWakeEvents
         fun emitIncomingCallWake(wake: IncomingCallWake = IncomingCallWake()) {
-            _incomingCallWakeEvents.value = wake.copy(
-                sessionGeneration = wake.sessionGeneration.takeIf { it != 0L } ?: sessionGeneration,
-                requestId = navigationRequestSequence.incrementAndGet(),
-            )
+            appGraph.emitIncomingCallWake(wake)
         }
         fun consumeIncomingCallWake(wake: IncomingCallWake) {
-            _incomingCallWakeEvents.compareAndSet(wake, null)
+            appGraph.consumeIncomingCallWake(wake)
         }
 
-        private val _openMissedCallsEvents =
-            kotlinx.coroutines.flow.MutableStateFlow<OpenMissedCallsRequest?>(null)
-        val openMissedCallsEvents = _openMissedCallsEvents.filterNotNull()
+        val openMissedCallsEvents = appGraph.openMissedCallsEvents
         fun emitOpenMissedCalls(atMillis: Long = System.currentTimeMillis()) {
-            _openMissedCallsEvents.value = OpenMissedCallsRequest(
-                atMillis = atMillis,
-                sessionGeneration = sessionGeneration,
-                requestId = navigationRequestSequence.incrementAndGet(),
-            )
+            appGraph.emitOpenMissedCalls(atMillis)
         }
         fun consumeOpenMissedCalls(request: OpenMissedCallsRequest) {
-            _openMissedCallsEvents.compareAndSet(request, null)
+            appGraph.consumeOpenMissedCalls(request)
         }
 
-        private val _openContactsEvents =
-            kotlinx.coroutines.flow.MutableStateFlow<OpenContactsRequest?>(null)
-        val openContactsEvents = _openContactsEvents.filterNotNull()
+        val openContactsEvents = appGraph.openContactsEvents
         fun emitOpenContacts(atMillis: Long = System.currentTimeMillis()) {
-            _openContactsEvents.value = OpenContactsRequest(
-                atMillis = atMillis,
-                sessionGeneration = sessionGeneration,
-                requestId = navigationRequestSequence.incrementAndGet(),
-            )
+            appGraph.emitOpenContacts(atMillis)
         }
         fun consumeOpenContacts(request: OpenContactsRequest) {
-            _openContactsEvents.compareAndSet(request, null)
+            appGraph.consumeOpenContacts(request)
         }
     }
 }
