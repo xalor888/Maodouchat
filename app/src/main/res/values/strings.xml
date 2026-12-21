@@ -1597,6 +1597,14 @@
     <string name="privacy_online_everyone">所有人</string>
     <string name="privacy_online_contacts">仅联系人</string>
     <string name="privacy_online_nobody">无人</string>
+    <string name="privacy_presence_exceptions_title">在线状态例外名单</string>
+    <string name="privacy_presence_exceptions_subtitle">为指定好友单独设置总是共享或永不共享在线状态</string>
+    <string name="privacy_presence_exceptions_empty">暂无好友可设置例外名单</string>
+    <string name="privacy_presence_exceptions_load_failed">例外名单加载失败</string>
+    <string name="privacy_presence_exceptions_save_failed">例外名单保存失败</string>
+    <string name="privacy_presence_exceptions_mode_default">默认</string>
+    <string name="privacy_presence_exceptions_mode_allow">总是共享</string>
+    <string name="privacy_presence_exceptions_mode_deny">永不共享</string>
     <string name="about_source">开源地址</string>
     <string name="about_source_url">https://github.com/xalor888/Maodouchat</string>
     <string name="about_licenses">开源许可</string>

@@ -1618,6 +1618,14 @@
     <string name="privacy_online_everyone">Everyone</string>
     <string name="privacy_online_contacts">Contacts</string>
     <string name="privacy_online_nobody">Nobody</string>
+    <string name="privacy_presence_exceptions_title">Online status exceptions</string>
+    <string name="privacy_presence_exceptions_subtitle">Always share or hide your online status for specific friends</string>
+    <string name="privacy_presence_exceptions_empty">No friends available for exceptions</string>
+    <string name="privacy_presence_exceptions_load_failed">Could not load online status exceptions</string>
+    <string name="privacy_presence_exceptions_save_failed">Could not save online status exceptions</string>
+    <string name="privacy_presence_exceptions_mode_default">Default</string>
+    <string name="privacy_presence_exceptions_mode_allow">Always</string>
+    <string name="privacy_presence_exceptions_mode_deny">Never</string>
     <string name="about_source">Source code</string>
     <string name="about_source_url">https://github.com/xalor888/Maodouchat</string>
     <string name="about_licenses">Open-source licenses</string>
