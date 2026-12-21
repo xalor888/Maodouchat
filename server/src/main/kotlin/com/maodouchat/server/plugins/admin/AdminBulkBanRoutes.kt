@@ -13,7 +13,7 @@ import io.ktor.server.routing.post
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 批量封禁/解封。 */
+/** 批量封禁（解封路由已收敛至 AdminBulkClearRoutes）。 */
 internal fun Route.configureAdminBulkBanRoutes(
     authTokenRepo: AuthTokenRepository,
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
@@ -45,28 +45,6 @@ putJsonElement("banned", banned)
 putJsonElement("skipped", skipped)
 put("until", until)
 put("count", banned.size)
-        }
-    )
-    }
-
-    post("/users/bulk-unban") {
-        if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
-        val actorId = call.requireUserId()
-        val body = runCatching { call.receiveBoundedText(MAX_ADMIN_JSON_BODY_CHARS) }.getOrNull().orEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val ids = parseAdminIds(obj)
-        if (ids.isEmpty()) {
-            return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("userIds required"))
-        }
-        val result = userDispositionService.bulkClear(actorId, ids, UserDispositionField.SUSPEND, "ADMIN_BULK_UNBAN", "cleared suspension")
-        val updated = result.updated
-        val skipped = result.skipped
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-putJsonElement("updated", updated)
-putJsonElement("skipped", skipped)
-put("count", updated.size)
         }
     )
     }

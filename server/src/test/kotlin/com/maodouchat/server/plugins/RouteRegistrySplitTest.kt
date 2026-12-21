@@ -343,7 +343,7 @@ class RouteRegistrySplitTest {
             "AdminBulkMessageRestrictToggleRoutes.kt",
             "AdminBulkMessageRestrictTimedRoutes.kt",
             "AdminBulkPostRestrictRoutes.kt",
-            "AdminBulkClearRestrictionsRoutes.kt",
+            "AdminBulkClearRoutes.kt",
             "AdminBulkProfileRoutes.kt",
             "AdminBulkSettingRoutes.kt",
         )

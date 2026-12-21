@@ -13,5 +13,5 @@ internal fun Route.configureAdminBulkDispositionRoutes(
     configureAdminBulkSuspendRoutes(authTokenRepo, userDispositionService, sessionService)
     configureAdminBulkMessageRestrictRoutes(userDispositionService)
     configureAdminBulkPostRestrictRoutes(userDispositionService)
-    configureAdminBulkClearRestrictionsRoutes(userDispositionService)
+    configureAdminBulkClearRoutes(userDispositionService)
 }

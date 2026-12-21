@@ -11,7 +11,7 @@ import io.ktor.server.routing.post
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 批量禁发消息：开关与清除。 */
+/** 批量禁发消息：按天设置（清除路由已收敛至 AdminBulkClearRoutes）。 */
 internal fun Route.configureAdminBulkMessageRestrictToggleRoutes(
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
 )
@@ -36,48 +36,6 @@ internal fun Route.configureAdminBulkMessageRestrictToggleRoutes(
         putJsonElement("updated", updated)
         putJsonElement("skipped", skipped)
         put("until", until)
-        put("count", updated.size)
-                }
-            )
-            }
-
-        post("/users/bulk-message-unrestrict") {
-            if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
-            val actorId = call.requireUserId()
-            val body = runCatching { call.receiveBoundedText(MAX_ADMIN_JSON_BODY_CHARS) }.getOrNull().orEmpty()
-            val obj = call.requireJsonObjectOr400(body) ?: return@post
-            val ids = parseAdminIds(obj)
-            if (ids.isEmpty()) {
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("userIds required"))
-            }
-            val result = userDispositionService.bulkClear(actorId, ids, UserDispositionField.MESSAGE, "ADMIN_BULK_MESSAGE_UNRESTRICT", "cleared")
-            val updated = result.updated
-            val skipped = result.skipped
-            call.respond(
-            buildJsonObject {
-    put("ok", true)
-    putJsonElement("updated", updated)
-    putJsonElement("skipped", skipped)
-    put("count", updated.size)
-            }
-        )
-        }
-
-        post("/users/bulk-clear-message-restrict") {
-                if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("forbidden"))
-                val actorId = call.requireUserId()
-                val body = runCatching { call.receiveBoundedText(MAX_ADMIN_JSON_BODY_CHARS) }.getOrNull().orEmpty()
-                val obj = call.requireJsonObjectOr400(body) ?: return@post
-                val ids = parseAdminIds(obj)
-                if (ids.isEmpty()) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("userIds required"))
-                val result = userDispositionService.bulkClear(actorId, ids, UserDispositionField.MESSAGE, "ADMIN_BULK_CLEAR_MSG_RESTRICT", "cleared")
-                val updated = result.updated
-                val skipped = result.skipped
-                call.respond(
-                buildJsonObject {
-        put("ok", true)
-        putJsonElement("updated", updated)
-        putJsonElement("skipped", skipped)
         put("count", updated.size)
                 }
             )
