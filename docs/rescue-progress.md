@@ -45,6 +45,9 @@
 | 663e31b7c | Telegram 体感：聊天详情离线优先——有本地缓存时先应用聊天头+最近消息（initialTimelineReady=true），远端 fetchChatById 落定后再执行回执/阅后即焚/附件补齐等副作用一次；保留 initialUiRevision 防 SenderKey 漏失效。 |
 | bbccada7c | Telegram 体感：允许快速连发——`pendingSendCount` 跟踪在途发送，去掉 ChatSendGuard 的 isSending 硬拒与 UI 按钮置灰；并发成功/失败互不影响，双击由清空后的 BLANK 守卫拦截。 |
 | 7940ec5bb | 连发收尾：新增共用 `beginSend()/endSend()`，附件/静态位置/实时位置/语音发送全部接入计数；不再误清并发文本 isSending，文本在途可发附件；app 6159、domain:messaging 4118、core:model 816 全绿。 |
+| 6b6b9e56a | 复核高危修复：lastSeen 尊重 target 自身 showOnline/onlineVisibility（nobody/非好友 contacts 不泄露精确或档位）；RuntimeConfigService shutdown 后同 JVM 可重建 scope 且 invokeOnCompletion 兜底复位；会话列表离线首帧过滤已删会话、同步 secretChatIds、不覆盖已有新状态。 |
+| 17886cf01 | 复核修复（服务端）：频道 join 遵守单频道 member_limit、单候选 EXISTS 拉黑查询；PUT username 加 channels_enabled 门禁且同名更新幂等不 bump revision；WS 到期后异常/宽限改 5s 短重试。 |
+| 6278b8cb6 | 复核修复（客户端）：pendingSendCount 异常/取消/已取消 scope 恰好 endSend 一次；话题串回复同步锁防同帧双击；离线首帧后远端返回不再翻回 hasMoreOlderMessages；主题哨兵用 contains 保留 #80000000、主题包剥 UTF-8 BOM。 |
 
 ## 验证
 
