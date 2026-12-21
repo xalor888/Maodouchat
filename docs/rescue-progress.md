@@ -73,6 +73,7 @@
 | ebe545506 | OIDC Android 闭环：服务端精确放行 `maodouchat://oidc` 回调；DTO/AuthApi 3 方法/仓库；LoginScreen 状态显示按钮→浏览器 start→深链回调进 `OidcCallbackBus`→`exchangeOidcCode` 复用会话落盘/Signal 初始化；Manifest host oidc；parity 3026；app/server 测试绿。设置页 unlink UI 待做。 |
 | ad5ace9da | OIDC 解绑 UI：安全中心 `AccountSecurityOidcUnlinkSection`（enabled 才显示、确认弹窗、`unlinkOidc`、成功/未绑定/409 唯一登录方式/失败映射）；AuthApi/AuthApiClient/AuthNetworkRepository 增 unlinkOidc；9 条中英文案（parity 3035）；5 条控制器单测；server 全量 1001 绿（17m07s）。 |
 | 8e4ba8df2 | OIDC 安全复核修复：多 aud 必须 azp=client_id（防 aud 混用）、sub≤255 且无控制字符/首尾空白；callback 剔除 redirectTo 已有 oidc_code（防参数污染）；注销清理 oauth_identities；Android 挂起尝试绑定 baseUrl+10min TTL（防 Login CSRF/跨服误投）、busy 不消费 code、已登录不换会话、切服重置 oidcEnabled。 |
+| 8b6329af8 | OIDC 风险续修：exchange 对本地启用 TOTP 的用户 fail-closed（403 OIDC_TOTP_REQUIRED，防绕过第二因子）；`error` 回调顺手消费 state；exchange code TTL 从落定时刻计时；Android 授权 URL 强制 https（仅 loopback http 例外）。 |
 
 ## 验证
 
