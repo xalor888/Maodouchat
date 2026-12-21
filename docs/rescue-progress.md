@@ -96,6 +96,7 @@
 | fcd7e07d8 | **Phase 2 批次 4：WebRTCManager 三块拆分**——1189 行 → 薄门面 395 行 + `WebRTCMediaController`(277) 本地媒体 / `WebRTCPeerController`(446) 直连与 ICE / `WebRTCGroupCallController`(416) 群 Mesh；公开 API 43 个成员零增删、锁语义与释放顺序不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m45s，我独立复跑）。 |
 | 9a3051647 | **Phase 2 批次 5：手写 AppGraph / AccountSessionComponent**——`MaodouchatApp` 663→599 行；进程级依赖与 6 组事件总线迁入 `di/AppGraph.kt`(180)，账号作用域依赖（realtime/secure session/sender-key retry/messaging runtime/会话世代）迁入 `di/AccountSessionComponent.kt`(178)；**62 个公开成员签名零增删**（javap 交叉核对）、`@Volatile` 后备字段语义不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m41s，我独立复跑）。 |
 | e4e60ddeb | **Phase 2 批次 6：ChatDetailViewModel 三 Store 拆分**——631→566 行；`ChatDetailAiStore`(91，24 个 AI 委托) / `ChatDetailReadReceiptStore`(9) / `ChatDetailLocationStore`(20) 以**同包扩展属性**读写 `deps.*`，调用方与 import 零改动；成员名集合比对 REMOVED=[]（仅 `deps` 由 private 放宽为 internal 以支持同包扩展访问）；app 全量 **6222 tests / 0 fail / 1 skip**（2m54s，我独立复跑）。 |
+| 5c5846155 | **Phase 2 批次 7：Admin 批量设置路由表驱动**——`AdminBulkSettingRoutes` 5 条声明式 spec（searchable 固定 true/false + 参数化、showStatus、showOnline），合并删除 2 个同构文件（-148L）；**audit action / detail 格式 / 响应键逐字不变**（单测逐条断言），路由集合零变化（582 基线快照未改）；server 全量 **1041 tests / 0 fail**（子代理跑，14.5 分钟），我另跑定向门禁 8 条绿。 |
 
 ## 验证
 
