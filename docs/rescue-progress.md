@@ -95,6 +95,7 @@
 | f20bfe718 | **Phase 2 批次 3：Bot 路由表驱动**——新建 `BotRouteTable.kt`（60 条声明式注册表：8 布尔探针 + 19 healthz + 20 旗标探针 + 13 旗标投影），合并删除 12 个同构路由文件（-631L）；路由集合**零变化**（ApiRouteSetInvariance 343 基线、ServerAuthz 582 基线均不变，冻结快照未改）；BotRouteTableTest 5 绿；server 全量 **1037 tests / 0 fail**（16m55s）。 |
 | fcd7e07d8 | **Phase 2 批次 4：WebRTCManager 三块拆分**——1189 行 → 薄门面 395 行 + `WebRTCMediaController`(277) 本地媒体 / `WebRTCPeerController`(446) 直连与 ICE / `WebRTCGroupCallController`(416) 群 Mesh；公开 API 43 个成员零增删、锁语义与释放顺序不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m45s，我独立复跑）。 |
 | 9a3051647 | **Phase 2 批次 5：手写 AppGraph / AccountSessionComponent**——`MaodouchatApp` 663→599 行；进程级依赖与 6 组事件总线迁入 `di/AppGraph.kt`(180)，账号作用域依赖（realtime/secure session/sender-key retry/messaging runtime/会话世代）迁入 `di/AccountSessionComponent.kt`(178)；**62 个公开成员签名零增删**（javap 交叉核对）、`@Volatile` 后备字段语义不变、调用方零改动；app 全量 **6222 tests / 0 fail / 1 skip**（2m41s，我独立复跑）。 |
+| e4e60ddeb | **Phase 2 批次 6：ChatDetailViewModel 三 Store 拆分**——631→566 行；`ChatDetailAiStore`(91，24 个 AI 委托) / `ChatDetailReadReceiptStore`(9) / `ChatDetailLocationStore`(20) 以**同包扩展属性**读写 `deps.*`，调用方与 import 零改动；成员名集合比对 REMOVED=[]（仅 `deps` 由 private 放宽为 internal 以支持同包扩展访问）；app 全量 **6222 tests / 0 fail / 1 skip**（2m54s，我独立复跑）。 |
 
 ## 验证
 
