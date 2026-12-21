@@ -1,6 +1,6 @@
 # 第三方授权登录（OIDC / OAuth2）设计草案
 
-> 状态：设计草案（2026-12-21，Round 42）；**P0 基础设施已落地（`1f2eb9980`：配置校验 + PKCE/state/nonce/claims/JWKS 验签纯函数与测试；`80c699c02`：OIDC Provider HTTP 客户端 discovery/JWKS/token exchange/verifyIdToken；`858470c11`：迁移 v15 + AES-256-GCM verifier 加密 + OidcAuthRepository；`6ecc7db5d`：`GET /api/auth/oidc/status` 与 `POST /api/auth/oidc/start`）**，P1 callback/exchange/unlink 与会话签发尚未实现。目标：为 Maodouchat 增加可配置的通用 OpenID Connect 登录，
+> 状态：设计草案（2026-12-21，Round 42）；**P0 + P1 服务端已落地（`1f2eb9980`/`80c699c02`/`858470c11`/`6ecc7db5d`/`6c7c9bfcb`：配置校验、PKCE/state/nonce、claims/JWKS 验签、HTTP 客户端、迁移 v15/v16、OidcAuthRepository、status/start/callback/exchange/unlink；当前仅已绑定账号可登录，不自动注册/合并）**；Android 入口与自动注册待做。目标：为 Maodouchat 增加可配置的通用 OpenID Connect 登录，
 > 不自造密码/OAuth 协议，不引入「前端隐式流」。
 
 ## 1. 范围与目标
