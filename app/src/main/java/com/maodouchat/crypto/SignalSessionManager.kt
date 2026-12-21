@@ -210,19 +210,6 @@ internal class SignalSessionManager(
                         context.localDeviceId,
                     )
                 }
-            if (!forceRefresh &&
-                knownSessionDeviceIds.isNotEmpty() &&
-                knownSessionDeviceIds.none { sessionNeedsSetup(recipientId, it) }
-            ) {
-                return Result.success(
-                    SessionCoverage(
-                        candidateDeviceIds = knownSessionDeviceIds,
-                        establishedDeviceIds = knownSessionDeviceIds,
-                        failuresByDevice = emptyMap(),
-                    )
-                )
-            }
-
             val bundlesResult = SignalKeyExchange.fetchCompatibleDevicePreKeyBundles(token, recipientId)
             val bundles = bundlesResult.getOrNull()
             val authoritativeBundles = bundles ?: emptyList()

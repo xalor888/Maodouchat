@@ -139,18 +139,20 @@ class SignalSessionManagerFastPathTest {
     }
 
     @Test
-    fun nullExpectedDevicesWithActiveSessionsSkipDiscoveryFetch() = runTest {
+    fun nullExpectedDevicesWithActiveSessionsStillDiscoverNewDevices() = runTest {
         activeSessions += SignalProtocolAddress("u2", 1)
         activeSessions += SignalProtocolAddress("u2", 3)
+        coEvery { SignalKeyExchange.fetchCompatibleDevicePreKeyBundles("t", "u2") } returns
+            Result.success(listOf(validBundle("u2", 1), validBundle("u2", 3), validBundle("u2", 5)))
 
         val coverage = manager.ensureSessionsDetailed(
             token = "t",
             recipientId = "u2",
         ).getOrThrow()
 
-        assertEquals(listOf(1, 3), coverage.candidateDeviceIds)
-        assertEquals(listOf(1, 3), coverage.establishedDeviceIds)
-        coVerify(exactly = 0) { SignalKeyExchange.fetchCompatibleDevicePreKeyBundles(any(), any()) }
+        // 无快照期望设备时不得凭本地旧会话集跳过发现，否则会漏掉对端新设备 5。
+        assertTrue(5 in coverage.candidateDeviceIds)
+        coVerify(exactly = 1) { SignalKeyExchange.fetchCompatibleDevicePreKeyBundles("t", "u2") }
     }
 
     @Test
