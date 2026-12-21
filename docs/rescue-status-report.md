@@ -72,7 +72,7 @@
 ### 4.3 已知风险/待后续
 
 - 频道 `channel_username` 迁移索引名与 Exposed 新库 DDL 命名可能不一致（无功能影响）。
-- 真实 PostgreSQL 16.16 上 `postgresIntegrationTest` 已跑通 **22 suites / 60 tests**（**含 v17 迁移矩阵复验**：空库→最新版本 17、旧库只补缺失版本、并发只记一次；另有升级数据保留/旧库升级/恢复升级）；5000 人频道 `EXPLAIN` 性能计划与 Redis 集成测试（本机无 redis-server/Docker）尚未执行；真机 OIDC 浏览器→App 端到端未实测。
+- 真实 PostgreSQL 16.16 上 `postgresIntegrationTest` 已跑通 **23 suites / 61 tests**（**含 v17 迁移矩阵复验**：空库→最新版本 17、旧库只补缺失版本、并发只记一次；另有升级数据保留/旧库升级/恢复升级）；**5000 人频道 `EXPLAIN (ANALYZE, BUFFERS)` 已验证**：点查路径命中 `pk_chat_participants`/`idx_chat_participants_user_id`（0.002–0.039ms、无 Seq Scan），并含对照组确保断言可失败）；**仍缺**：Redis 集成测试（本机无 redis-server/Docker）、真机 OIDC 浏览器→App 端到端、sync 端到端实网联调。
 - `presence_exceptions` 新增 DENY 未实时向被隐藏方广播撤回状态（下次查询/状态变更生效）。
 - 隐私 `showOnline=false` 为显式全局总闸，ALLOW 例外不能覆盖它；`onlineVisibility=nobody` 已与总闸解耦（`12c83a3aa`），`nobody + ALLOW` 可达。
 - 聊天详情离线首帧若已执行回执，同一轮 `loadChat` 远端返回更高 `memberRevision`/新边界时不重复发送（交由状态观察/下次打开）。
