@@ -2,9 +2,7 @@ package com.maodouchat.server.plugins
 
 import io.ktor.server.routing.Route
 
-/** Registers compatibility probes from data instead of one route implementation per name. */
+/** Registers compatibility probes from the unified declarative bot route table. */
 internal fun Route.configureBotProbeRoutes(botRateLimiter: BoundedRateLimiter) {
-    configureBotProbePingRoutes(botRateLimiter)
-    configureBotProbeBooleanRoutes(botRateLimiter)
-    configureBotProbeFlagRoutes(botRateLimiter)
+    configureBotRouteTable(BOT_PROBE_ROUTES, botRateLimiter)
 }

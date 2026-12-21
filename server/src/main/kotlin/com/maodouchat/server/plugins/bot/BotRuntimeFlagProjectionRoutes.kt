@@ -6,6 +6,7 @@ import com.maodouchat.server.service.isAppLockEnabled
 import com.maodouchat.server.service.isAutoDownloadEnabled
 import com.maodouchat.server.service.isBlindWatermarkEnabled
 import com.maodouchat.server.service.isBlockReportEnabled
+import com.maodouchat.server.service.isCallsEnabled
 import com.maodouchat.server.service.isCaptureAlertEnabled
 import com.maodouchat.server.service.isChatAnimationsEnabled
 import com.maodouchat.server.service.isChatArchiveEnabled
@@ -26,6 +27,7 @@ import com.maodouchat.server.service.isGroupPlayEnabled
 import com.maodouchat.server.service.isHapticsEnabled
 import com.maodouchat.server.service.isImageSendEnabled
 import com.maodouchat.server.service.isInAppSoundsEnabled
+import com.maodouchat.server.service.isLinkPreviewEnabled
 import com.maodouchat.server.service.isLiveLocationEnabled
 import com.maodouchat.server.service.isMarkdownEnabled
 import com.maodouchat.server.service.isMarkedUnreadEnabled
@@ -43,9 +45,12 @@ import com.maodouchat.server.service.isNotificationSoundEnabled
 import com.maodouchat.server.service.isNudgeEnabled
 import com.maodouchat.server.service.isPollsEnabled
 import com.maodouchat.server.service.isPostsEnabled
+import com.maodouchat.server.service.isPqxdhPreviewEnabled
+import com.maodouchat.server.service.isPresenceEnabled
 import com.maodouchat.server.service.isPushNotificationsEnabled
 import com.maodouchat.server.service.isQrCodeEnabled
 import com.maodouchat.server.service.isReactionsEnabled
+import com.maodouchat.server.service.isReadReceiptsEnabled
 import com.maodouchat.server.service.isRecentsExclusionEnabled
 import com.maodouchat.server.service.isRingtoneEnabled
 import com.maodouchat.server.service.isSafetyCodeEnabled
@@ -58,12 +63,16 @@ import com.maodouchat.server.service.isSecretChatExportBlockEnabled
 import com.maodouchat.server.service.isSecretCopyBlockEnabled
 import com.maodouchat.server.service.isSecretExternalLinkBlockEnabled
 import com.maodouchat.server.service.isSecretForwardBlockEnabled
+import com.maodouchat.server.service.isSecretLastSeenBlockEnabled
 import com.maodouchat.server.service.isSecretLinkPreviewBlockEnabled
 import com.maodouchat.server.service.isSecretListPreviewBlockEnabled
 import com.maodouchat.server.service.isSecretMediaExportBlockEnabled
 import com.maodouchat.server.service.isSecretNotifPreviewBlockEnabled
+import com.maodouchat.server.service.isSecretPresenceBlockEnabled
 import com.maodouchat.server.service.isSecretReactionBlockEnabled
+import com.maodouchat.server.service.isSecretReadReceiptBlockEnabled
 import com.maodouchat.server.service.isSecretStarBlockEnabled
+import com.maodouchat.server.service.isSecretTypingBlockEnabled
 import com.maodouchat.server.service.isSpoilerMediaEnabled
 import com.maodouchat.server.service.isStaticLocationEnabled
 import com.maodouchat.server.service.isStickersEnabled
@@ -76,26 +85,10 @@ import com.maodouchat.server.service.isViewOnceEnabled
 import com.maodouchat.server.service.isVoiceCallEnabled
 import io.ktor.server.routing.Route
 
-/** Runtime-flag projections backed by one ordered catalog instead of copied response builders. */
+/** Runtime-flag projections backed by the unified declarative bot route table. */
 internal fun Route.configureBotRuntimeFlagProjectionRoutes(botRateLimiter: BoundedRateLimiter) {
-    configureBotRuntimeFlagProjectionCoreRoutes(
-        botRateLimiter = botRateLimiter,
-    )
-    configureBotRuntimeFlagProjectionChatRoutes(
-        botRateLimiter = botRateLimiter,
-    )
-    configureBotRuntimeFlagProjectionSocialRoutes(
-        botRateLimiter = botRateLimiter,
-    )
-    configureBotRuntimeFlagProjectionSecureRoutes(
-        botRateLimiter = botRateLimiter,
-    )
+    configureBotRouteTable(BOT_RUNTIME_FLAG_PROJECTION_ROUTES, botRateLimiter)
 }
-
-internal data class BotRuntimeFlagProjection(
-    val path: String,
-    val flagNames: List<String>,
-)
 
 internal val BOT_CORE_FLAGS = listOf(
     "chatArchiveEnabled", "nearbyEnabled", "chatPinEnabled", "markedUnreadEnabled",
@@ -116,79 +109,92 @@ internal val BOT_CORE_FLAGS = listOf(
     "secretStarBlockEnabled",
 )
 
-internal fun readBotRuntimeFlag(name: String): Boolean = when (name) {
-    "aiEnabled" -> RuntimeConfigService.isAiEnabled()
-    "appLockEnabled" -> RuntimeConfigService.isAppLockEnabled()
-    "autoDownloadEnabled" -> RuntimeConfigService.isAutoDownloadEnabled()
-    "blindWatermarkEnabled" -> RuntimeConfigService.isBlindWatermarkEnabled()
-    "blockReportEnabled" -> RuntimeConfigService.isBlockReportEnabled()
-    "captureAlertEnabled" -> RuntimeConfigService.isCaptureAlertEnabled()
-    "chatAnimationsEnabled" -> RuntimeConfigService.isChatAnimationsEnabled()
-    "chatArchiveEnabled" -> RuntimeConfigService.isChatArchiveEnabled()
-    "chatDraftsEnabled" -> RuntimeConfigService.isChatDraftsEnabled()
-    "chatFontScaleEnabled" -> RuntimeConfigService.isChatFontScaleEnabled()
-    "chatLockEnabled" -> RuntimeConfigService.isChatLockEnabled()
-    "chatMuteEnabled" -> RuntimeConfigService.isChatMuteEnabled()
-    "chatPinEnabled" -> RuntimeConfigService.isChatPinEnabled()
-    "chatWallpaperEnabled" -> RuntimeConfigService.isChatWallpaperEnabled()
-    "contactCardEnabled" -> RuntimeConfigService.isContactCardEnabled()
-    "disappearingMessagesEnabled" -> RuntimeConfigService.isDisappearingMessagesEnabled()
-    "dndEnabled" -> RuntimeConfigService.isDndEnabled()
-    "fileShareEnabled" -> RuntimeConfigService.isFileShareEnabled()
-    "friendRequestsEnabled" -> RuntimeConfigService.isFriendRequestsEnabled()
-    "gifSendEnabled" -> RuntimeConfigService.isGifSendEnabled()
-    "groupInvitesEnabled" -> RuntimeConfigService.isGroupInvitesEnabled()
-    "groupPlayEnabled" -> RuntimeConfigService.isGroupPlayEnabled()
-    "hapticsEnabled" -> RuntimeConfigService.isHapticsEnabled()
-    "imageSendEnabled" -> RuntimeConfigService.isImageSendEnabled()
-    "inAppSoundsEnabled" -> RuntimeConfigService.isInAppSoundsEnabled()
-    "liveLocationEnabled" -> RuntimeConfigService.isLiveLocationEnabled()
-    "markdownEnabled" -> RuntimeConfigService.isMarkdownEnabled()
-    "markedUnreadEnabled" -> RuntimeConfigService.isMarkedUnreadEnabled()
-    "mediaUploadEnabled" -> RuntimeConfigService.isMediaUploadEnabled()
-    "mentionsEnabled" -> RuntimeConfigService.isMentionsEnabled()
-    "messageEditEnabled" -> RuntimeConfigService.isMessageEditEnabled()
-    "messageForwardingEnabled" -> RuntimeConfigService.isMessageForwardingEnabled()
-    "messagePinEnabled" -> RuntimeConfigService.isMessagePinEnabled()
-    "messageRevokeEnabled" -> RuntimeConfigService.isMessageRevokeEnabled()
-    "messageStarringEnabled" -> RuntimeConfigService.isMessageStarringEnabled()
-    "navTransitionsEnabled" -> RuntimeConfigService.isNavTransitionsEnabled()
-    "nearbyEnabled" -> RuntimeConfigService.isNearbyEnabled()
-    "notificationPreviewEnabled" -> RuntimeConfigService.isNotificationPreviewEnabled()
-    "notificationSoundEnabled" -> RuntimeConfigService.isNotificationSoundEnabled()
-    "nudgeEnabled" -> RuntimeConfigService.isNudgeEnabled()
-    "pollsEnabled" -> RuntimeConfigService.isPollsEnabled()
-    "postsEnabled" -> RuntimeConfigService.isPostsEnabled()
-    "pushNotificationsEnabled" -> RuntimeConfigService.isPushNotificationsEnabled()
-    "qrCodeEnabled" -> RuntimeConfigService.isQrCodeEnabled()
-    "reactionsEnabled" -> RuntimeConfigService.isReactionsEnabled()
-    "recentsExclusionEnabled" -> RuntimeConfigService.isRecentsExclusionEnabled()
-    "ringtoneEnabled" -> RuntimeConfigService.isRingtoneEnabled()
-    "safetyCodeEnabled" -> RuntimeConfigService.isSafetyCodeEnabled()
-    "screenSecureRuntimeEnabled" -> RuntimeConfigService.isScreenSecureRuntimeEnabled()
-    "screenshotDetectEnabled" -> RuntimeConfigService.isScreenshotDetectEnabled()
-    "sealedSenderEnabled" -> RuntimeConfigService.isSealedSenderEnabled()
-    "secretAutoDisappearEnabled" -> RuntimeConfigService.isSecretAutoDisappearEnabled()
-    "secretChatEnabled" -> RuntimeConfigService.isSecretChatEnabled()
-    "secretChatExportBlockEnabled" -> RuntimeConfigService.isSecretChatExportBlockEnabled()
-    "secretCopyBlockEnabled" -> RuntimeConfigService.isSecretCopyBlockEnabled()
-    "secretExternalLinkBlockEnabled" -> RuntimeConfigService.isSecretExternalLinkBlockEnabled()
-    "secretForwardBlockEnabled" -> RuntimeConfigService.isSecretForwardBlockEnabled()
-    "secretLinkPreviewBlockEnabled" -> RuntimeConfigService.isSecretLinkPreviewBlockEnabled()
-    "secretListPreviewBlockEnabled" -> RuntimeConfigService.isSecretListPreviewBlockEnabled()
-    "secretMediaExportBlockEnabled" -> RuntimeConfigService.isSecretMediaExportBlockEnabled()
-    "secretNotifPreviewBlockEnabled" -> RuntimeConfigService.isSecretNotifPreviewBlockEnabled()
-    "secretReactionBlockEnabled" -> RuntimeConfigService.isSecretReactionBlockEnabled()
-    "secretStarBlockEnabled" -> RuntimeConfigService.isSecretStarBlockEnabled()
-    "spoilerMediaEnabled" -> RuntimeConfigService.isSpoilerMediaEnabled()
-    "staticLocationEnabled" -> RuntimeConfigService.isStaticLocationEnabled()
-    "stickersEnabled" -> RuntimeConfigService.isStickersEnabled()
-    "taskRemindersEnabled" -> RuntimeConfigService.isTaskRemindersEnabled()
-    "typingIndicatorsEnabled" -> RuntimeConfigService.isTypingIndicatorsEnabled()
-    "unreadPriorityEnabled" -> RuntimeConfigService.isUnreadPriorityEnabled()
-    "videoCallEnabled" -> RuntimeConfigService.isVideoCallEnabled()
-    "videoSendEnabled" -> RuntimeConfigService.isVideoSendEnabled()
-    "viewOnceEnabled" -> RuntimeConfigService.isViewOnceEnabled()
-    "voiceCallEnabled" -> RuntimeConfigService.isVoiceCallEnabled()
-    else -> error("Unknown bot runtime flag: $name")
-}
+private val BOT_RUNTIME_FLAG_READERS: Map<String, () -> Boolean> = mapOf(
+    "aiEnabled" to { RuntimeConfigService.isAiEnabled() },
+    "appLockEnabled" to { RuntimeConfigService.isAppLockEnabled() },
+    "autoDownloadEnabled" to { RuntimeConfigService.isAutoDownloadEnabled() },
+    "blindWatermarkEnabled" to { RuntimeConfigService.isBlindWatermarkEnabled() },
+    "blockReportEnabled" to { RuntimeConfigService.isBlockReportEnabled() },
+    "callsEnabled" to { RuntimeConfigService.isCallsEnabled() },
+    "captureAlertEnabled" to { RuntimeConfigService.isCaptureAlertEnabled() },
+    "chatAnimationsEnabled" to { RuntimeConfigService.isChatAnimationsEnabled() },
+    "chatArchiveEnabled" to { RuntimeConfigService.isChatArchiveEnabled() },
+    "chatDraftsEnabled" to { RuntimeConfigService.isChatDraftsEnabled() },
+    "chatFontScaleEnabled" to { RuntimeConfigService.isChatFontScaleEnabled() },
+    "chatLockEnabled" to { RuntimeConfigService.isChatLockEnabled() },
+    "chatMuteEnabled" to { RuntimeConfigService.isChatMuteEnabled() },
+    "chatPinEnabled" to { RuntimeConfigService.isChatPinEnabled() },
+    "chatWallpaperEnabled" to { RuntimeConfigService.isChatWallpaperEnabled() },
+    "contactCardEnabled" to { RuntimeConfigService.isContactCardEnabled() },
+    "disappearingMessagesEnabled" to { RuntimeConfigService.isDisappearingMessagesEnabled() },
+    "dndEnabled" to { RuntimeConfigService.isDndEnabled() },
+    "fileShareEnabled" to { RuntimeConfigService.isFileShareEnabled() },
+    "friendRequestsEnabled" to { RuntimeConfigService.isFriendRequestsEnabled() },
+    "gifSendEnabled" to { RuntimeConfigService.isGifSendEnabled() },
+    "groupInvitesEnabled" to { RuntimeConfigService.isGroupInvitesEnabled() },
+    "groupPlayEnabled" to { RuntimeConfigService.isGroupPlayEnabled() },
+    "hapticsEnabled" to { RuntimeConfigService.isHapticsEnabled() },
+    "imageSendEnabled" to { RuntimeConfigService.isImageSendEnabled() },
+    "inAppSoundsEnabled" to { RuntimeConfigService.isInAppSoundsEnabled() },
+    "linkPreviewEnabled" to { RuntimeConfigService.isLinkPreviewEnabled() },
+    "liveLocationEnabled" to { RuntimeConfigService.isLiveLocationEnabled() },
+    "markdownEnabled" to { RuntimeConfigService.isMarkdownEnabled() },
+    "markedUnreadEnabled" to { RuntimeConfigService.isMarkedUnreadEnabled() },
+    "mediaUploadEnabled" to { RuntimeConfigService.isMediaUploadEnabled() },
+    "mentionsEnabled" to { RuntimeConfigService.isMentionsEnabled() },
+    "messageEditEnabled" to { RuntimeConfigService.isMessageEditEnabled() },
+    "messageForwardingEnabled" to { RuntimeConfigService.isMessageForwardingEnabled() },
+    "messagePinEnabled" to { RuntimeConfigService.isMessagePinEnabled() },
+    "messageRevokeEnabled" to { RuntimeConfigService.isMessageRevokeEnabled() },
+    "messageStarringEnabled" to { RuntimeConfigService.isMessageStarringEnabled() },
+    "navTransitionsEnabled" to { RuntimeConfigService.isNavTransitionsEnabled() },
+    "nearbyEnabled" to { RuntimeConfigService.isNearbyEnabled() },
+    "notificationPreviewEnabled" to { RuntimeConfigService.isNotificationPreviewEnabled() },
+    "notificationSoundEnabled" to { RuntimeConfigService.isNotificationSoundEnabled() },
+    "nudgeEnabled" to { RuntimeConfigService.isNudgeEnabled() },
+    "pollsEnabled" to { RuntimeConfigService.isPollsEnabled() },
+    "postsEnabled" to { RuntimeConfigService.isPostsEnabled() },
+    "pqxdhPreview" to { RuntimeConfigService.isPqxdhPreviewEnabled() },
+    "presenceEnabled" to { RuntimeConfigService.isPresenceEnabled() },
+    "pushNotificationsEnabled" to { RuntimeConfigService.isPushNotificationsEnabled() },
+    "qrCodeEnabled" to { RuntimeConfigService.isQrCodeEnabled() },
+    "reactionsEnabled" to { RuntimeConfigService.isReactionsEnabled() },
+    "readReceiptsEnabled" to { RuntimeConfigService.isReadReceiptsEnabled() },
+    "recentsExclusionEnabled" to { RuntimeConfigService.isRecentsExclusionEnabled() },
+    "ringtoneEnabled" to { RuntimeConfigService.isRingtoneEnabled() },
+    "safetyCodeEnabled" to { RuntimeConfigService.isSafetyCodeEnabled() },
+    "screenSecureRuntimeEnabled" to { RuntimeConfigService.isScreenSecureRuntimeEnabled() },
+    "screenshotDetectEnabled" to { RuntimeConfigService.isScreenshotDetectEnabled() },
+    "sealedSenderEnabled" to { RuntimeConfigService.isSealedSenderEnabled() },
+    "secretAutoDisappearEnabled" to { RuntimeConfigService.isSecretAutoDisappearEnabled() },
+    "secretChatEnabled" to { RuntimeConfigService.isSecretChatEnabled() },
+    "secretChatExportBlockEnabled" to { RuntimeConfigService.isSecretChatExportBlockEnabled() },
+    "secretCopyBlockEnabled" to { RuntimeConfigService.isSecretCopyBlockEnabled() },
+    "secretExternalLinkBlockEnabled" to { RuntimeConfigService.isSecretExternalLinkBlockEnabled() },
+    "secretForwardBlockEnabled" to { RuntimeConfigService.isSecretForwardBlockEnabled() },
+    "secretLastSeenBlockEnabled" to { RuntimeConfigService.isSecretLastSeenBlockEnabled() },
+    "secretLinkPreviewBlockEnabled" to { RuntimeConfigService.isSecretLinkPreviewBlockEnabled() },
+    "secretListPreviewBlockEnabled" to { RuntimeConfigService.isSecretListPreviewBlockEnabled() },
+    "secretMediaExportBlockEnabled" to { RuntimeConfigService.isSecretMediaExportBlockEnabled() },
+    "secretNotifPreviewBlockEnabled" to { RuntimeConfigService.isSecretNotifPreviewBlockEnabled() },
+    "secretPresenceBlockEnabled" to { RuntimeConfigService.isSecretPresenceBlockEnabled() },
+    "secretReactionBlockEnabled" to { RuntimeConfigService.isSecretReactionBlockEnabled() },
+    "secretReadReceiptBlockEnabled" to { RuntimeConfigService.isSecretReadReceiptBlockEnabled() },
+    "secretStarBlockEnabled" to { RuntimeConfigService.isSecretStarBlockEnabled() },
+    "secretTypingBlockEnabled" to { RuntimeConfigService.isSecretTypingBlockEnabled() },
+    "spoilerMediaEnabled" to { RuntimeConfigService.isSpoilerMediaEnabled() },
+    "staticLocationEnabled" to { RuntimeConfigService.isStaticLocationEnabled() },
+    "stickersEnabled" to { RuntimeConfigService.isStickersEnabled() },
+    "taskRemindersEnabled" to { RuntimeConfigService.isTaskRemindersEnabled() },
+    "typingIndicatorsEnabled" to { RuntimeConfigService.isTypingIndicatorsEnabled() },
+    "unreadPriorityEnabled" to { RuntimeConfigService.isUnreadPriorityEnabled() },
+    "videoCallEnabled" to { RuntimeConfigService.isVideoCallEnabled() },
+    "videoSendEnabled" to { RuntimeConfigService.isVideoSendEnabled() },
+    "viewOnceEnabled" to { RuntimeConfigService.isViewOnceEnabled() },
+    "voiceCallEnabled" to { RuntimeConfigService.isVoiceCallEnabled() },
+)
+
+internal val SUPPORTED_BOT_RUNTIME_FLAGS: Set<String> = BOT_RUNTIME_FLAG_READERS.keys
+
+internal fun readBotRuntimeFlag(name: String): Boolean =
+    BOT_RUNTIME_FLAG_READERS[name]?.invoke() ?: error("Unknown bot runtime flag: $name")
