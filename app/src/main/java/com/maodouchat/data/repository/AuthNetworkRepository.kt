@@ -4,6 +4,7 @@ import com.maodouchat.network.ApiService
 import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.OidcStartResponse
 import com.maodouchat.core.model.OidcStatusDto
+import com.maodouchat.core.model.OidcUnlinkResponse
 
 /**
  * 登录/注册/找回密码的免鉴权端点（G328c）。
@@ -35,6 +36,8 @@ internal class AuthNetworkRepository(
         { redirectTo -> ApiService.startOidc(redirectTo) },
     private val oidcExchangeApi: suspend (String) -> Result<AuthResponse> =
         { code -> ApiService.exchangeOidc(code) },
+    private val oidcUnlinkApi: suspend (String, String) -> Result<OidcUnlinkResponse> =
+        { token, provider -> ApiService.unlinkOidc(token, provider) },
 ) {
     /** `totpCode` 空串 = 本次不需要两因子（服务端会回 `TOTP_REQUIRED` 让 UI 再问一次）。 */
     suspend fun login(email: String, password: String, totpCode: String = ""): Result<AuthResponse> =
@@ -55,4 +58,10 @@ internal class AuthNetworkRepository(
     suspend fun startOidc(redirectTo: String): Result<OidcStartResponse> = oidcStartApi(redirectTo)
 
     suspend fun exchangeOidc(code: String): Result<AuthResponse> = oidcExchangeApi(code)
+
+    /** 解绑第三方账号（需已登录 access token；默认 provider = "oidc"）。 */
+    suspend fun unlinkOidc(
+        token: String? = null,
+        provider: String = "oidc",
+    ): Result<OidcUnlinkResponse> = oidcUnlinkApi(token ?: currentAccessToken(), provider)
 }

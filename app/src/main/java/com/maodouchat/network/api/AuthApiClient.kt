@@ -9,6 +9,8 @@ import com.maodouchat.core.model.OidcExchangeRequest
 import com.maodouchat.core.model.OidcStartRequest
 import com.maodouchat.core.model.OidcStartResponse
 import com.maodouchat.core.model.OidcStatusDto
+import com.maodouchat.core.model.OidcUnlinkRequest
+import com.maodouchat.core.model.OidcUnlinkResponse
 import com.maodouchat.core.model.RefreshTokenRequest
 import com.maodouchat.core.model.RegisterRequest
 import com.maodouchat.core.model.RegisterWithCodeRequest
@@ -135,6 +137,25 @@ override suspend fun exchangeOidc(code: String): Result<AuthResponse> =
             .build(),
         AuthResponse.serializer()
     )
+
+override suspend fun unlinkOidc(token: String, provider: String): Result<OidcUnlinkResponse> {
+    val cleanProvider = provider.trim().takeIf { it.isNotEmpty() }
+    return send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/auth/oidc/unlink")
+            .header("Authorization", "Bearer $token")
+            .post(
+                jsonBody(
+                    json.encodeToString(
+                        OidcUnlinkRequest.serializer(),
+                        OidcUnlinkRequest(provider = cleanProvider),
+                    )
+                )
+            )
+            .build(),
+        OidcUnlinkResponse.serializer()
+    )
+}
 
 override suspend fun register(name: String, email: String, password: String): Result<AuthResponse> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/auth/register").post(jsonBody(json.encodeToString(RegisterRequest.serializer(), RegisterRequest(name, email, password)))).build(), AuthResponse.serializer())

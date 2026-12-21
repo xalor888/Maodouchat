@@ -3221,4 +3221,14 @@
     <string name="group_dissolve_not_owner">只有群主可以解散群聊</string>
     <string name="group_dissolve_confirmation_required">需要二次确认才能解散群聊</string>
     <string name="group_danger_zone">危险操作</string>
+    <!-- OIDC 解绑第三方登录 -->
+    <string name="account_oidc_unlink_title">解绑第三方登录</string>
+    <string name="account_oidc_unlink_subtitle">解除与第三方账号的绑定，仍可使用密码登录</string>
+    <string name="account_oidc_unlink_confirm_title">解绑第三方登录？</string>
+    <string name="account_oidc_unlink_confirm_message">解绑后将无法使用第三方账号登录，仍可使用密码登录。</string>
+    <string name="account_oidc_unlink_confirm_action">确认解绑</string>
+    <string name="account_oidc_unlink_success">已解绑第三方登录</string>
+    <string name="account_oidc_unlink_not_linked">未绑定第三方账号</string>
+    <string name="account_oidc_unlink_last_login_method">这是唯一登录方式，无法解绑</string>
+    <string name="account_oidc_unlink_failed">解绑失败</string>
 </resources>

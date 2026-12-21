@@ -59,4 +59,34 @@ class OidcModelsTest {
         assertEquals("""{"code":"one-time-code_123"}""", encoded)
         assertEquals(req, json.decodeFromString<OidcExchangeRequest>(encoded))
     }
+
+    @Test
+    fun oidcUnlinkRequestSerializesOptionalProvider() {
+        val defaultReq = OidcUnlinkRequest()
+        assertEquals("{}", json.encodeToString(defaultReq))
+        assertEquals(defaultReq, json.decodeFromString<OidcUnlinkRequest>("{}"))
+
+        val explicitReq = OidcUnlinkRequest(provider = "oidc")
+        val encoded = json.encodeToString(explicitReq)
+        assertEquals("""{"provider":"oidc"}""", encoded)
+        assertEquals(explicitReq, json.decodeFromString<OidcUnlinkRequest>(encoded))
+    }
+
+    @Test
+    fun oidcUnlinkResponseDefaultsAndRoundTrips() {
+        val empty = json.decodeFromString<OidcUnlinkResponse>("{}")
+        assertFalse(empty.ok)
+        assertFalse(empty.unlinked)
+
+        val unlinked = json.decodeFromString<OidcUnlinkResponse>(
+            """{"ok":true,"unlinked":true,"extra":"ignored"}"""
+        )
+        assertTrue(unlinked.ok)
+        assertTrue(unlinked.unlinked)
+        assertEquals(unlinked, json.decodeFromString<OidcUnlinkResponse>(json.encodeToString(unlinked)))
+
+        val notLinked = json.decodeFromString<OidcUnlinkResponse>("""{"ok":true,"unlinked":false}""")
+        assertTrue(notLinked.ok)
+        assertFalse(notLinked.unlinked)
+    }
 }

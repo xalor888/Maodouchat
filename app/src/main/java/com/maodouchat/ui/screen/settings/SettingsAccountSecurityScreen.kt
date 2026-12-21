@@ -162,6 +162,8 @@ fun AccountSecurityScreen(
                 )
             }
 
+            AccountSecurityOidcUnlinkSection(userId = state.userId)
+
             AccountSecurityDevicesSection(
                 state = state,
                 viewModel = viewModel,

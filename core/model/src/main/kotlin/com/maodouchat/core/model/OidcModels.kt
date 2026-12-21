@@ -28,3 +28,16 @@ data class OidcStartResponse(
 data class OidcExchangeRequest(
     val code: String,
 )
+
+/** `POST /api/auth/oidc/unlink` request body. */
+@Serializable
+data class OidcUnlinkRequest(
+    val provider: String? = null,
+)
+
+/** `POST /api/auth/oidc/unlink` response. */
+@Serializable
+data class OidcUnlinkResponse(
+    val ok: Boolean = false,
+    val unlinked: Boolean = false,
+)

@@ -4,6 +4,7 @@ import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.DeleteAccountResponse
 import com.maodouchat.core.model.OidcStartResponse
 import com.maodouchat.core.model.OidcStatusDto
+import com.maodouchat.core.model.OidcUnlinkResponse
 import com.maodouchat.core.network.AuthApi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -102,6 +103,8 @@ class TotpSettingsControllerTest {
         override suspend fun startOidc(redirectTo: String): Result<OidcStartResponse> =
             Result.failure(NotImplementedError())
         override suspend fun exchangeOidc(code: String): Result<AuthResponse> =
+            Result.failure(NotImplementedError())
+        override suspend fun unlinkOidc(token: String, provider: String): Result<OidcUnlinkResponse> =
             Result.failure(NotImplementedError())
         override suspend fun register(name: String, email: String, password: String): Result<AuthResponse> =
             Result.failure(NotImplementedError())

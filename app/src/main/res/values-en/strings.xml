@@ -3263,4 +3263,14 @@
     <string name="group_dissolve_not_owner">Only the owner can dissolve the group</string>
     <string name="group_dissolve_confirmation_required">Confirm again before dissolving this group</string>
     <string name="group_danger_zone">Danger zone</string>
+    <!-- OIDC unlink third-party sign-in -->
+    <string name="account_oidc_unlink_title">Unlink third-party sign-in</string>
+    <string name="account_oidc_unlink_subtitle">Disconnect your third-party account; password sign-in remains available</string>
+    <string name="account_oidc_unlink_confirm_title">Unlink third-party sign-in?</string>
+    <string name="account_oidc_unlink_confirm_message">You will no longer be able to sign in with your third-party account. You can still sign in with your password.</string>
+    <string name="account_oidc_unlink_confirm_action">Unlink</string>
+    <string name="account_oidc_unlink_success">Third-party sign-in unlinked</string>
+    <string name="account_oidc_unlink_not_linked">No third-party account is linked</string>
+    <string name="account_oidc_unlink_last_login_method">This is your only sign-in method and cannot be unlinked</string>
+    <string name="account_oidc_unlink_failed">Failed to unlink third-party sign-in</string>
 </resources>
