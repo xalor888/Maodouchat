@@ -24,8 +24,11 @@ import org.jetbrains.exposed.sql.update
  *
  * - [MESSAGE]：私聊消息事件，为收发双方各写 1 行（O(1)）。
  * - [GROUP_MESSAGE]：群聊/频道消息事件，仅写 1 行（`user_id = "*"`），读取时按 `chat_participants` 过滤（O(1)）。
- * - [PRESENCE]：预留给在线状态变更事件（本切片不生产）。
- * - [CONVERSATION]：预留给会话元数据/成员变更事件（本切片不生产）。
+ * - [PRESENCE]：用户在线状态变更事件，仅写给该用户本人（`user_id = userId`、`conversation_id = null`），
+ *   并在写入侧做「状态翻转 + 最短间隔节流」（见 [PRESENCE_EVENT_MIN_INTERVAL_MS]）。
+ * - [CONVERSATION]：会话元数据/成员变更事件。群/频道共享变更使用群哨兵（`user_id = "*"`），
+ *   读取时与 [GROUP_MESSAGE] 一并按 `chat_participants` 过滤可见（O(1) 扇出，方案 (a)）；
+ *   私聊共享策略或个人会话偏好（如置顶/归档/免打扰）按目标用户写入专属行。
  */
 object UserEventKind {
     const val MESSAGE = "MESSAGE"
@@ -34,8 +37,37 @@ object UserEventKind {
     const val CONVERSATION = "CONVERSATION"
 }
 
-/** 共享群消息事件在 `user_events.user_id` 中使用的哨兵作用域标识。 */
+/**
+ * 统一用户事件 `payloadRef` 外部契约常量（Phase 4）。
+ *
+ * 客户端可通过 `payloadRef` 区分事件子类型；字符串为稳定契约，请勿随意改名：
+ * - [MEMBERSHIP_CHANGED]：群/频道成员变更（加入、移出、退群、角色变更、群主转让、加自有 Bot、邀请入群/订阅）。
+ * - [METADATA_CHANGED]：会话/群元数据变更（群改名、公告、人数上限、头像、禁言、头衔/群昵称、频道 @username、
+ *   个人会话设置置顶/归档/免打扰/标未读、1:1 阅后即焚策略等）。
+ * - [PRESENCE]：用户在线状态变更（`conversationId = null`，仅作轻量同步刷新指针，不承载 online 布尔值）。
+ */
+object UserEventPayloadRef {
+    const val MEMBERSHIP_CHANGED = "membership_changed"
+    const val METADATA_CHANGED = "metadata_changed"
+    const val PRESENCE = "presence"
+}
+
+/** 共享群事件（[GROUP_SCOPED_EVENT_KINDS]）在 `user_events.user_id` 中使用的哨兵作用域标识。 */
 const val GROUP_EVENT_SCOPE_USER_ID = "*"
+
+/** 允许通过群哨兵 `user_id = "*"` 扇出并在读取端按 `chat_participants` 过滤的事件类型。 */
+private val GROUP_SCOPED_EVENT_KINDS = listOf(
+    UserEventKind.GROUP_MESSAGE,
+    UserEventKind.CONVERSATION,
+)
+
+/**
+ * 同一用户相邻两条 [UserEventKind.PRESENCE] 事件的最短间隔（毫秒）。
+ *
+ * 仅当 `Users.isOnline` 发生真实翻转且距该用户上一条 `PRESENCE` 事件满 30 秒时才写入，
+ * 避免断线重连抖动或客户端 `PRESENCE` 控制帧（每用户 60/min）造成 `user_events` 写放大。
+ */
+const val PRESENCE_EVENT_MIN_INTERVAL_MS = 30_000L
 
 @Serializable
 data class UserSyncEvent(
@@ -111,6 +143,91 @@ fun recordMessageSyncEventsInTx(
         }
 }
 
+/**
+ * 在调用方已打开的数据库事务内写入 `kind = CONVERSATION` 同步事件。
+ *
+ * - 群聊/频道共享变更（`isGroup == true`）：仅写 1 条 `user_id = "*"` 哨兵事件（方案 (a)，O(1) 扇出），
+ *   所有当前成员在拉取时通过 `chat_participants` 过滤可见。
+ *   语义说明：新加入成员提交后属于 `chat_participants`，可见本次加入事件；
+ *   被移出或主动退群的用户不再属于 `chat_participants`，拉取时不可见该哨兵事件（与 [UserEventKind.GROUP_MESSAGE] 一致）。
+ * - 私聊共享策略或个人偏好变更（`isGroup == false`）：按去重 [targetUserIds] 各写 1 条专属事件
+ *   （例如个人置顶/归档/免打扰仅写操作者 1 行，1:1 阅后即焚写双方最多 2 行）。
+ */
+fun recordConversationSyncEventInTx(
+    isGroup: Boolean,
+    conversationId: String,
+    payloadRef: String,
+    targetUserIds: Collection<String> = emptyList(),
+    nowMs: Long = System.currentTimeMillis(),
+): Long? {
+    if (isGroup) {
+        return insertUserEventInTx(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.CONVERSATION,
+            conversationId = conversationId,
+            payloadRef = payloadRef,
+            nowMs = nowMs,
+        )
+    }
+    var lastPts: Long? = null
+    targetUserIds
+        .asSequence()
+        .filter { it.isNotBlank() }
+        .distinct()
+        .forEach { targetId ->
+            lastPts = insertUserEventInTx(
+                userId = targetId,
+                kind = UserEventKind.CONVERSATION,
+                conversationId = conversationId,
+                payloadRef = payloadRef,
+                nowMs = nowMs,
+            )
+        }
+    return lastPts
+}
+
+/**
+ * 在调用方已打开的数据库事务内按「状态翻转 + 最短间隔节流」写入 `kind = PRESENCE` 事件。
+ *
+ * 策略说明（依托既有 `Users.isOnline` / `Users.lastSeen` 语义）：
+ * - WebSocket 连接/断开与入站 `PRESENCE` 控制帧（上限 60/min/user）都会调用 `UserRepository.setOnline`；
+ * - 若 `previousOnline == newOnline`（如多端重复上线或同态前后台心跳），跳过写入；
+ * - 若状态发生翻转，查询 `user_events` 中该用户最近一条 `PRESENCE` 事件的 `created_at`
+ *   （复用 `idx_user_events_user_id_id` 索引），间隔不足 [minIntervalMs]（默认 30s）时跳过写入；
+ * - 使用数据库内时间戳作为权威节流源：与 `Users.update` 同事务原子提交、无进程内状态泄漏、多实例一致；
+ * - 实时 WS `broadcastUserStatus` 仍走独立低延迟路径，不受本节流影响。
+ *
+ * @return 实际写入时返回分配的 `pts`，被抑制时返回 `null`。
+ */
+fun recordPresenceSyncEventInTx(
+    userId: String,
+    previousOnline: Boolean,
+    newOnline: Boolean,
+    nowMs: Long = System.currentTimeMillis(),
+    minIntervalMs: Long = PRESENCE_EVENT_MIN_INTERVAL_MS,
+): Long? {
+    if (userId.isBlank() || previousOnline == newOnline) return null
+    val lastCreatedAt = UserEvents
+        .select(UserEvents.createdAt)
+        .where {
+            (UserEvents.userId eq userId) and (UserEvents.kind eq UserEventKind.PRESENCE)
+        }
+        .orderBy(UserEvents.id to SortOrder.DESC)
+        .limit(1)
+        .firstOrNull()
+        ?.get(UserEvents.createdAt)
+    if (lastCreatedAt != null && nowMs - lastCreatedAt < minIntervalMs) {
+        return null
+    }
+    return insertUserEventInTx(
+        userId = userId,
+        kind = UserEventKind.PRESENCE,
+        conversationId = null,
+        payloadRef = UserEventPayloadRef.PRESENCE,
+        nowMs = nowMs,
+    )
+}
+
 private fun insertUserEventInTx(
     userId: String,
     kind: String,
@@ -139,7 +256,8 @@ class UserSyncRepository(
     /**
      * 插入一条事件到 `user_events`，并返回服务端分配的单调递增 `pts`（即自增主键 `id`）。
      *
-     * 群聊共享事件请传 `userId = GROUP_EVENT_SCOPE_USER_ID`、`kind = UserEventKind.GROUP_MESSAGE`。
+     * 群聊共享事件请传 `userId = GROUP_EVENT_SCOPE_USER_ID`，`kind` 为
+     * [UserEventKind.GROUP_MESSAGE] 或 [UserEventKind.CONVERSATION]。
      */
     suspend fun recordEvent(
         userId: String,
@@ -162,10 +280,11 @@ class UserSyncRepository(
      *
      * 可见范围包括：
      * 1. 该用户专属事件（`user_id = userId`）；
-     * 2. 该用户当前所在群/频道的共享群消息事件
-     *    （`user_id = "*" AND kind = "GROUP_MESSAGE" AND conversation_id IN memberChatIds`）。
+     * 2. 该用户当前所在群/频道的共享群事件
+     *    （`user_id = "*" AND kind IN ("GROUP_MESSAGE", "CONVERSATION") AND conversation_id IN memberChatIds`）。
      *
-     * 若提供 [conversationFilter]，则仅返回该会话的事件，且非成员无法读取他人群会话事件。
+     * 若提供 [conversationFilter]，则仅返回该会话的事件（`conversation_id = null` 的如 `PRESENCE` 事件会被排除），
+     * 且非成员无法读取他人群会话的哨兵事件。
      * `deviceId` 保留用于后续设备级过滤/审计扩展。
      */
     suspend fun eventsSince(
@@ -328,7 +447,7 @@ class UserSyncRepository(
             return directPredicate
         }
         val groupPredicate = (UserEvents.userId eq GROUP_EVENT_SCOPE_USER_ID) and
-            (UserEvents.kind eq UserEventKind.GROUP_MESSAGE) and
+            (UserEvents.kind inList GROUP_SCOPED_EVENT_KINDS) and
             (UserEvents.conversationId inList groupChatIds)
         return directPredicate or groupPredicate
     }

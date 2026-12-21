@@ -74,6 +74,12 @@ fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMember
         }
         markInvite(inviteId, STATUS_ACCEPTED, now)
         GroupMutationTransaction.insertAudit(chatId, userId, "MEMBER_JOINED", userId)
+        recordConversationSyncEventInTx(
+            isGroup = true,
+            conversationId = chatId,
+            payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+            nowMs = now,
+        )
         GroupInviteAcceptOutcome(
             GroupInviteAcceptResult.ACCEPTED,
             chatId = chatId,

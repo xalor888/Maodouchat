@@ -95,11 +95,38 @@ suspend fun UserRepository.onlineVisibleViewerIds(targetId: String, viewerIds: C
 }
 
 
-fun UserRepository.setOnline(userId: String, online: Boolean) {
+/**
+ * 更新用户在线状态与 `lastSeen`，并在**同事务**内按「状态翻转 + 30s 最短间隔」节流策略
+ * 写入 `user_events`（`kind = PRESENCE`、`conversationId = null`、`payloadRef = "presence"`）。
+ *
+ * 既有语义说明：
+ * - `PresenceService` 在 WS 建连（`markOnline`）、末连接断开（`markOffline`）及客户端 `PRESENCE`
+ *   控制帧（`setForeground`，每用户上限 60 次/分钟）三处调用本方法；
+ * - `Users.isOnline` / `Users.lastSeen` 仍每次无条件更新以保持在线状态与最近活跃时间语义不变；
+ * - 统一事件流中的 `PRESENCE` 仅作为轻量同步刷新指针，因此只记录真实翻转且距上条满
+ *   [PRESENCE_EVENT_MIN_INTERVAL_MS] 的事件，防止断线重连抖动与高频心跳造成写放大。
+ */
+fun UserRepository.setOnline(
+    userId: String,
+    online: Boolean,
+    nowMs: Long = System.currentTimeMillis(),
+) {
     transaction {
+        val existing = Users.select(Users.isOnline)
+            .where { Users.id eq userId }
+            .forUpdate()
+            .firstOrNull()
+            ?: return@transaction
+        val previousOnline = existing[Users.isOnline]
         Users.update({ Users.id eq userId }) {
             it[isOnline] = online
-            it[lastSeen] = System.currentTimeMillis()
+            it[lastSeen] = nowMs
         }
+        recordPresenceSyncEventInTx(
+            userId = userId,
+            previousOnline = previousOnline,
+            newOnline = online,
+            nowMs = nowMs,
+        )
     }
 }

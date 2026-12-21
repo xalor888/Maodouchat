@@ -49,6 +49,11 @@ fun GroupMembershipRepository.removeMember(
         it[memberRevision] = chat[Chats.memberRevision] + 1
     }
     insertAuditInTx(chatId, actorId, "MEMBER_REMOVED", targetUserId)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+    )
     com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
 }
 
@@ -88,6 +93,11 @@ fun GroupMembershipRepository.updateRole(
         if (role == ROLE_ADMIN) "MEMBER_PROMOTED" else "MEMBER_DEMOTED",
         targetUserId,
     )
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+    )
     com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
 }
 
@@ -126,5 +136,10 @@ fun GroupMembershipRepository.transferOwnership(
         it[memberRevision] = chat[Chats.memberRevision] + 1
     }
     insertAuditInTx(chatId, ownerId, "OWNERSHIP_TRANSFERRED", targetUserId)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+    )
     com.maodouchat.server.repository.TransferOwnershipResult.TRANSFERRED
 }

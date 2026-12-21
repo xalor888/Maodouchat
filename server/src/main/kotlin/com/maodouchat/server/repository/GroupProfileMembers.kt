@@ -43,6 +43,11 @@ fun GroupProfileRepository.updateMemberTitle(
     if (updated != 1) return@transaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
     GroupMutationTransaction.bumpRevision(chatId, (access as Allowed).chat[Chats.memberRevision])
     GroupMutationTransaction.insertAudit(chatId, actorId, "TITLE_UPDATED", targetUserId)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+    )
     GroupMemberMutationResult.UPDATED
 }
 
@@ -63,5 +68,10 @@ fun GroupProfileRepository.updateOwnNickname(
     if (updated != 1) return@transaction GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT
     GroupMutationTransaction.bumpRevision(chatId, chat[Chats.memberRevision])
     GroupMutationTransaction.insertAudit(chatId, userId, "NICKNAME_UPDATED", userId)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+    )
     GroupMemberMutationResult.UPDATED
 }

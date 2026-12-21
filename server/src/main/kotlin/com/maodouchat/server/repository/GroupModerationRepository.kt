@@ -56,6 +56,11 @@ class GroupModerationRepository {
             if (normalizedUntil > 0) "MEMBER_MUTED" else "MEMBER_UNMUTED",
             targetUserId,
         )
+        recordConversationSyncEventInTx(
+            isGroup = true,
+            conversationId = chatId,
+            payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+        )
         GroupMemberMutationResult.UPDATED
     }
 
@@ -103,6 +108,11 @@ class GroupModerationRepository {
             targets.forEach { targetUserId ->
                 GroupMutationTransaction.insertAudit(chatId, actorId, action, targetUserId)
             }
+            recordConversationSyncEventInTx(
+                isGroup = true,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+            )
         }
         GroupBulkMuteResult(GroupMemberMutationResult.UPDATED, updated)
     }

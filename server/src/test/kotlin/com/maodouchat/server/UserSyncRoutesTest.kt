@@ -6,6 +6,7 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.repository.GROUP_EVENT_SCOPE_USER_ID
 import com.maodouchat.server.repository.UserEventKind
+import com.maodouchat.server.repository.UserEventPayloadRef
 import com.maodouchat.server.repository.UserSyncRepository
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -138,6 +139,53 @@ class UserSyncRoutesTest : ServerAuthzMatrixSupport() {
         assertEquals("msg_3", incEvents[0].jsonObject["payloadRef"]!!.jsonPrimitive.content)
         assertEquals(p3, incBody["nextPts"]!!.jsonPrimitive.long)
         assertTrue(!incBody["hasMore"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `sync serves group sentinel CONVERSATION to members only and isolates PRESENCE per user`() = testApplication {
+        application { moduleUnderTest() }
+        val alexToken = client.login("alex@example.com")
+        val bobToken = client.login("bob@example.com")
+        bindDevice("u1", deviceId = 1)
+        bindDevice("u3", deviceId = 1)
+
+        val syncRepo = UserSyncRepository()
+        seedGroup("grp_sync_conv", listOf("u1", "u2"))
+        val pConv = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.CONVERSATION,
+            conversationId = "grp_sync_conv",
+            payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+            nowMs = 100L,
+        )
+        val pPresence = syncRepo.recordEvent(
+            userId = "u1",
+            kind = UserEventKind.PRESENCE,
+            conversationId = null,
+            payloadRef = UserEventPayloadRef.PRESENCE,
+            nowMs = 200L,
+        )
+
+        // 群成员 u1 可见两条事件
+        val alexResp = client.getAuth("/api/v2/sync?since=0&limit=10", alexToken)
+        assertEquals(HttpStatusCode.OK, alexResp.status, alexResp.bodyAsText())
+        val alexEvents = bodyJson(alexResp.bodyAsText())["events"]!!.jsonArray
+        assertEquals(listOf(pConv, pPresence), alexEvents.map { it.jsonObject["pts"]!!.jsonPrimitive.long })
+        assertEquals(UserEventKind.CONVERSATION, alexEvents[0].jsonObject["kind"]!!.jsonPrimitive.content)
+        assertEquals(UserEventPayloadRef.MEMBERSHIP_CHANGED, alexEvents[0].jsonObject["payloadRef"]!!.jsonPrimitive.content)
+        assertEquals(UserEventKind.PRESENCE, alexEvents[1].jsonObject["kind"]!!.jsonPrimitive.content)
+        assertEquals(UserEventPayloadRef.PRESENCE, alexEvents[1].jsonObject["payloadRef"]!!.jsonPrimitive.content)
+
+        // conversationId 过滤只返回群会话事件，不包含 conversationId == null 的 PRESENCE
+        val filteredResp = client.getAuth("/api/v2/sync?since=0&limit=10&conversationId=grp_sync_conv", alexToken)
+        assertEquals(HttpStatusCode.OK, filteredResp.status, filteredResp.bodyAsText())
+        val filteredEvents = bodyJson(filteredResp.bodyAsText())["events"]!!.jsonArray
+        assertEquals(listOf(pConv), filteredEvents.map { it.jsonObject["pts"]!!.jsonPrimitive.long })
+
+        // 非成员 u3 不可见群哨兵 CONVERSATION 或 u1 的 PRESENCE
+        val bobResp = client.getAuth("/api/v2/sync?since=0&limit=10", bobToken)
+        assertEquals(HttpStatusCode.OK, bobResp.status, bobResp.bodyAsText())
+        assertEquals(0, bodyJson(bobResp.bodyAsText())["events"]!!.jsonArray.size)
     }
 
     @Test

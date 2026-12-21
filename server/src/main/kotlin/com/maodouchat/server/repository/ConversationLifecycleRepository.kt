@@ -100,6 +100,11 @@ class ConversationLifecycleRepository {
                 it[memberRevision] = revisionAfter!!
             }
             GroupMutationTransaction.insertAudit(chatId, userId, "MEMBER_LEFT", userId)
+            recordConversationSyncEventInTx(
+                isGroup = true,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+            )
         }
         LeaveConversationOutcome(
             result = LeaveConversationResult.LEFT,

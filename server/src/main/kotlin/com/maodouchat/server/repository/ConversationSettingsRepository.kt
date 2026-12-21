@@ -51,16 +51,23 @@ class ConversationSettingsRepository {
             (ChatUserSettings.chatId eq chatId) and (ChatUserSettings.userId eq userId)
         }.firstOrNull()
         val now = System.currentTimeMillis()
+        val prevPinnedAt = existing?.get(ChatUserSettings.pinnedAt) ?: 0L
+        val prevMuted = existing?.get(ChatUserSettings.notificationsMuted) ?: false
+        val prevArchived = existing?.get(ChatUserSettings.archived) ?: false
+        val prevMarkedUnread = existing?.get(ChatUserSettings.markedUnread) ?: false
         val pinnedAt = when (request.pinned) {
             true -> existing?.get(ChatUserSettings.pinnedAt)?.takeIf { it > 0 } ?: now
             false -> 0L
-            null -> existing?.get(ChatUserSettings.pinnedAt) ?: 0L
+            null -> prevPinnedAt
         }
-        val muted = request.notificationsMuted
-            ?: existing?.get(ChatUserSettings.notificationsMuted)
-            ?: false
-        val archived = request.archived ?: existing?.get(ChatUserSettings.archived) ?: false
-        val markedUnread = request.markedUnread ?: existing?.get(ChatUserSettings.markedUnread) ?: false
+        val muted = request.notificationsMuted ?: prevMuted
+        val archived = request.archived ?: prevArchived
+        val markedUnread = request.markedUnread ?: prevMarkedUnread
+        val changed = existing == null ||
+            pinnedAt != prevPinnedAt ||
+            muted != prevMuted ||
+            archived != prevArchived ||
+            markedUnread != prevMarkedUnread
         if (existing == null) {
             ChatUserSettings.insert {
                 it[ChatUserSettings.chatId] = chatId
@@ -81,6 +88,15 @@ class ConversationSettingsRepository {
                 it[ChatUserSettings.markedUnread] = markedUnread
                 it[ChatUserSettings.updatedAt] = now
             }
+        }
+        if (changed) {
+            recordConversationSyncEventInTx(
+                isGroup = false,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+                targetUserIds = listOf(userId),
+                nowMs = now,
+            )
         }
         ChatSettingsMutationOutcome(
             ConversationSettingsMutationResult.UPDATED,
@@ -120,9 +136,23 @@ class ConversationSettingsRepository {
         Chats.update({ Chats.id eq chatId }) {
             it[disappearingMessageSeconds] = seconds
         }
+        val now = System.currentTimeMillis()
+        if (seconds != chat[Chats.disappearingMessageSeconds]) {
+            val participantIds = ChatParticipants
+                .select(ChatParticipants.userId)
+                .where { ChatParticipants.chatId eq chatId }
+                .map { it[ChatParticipants.userId] }
+            recordConversationSyncEventInTx(
+                isGroup = false,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+                targetUserIds = participantIds,
+                nowMs = now,
+            )
+        }
         DisappearingMessagesMutationOutcome(
             ConversationSettingsMutationResult.UPDATED,
-            DisappearingMessagesResponse(chatId, seconds, System.currentTimeMillis()),
+            DisappearingMessagesResponse(chatId, seconds, now),
         )
     }
 

@@ -57,6 +57,12 @@ fun GroupInvitationRepository.consumeToken(token: String, userId: String, maxMem
                 it[memberRevision] = chat[Chats.memberRevision] + 1
             }
             GroupMutationTransaction.insertAudit(chatId, userId, "MEMBER_JOINED", userId)
+            recordConversationSyncEventInTx(
+                isGroup = true,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+                nowMs = now,
+            )
             return@transaction JoinGroupInviteResult(
                 chatId = chatId,
                 newlyJoined = true,

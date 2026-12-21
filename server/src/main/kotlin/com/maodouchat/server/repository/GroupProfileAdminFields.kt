@@ -68,5 +68,10 @@ internal fun GroupProfileRepository.updateAdminField(
         statement[Chats.memberRevision] = chat[Chats.memberRevision] + 1
     }
     GroupMutationTransaction.insertAudit(chatId, actorId, auditAction)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+    )
     GroupMemberMutationResult.UPDATED
 }

@@ -171,6 +171,12 @@ class ChannelSubscriptionRepository(
                 it[memberRevision] = nextRevision
             }
             GroupMutationTransaction.insertAudit(chatId, userId, "MEMBER_JOINED", userId)
+            recordConversationSyncEventInTx(
+                isGroup = true,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+                nowMs = now,
+            )
             ChannelJoinResult(
                 chatId = chatId,
                 newlyJoined = true,
@@ -230,6 +236,11 @@ class ChannelSubscriptionRepository(
                 it[memberRevision] = nextRevision
             }
             GroupMutationTransaction.insertAudit(chatId, actorId, "CHANNEL_USERNAME_UPDATED")
+            recordConversationSyncEventInTx(
+                isGroup = true,
+                conversationId = chatId,
+                payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+            )
             ChannelUsernameUpdateResult.Updated(username = normalized, changed = true)
         }
     } catch (conflict: ExposedSQLException) {

@@ -21,6 +21,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UserSyncRepositoryTest {
@@ -198,6 +199,111 @@ class UserSyncRepositoryTest {
         assertEquals(listOf("m_dm_1", "m_grp_1"), u2Events.map { it.payloadRef })
         assertEquals(listOf("m_grp_1"), u3Events.map { it.payloadRef })
         assertEquals(UserEventKind.GROUP_MESSAGE, u3Events.single().kind)
+    }
+
+    @Test
+    fun `group sentinel CONVERSATION events are visible to members only and respect conversationFilter`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedUserWithDevice("u3", deviceId = 1)
+        seedChat(chatId = "g1", isGroup = true, memberIds = listOf("u1", "u2"))
+
+        val pConv = repo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.CONVERSATION,
+            conversationId = "g1",
+            payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+            nowMs = 500L,
+        )
+        val pOtherKindSentinel = repo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.MESSAGE,
+            conversationId = "g1",
+            payloadRef = "should_not_leak",
+            nowMs = 510L,
+        )
+
+        val u1Events = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertEquals(listOf(pConv), u1Events.map { it.pts })
+        assertEquals(UserEventKind.CONVERSATION, u1Events.single().kind)
+        assertEquals(UserEventPayloadRef.MEMBERSHIP_CHANGED, u1Events.single().payloadRef)
+        assertEquals("g1", u1Events.single().conversationId)
+
+        val u2Filtered = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1")
+        assertEquals(listOf(pConv), u2Filtered.events.map { it.pts })
+        assertEquals(pConv, u2Filtered.nextPts)
+
+        // 非成员 u3 不可见群哨兵 CONVERSATION 事件（含带 conversationFilter 的查询）
+        val u3Page = repo.eventsSince("u3", deviceId = 1, sincePts = 0L, limit = 10)
+        assertTrue(u3Page.events.isEmpty())
+        assertEquals(0L, u3Page.nextPts)
+        assertEquals(0L, repo.currentPts("u3"))
+
+        val u3Filtered = repo.eventsSince("u3", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1")
+        assertTrue(u3Filtered.events.isEmpty())
+        assertEquals(0L, u3Filtered.nextPts)
+
+        // 其他非群哨兵白名单 kind（如 MESSAGE）不得经 "*" 泄露给群成员
+        assertFalse(u1Events.any { it.pts == pOtherKindSentinel })
+    }
+
+    @Test
+    fun `PRESENCE events are isolated per user and excluded by conversationFilter`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedChat(chatId = "g1", isGroup = true, memberIds = listOf("u1", "u2"))
+
+        val pPresence = repo.recordEvent(
+            userId = "u1",
+            kind = UserEventKind.PRESENCE,
+            conversationId = null,
+            payloadRef = UserEventPayloadRef.PRESENCE,
+            nowMs = 1_000L,
+        )
+        val u1Events = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertEquals(listOf(pPresence), u1Events.map { it.pts })
+        assertNull(u1Events.single().conversationId)
+        assertEquals(UserEventPayloadRef.PRESENCE, u1Events.single().payloadRef)
+
+        // 其他用户不可见 u1 的 PRESENCE 事件
+        val u2Events = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertTrue(u2Events.isEmpty())
+
+        // 按会话过滤时排除 conversationId == null 的 PRESENCE 事件
+        val u1Filtered = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1").events
+        assertTrue(u1Filtered.isEmpty())
+    }
+
+    @Test
+    fun `setOnline writes throttled PRESENCE events only on state flip beyond min interval`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        val userRepo = UserRepository()
+
+        // 首次 false -> true 翻转：写入第 1 条 PRESENCE 事件
+        userRepo.setOnline("u1", online = true, nowMs = 10_000L)
+        // 1 秒后快速抖动 true -> false：未满 30s，应被节流
+        userRepo.setOnline("u1", online = false, nowMs = 11_000L)
+        // 10 秒后再次 false -> true：仍未满 30s，应被节流
+        userRepo.setOnline("u1", online = true, nowMs = 20_000L)
+        // 60 秒后同态 true -> true 心跳：未发生翻转，应被抑制
+        userRepo.setOnline("u1", online = true, nowMs = 70_000L)
+
+        val afterThrottle = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertEquals(1, afterThrottle.size, "短时间反复翻转与同态心跳只应产生 1 条 PRESENCE 事件")
+        assertEquals(UserEventKind.PRESENCE, afterThrottle.single().kind)
+        assertNull(afterThrottle.single().conversationId)
+        assertEquals(UserEventPayloadRef.PRESENCE, afterThrottle.single().payloadRef)
+        assertEquals(10_000L, afterThrottle.single().createdAt)
+
+        // 满 30s 后真实翻转 true -> false：写入第 2 条 PRESENCE 事件
+        userRepo.setOnline("u1", online = false, nowMs = 10_000L + PRESENCE_EVENT_MIN_INTERVAL_MS)
+        val afterWindow = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10).events
+        assertEquals(2, afterWindow.size)
+        assertEquals(10_000L + PRESENCE_EVENT_MIN_INTERVAL_MS, afterWindow.last().createdAt)
+
+        // 其他用户不可见 u1 的在线事件
+        assertTrue(repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10).events.isEmpty())
     }
 
     private fun seedUserWithDevice(userId: String, deviceId: Int) {

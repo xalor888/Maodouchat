@@ -18,6 +18,10 @@ import kotlinx.coroutines.withContext
  * Phase 4 统一事件流同步路由簇（挂在 `/api/v2` 下）：
  * - `GET /api/v2/sync?since=<pts>&limit=<n>&conversationId=<id>`：增量拉取该用户可见的事件指针流。
  *   未传 `since` 时默认从该设备在 `user_sync_points` 记录的游标继续。
+ *   返回事件包括该用户专属事件（`MESSAGE`、`PRESENCE`、个人/私聊 `CONVERSATION`），
+ *   以及该用户当前所在群/频道的共享哨兵事件（`GROUP_MESSAGE`、`CONVERSATION`）。
+ *   传入 `conversationId` 时仅返回该会话事件（不含 `conversationId = null` 的 `PRESENCE` 事件），
+ *   且非群成员无法读取该群的共享哨兵事件。
  * - `POST /api/v2/sync/ack` body `{pts}`：单调推进该设备的同步游标（只增不减）。
  *
  * 与 `/api/v2/inbox` 的关系：

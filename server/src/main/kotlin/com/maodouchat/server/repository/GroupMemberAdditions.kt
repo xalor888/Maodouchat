@@ -85,6 +85,12 @@ fun GroupMembershipRepository.addMembers(
         Chats.update({ Chats.id eq chatId }) {
             it[memberRevision] = chat[Chats.memberRevision] + 1
         }
+        recordConversationSyncEventInTx(
+            isGroup = true,
+            conversationId = chatId,
+            payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+            nowMs = now,
+        )
     }
     AddGroupMembersResult(GroupMemberMutationResult.UPDATED, addedUserIds = addedIds)
 }
@@ -113,15 +119,22 @@ fun GroupMembershipRepository.addOwnedBot(
     if (participants.size >= effectiveGroupMemberLimit(chat, maxMembers).coerceAtLeast(1)) {
         return@transaction AddOwnedBotResult.MEMBER_LIMIT_EXCEEDED
     }
+    val now = System.currentTimeMillis()
     ChatParticipants.insert {
         it[ChatParticipants.chatId] = chatId
         it[ChatParticipants.userId] = botId
-        it[joinedAt] = System.currentTimeMillis()
+        it[joinedAt] = now
         it[role] = ROLE_ADMIN
     }
     Chats.update({ Chats.id eq chatId }) {
         it[memberRevision] = chat[Chats.memberRevision] + 1
     }
     insertAuditInTx(chatId, actorId, "BOT_ADDED", botId)
+    recordConversationSyncEventInTx(
+        isGroup = true,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
+        nowMs = now,
+    )
     AddOwnedBotResult.ADDED
 }
