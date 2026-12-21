@@ -45,6 +45,7 @@ class OidcProviderClientTest {
         cacheTtlMs: Long = DEFAULT_OIDC_CACHE_TTL_MS,
         timeoutMs: Long = DEFAULT_OIDC_HTTP_TIMEOUT_MS,
         maxResponseBytes: Int = DEFAULT_OIDC_MAX_RESPONSE_BYTES,
+        jwksForceRefreshCooldownMs: Long = 0L,
     ) = OidcClientConfig(
         issuer = issuerOverride,
         clientId = clientId,
@@ -54,6 +55,7 @@ class OidcProviderClientTest {
         cacheTtlMs = cacheTtlMs,
         timeoutMs = timeoutMs,
         maxResponseBytes = maxResponseBytes,
+        jwksForceRefreshCooldownMs = jwksForceRefreshCooldownMs,
     )
 
     private fun discoveryJson(
@@ -258,6 +260,14 @@ class OidcProviderClientTest {
     }
 
     @Test
+    fun `jdk transport rejects hostname resolving to loopback before connecting`() {
+        val transport = JdkOidcHttpTransport(timeoutMs = 500L, allowLoopbackHttp = false)
+        assertFailsWith<IllegalArgumentException> {
+            transport.get("https://localhost:1/.well-known/openid-configuration")
+        }
+    }
+
+    @Test
     fun `discover rejects redirects and non-2xx and invalid json`() {
         for (status in listOf(302, 404, 500)) {
             val client = OidcProviderClient(
@@ -274,6 +284,41 @@ class OidcProviderClientTest {
         )
         val err = assertIs<OidcProviderResult.Failure>(badJsonClient.discover())
         assertIs<OidcProviderError.InvalidResponse>(err.error)
+    }
+
+    @Test
+    fun `force refresh obeys cooldown to prevent JWKS fetch amplification`() {
+        var now = baseNowMs
+        val (rsaPub, _) = generateRsaKeyPair()
+        val jwks = jwksDoc(rsaJwk("rsa-1", rsaPub))
+        val hits = AtomicInteger(0)
+        val transport = FakeTransport(
+            onGet = { url ->
+                when (url) {
+                    "$issuer/.well-known/openid-configuration" -> jsonResponse(200, discoveryJson())
+                    jwksUri -> {
+                        hits.incrementAndGet()
+                        jsonResponse(200, jwks)
+                    }
+                    else -> error("Unexpected GET: $url")
+                }
+            },
+        )
+        val client = OidcProviderClient(
+            defaultConfig(jwksForceRefreshCooldownMs = 30_000L),
+            transport,
+            clockMs = { now },
+        )
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks())
+        assertEquals(1, hits.get())
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks(force = true))
+        assertEquals(1, hits.get(), "冷却期内 force 应返回缓存，不得打 IdP")
+        now += 29_999L
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks(force = true))
+        assertEquals(1, hits.get())
+        now += 1L
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks(force = true))
+        assertEquals(2, hits.get(), "冷却结束后才允许真正强制刷新")
     }
 
     @Test

@@ -25,6 +25,7 @@ import java.util.Base64
 const val DEFAULT_OIDC_HTTP_TIMEOUT_MS = 10_000L
 const val DEFAULT_OIDC_MAX_RESPONSE_BYTES = 256 * 1024
 const val DEFAULT_OIDC_CACHE_TTL_MS = 3_600_000L
+const val DEFAULT_OIDC_JWKS_FORCE_REFRESH_COOLDOWN_MS = 30_000L
 private const val OIDC_MAX_ID_TOKEN_LENGTH = 64 * 1024
 private val SAFE_OAUTH_ERROR_REGEX = Regex("^[A-Za-z0-9_.-]{1,64}$")
 private val oidcClientJson = Json { ignoreUnknownKeys = true }
@@ -46,12 +47,14 @@ data class OidcClientConfig(
     val timeoutMs: Long = DEFAULT_OIDC_HTTP_TIMEOUT_MS,
     val maxResponseBytes: Int = DEFAULT_OIDC_MAX_RESPONSE_BYTES,
     val clockSkewMs: Long = OIDC_DEFAULT_CLOCK_SKEW_MS,
+    val jwksForceRefreshCooldownMs: Long = DEFAULT_OIDC_JWKS_FORCE_REFRESH_COOLDOWN_MS,
 ) {
     init {
         require(cacheTtlMs >= 0L) { "OIDC cacheTtlMs must be non-negative." }
         require(timeoutMs > 0L) { "OIDC timeoutMs must be positive." }
         require(maxResponseBytes > 0) { "OIDC maxResponseBytes must be positive." }
         require(clockSkewMs >= 0L) { "OIDC clockSkewMs must be non-negative." }
+        require(jwksForceRefreshCooldownMs >= 0L) { "OIDC jwksForceRefreshCooldownMs must be non-negative." }
     }
 
     override fun toString(): String =
@@ -176,6 +179,7 @@ class JdkOidcHttpTransport(
                     is UrlValidation.Invalid -> throw IllegalArgumentException(errorOrUri.error.reason)
                 }
             }
+        validateResolvedHost(uri)
         val request = HttpRequest.newBuilder(uri)
             .timeout(timeout)
             .header("Accept", "application/json")
@@ -192,6 +196,7 @@ class JdkOidcHttpTransport(
                     is UrlValidation.Invalid -> throw IllegalArgumentException(errorOrUri.error.reason)
                 }
             }
+        validateResolvedHost(uri)
         val formBody = encodeFormUrlEncoded(fields)
         val request = HttpRequest.newBuilder(uri)
             .timeout(timeout)
@@ -200,6 +205,25 @@ class JdkOidcHttpTransport(
             .POST(HttpRequest.BodyPublishers.ofString(formBody, Charsets.UTF_8))
             .build()
         return execute(request)
+    }
+
+    /**
+     * DNS 解析后的第二道 SSRF 检查：字面量 IP 已被 [validateOidcUrl] 拦下，但普通域名也可能解析到
+     * 回环/私网/链路本地/元数据地址。这里在发请求前解析所有 A/AAAA 记录并拒绝任一命中。
+     * （注：JDK HttpClient 会独立再解析一次，仍存在 DNS rebinding TOCTOU 的理论窗口；
+     * 生产部署应同时限制 OIDC_ISSUER 为可信域名并监控 DNS。）
+     */
+    private fun validateResolvedHost(uri: URI) {
+        val host = uri.host ?: throw IllegalArgumentException("OIDC endpoint missing host.")
+        if (allowLoopbackHttp && isLoopbackHost(host)) return
+        val addresses = try {
+            InetAddress.getAllByName(host).toList()
+        } catch (error: Exception) {
+            throw IllegalArgumentException("OIDC endpoint host could not be resolved.", error)
+        }
+        if (addresses.isEmpty() || addresses.any { isDisallowedAddress(it) }) {
+            throw IllegalArgumentException("OIDC endpoint resolved to a disallowed address.")
+        }
     }
 
     private fun execute(request: HttpRequest): OidcHttpResponse {
@@ -307,6 +331,10 @@ private fun isDisallowedLiteralIp(host: String): Boolean {
     val isV6 = normalized.contains(':')
     if (!isV4 && !isV6) return false
     val address = runCatching { InetAddress.getByName(normalized) }.getOrNull() ?: return true
+    return isDisallowedAddress(address)
+}
+
+private fun isDisallowedAddress(address: InetAddress): Boolean {
     if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
         address.isSiteLocalAddress || address.isMulticastAddress
     ) {
@@ -433,6 +461,9 @@ class OidcProviderClient(
             cachedJwks?.takeIf { it.jwksUri == metadata.jwksUri && isFresh(it.fetchedAtMs, now) }?.let {
                 return OidcProviderResult.Ok(it.json)
             }
+        } else if (isWithinForceRefreshCooldown(cachedJwks, metadata.jwksUri, now)) {
+            // 强制刷新冷却：未知 kid/错签洪泛不能绕过 1h 缓存反复打 IdP。
+            return OidcProviderResult.Ok(cachedJwks!!.json)
         }
 
         synchronized(jwksLock) {
@@ -441,6 +472,8 @@ class OidcProviderClient(
                 cachedJwks?.takeIf { it.jwksUri == metadata.jwksUri && isFresh(it.fetchedAtMs, checkNow) }?.let {
                     return OidcProviderResult.Ok(it.json)
                 }
+            } else if (isWithinForceRefreshCooldown(cachedJwks, metadata.jwksUri, checkNow)) {
+                return OidcProviderResult.Ok(cachedJwks!!.json)
             }
 
             val uriValidation = validateOidcUrl(
@@ -724,6 +757,13 @@ class OidcProviderClient(
             return OidcProviderResult.Failure(OidcProviderError.ResponseTooLarge(config.maxResponseBytes))
         }
         return OidcProviderResult.Ok(response)
+    }
+
+    private fun isWithinForceRefreshCooldown(cached: CachedJwks?, jwksUri: String, nowMs: Long): Boolean {
+        val cooldown = config.jwksForceRefreshCooldownMs
+        if (cooldown <= 0L || cached == null || cached.jwksUri != jwksUri) return false
+        if (nowMs < cached.fetchedAtMs) return false
+        return nowMs - cached.fetchedAtMs < cooldown
     }
 
     private fun isFresh(fetchedAtMs: Long, nowMs: Long): Boolean {
