@@ -44,6 +44,7 @@
 | 8ca5afb0d | Telegram 体感：会话列表冷启动离线优先——本地 SQLCipher 缓存会话先上屏（isLoading=false），远端返回后按原逻辑替换；弱网不再卡骨架屏。 |
 | 663e31b7c | Telegram 体感：聊天详情离线优先——有本地缓存时先应用聊天头+最近消息（initialTimelineReady=true），远端 fetchChatById 落定后再执行回执/阅后即焚/附件补齐等副作用一次；保留 initialUiRevision 防 SenderKey 漏失效。 |
 | bbccada7c | Telegram 体感：允许快速连发——`pendingSendCount` 跟踪在途发送，去掉 ChatSendGuard 的 isSending 硬拒与 UI 按钮置灰；并发成功/失败互不影响，双击由清空后的 BLANK 守卫拦截。 |
+| 7940ec5bb | 连发收尾：新增共用 `beginSend()/endSend()`，附件/静态位置/实时位置/语音发送全部接入计数；不再误清并发文本 isSending，文本在途可发附件；app 6159、domain:messaging 4118、core:model 816 全绿。 |
 
 ## 验证
 
