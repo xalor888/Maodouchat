@@ -47,15 +47,22 @@ class PresenceExceptionRepository {
     suspend fun getExceptions(ownerId: String): PresenceExceptionsResponse = serverTransaction {
         val allow = mutableListOf<String>()
         val deny = mutableListOf<String>()
-        PresenceExceptions.selectAll()
+        val rows = PresenceExceptions.selectAll()
             .where { PresenceExceptions.ownerId eq ownerId }
-            .forEach { row ->
-                when (PresenceExceptionKind.fromStored(row[PresenceExceptions.kind])) {
-                    PresenceExceptionKind.ALLOW -> allow += row[PresenceExceptions.targetId]
-                    PresenceExceptionKind.DENY -> deny += row[PresenceExceptions.targetId]
-                    PresenceExceptionKind.NONE -> Unit
-                }
+            .toList()
+        val targets = rows.map { it[PresenceExceptions.targetId] }.distinct()
+        // 目标可能已注销（历史残留）：读路径过滤已注销/不存在的目标，不返回幽灵 id。
+        val activeTargets = if (targets.isEmpty()) emptySet() else Users.select(Users.id)
+            .where { (Users.id inList targets) and Users.deletedAt.isNull() }
+            .mapTo(hashSetOf()) { it[Users.id] }
+        rows.forEach { row ->
+            if (row[PresenceExceptions.targetId] !in activeTargets) return@forEach
+            when (PresenceExceptionKind.fromStored(row[PresenceExceptions.kind])) {
+                PresenceExceptionKind.ALLOW -> allow += row[PresenceExceptions.targetId]
+                PresenceExceptionKind.DENY -> deny += row[PresenceExceptions.targetId]
+                PresenceExceptionKind.NONE -> Unit
             }
+        }
         PresenceExceptionsResponse(
             ok = true,
             allow = allow.sorted(),

@@ -104,4 +104,18 @@ class ChannelViewTrackerTest {
         assertFalse(tracker.hasAttempted("ch1", "m1"))
         assertEquals(9L, tracker.recordIfNeeded("ch1", "m1"))
     }
+
+    @Test
+    fun attemptedKeysAreBoundedByFifoEviction() = runTest {
+        val tracker = ChannelViewTracker(maxEntries = 2) { _, _ ->
+            Result.success(ChannelViewCountDto(ok = true, count = 1L))
+        }
+        tracker.recordIfNeeded("ch1", "m1")
+        tracker.recordIfNeeded("ch1", "m2")
+        tracker.recordIfNeeded("ch1", "m3")
+
+        assertFalse(tracker.hasAttempted("ch1", "m1"), "最老的去重键应被淘汰以封顶内存")
+        assertTrue(tracker.hasAttempted("ch1", "m2"))
+        assertTrue(tracker.hasAttempted("ch1", "m3"))
+    }
 }

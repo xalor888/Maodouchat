@@ -6,6 +6,7 @@ import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * 频道消息阅读数上报去重控制器：
@@ -14,9 +15,14 @@ import java.util.concurrent.ConcurrentHashMap
  * - 网络异常静默忽略（返回 null），协程取消则回滚去重标记并原样抛出。
  */
 class ChannelViewTracker(
+    private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val recordView: suspend (chatId: String, messageId: String) -> Result<ChannelViewCountDto>,
 ) {
+    init {
+        require(maxEntries > 0) { "maxEntries must be positive" }
+    }
     private val attemptedKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val insertionOrder = ConcurrentLinkedQueue<String>()
 
     fun shouldRecord(message: Message, isChannel: Boolean): Boolean {
         if (!isChannel) return false
@@ -40,10 +46,13 @@ class ChannelViewTracker(
         if (chatId.isBlank() || messageId.isBlank()) return null
         val key = keyFor(chatId, messageId)
         if (!attemptedKeys.add(key)) return null
+        insertionOrder.add(key)
+        trimToMaxEntries()
         return try {
             recordView(chatId, messageId).getOrNull()?.count
         } catch (error: CancellationException) {
             attemptedKeys.remove(key)
+            insertionOrder.remove(key)
             throw error
         } catch (_: Exception) {
             null
@@ -52,7 +61,20 @@ class ChannelViewTracker(
 
     fun clear() {
         attemptedKeys.clear()
+        insertionOrder.clear()
+    }
+
+    /** 去重集合按 FIFO 封顶（默认 4096），长期停留超大频道不会无限增长。 */
+    private fun trimToMaxEntries() {
+        while (attemptedKeys.size > maxEntries) {
+            val oldest = insertionOrder.poll() ?: break
+            attemptedKeys.remove(oldest)
+        }
     }
 
     private fun keyFor(chatId: String, messageId: String): String = "$chatId:$messageId"
+
+    private companion object {
+        const val DEFAULT_MAX_ENTRIES = 4096
+    }
 }

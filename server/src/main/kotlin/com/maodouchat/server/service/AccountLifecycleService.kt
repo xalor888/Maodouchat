@@ -128,6 +128,10 @@ class AccountLifecycleService {
             GroupPkVotes.deleteWhere { GroupPkVotes.userId eq userId }
             // 用户自己调用过的机器人命令日志也清除
             BotCommandLogs.deleteWhere { BotCommandLogs.userId eq userId }
+            // 在线状态例外名单：注销者作为 owner 或 target 的行都清理，避免残留已注销用户 id。
+            PresenceExceptions.deleteWhere {
+                (PresenceExceptions.ownerId eq userId) or (PresenceExceptions.targetId eq userId)
+            }
 
             Users.update({ Users.id eq userId }) {
                 it[Users.name] = DELETED_USER_NAME
