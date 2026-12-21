@@ -8,7 +8,8 @@ import org.slf4j.LoggerFactory
 
 /**
  * 动态/评论：关键词规则先跑，再可选 AI 分类。
- * 上游失败 / 未配置 / 开关关 → 不拦（失败开放）。聊天密文不进这里。
+ * 总开关 [RuntimeConfigService.isContentModerationEnabled] 关闭时直接放行（跳过关键词结果与 AI 分类）；
+ * 上游失败 / 未配置 / AI 子开关关 → 不拦（失败开放）。聊天密文不进这里。
  */
 object ModerationEngine {
     private val log = LoggerFactory.getLogger("ContentModeration")
@@ -21,6 +22,7 @@ object ModerationEngine {
         gateway: AiGateway,
         rules: ModerationRuleRepository
     ): Evaluation {
+        if (!RuntimeConfigService.isContentModerationEnabled()) return Evaluation(blocked = false)
         if (keyword.blocked) return keyword
         val ai = classify(userId, source, content, gateway, rules) ?: return keyword
         return Evaluation(
@@ -38,7 +40,7 @@ object ModerationEngine {
         gateway: AiGateway,
         rules: ModerationRuleRepository
     ): Evaluation? {
-        if (!RuntimeConfigService.isAiContentModerationEnabled()) return null
+        if (!RuntimeConfigService.isContentModerationEnabled() || !RuntimeConfigService.isAiContentModerationEnabled()) return null
         val bounded = content.trim().take(AiContentModerationPolicy.MAX_INPUT_CHARS)
         if (bounded.isEmpty()) return null
         val raw = try {

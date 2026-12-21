@@ -51,6 +51,7 @@ object RuntimeConfigService {
     const val KEY_MAX_MESSAGE_PER_MIN = "max_message_per_min"
     const val KEY_IP_BLOCKLIST = "ip_blocklist"
     const val KEY_AI_ENABLED = "ai_enabled"
+    const val KEY_CONTENT_MODERATION_ENABLED = "content_moderation_enabled"
     const val KEY_AI_CONTENT_MODERATION_ENABLED = "ai_content_moderation_enabled"
     const val KEY_PUBLIC_ANNOUNCEMENT = "public_announcement"
     const val KEY_PQXDH_PREVIEW = "pqxdh_preview"

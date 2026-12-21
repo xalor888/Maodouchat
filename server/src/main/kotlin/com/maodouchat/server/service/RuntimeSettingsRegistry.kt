@@ -45,6 +45,9 @@ object RuntimeSettingsRegistry {
         int(RuntimeConfigService.KEY_MAX_MESSAGE_PER_MIN, "180", min = 10L, max = 600L),
         strSet(RuntimeConfigService.KEY_IP_BLOCKLIST, ""),
         bool(RuntimeConfigService.KEY_AI_ENABLED, true),
+        // 内容审查统一总开关（覆盖关键词/正则/URL/频率规则与 AI 分类）；默认 true 保持现行为，关闭后直接放行。
+        bool(RuntimeConfigService.KEY_CONTENT_MODERATION_ENABLED, true),
+        // AI 审帖二级子开关（仅在 content_moderation_enabled 为 true 时生效）；默认 false，聊天密文永不送审。
         bool(RuntimeConfigService.KEY_AI_CONTENT_MODERATION_ENABLED, false),
         str(RuntimeConfigService.KEY_PUBLIC_ANNOUNCEMENT, ""),
         bool(RuntimeConfigService.KEY_PQXDH_PREVIEW, false),

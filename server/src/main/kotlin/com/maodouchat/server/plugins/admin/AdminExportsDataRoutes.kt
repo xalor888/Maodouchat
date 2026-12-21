@@ -5,6 +5,7 @@ import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.csvCell
 import com.maodouchat.server.service.ipBlocklist
 import com.maodouchat.server.service.isAiContentModerationEnabled
+import com.maodouchat.server.service.isContentModerationEnabled
 import com.maodouchat.server.service.isAiEnabled
 import com.maodouchat.server.service.isBlindWatermarkEnabled
 import com.maodouchat.server.service.isBotsAllowed
@@ -70,6 +71,7 @@ get("/ai-feature-flags-export") {
     val csv = buildString {
         appendLine("key,value")
         appendLine("ai_enabled," + RuntimeConfigService.isAiEnabled())
+        appendLine("content_moderation_enabled," + RuntimeConfigService.isContentModerationEnabled())
         appendLine("ai_content_moderation_enabled," + RuntimeConfigService.isAiContentModerationEnabled())
         appendLine("gif_send_enabled," + RuntimeConfigService.isGifSendEnabled())
         appendLine("blind_watermark_enabled," + RuntimeConfigService.isBlindWatermarkEnabled())

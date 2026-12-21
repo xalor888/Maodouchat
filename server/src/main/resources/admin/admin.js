@@ -1793,7 +1793,8 @@
       '<div class="card-body stack-sm">' + switchRow('ai_enabled', '客户端 AI 入口', '总开关') + '</div></section>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">AI 审帖</h2>' +
       '<p class="card-sub">只审动态与评论，聊天内容不送审。</p></div></div>' +
-      '<div class="card-body stack-sm">' + switchRow('ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '命中后进入风控待审队列') +
+      '<div class="card-body stack-sm">' + switchRow('content_moderation_enabled', '内容审查总开关（动态 / 评论）', '关闭后跳过全部关键词规则与 AI 分类直接放行') +
+      switchRow('ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '仅在总开关开启时生效；命中后进入风控待审队列') +
       switchRow('ai_retry_enabled', '审帖上游重试', '上游出错时重试一次') +
       '</div></section></div>' +
       '<section class="card"><div class="card-head"><div class="card-head-copy"><h2 class="card-title">预算与通道</h2></div>' +
@@ -1944,6 +1945,7 @@
     ]},
     { title: 'AI', keys: [
       ['ai_enabled', '客户端 AI 入口（不是云端聊天推理）', 'bool'],
+      ['content_moderation_enabled', '内容审查总开关（动态 / 评论：含关键词规则与 AI）', 'bool'],
       ['ai_content_moderation_enabled', 'AI 审帖（动态 / 评论明文）', 'bool'],
       ['ai_retry_enabled', '审帖上游重试', 'bool'],
       ['ai_daily_token_budget_per_user', '审帖每日 token 预算', 'number']
@@ -2029,6 +2031,7 @@
       ['calls_enabled', '音视频通话', '关闭后不能发起通话'],
       ['posts_enabled', '动态 / 朋友圈', '关闭后发现页的发帖入口消失'],
       ['ai_enabled', '客户端 AI 入口', '关闭后 App 内的助手、翻译、摘要不可用'],
+      ['content_moderation_enabled', '内容审查总开关（动态 / 评论）', '关闭后跳过全部关键词规则与 AI 分类，聊天密文始终不送审'],
       ['ai_content_moderation_enabled', 'AI 审帖（动态 / 评论）', '公开内容送模型再审一遍，聊天内容不送'],
       ['secret_chat_enabled', '密聊', '关闭后不能新建密聊会话'],
       ['allow_bots', '机器人平台', '关闭后不能创建和调用机器人']

@@ -3,6 +3,7 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isAiContentModerationEnabled
+import com.maodouchat.server.service.isContentModerationEnabled
 import com.maodouchat.server.service.isAiEnabled
 import com.maodouchat.server.service.isFileShareEnabled
 import com.maodouchat.server.service.isGroupPlayEnabled
@@ -63,7 +64,8 @@ private fun buildCapabilityManifest(): CapabilityManifestResponse {
         ),
         ai = AiCapabilities(
             clientAiEnabled = RuntimeConfigService.isAiEnabled(),
-            contentModerationEnabled = RuntimeConfigService.isAiContentModerationEnabled()
+            contentModerationEnabled = RuntimeConfigService.isContentModerationEnabled() &&
+                RuntimeConfigService.isAiContentModerationEnabled()
         ),
         integrations = IntegrationCapabilities(
             webhookSupported = true,

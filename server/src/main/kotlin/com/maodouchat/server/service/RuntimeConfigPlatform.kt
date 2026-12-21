@@ -6,7 +6,15 @@ fun RuntimeConfigService.isAiEnabled(): Boolean =
     getBoolean(KEY_AI_ENABLED, true)
 
 
-/** 动态/评论 AI 审帖。默认关；聊天密文永不送模型。 */
+/**
+ * 动态/评论内容审查统一总开关（覆盖关键词/正则/URL/频率规则与 AI 分类）。
+ * 默认开以保持既有行为；关闭后直接放行且不写入风险事件。聊天密文始终不进入审核引擎。
+ */
+fun RuntimeConfigService.isContentModerationEnabled(): Boolean =
+    getBoolean(KEY_CONTENT_MODERATION_ENABLED, true)
+
+
+/** 动态/评论 AI 审帖二级子开关。仅在 [isContentModerationEnabled] 为 true 时生效；默认关；聊天密文永不送模型。 */
 fun RuntimeConfigService.isAiContentModerationEnabled(): Boolean =
     getBoolean(KEY_AI_CONTENT_MODERATION_ENABLED, false)
 

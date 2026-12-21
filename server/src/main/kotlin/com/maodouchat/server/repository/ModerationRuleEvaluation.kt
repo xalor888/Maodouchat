@@ -3,6 +3,8 @@ package com.maodouchat.server.repository
 // 规则评估簇：evaluate + 匹配 helpers，原 ModerationRuleRepository 成员按域拆出的顶层扩展函数。
 import com.maodouchat.server.db.ModerationRules
 import com.maodouchat.server.db.RiskEvents
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isContentModerationEnabled
 import java.util.UUID
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -15,6 +17,7 @@ import org.jetbrains.exposed.sql.selectAll
 import com.maodouchat.server.db.serverTransaction
 
 suspend fun ModerationRuleRepository.evaluate(userId: String, source: String, content: String, referenceId: String? = null): Evaluation {
+    if (!RuntimeConfigService.isContentModerationEnabled()) return Evaluation(blocked = false)
     val normalizedSource = source.trim().uppercase()
     val now = System.currentTimeMillis()
     // RE2/J is linear-time, but bounding user input also caps allocation and overall rule-evaluation work.

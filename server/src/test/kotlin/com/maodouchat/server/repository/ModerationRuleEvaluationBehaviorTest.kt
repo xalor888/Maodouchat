@@ -1,9 +1,11 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.db.ModerationRules
 import com.maodouchat.server.db.RiskEvents
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.service.RuntimeConfigService
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -150,7 +152,30 @@ class ModerationRuleEvaluationBehaviorTest {
         assertFalse(repository.evaluate(USER, "POST", "needle").blocked)
     }
 
+    @Test
+    fun `master switch off skips keyword rules and writes no risk events`() = runBlocking {
+        setupDatabase()
+        insertRule("kw-master-off", pattern = "needle")
+        AdminAccess.grantAdmin(ADMIN)
+        try {
+            RuntimeConfigService.invalidate()
+            assertTrue(RuntimeConfigService.set(RuntimeConfigService.KEY_CONTENT_MODERATION_ENABLED, "false", ADMIN))
+
+            val result = repository.evaluate(USER, "POST", "contains a NEEDLE here")
+            assertFalse(result.blocked)
+            assertNull(result.action)
+            assertEquals(emptyList(), result.matches)
+            transaction {
+                assertEquals(0L, RiskEvents.selectAll().where { RiskEvents.ruleId eq "kw-master-off" }.count())
+            }
+        } finally {
+            RuntimeConfigService.set(RuntimeConfigService.KEY_CONTENT_MODERATION_ENABLED, "true", ADMIN)
+            AdminAccess.revokeAdmin(ADMIN)
+        }
+    }
+
     private companion object {
         const val USER = "mod-user"
+        const val ADMIN = "mod-eval-admin"
     }
 }
