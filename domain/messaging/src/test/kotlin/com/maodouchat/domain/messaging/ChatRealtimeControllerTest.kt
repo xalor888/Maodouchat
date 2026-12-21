@@ -344,6 +344,23 @@ class ChatRealtimeControllerTest {
         assertEquals(listOf("tok" to "u2"), h.presenceFetches)
         assertTrue(h.uiState.value.contact.isOnline)
         assertEquals(12_345L, h.uiState.value.contact.lastSeen)
+        assertNull(h.uiState.value.contact.lastSeenBucket)
+    }
+
+    @Test
+    fun `presence fallback poll applies lastSeenBucket when exact timestamp is degraded`() = runTest(dispatcher) {
+        val h = Harness().also {
+            it.presenceResult = Result.success(
+                UserPresenceSnapshot(isOnline = false, lastSeen = 0L, lastSeenBucket = "RECENTLY"),
+            )
+        }
+        val c = h.controller(backgroundScope)
+        c.start()
+        advanceTimeBy(30_001L)
+        assertEquals(listOf("tok" to "u2"), h.presenceFetches)
+        assertFalse(h.uiState.value.contact.isOnline)
+        assertEquals(0L, h.uiState.value.contact.lastSeen)
+        assertEquals("RECENTLY", h.uiState.value.contact.lastSeenBucket)
     }
 
     @Test

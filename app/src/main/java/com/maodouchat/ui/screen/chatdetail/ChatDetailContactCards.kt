@@ -57,6 +57,7 @@ import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
+import java.util.Locale
 
 /**
  * 聊天页的联系人卡片（G132 从 `ChatDetailMiscDialogs.kt` 拆出，原 221 行）。
@@ -67,6 +68,20 @@ import com.maodouchat.ui.theme.Primary
  * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`。
  * 纯搬移，不改判断。
  */
+
+/**
+ * 将服务端返回的 `lastSeenBucket` 模糊档位映射到文案资源 ID。
+ * `HIDDEN` / `UNKNOWN` / 空值 / 未知取值返回 `null`，调用方回退到「离线」。
+ */
+internal fun lastSeenBucketLabelResId(bucket: String?): Int? =
+    when (bucket?.trim()?.uppercase(Locale.ROOT)) {
+        "RECENTLY" -> R.string.user_last_seen_recently
+        "WITHIN_WEEK" -> R.string.user_last_seen_within_week
+        "WITHIN_MONTH" -> R.string.user_last_seen_within_month
+        "LONG_AGO" -> R.string.user_last_seen_long_ago
+        "HIDDEN", "UNKNOWN", null, "" -> null
+        else -> null
+    }
 
 /** 单聊联系人资料卡：头像、ID、状态、最后在线、常用操作。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,7 +167,9 @@ internal fun ContactProfileSheet(
                             System.currentTimeMillis(),
                             android.text.format.DateUtils.MINUTE_IN_MILLIS
                         )
-                    else -> stringResource(R.string.chat_offline)
+                    else -> lastSeenBucketLabelResId(contact.lastSeenBucket)
+                        ?.let { stringResource(it) }
+                        ?: stringResource(R.string.chat_offline)
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = LocalChatPalette.current.textSecondary

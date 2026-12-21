@@ -376,7 +376,9 @@ internal class ChatDetailDeps(
         secretTypingBlocked = { RuntimeFlags.isEnabled(application, RuntimeFlags.SECRET_TYPING_BLOCK) },
         purgeInProgress = com.maodouchat.security.SecureSessionManager::isPurgeInProgress,
         fetchUserPresence = { liveToken, contactId ->
-            UserNetworkRepository().user(liveToken, contactId).map { UserPresenceSnapshot(it.isOnline, it.lastSeen) }
+            UserNetworkRepository().user(liveToken, contactId).map {
+                UserPresenceSnapshot(it.isOnline, it.lastSeen, it.lastSeenBucket)
+            }
         },
         persistDisappearingMessages = { targetChatId, seconds ->
             chatRepo.getChatById(targetChatId)?.let { local ->

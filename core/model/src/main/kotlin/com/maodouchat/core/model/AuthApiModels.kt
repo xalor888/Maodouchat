@@ -27,7 +27,7 @@ data class RefreshTokenRequest(
 )
 
 @Serializable
-data class UserDto(val id: String, val name: String, val email: String = "", val avatar: String? = null, val status: String = "", val isOnline: Boolean = false, val isModerator: Boolean = false, val lastSeen: Long = 0, val username: String? = null)
+data class UserDto(val id: String, val name: String, val email: String = "", val avatar: String? = null, val status: String = "", val isOnline: Boolean = false, val isModerator: Boolean = false, val lastSeen: Long = 0, val username: String? = null, val lastSeenBucket: String? = null)
 
 @Serializable
 data class CurrentUserPublicResponse(val user: UserDto? = null, val publicProfileUrl: String? = null)

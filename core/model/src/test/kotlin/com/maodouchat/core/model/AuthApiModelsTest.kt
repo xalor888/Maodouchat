@@ -92,6 +92,16 @@ class AuthApiModelsTest {
         assertNull(decoded.avatar)
         assertFalse(decoded.isOnline)
         assertEquals(0L, decoded.lastSeen)
+        assertNull(decoded.lastSeenBucket)
+    }
+
+    @Test
+    fun userDtoDecodesLastSeenBucketWhenPresent() {
+        val decoded = json.decodeFromString<UserDto>(
+            """{"id":"u9","name":"Zed","lastSeen":0,"lastSeenBucket":"WITHIN_WEEK"}"""
+        )
+        assertEquals(0L, decoded.lastSeen)
+        assertEquals("WITHIN_WEEK", decoded.lastSeenBucket)
     }
 
     @Test

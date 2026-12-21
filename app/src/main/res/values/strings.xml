@@ -2608,6 +2608,10 @@
     <string name="watermark_forensic_image_preview">待取证图片预览</string>
     <string name="watermark_forensic_error">提取失败</string>
     <string name="user_last_seen_prefix">上次在线</string>
+    <string name="user_last_seen_recently">最近在线</string>
+    <string name="user_last_seen_within_week">一周内在线</string>
+    <string name="user_last_seen_within_month">一月内在线</string>
+    <string name="user_last_seen_long_ago">很久以前在线</string>
     <string name="chat_screenshot_detected_disappearing">检测到截屏：阅后即焚消息可能被保存</string>
     
     

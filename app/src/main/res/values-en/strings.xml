@@ -2627,6 +2627,10 @@
     <string name="empty_state_retry">Retry</string>
     <string name="chat_screenshot_detected_disappearing">Screenshot detected: disappearing messages may have been saved</string>
     <string name="user_last_seen_prefix">Last seen</string>
+    <string name="user_last_seen_recently">Last seen recently</string>
+    <string name="user_last_seen_within_week">Last seen within a week</string>
+    <string name="user_last_seen_within_month">Last seen within a month</string>
+    <string name="user_last_seen_long_ago">Last seen a long time ago</string>
     <string name="watermark_forensic_desc">Extracts the blind watermark from a screenshot to trace the leak</string>
     <string name="watermark_forensic_entry">Watermark Forensics</string>
     <string name="watermark_forensic_error">Extraction failed</string>

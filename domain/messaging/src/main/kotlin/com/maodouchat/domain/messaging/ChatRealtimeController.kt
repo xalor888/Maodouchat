@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 data class UserPresenceSnapshot(
     val isOnline: Boolean,
     val lastSeen: Long,
+    val lastSeenBucket: String? = null,
 )
 
 // 实时连接控制器：从 ChatDetailViewModel 纯搬移，WebSocket 连接、事件路由、在线状态回退轮询与输入中宣告。
@@ -115,7 +116,11 @@ class ChatRealtimeController(
                     updateState { current ->
                         if (current.contact.id != contactId || current.chatIsGroup) current
                         else current.copy(
-                            contact = current.contact.copy(isOnline = snapshot.isOnline, lastSeen = snapshot.lastSeen),
+                            contact = current.contact.copy(
+                                isOnline = snapshot.isOnline,
+                                lastSeen = snapshot.lastSeen,
+                                lastSeenBucket = snapshot.lastSeenBucket,
+                            ),
                         )
                     }
                 }

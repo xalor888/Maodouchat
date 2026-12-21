@@ -11,7 +11,8 @@ data class User(
     val isOnline: Boolean = false,
     val status: String = "",
     val nickname: String? = null,
-    val lastSeen: Long = 0
+    val lastSeen: Long = 0,
+    val lastSeenBucket: String? = null
 ) {
     /** Prefer nickname, then non-blank name; fall back to id so stub / missing-profile users never blank the UI. */
     val displayName: String get() = nickname?.takeIf(String::isNotBlank)
