@@ -8,7 +8,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(project(":core:realtime"))
+    implementation(project(":core:platform"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     testImplementation("junit:junit:4.13.2")

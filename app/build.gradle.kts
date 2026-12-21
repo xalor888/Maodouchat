@@ -312,16 +312,10 @@ dependencies {
     implementation(project(":domain:groups"))
     // §4.1：通话记录编解码与增删裁剪 CallLogPolicy 已迁入 :domain:calls。
     implementation(project(":domain:calls"))
-    // 接入 core:crypto 端口（IdentityTrustService + 直接会话密码学端口）。
-    implementation(project(":core:crypto"))
     // 核心通用领域模型（ConversationId, UserId 等）
     implementation(project(":core:model"))
-    // A05：接入 core:realtime 端口（RealtimeEventDispatcher + 强类型领域事件）。
-    implementation(project(":core:realtime"))
-    // §4.1：会话归属句柄 SessionContext / SessionContextProvider 已迁入 :core:session。
-    implementation(project(":core:session"))
-    // §4.1：分域 API 契约 AuthApi / MessagingApi / ConversationApi / GroupApi / KeyDeviceApi / CallSignalingApi / MediaApi 已迁入 :core:network。
-    implementation(project(":core:network"))
+    // 合并模块：涵盖原 core:crypto / core:realtime / core:session / core:network（包名不变）。
+    implementation(project(":core:platform"))
     // Matrix-first client slice; isolated feature module, no changes to messaging/server.
     implementation(project(":feature:matrix"))
 

@@ -9,7 +9,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(project(":core:realtime"))
+    implementation(project(":core:platform"))
     implementation("org.json:json:20261213")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

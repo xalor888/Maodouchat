@@ -39,9 +39,7 @@ class MessagingInvariantTraceabilityTest {
         // 「文档引用了不存在的测试」。
         listOf(
             "server/src/test/kotlin", "app/src/test/java", "app/src/androidTest/java",
-            "core/crypto/src/test/kotlin", "core/model/src/test/kotlin",
-            "core/network/src/test/kotlin", "core/realtime/src/test/kotlin",
-            "core/session/src/test/kotlin",
+            "core/model/src/test/kotlin", "core/platform/src/test/kotlin",
             "core/testing/src/test/kotlin",
             "domain/messaging/src/test/kotlin", "domain/conversation/src/test/kotlin",
             "domain/groups/src/test/kotlin", "domain/calls/src/test/kotlin",

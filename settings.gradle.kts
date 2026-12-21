@@ -33,8 +33,7 @@ rootProject.name = "Maodouchat"
 // 而不是先占位。
 //
 // core/util、core/serialization 零生产引用，已在 Phase 1 绿区清理中移除。
-// core/session 自本轮起被生产代码采纳：SessionContext / SessionContextProvider / MutableSessionContextProvider 已迁入，:app 直接依赖。
-// core/network 自本轮起被生产代码采纳：分域 API 契约 AuthApi / MessagingApi / ConversationApi / GroupApi / KeyDeviceApi / CallSignalingApi / MediaApi（含 MediaUploadApi / MediaDownloadApi / MediaImageApi）已迁入，:app 直接依赖。
+// core/platform 合并了原 core/network、core/realtime、core/crypto、core/session 四个纯 JVM 模块（包名保持不变，零行为变化）。
 // domain:conversation 自本轮起被生产代码采纳：会话创建端口实现 DefaultConversationCreationPort 已迁入，:app 直接依赖。
 // domain:contacts 自本轮起被生产代码采纳：联系人变更与好友申请用例实现 DefaultContactMutationUseCase / DefaultFriendRequestUseCase 已迁入，:app 直接依赖。
 // domain:groups 自本轮起被生产代码采纳：群生命周期服务实现 DefaultGroupLifecycleService 与群邀请/审计/机器人/加密健康控制器已迁入，:app 直接依赖。
@@ -43,10 +42,7 @@ rootProject.name = "Maodouchat"
 include(":app")
 include(
     ":core:model",
-    ":core:network",
-    ":core:realtime",
-    ":core:crypto",
-    ":core:session",
+    ":core:platform",
     ":core:testing",
     ":domain:messaging",
     ":domain:conversation",
