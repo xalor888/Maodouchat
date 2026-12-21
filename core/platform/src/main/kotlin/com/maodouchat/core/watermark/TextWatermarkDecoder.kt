@@ -1,4 +1,4 @@
-package com.maodouchat.server.textwatermark
+package com.maodouchat.core.watermark
 
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction

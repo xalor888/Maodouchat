@@ -1,4 +1,4 @@
-package com.maodouchat.server.textwatermark
+package com.maodouchat.core.watermark
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -152,11 +152,11 @@ object TextWatermarkFormat {
     )
 
     /** 解码端接受的模式 A 最大零宽数据字符数（按 150B 帧上限留足精确界）。 */
-    internal val MAX_REVERSIBLE_ZWC_BITS: Int =
+    val MAX_REVERSIBLE_ZWC_BITS: Int =
         Base32Codec.encodedLength(MAX_REVERSIBLE_FRAME_BYTES) * BITS_PER_BASE32_CHAR
 
     /** 解码端接受的模式 B 最大零宽数据字符数（按 32B marker 上限留足精确界）。 */
-    internal val MAX_TOKEN_ZWC_BITS: Int =
+    val MAX_TOKEN_ZWC_BITS: Int =
         Base32Codec.encodedLength(MAX_MARKER_BYTES) * BITS_PER_BASE32_CHAR
 
     /**
@@ -183,13 +183,13 @@ object TextWatermarkFormat {
     }
 }
 
-internal val watermarkJson: Json = Json {
+val watermarkJson: Json = Json {
     encodeDefaults = true
     ignoreUnknownKeys = false
     isLenient = false
 }
 
-internal fun computeHmacSha256(key: ByteArray, data: ByteArray): ByteArray {
+fun computeHmacSha256(key: ByteArray, data: ByteArray): ByteArray {
     val mac = Mac.getInstance(TextWatermarkFormat.HMAC_ALGORITHM)
     mac.init(SecretKeySpec(key, TextWatermarkFormat.HMAC_ALGORITHM))
     return mac.doFinal(data)
@@ -198,7 +198,7 @@ internal fun computeHmacSha256(key: ByteArray, data: ByteArray): ByteArray {
 /**
  * 严格的 RFC 4648 Base32（大写、无 padding `=`）编解码器。
  */
-internal object Base32Codec {
+object Base32Codec {
     private val ALPHABET = TextWatermarkFormat.BASE32_ALPHABET.toCharArray()
     private val DECODE_TABLE = IntArray(128) { -1 }.apply {
         for (i in ALPHABET.indices) {
@@ -267,7 +267,7 @@ internal object Base32Codec {
 /**
  * 在 Base32 字符串与零宽字符帧之间转换。
  */
-internal object ZeroWidthCodec {
+object ZeroWidthCodec {
     private val ALPHABET = TextWatermarkFormat.BASE32_ALPHABET
 
     fun encodeFrame(base32: String, startSentinel: String, endSentinel: String): String {

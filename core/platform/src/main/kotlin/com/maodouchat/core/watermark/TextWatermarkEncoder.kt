@@ -1,4 +1,4 @@
-package com.maodouchat.server.textwatermark
+package com.maodouchat.core.watermark
 
 /**
  * 纯文本消息水印编码器（协议版本 `mw/1`）。

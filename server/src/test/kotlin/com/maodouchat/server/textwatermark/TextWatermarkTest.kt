@@ -1,5 +1,7 @@
 package com.maodouchat.server.textwatermark
 
+import com.maodouchat.core.watermark.computeHmacSha256
+import com.maodouchat.core.watermark.watermarkJson
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

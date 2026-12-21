@@ -26,7 +26,9 @@ jobs:
   # 真实依赖核对（不是凭印象）：
   #   - `server/settings.gradle.kts` 只有 `rootProject.name`，server 是独立 build；
   #   - `grep -n 'project(' server/build.gradle.kts` 无命中，server 不依赖
-  #     :core:* / :domain:* 任何模块，因此路径表里不写 core/**、domain/**；
+  #     :core:* / :domain:* 任何 Gradle 模块；仅通过 sourceSets 直接复用
+  #     `core/platform/src/main/kotlin/com/maodouchat/core/watermark/`（纯 JVM `mw/1` 水印），
+  #     因此路径表精确纳入该目录而非整个 core/**；
   #   - `server/build.gradle.kts` 把 `docs/messaging-v2-architecture.md` 声明为
   #     test 的 inputs（M3 追溯门禁运行期解析该文档），所以改这份文档也必须跑 Server；
   #   - Server job 还执行 scripts/check-brand-terminology.py、
@@ -60,7 +62,7 @@ jobs:
             --jq '.[].filename' | sort -u > "$changed"
 
           # server 独立 build 及其真实输入；app/ 与 domain/ 刻意不在此列。
-          pattern='^(server/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
+          pattern='^(server/|core/platform/src/main/kotlin/com/maodouchat/core/watermark/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
 
           echo "Changed files: $(wc -l < "$changed" | tr -d ' ')"
           matched="$(grep -E "$pattern" "$changed" || true)"
