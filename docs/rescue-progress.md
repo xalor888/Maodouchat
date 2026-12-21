@@ -39,6 +39,7 @@
 | ed9f4882d | 客户端频道闭环：`PublicChannelScreen` 预览页 + `/ch/{username}` 与 `maodouchat://ch` 深链（避开 ChatDetail 的 `/c/`）+ 订阅跳转；`PublicChannelPolicy` 纯逻辑单测；字符串 parity 2997。 |
 | e4fe146b2 | 修 Bot 开发者能力清单虚报：移除无任何生产出口的 `inline_query` / `member_join` / `member_leave`。 |
 | 76c344ad6 | Bot 只读 surface（`getSecretSurfaceFlags` + `burnz` 等 8 个 healthz）补 per-bot 限流 120/min，堵住 `logCommand` 写风暴。 |
+| 5c9f047eb | WS 空闲鉴权兜底复检 30s→5min（token 到期瞬间仍精确复检）：1000 闲置连接的 DB 查询从 ~2000/min 降到 ~200/min；吊销路径本就主动踢线。 |
 
 ## 验证
 
