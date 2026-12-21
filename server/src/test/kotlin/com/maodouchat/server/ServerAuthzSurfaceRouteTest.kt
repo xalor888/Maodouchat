@@ -46,6 +46,8 @@ class ServerAuthzSurfaceRouteTest : ServerAuthzMatrixSupport() {
         PublicRoute("POST", "/api/auth/reset-password", "凭验证码重置密码，调用方未登录"),
         PublicRoute("GET", "/api/auth/oidc/status", "OIDC 开关状态探测，登录页决定是否显示第三方登录入口，不返回敏感信息"),
         PublicRoute("POST", "/api/auth/oidc/start", "OIDC 匿名登录起点，未启用固定 404，启用时按 IP 限流并签发单次 state/PKCE"),
+        PublicRoute("GET", "/api/auth/oidc/callback", "OIDC 浏览器重定向回调落点，未启用固定 404，启用时按 IP 限流并单次消费 state 后签发一次性短码"),
+        PublicRoute("POST", "/api/auth/oidc/exchange", "OIDC 一次性短码换取会话，未启用固定 404，启用时按 IP 限流并单次消费 code_hash"),
         PublicRoute("POST", "/api/developer-account/login", "开发者中心登录，凭邮箱密码换取 dev_session"),
         PublicRoute("POST", "/api/bot/sendSecretHint", "已下线端点，固定 410 兼容墓碑，不读写任何资源"),
         PublicRoute("GET", "/api/health", "存活探针，仅返回组件 ok/ready，无业务数据"),

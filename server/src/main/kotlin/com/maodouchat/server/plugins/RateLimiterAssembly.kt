@@ -32,6 +32,8 @@ internal class RateLimiterAssembly(
     val totpManageRateLimiter: BoundedRateLimiter,
     val accountSecurityActionGate: AccountSecurityActionGate,
     val oidcStartRateLimiter: BoundedRateLimiter,
+    val oidcCallbackRateLimiter: BoundedRateLimiter,
+    val oidcExchangeRateLimiter: BoundedRateLimiter,
 )
 
 internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
@@ -83,6 +85,9 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     val accountSecurityActionGate = AccountSecurityActionGate()
     // OIDC 登录发起限流：每 IP 每分钟最多 20 次
     val oidcStartRateLimiter = BoundedRateLimiter()
+    // OIDC 回调与一次性短码换取限流：各按 IP 每分钟最多 20 次
+    val oidcCallbackRateLimiter = BoundedRateLimiter()
+    val oidcExchangeRateLimiter = BoundedRateLimiter()
     return RateLimiterAssembly(
         preKeyFetchTracker = preKeyFetchTracker,
         sendCodeRateLimiter = sendCodeRateLimiter,
@@ -111,5 +116,7 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
         totpManageRateLimiter = totpManageRateLimiter,
         accountSecurityActionGate = accountSecurityActionGate,
         oidcStartRateLimiter = oidcStartRateLimiter,
+        oidcCallbackRateLimiter = oidcCallbackRateLimiter,
+        oidcExchangeRateLimiter = oidcExchangeRateLimiter,
     )
 }

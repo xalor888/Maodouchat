@@ -316,5 +316,29 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 16
+            override val description = "Add oidc_exchange_codes for single-use OIDC callback exchange codes"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 v1 基线建表时已包含该表（createSchemaTables），这里只给既有库补表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS oidc_exchange_codes (
+                        code_hash VARCHAR(64) NOT NULL,
+                        user_id VARCHAR(50) NOT NULL,
+                        created_at BIGINT NOT NULL,
+                        expires_at BIGINT NOT NULL,
+                        CONSTRAINT pk_oidc_exchange_codes PRIMARY KEY (code_hash)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_oidc_exchange_codes_expires_at " +
+                        "ON oidc_exchange_codes (expires_at)"
+                )
+            }
+        },
     )
 }

@@ -10,6 +10,7 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.plugins.BoundedRateLimiter
 import com.maodouchat.server.plugins.buildOidcAuthorizationUrl
+import com.maodouchat.server.plugins.configureAuthentication
 import com.maodouchat.server.plugins.configureOidcRoutes
 import com.maodouchat.server.plugins.configureSerialization
 import com.maodouchat.server.plugins.configureStatusPages
@@ -92,6 +93,7 @@ class OidcRoutesTest : ServerAuthzMatrixSupport() {
         initDatabase()
         configureSerialization()
         configureStatusPages()
+        configureAuthentication()
         routing {
             configureOidcRoutes(
                 oidcStartRateLimiter = limiter,

@@ -33,3 +33,16 @@ object OauthIdentities : Table("oauth_identities") {
         index("idx_oauth_identities_user_id", false, userId)
     }
 }
+
+/** OIDC 回调签发的一次性短码（60 秒 TTL，供客户端换取 access/refresh，避免 token 暴露在 URL）。 */
+object OidcExchangeCodes : Table("oidc_exchange_codes") {
+    val codeHash = varchar("code_hash", 64)
+    val userId = varchar("user_id", 50)
+    val createdAt = long("created_at")
+    val expiresAt = long("expires_at")
+    override val primaryKey = PrimaryKey(codeHash, name = "pk_oidc_exchange_codes")
+
+    init {
+        index("idx_oidc_exchange_codes_expires_at", false, expiresAt)
+    }
+}

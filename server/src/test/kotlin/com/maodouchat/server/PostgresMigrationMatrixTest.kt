@@ -80,7 +80,7 @@ class PostgresMigrationMatrixTest {
         assertEquals(listOf(1, 2, 3), MigrationRunner(upToV3).run())
         assertEquals(3, appliedMigrationVersion())
 
-        // 现在按真实启动路径升级：只应补 4、5、6、7、8、9、10、11、12、13、14、15。
+        // 现在按真实启动路径升级：只应补 4、5、6、7、8、9、10、11、12、13、14、15、16。
         // v7 是 W26 补的 auth_sessions.identity_mismatch_count 列，既有库不会重跑 v1，
         // 所以这一列必须靠版本化迁移补上（否则密钥包上传会撞「column not found」）。
         // v8 新增 chats.member_limit（每群成员上限，NULL = 使用全局默认）。
@@ -90,7 +90,8 @@ class PostgresMigrationMatrixTest {
         // v13 新增 presence_exceptions（TG 式在线状态例外名单）。
         // v14 新增 channel_message_views（频道消息去重阅读数）。
         // v15 新增 oidc_login_states / oauth_identities（OIDC 登录临时状态与外部身份绑定）。
-        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15), runDatabaseMigrations())
+        // v16 新增 oidc_exchange_codes（OIDC 一次性回调换取短码）。
+        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), runDatabaseMigrations())
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
     }
 

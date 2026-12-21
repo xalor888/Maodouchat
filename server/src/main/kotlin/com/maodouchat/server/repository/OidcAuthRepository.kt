@@ -4,6 +4,7 @@ import com.maodouchat.server.auth.OidcSecretCipher
 import com.maodouchat.server.auth.oidcSanitizeRedirectTo
 import com.maodouchat.server.auth.oidcSha256Hex
 import com.maodouchat.server.db.OauthIdentities
+import com.maodouchat.server.db.OidcExchangeCodes
 import com.maodouchat.server.db.OidcLoginStates
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
@@ -18,6 +19,7 @@ import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
@@ -56,6 +58,12 @@ sealed interface BindIdentityResult {
     data object AlreadyBoundToOtherUser : BindIdentityResult
     data object UserAlreadyHasDifferentSubject : BindIdentityResult
     data object UserNotFound : BindIdentityResult
+}
+
+sealed interface UnlinkIdentityResult {
+    data object Unlinked : UnlinkIdentityResult
+    data object NotLinked : UnlinkIdentityResult
+    data object LastLoginMethod : UnlinkIdentityResult
 }
 
 @Serializable
@@ -190,6 +198,72 @@ class OidcAuthRepository(
     suspend fun deleteExpiredLoginStates(nowMs: Long = System.currentTimeMillis()): Int =
         serverTransaction {
             OidcLoginStates.deleteWhere { OidcLoginStates.expiresAt lessEq nowMs }
+        }
+
+    /**
+     * 写入一条一次性 OIDC callback exchange code（仅存 SHA-256 hex，默认 60 秒 TTL）。
+     */
+    suspend fun createExchangeCode(
+        codeHash: String,
+        userId: String,
+        nowMs: Long = System.currentTimeMillis(),
+        ttlMs: Long = DEFAULT_EXCHANGE_CODE_TTL_MS,
+    ) {
+        val normalizedCodeHash = codeHash.trim().lowercase()
+        require(SHA256_HEX_REGEX.matches(normalizedCodeHash)) {
+            "codeHash must be a 64-character hex SHA-256 digest."
+        }
+        val normUserId = userId.trim()
+        require(normUserId.isNotEmpty() && normUserId.length <= MAX_USER_ID_LENGTH) {
+            "userId must be 1..$MAX_USER_ID_LENGTH characters."
+        }
+        require(ttlMs > 0L) { "ttlMs must be positive." }
+        val expiresAt = nowMs + ttlMs
+        serverTransaction {
+            OidcExchangeCodes.insert {
+                it[OidcExchangeCodes.codeHash] = normalizedCodeHash
+                it[OidcExchangeCodes.userId] = normUserId
+                it[OidcExchangeCodes.createdAt] = nowMs
+                it[OidcExchangeCodes.expiresAt] = expiresAt
+            }
+        }
+    }
+
+    /**
+     * 原子单次消费一条 OIDC callback exchange code。
+     *
+     * 不存在或已过期（顺手删除）时返回 `null`。并发调用同一 [codeHash] 时至多有一次返回非空。
+     */
+    suspend fun consumeExchangeCode(
+        codeHash: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): String? {
+        val normalizedCodeHash = codeHash.trim().lowercase()
+        if (!SHA256_HEX_REGEX.matches(normalizedCodeHash)) return null
+        return serverTransaction {
+            val row = OidcExchangeCodes.selectAll()
+                .where { OidcExchangeCodes.codeHash eq normalizedCodeHash }
+                .forUpdate()
+                .firstOrNull()
+                ?: return@serverTransaction null
+
+            val deleted = OidcExchangeCodes.deleteWhere {
+                OidcExchangeCodes.codeHash eq normalizedCodeHash
+            }
+            if (deleted != 1) return@serverTransaction null
+
+            if (row[OidcExchangeCodes.expiresAt] <= nowMs) {
+                return@serverTransaction null
+            }
+
+            row[OidcExchangeCodes.userId]
+        }
+    }
+
+    /** 清理已过期的 `oidc_exchange_codes` 行，返回删除行数。 */
+    suspend fun deleteExpiredExchangeCodes(nowMs: Long = System.currentTimeMillis()): Int =
+        serverTransaction {
+            OidcExchangeCodes.deleteWhere { OidcExchangeCodes.expiresAt lessEq nowMs }
         }
 
     /** 按 `(provider, subject)` 查询外部身份绑定。 */
@@ -344,6 +418,51 @@ class OidcAuthRepository(
         }
     }
 
+    /**
+     * 带防锁死校验的原子解绑：若账号无可用密码且无其他已绑定外部身份，则拒绝解绑。
+     */
+    suspend fun unlinkIdentitySafely(provider: String, userId: String): UnlinkIdentityResult {
+        val normProvider = provider.trim()
+        val normUserId = userId.trim()
+        if (normProvider.isEmpty() || normUserId.isEmpty()) return UnlinkIdentityResult.NotLinked
+        return serverTransaction {
+            val userRow = Users.select(Users.id, Users.passwordHash, Users.deletedAt)
+                .where { Users.id eq normUserId }
+                .forUpdate()
+                .firstOrNull()
+            val existing = OauthIdentities.select(OauthIdentities.provider, OauthIdentities.subject)
+                .where {
+                    (OauthIdentities.provider eq normProvider) and
+                        (OauthIdentities.userId eq normUserId)
+                }
+                .forUpdate()
+                .firstOrNull()
+                ?: return@serverTransaction UnlinkIdentityResult.NotLinked
+
+            if (userRow != null && userRow[Users.deletedAt] == null) {
+                val passwordHash = userRow[Users.passwordHash].trim()
+                val hasUsablePassword = passwordHash.isNotEmpty() && passwordHash != "!"
+                if (!hasUsablePassword) {
+                    val hasOtherIdentity = OauthIdentities.select(OauthIdentities.provider)
+                        .where {
+                            (OauthIdentities.userId eq normUserId) and
+                                (OauthIdentities.provider neq normProvider)
+                        }
+                        .firstOrNull() != null
+                    if (!hasOtherIdentity) {
+                        return@serverTransaction UnlinkIdentityResult.LastLoginMethod
+                    }
+                }
+            }
+
+            val deleted = OauthIdentities.deleteWhere {
+                (OauthIdentities.provider eq existing[OauthIdentities.provider]) and
+                    (OauthIdentities.subject eq existing[OauthIdentities.subject])
+            }
+            if (deleted > 0) UnlinkIdentityResult.Unlinked else UnlinkIdentityResult.NotLinked
+        }
+    }
+
     /** 按已验证邮箱查询未注销用户（调用方须先校验 ID Token 中 `email_verified == true`）。 */
     suspend fun findUserByVerifiedEmail(email: String): UserResponse? {
         val normalized = email.normalizedEmail()
@@ -366,6 +485,7 @@ class OidcAuthRepository(
 
     companion object {
         const val DEFAULT_STATE_TTL_MS = 600_000L
+        const val DEFAULT_EXCHANGE_CODE_TTL_MS = 60_000L
         private const val MAX_PROVIDER_LENGTH = 64
         private const val MAX_SUBJECT_LENGTH = 255
         private const val MAX_USER_ID_LENGTH = 50

@@ -1,6 +1,7 @@
 package com.maodouchat.server.db.migration
 
 import com.maodouchat.server.db.OauthIdentities
+import com.maodouchat.server.db.OidcExchangeCodes
 import com.maodouchat.server.db.OidcLoginStates
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.Database
@@ -14,50 +15,68 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** v15：既有库补 oidc_login_states 与 oauth_identities 表、索引与约束；H2/PG SQL 兼容且幂等。 */
+/** v15/v16：既有库补 oidc_login_states、oauth_identities 与 oidc_exchange_codes 表、索引与约束；H2/PG SQL 兼容且幂等。 */
 class OidcTablesMigrationTest {
 
     @Test
-    fun `an existing v14 database gains oidc tables indexes and constraints from v15`() {
+    fun `an existing v14 database gains oidc tables indexes and constraints from v15 and v16`() {
         connectDatabase(postgresMode = false)
         val upToV14 = DatabaseMigrations.all.takeWhile { it.version <= 14 }
         assertEquals((1..14).toList(), MigrationRunner(upToV14).run())
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_login_states")
             TransactionManager.current().exec("DROP TABLE IF EXISTS oauth_identities")
+            TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
         }
-        assertEquals(listOf(15), runDatabaseMigrations(), "既有 v14 库应补跑 v15")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v15 迁移必须幂等")
+        assertEquals(listOf(15, 16), runDatabaseMigrations(), "既有 v14 库应补跑 v15/v16")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v15/v16 迁移必须幂等")
         verifyTablesAndConstraints()
     }
 
     @Test
-    fun `v15 migration SQL is idempotent in PostgreSQL compatibility mode`() {
+    fun `v15 and v16 migration SQL is idempotent in PostgreSQL compatibility mode`() {
         connectDatabase(postgresMode = true)
         val upToV14 = DatabaseMigrations.all.takeWhile { it.version <= 14 }
         assertEquals((1..14).toList(), MigrationRunner(upToV14).run())
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_login_states")
             TransactionManager.current().exec("DROP TABLE IF EXISTS oauth_identities")
+            TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
         }
-        assertEquals(listOf(15), runDatabaseMigrations())
+        assertEquals(listOf(15, 16), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 15 }.apply()
+            DatabaseMigrations.all.first { it.version == 16 }.apply()
         }
         verifyTablesAndConstraints()
     }
 
     @Test
-    fun `a fresh database reaches v15 with oidc tables present`() {
+    fun `an existing v15 database gains oidc_exchange_codes from v16`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..15).toList(), runDatabaseMigrations())
-        assertEquals(15, expectedMigrationVersion())
-        assertEquals(15, appliedMigrationVersion())
+        val upToV15 = DatabaseMigrations.all.takeWhile { it.version <= 15 }
+        assertEquals((1..15).toList(), MigrationRunner(upToV15).run())
+        transaction {
+            TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
+        }
+        assertEquals(listOf(16), runDatabaseMigrations(), "既有 v15 库应补跑 v16")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v16 迁移必须幂等")
+        verifyTablesAndConstraints()
+    }
+
+    @Test
+    fun `a fresh database reaches v16 with oidc tables present`() {
+        connectDatabase(postgresMode = false)
+        assertEquals((1..16).toList(), runDatabaseMigrations())
+        assertEquals(16, expectedMigrationVersion())
+        assertEquals(16, appliedMigrationVersion())
         transaction {
             assertTrue(tableExists("oidc_login_states"))
             assertTrue(tableExists("oauth_identities"))
+            assertTrue(tableExists("oidc_exchange_codes"))
             assertTrue(indexExists("oidc_login_states", "idx_oidc_login_states_expires_at"))
             assertTrue(indexExists("oauth_identities", "idx_oauth_identities_user_id"))
+            assertTrue(indexExists("oidc_exchange_codes", "idx_oidc_exchange_codes_expires_at"))
         }
     }
 
@@ -65,8 +84,10 @@ class OidcTablesMigrationTest {
         transaction {
             assertTrue(tableExists("oidc_login_states"))
             assertTrue(tableExists("oauth_identities"))
+            assertTrue(tableExists("oidc_exchange_codes"))
             assertTrue(indexExists("oidc_login_states", "idx_oidc_login_states_expires_at"))
             assertTrue(indexExists("oauth_identities", "idx_oauth_identities_user_id"))
+            assertTrue(indexExists("oidc_exchange_codes", "idx_oidc_exchange_codes_expires_at"))
 
             val hash1 = "a".repeat(64)
             OidcLoginStates.insert {
@@ -89,6 +110,14 @@ class OidcTablesMigrationTest {
                 it[createdAt] = 100L
             }
             assertEquals(1L, OauthIdentities.selectAll().count())
+
+            OidcExchangeCodes.insert {
+                it[codeHash] = "e".repeat(64)
+                it[userId] = "u1"
+                it[createdAt] = 100L
+                it[expiresAt] = 160_000L
+            }
+            assertEquals(1L, OidcExchangeCodes.selectAll().count())
         }
 
         // oidc_login_states PK (state_hash)
@@ -129,6 +158,18 @@ class OidcTablesMigrationTest {
                     it[userId] = "u1"
                     it[email] = "u1@example.com"
                     it[createdAt] = 102L
+                }
+            }
+        }
+
+        // oidc_exchange_codes PK (code_hash)
+        assertFailsWith<ExposedSQLException> {
+            transaction {
+                OidcExchangeCodes.insert {
+                    it[codeHash] = "e".repeat(64)
+                    it[userId] = "u2"
+                    it[createdAt] = 101L
+                    it[expiresAt] = 160_001L
                 }
             }
         }

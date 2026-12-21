@@ -1,9 +1,11 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.auth.OidcIdTokenVerificationResult
 import com.maodouchat.server.auth.OidcProviderClient
 import com.maodouchat.server.auth.OidcProviderError
 import com.maodouchat.server.auth.OidcProviderMetadata
 import com.maodouchat.server.auth.OidcProviderResult
+import com.maodouchat.server.auth.OidcTokenExchangeResult
 import com.maodouchat.server.auth.oidcGenerateCodeVerifier
 import com.maodouchat.server.auth.oidcGenerateNonce
 import com.maodouchat.server.auth.oidcGenerateState
@@ -12,10 +14,18 @@ import com.maodouchat.server.auth.oidcSanitizeRedirectTo
 import com.maodouchat.server.auth.oidcSha256Hex
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.repository.AuthTokenRepository
+import com.maodouchat.server.repository.InactiveAuthSessionException
 import com.maodouchat.server.repository.OidcAuthRepository
 import com.maodouchat.server.repository.OidcLoginMode
+import com.maodouchat.server.repository.UnlinkIdentityResult
+import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.getById
+import com.maodouchat.server.repository.getSuspendedUntil
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
+import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -32,7 +42,11 @@ import org.slf4j.LoggerFactory
 import java.net.URLEncoder
 
 private val oidcRoutesLogger = LoggerFactory.getLogger("OidcRoutes")
+private const val DEFAULT_OIDC_PROVIDER = "oidc"
+private const val MAX_OIDC_PROVIDER_LENGTH = 64
 private const val OIDC_START_RATE_LIMIT_PER_MINUTE = 20
+private const val OIDC_CALLBACK_RATE_LIMIT_PER_MINUTE = 20
+private const val OIDC_EXCHANGE_RATE_LIMIT_PER_MINUTE = 20
 private const val OIDC_LOGIN_STATE_EXPIRES_IN_SECONDS = OidcAuthRepository.DEFAULT_STATE_TTL_MS / 1000L
 
 private data class ServerOidcClientKey(
@@ -87,6 +101,38 @@ private suspend fun discoverOidcFromServerConfig(): OidcProviderResult<OidcProvi
         client.discover()
     }
 
+private suspend fun exchangeOidcCodeFromServerConfig(
+    code: String,
+    codeVerifier: String,
+): OidcTokenExchangeResult = withContext(Dispatchers.IO) {
+    val client = try {
+        currentServerOidcClient()
+    } catch (_: IllegalArgumentException) {
+        return@withContext OidcTokenExchangeResult.Failure(
+            OidcProviderError.InvalidRequest("OIDC configuration is incomplete."),
+        )
+    } ?: return@withContext OidcTokenExchangeResult.Failure(
+        OidcProviderError.InvalidRequest("OIDC is not configured."),
+    )
+    client.exchangeAuthorizationCode(code = code, codeVerifier = codeVerifier)
+}
+
+private suspend fun verifyOidcIdTokenFromServerConfig(
+    idToken: String,
+    expectedNonce: String,
+): OidcIdTokenVerificationResult = withContext(Dispatchers.IO) {
+    val client = try {
+        currentServerOidcClient()
+    } catch (_: IllegalArgumentException) {
+        return@withContext OidcIdTokenVerificationResult.ProviderError(
+            OidcProviderError.InvalidRequest("OIDC configuration is incomplete."),
+        )
+    } ?: return@withContext OidcIdTokenVerificationResult.ProviderError(
+        OidcProviderError.InvalidRequest("OIDC is not configured."),
+    )
+    client.verifyIdToken(idToken = idToken, expectedNonce = expectedNonce)
+}
+
 internal fun buildOidcAuthorizationUrl(
     authorizationEndpoint: String,
     clientId: String,
@@ -116,14 +162,34 @@ internal fun buildOidcAuthorizationUrl(
     return "$authorizationEndpoint$separator$query"
 }
 
+internal fun buildOidcCallbackRedirectUrl(redirectTo: String?, oidcCode: String): String {
+    val base = oidcSanitizeRedirectTo(redirectTo)
+    val fragmentIndex = base.indexOf('#')
+    val pathAndQuery = if (fragmentIndex >= 0) base.substring(0, fragmentIndex) else base
+    val fragment = if (fragmentIndex >= 0) base.substring(fragmentIndex) else ""
+    val separator = when {
+        pathAndQuery.endsWith('?') || pathAndQuery.endsWith('&') -> ""
+        '?' in pathAndQuery -> "&"
+        else -> "?"
+    }
+    return "${pathAndQuery}${separator}oidc_code=${encodeOidcQueryComponent(oidcCode)}$fragment"
+}
+
 private fun encodeOidcQueryComponent(value: String): String =
     URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 
-/** Anonymous OIDC status and Authorization Code + PKCE login start routes. */
+/** OIDC status, PKCE login start/callback, one-time code exchange, and authenticated unlink routes. */
 internal fun Route.configureOidcRoutes(
     oidcStartRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    oidcCallbackRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    oidcExchangeRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     oidcAuthRepo: OidcAuthRepository = OidcAuthRepository(),
+    userRepo: UserRepository = UserRepository(),
+    authTokenRepo: AuthTokenRepository = AuthTokenRepository(),
     discover: suspend () -> OidcProviderResult<OidcProviderMetadata> = ::discoverOidcFromServerConfig,
+    exchangeAuthorizationCode: suspend (code: String, codeVerifier: String) -> OidcTokenExchangeResult = ::exchangeOidcCodeFromServerConfig,
+    verifyIdToken: suspend (idToken: String, expectedNonce: String) -> OidcIdTokenVerificationResult = ::verifyOidcIdTokenFromServerConfig,
+    clockMs: () -> Long = System::currentTimeMillis,
 ) {
     get("/api/auth/oidc/status") {
         call.respond(
@@ -231,5 +297,206 @@ internal fun Route.configureOidcRoutes(
                 put("expiresInSeconds", OIDC_LOGIN_STATE_EXPIRES_IN_SECONDS)
             },
         )
+    }
+
+    get("/api/auth/oidc/callback") {
+        if (!ServerConfig.oidcEnabled) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("第三方登录未启用"))
+            return@get
+        }
+        if (!oidcCallbackRateLimiter.acquire(call.remoteHost(), maxPerMinute = OIDC_CALLBACK_RATE_LIMIT_PER_MINUTE)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+
+        val errorParam = call.request.queryParameters["error"]
+        if (!errorParam.isNullOrBlank()) {
+            oidcRoutesLogger.warn("OIDC callback returned provider error")
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败"))
+            return@get
+        }
+        val code = call.request.queryParameters["code"]?.trim()
+        val state = call.request.queryParameters["state"]?.trim()
+        if (code.isNullOrEmpty() || state.isNullOrEmpty()) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("缺少必要参数"))
+            return@get
+        }
+
+        val now = clockMs()
+        val consumed = oidcAuthRepo.consumeLoginState(oidcSha256Hex(state), nowMs = now)
+        if (consumed == null || consumed.mode != OidcLoginMode.LOGIN) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败", code = "OIDC_STATE_INVALID"))
+            return@get
+        }
+
+        if (discover() is OidcProviderResult.Failure) {
+            oidcRoutesLogger.warn("OIDC callback discovery failed")
+            call.respond(HttpStatusCode.BadGateway, ErrorResponse("第三方登录失败"))
+            return@get
+        }
+
+        val exchanged = when (val result = exchangeAuthorizationCode(code, consumed.codeVerifier)) {
+            is OidcTokenExchangeResult.Success -> result
+            is OidcTokenExchangeResult.Failure -> {
+                oidcRoutesLogger.warn("OIDC callback token exchange failed: {}", result.error::class.simpleName)
+                call.respond(HttpStatusCode.BadGateway, ErrorResponse("第三方登录失败"))
+                return@get
+            }
+        }
+
+        val identity = when (val verified = verifyIdToken(exchanged.idToken, consumed.nonce)) {
+            is OidcIdTokenVerificationResult.Ok -> verified.identity
+            is OidcIdTokenVerificationResult.SignatureFailure -> {
+                oidcRoutesLogger.warn("OIDC callback id_token signature failed: {}", verified.reason)
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败"))
+                return@get
+            }
+            is OidcIdTokenVerificationResult.ClaimsFailure -> {
+                oidcRoutesLogger.warn("OIDC callback id_token claims failed: {}", verified.reason)
+                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败"))
+                return@get
+            }
+            is OidcIdTokenVerificationResult.ProviderError -> {
+                oidcRoutesLogger.warn("OIDC callback id_token verification provider error: {}", verified.error::class.simpleName)
+                call.respond(HttpStatusCode.BadGateway, ErrorResponse("第三方登录失败"))
+                return@get
+            }
+        }
+
+        if (!identity.emailVerified) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败", code = "OIDC_EMAIL_UNVERIFIED"))
+            return@get
+        }
+
+        // P1 仅允许已绑定账号登录；禁止按邮箱自动合并或自动注册，防账号接管。
+        val linked = oidcAuthRepo.findIdentity(DEFAULT_OIDC_PROVIDER, identity.subject)
+        if (linked == null) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
+            return@get
+        }
+
+        val user = userRepo.getById(linked.userId)
+        if (user == null || userRepo.getSuspendedUntil(linked.userId) > 0L) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败"))
+            return@get
+        }
+
+        val exchangeCode = oidcGenerateState()
+        oidcAuthRepo.createExchangeCode(
+            codeHash = oidcSha256Hex(exchangeCode),
+            userId = user.id,
+            nowMs = now,
+        )
+        val redirectUrl = buildOidcCallbackRedirectUrl(consumed.redirectTo, exchangeCode)
+        call.response.headers.append(HttpHeaders.Location, redirectUrl)
+        call.respond(HttpStatusCode.Found)
+    }
+
+    post("/api/auth/oidc/exchange") {
+        if (!ServerConfig.oidcEnabled) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("第三方登录未启用"))
+            return@post
+        }
+        if (!oidcExchangeRateLimiter.acquire(call.remoteHost(), maxPerMinute = OIDC_EXCHANGE_RATE_LIMIT_PER_MINUTE)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@post
+        }
+
+        val rawBody = call.receiveBoundedText(MAX_JSON_BODY_CHARS)
+        if (rawBody == null || rawBody.isBlank()) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败", code = "OIDC_CODE_INVALID"))
+            return@post
+        }
+        val parsed = try {
+            routingJson.decodeFromString<JsonObject>(rawBody)
+        } catch (_: Exception) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败", code = "OIDC_CODE_INVALID"))
+            return@post
+        }
+        val codeElem = parsed["code"]
+        val code = (codeElem as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()
+        if (code.isNullOrEmpty()) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败", code = "OIDC_CODE_INVALID"))
+            return@post
+        }
+
+        val userId = oidcAuthRepo.consumeExchangeCode(oidcSha256Hex(code), nowMs = clockMs())
+        if (userId == null) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败", code = "OIDC_CODE_INVALID"))
+            return@post
+        }
+
+        val user = userRepo.getById(userId)
+        if (user == null || userRepo.getSuspendedUntil(userId) > 0L) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败"))
+            return@post
+        }
+
+        val authResponse = try {
+            issueAuthResponse(user, authTokenRepo)
+        } catch (_: InactiveAuthSessionException) {
+            call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败"))
+            return@post
+        }
+        call.respond(authResponse)
+    }
+
+    authenticate("auth-jwt") {
+        post("/api/auth/oidc/unlink") {
+            val userId = call.requireUserId()
+            val rawBody = call.receiveBoundedText(MAX_JSON_BODY_CHARS)
+            if (rawBody == null) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("请求体无效"))
+                return@post
+            }
+            val provider = if (rawBody.isBlank()) {
+                DEFAULT_OIDC_PROVIDER
+            } else {
+                val parsed = try {
+                    routingJson.decodeFromString<JsonObject>(rawBody)
+                } catch (_: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("请求体无效"))
+                    return@post
+                }
+                when (val providerElem = parsed["provider"]) {
+                    null, JsonNull -> DEFAULT_OIDC_PROVIDER
+                    is JsonPrimitive -> {
+                        if (!providerElem.isString) {
+                            call.respond(HttpStatusCode.BadRequest, ErrorResponse("请求体无效"))
+                            return@post
+                        }
+                        val value = providerElem.contentOrNull?.trim().orEmpty()
+                        if (value.isEmpty() || value.length > MAX_OIDC_PROVIDER_LENGTH) {
+                            call.respond(HttpStatusCode.BadRequest, ErrorResponse("请求体无效"))
+                            return@post
+                        }
+                        value
+                    }
+                    else -> {
+                        call.respond(HttpStatusCode.BadRequest, ErrorResponse("请求体无效"))
+                        return@post
+                    }
+                }
+            }
+
+            when (oidcAuthRepo.unlinkIdentitySafely(provider, userId)) {
+                UnlinkIdentityResult.Unlinked -> call.respond(
+                    buildJsonObject {
+                        put("ok", true)
+                        put("unlinked", true)
+                    },
+                )
+                UnlinkIdentityResult.NotLinked -> call.respond(
+                    buildJsonObject {
+                        put("ok", true)
+                        put("unlinked", false)
+                    },
+                )
+                UnlinkIdentityResult.LastLoginMethod -> call.respond(
+                    HttpStatusCode.Conflict,
+                    ErrorResponse("无法解绑最后一个登录方式", code = "OIDC_LAST_LOGIN_METHOD"),
+                )
+            }
+        }
     }
 }

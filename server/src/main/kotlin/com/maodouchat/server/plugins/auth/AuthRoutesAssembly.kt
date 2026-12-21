@@ -20,6 +20,8 @@ internal fun Route.configureAuthRoutes(
     loginGate: LoginAttemptGate,
     sessionService: SessionService,
     oidcStartRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    oidcCallbackRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    oidcExchangeRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     configurePublicUpdateRoutes(cacheService)
     configurePublicProfileRoutes(
@@ -50,5 +52,9 @@ internal fun Route.configureAuthRoutes(
     )
     configureOidcRoutes(
         oidcStartRateLimiter = oidcStartRateLimiter,
+        oidcCallbackRateLimiter = oidcCallbackRateLimiter,
+        oidcExchangeRateLimiter = oidcExchangeRateLimiter,
+        userRepo = userRepo,
+        authTokenRepo = authTokenRepo,
     )
 }
