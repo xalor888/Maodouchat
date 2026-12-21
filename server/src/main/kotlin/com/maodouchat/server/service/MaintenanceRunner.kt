@@ -10,6 +10,7 @@ import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.FriendRepository
 import com.maodouchat.server.repository.GroupAuditRepository
 import com.maodouchat.server.repository.GroupCheckinRepository
+import com.maodouchat.server.repository.OidcAuthRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.SignalKeyRepository
@@ -42,6 +43,7 @@ class MaintenanceRunner(
     private val mailboxRetention: MailboxRetentionService = MailboxRetentionService(),
     private val jobLease: JobLease = JobLease(),
     private val accountDeletionOrchestrator: AccountDeletionOrchestrator? = null,
+    private val oidcAuthRepo: OidcAuthRepository = OidcAuthRepository(),
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
 
@@ -87,6 +89,9 @@ class MaintenanceRunner(
                 while (isActive) {
                     runLeased("authSessionExpiry", 30L * 60L * 1_000L, "Expired authentication session cleanup failed") {
                         authTokenRepo.deleteExpired()
+                        val now = System.currentTimeMillis()
+                        oidcAuthRepo.deleteExpiredLoginStates(now)
+                        oidcAuthRepo.deleteExpiredExchangeCodes(now)
                     }
                     delay(15L * 60L * 1_000L)
                 }
