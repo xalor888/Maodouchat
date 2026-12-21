@@ -16,11 +16,11 @@
 
 ## 2. 最新验证口径（2026-12-21）
 
-- server `../gradlew test`：**924 tests / 0 failed**（16m47s，含迁移 v14、频道阅读数、迁移 v13、presence-exceptions、频道 @username、审核总开关等新用例）。
-- `:app:testDebugUnitTest`：**6180 tests / 0 failed / 1 skipped**（Round 36 全量复跑，含 presence-exceptions UI 与频道阅读数客户端接线测试）。
+- server `../gradlew test`：**1002 tests / 0 failed**（16m52s，含 OIDC 迁移 v15/v16 与全链路、频道阅读数/迁移 v14、presence-exceptions/迁移 v13、频道 @username、审核总开关等新用例）。
+- `:app:testDebugUnitTest`：**6195 tests / 0 failed / 1 skipped**（Round 53 全量复跑，含 OIDC Android 登录/解绑、presence-exceptions UI、频道阅读数 UI、主题预览等）。
 - `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
 - `:core:model:test`：**823 tests / 0 failed**（Round 36 全量复跑）。
-- `scripts/check-string-parity.py`：zh = en = 3019，parity OK（Round 32 presence-exceptions UI 后）。
+- `scripts/check-string-parity.py`：zh = en = 3035，parity OK（Round 50 OIDC 解绑 UI 后）。
 
 ## 3. 已落地的主要改动
 
@@ -52,7 +52,7 @@
 
 ### 4.1 用户愿景未完成项
 
-- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da`）；自动注册/按邮箱合并有意默认不做；真机浏览器→App 端到端未实测。
+- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地，并完成两轮安全复核修复（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da` / `8e4ba8df2` / `8b6329af8`）；自动注册/按邮箱合并有意默认不做；真机浏览器→App 端到端未实测；本地 TOTP 账号目前被 fail-closed 拒绝 OIDC 登录。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
