@@ -28,6 +28,15 @@ internal const val PRESENCE_FANOUT_CAP = 5000
  * 超过即拒绝新连接。
  */
 internal const val MAX_WS_PER_USER = 8
+
+/**
+ * 空闲 WS 的鉴权兜底复检间隔。吊销类路径（登出 / 管理员踢会话 / 封禁）都会主动
+ * `disconnectUserSessions` 关闭连接，watchdog 只负责兜底；而 token 到期瞬间仍会
+ * 立刻复检（见 `Sockets.kt` 的 watchdog）。此前固定 30s：1000 条闲置连接约
+ * 2000 次 DB 查询/分钟，纯属浪费。
+ */
+internal const val WS_IDLE_AUTH_RECHECK_MS = 300_000L
+
 internal val wsLogger = LoggerFactory.getLogger("Sockets")
 
 /**

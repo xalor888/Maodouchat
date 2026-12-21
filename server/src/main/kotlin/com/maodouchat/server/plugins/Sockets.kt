@@ -176,10 +176,21 @@ fun Application.configureSockets(
                     authSessionId = authSessionId,
                     accessExpiresAtMs = accessExpiresAtMs,
                 )
-                // 空闲连接也必须复检：仅依赖入站帧会让只收推送的 socket 永不过期
+                // 空闲连接也必须复检：仅依赖入站帧会让只收推送的 socket 永不过期。
+                //
+                // 但不必每 30s 查一次库：吊销路径（登出、管理员踢会话、封禁）都已经显式
+                // disconnectUserSessions 主动关闭 WS，watchdog 只是兜底。因此这里把等待
+                // 取「距 access token 过期的时间」与「空闲兜底间隔」的较小值——过期瞬间
+                // 一定复检（保证 token 不会超期使用），空闲时每 5 分钟才查一次库。
+                // 此前固定 30s：1000 条闲置连接 = 约 2000 次 DB 查询/分钟。
                 authWatchdog = launch {
                     while (isActive) {
-                        delay(30_000L)
+                        val remainingMs = if (accessExpiresAtMs > 0L) {
+                            (accessExpiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                        } else {
+                            WS_IDLE_AUTH_RECHECK_MS
+                        }
+                        delay(remainingMs.coerceAtMost(WS_IDLE_AUTH_RECHECK_MS).coerceAtLeast(1L))
                         // watchdog 循环体包 runCatching，DB 瞬时故障不得取消
                         // 整条 WS 连接（原无 catch，子协程异常取消父 Job → 全站重连风暴）
                         try {
@@ -192,6 +203,10 @@ fun Application.configureSockets(
                             throw e
                         } catch (e: Exception) {
                             wsLogger.warn("WS auth watchdog transient error for user {}", userId, e)
+                        }
+                        // token 已过期但 guard 仍放行（时钟漂移/宽限）时，避免 delay(0) 空转。
+                        if (accessExpiresAtMs > 0L && System.currentTimeMillis() >= accessExpiresAtMs) {
+                            delay(WS_IDLE_AUTH_RECHECK_MS)
                         }
                     }
                 }
