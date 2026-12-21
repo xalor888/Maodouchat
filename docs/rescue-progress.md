@@ -119,6 +119,7 @@
 | 2325c673d | **Phase 2 批次 17：Bot 简单发送路由表驱动**——`BotSimpleSendTable` **3 条** spec（sendToast / sendKeyValue / sendNotice：守卫仅 keyValue 有 markdown、parse 与缺失文案各异、内容构造与 messageType 逐条保留、响应键序 ok/messageId/type）；删 4 个文件（**-247L**）；运行时 **582 快照零变化**，字面量基线 316→313；server 全量 **1095 tests / 0 fail**（子代理），我强制重跑 10 条绿。 |
 | 335c8fcc0 | **Phase 2 批次 18：Bot 骰子发送路由表驱动**——`BotDiceSendTable` **2 条** spec（sendDice / sendDiceCustom：groupPlay 守卫**位置不同**（一者在成员校验后、一者在 parse 前）、守卫文案不同（`group play disabled` vs `group_play_disabled`）、内容构造不同、**响应键序不同**（value,sides vs sides,value））；运行时 **582 快照零变化**，字面量基线 313→311；server 全量 **1100 tests / 0 fail**（子代理 17m16s），我强制重跑 9 条绿。 |
 | 9e50194a0 | **愿景 P1：插件装饰徽标接入聊天气泡**（插件体系的第一条生产链路）——`PluginRegistry.messageDecorationsFor` 的结果经 `ChatDetailViewModel` **后台**（Dispatchers.Default）按 `(messageId, type, content)` **增量缓存**（插件安装/卸载触发清缓存全量重算）后经状态链注入 `ChatMessageRowState`，在气泡下方渲染徽标胶囊（与频道阅读数脚注同级）；**组合期零匹配、零锁、零新增 State 读**（无徽标时不进入组合，组合预算与行稳定性棘轮仍绿）；明文不可得（密文信封/解密占位）时降级为仅 `type` 规则命中；徽标带 `contentDescription`；app **6248**、core **1428**、domain:core **6931** 全绿，parity 3053。 |
+| db0c9d88c | **愿景：文本水印接入客户端发送链路**——`MessagingV2MessageGateway` 新增**带默认值**的 `watermarkPolicy`（默认 null = 零行为变化，**默认关闭**）；生效时**仅出站 outbox body** 嵌 `mw/1`，**本地展示/复制/编辑/FTS 搜索保持原文**；嵌入失败（密钥缺失/载荷超限/异常）一律吞掉返回原文，**绝不阻塞发送**；密钥用 `EncryptedSharedPreferences`+Keystore `MasterKey(AES256_GCM)` 存本机 32B 密钥（keyId 形如 `w1-<8hex>`），威胁模型与局限写入 KDoc；另提供 `InboundTextWatermarkInspector` 只读 API（未接 UI）；app **6267** 绿（1 skip）、core 1428 绿，parity 3053。 |
 
 ## 验证
 
