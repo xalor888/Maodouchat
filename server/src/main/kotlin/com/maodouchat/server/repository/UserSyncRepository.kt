@@ -10,10 +10,12 @@ import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.exists
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.max
 import org.jetbrains.exposed.sql.or
@@ -191,8 +193,9 @@ fun recordServiceMessageSyncEventsInTx(
  * 在调用方已打开的数据库事务内写入 `kind = CONVERSATION` 同步事件。
  *
  * - 群聊/频道共享变更（`isGroup == true`）：仅写 1 条 `user_id = "*"` 哨兵事件（方案 (a)，O(1) 扇出），
- *   所有当前成员在拉取时通过 `chat_participants` 过滤可见。
- *   语义说明：新加入成员提交后属于 `chat_participants`，可见本次加入事件；
+ *   所有当前成员在拉取时通过 `chat_participants` 且 `created_at >= joined_at` 过滤可见。
+ *   语义说明：新加入成员的入群事务对 `chat_participants.joined_at` 与本次 `CONVERSATION` 事件的
+ *   `created_at` 共用同一时间戳 `now`，因此新成员可见本次加入事件、不可见入群前的群事件；
  *   被移出或主动退群的用户不再属于 `chat_participants`，拉取时不可见该哨兵事件（与 [UserEventKind.GROUP_MESSAGE] 一致）。
  * - 私聊共享策略或个人偏好变更（`isGroup == false`）：按去重 [targetUserIds] 各写 1 条专属事件
  *   （例如个人置顶/归档/免打扰仅写操作者 1 行，1:1 阅后即焚写双方最多 2 行）。
@@ -324,8 +327,8 @@ class UserSyncRepository(
      *
      * 可见范围包括：
      * 1. 该用户专属事件（`user_id = userId`）；
-     * 2. 该用户当前所在群/频道的共享群事件
-     *    （`user_id = "*" AND kind IN ("GROUP_MESSAGE", "CONVERSATION") AND conversation_id IN memberChatIds`）。
+     * 2. 该用户当前所在群/频道且发生于入群时间（含）之后的共享群事件
+     *    （`user_id = "*" AND kind IN ("GROUP_MESSAGE", "CONVERSATION") AND EXISTS (SELECT 1 FROM chat_participants WHERE user_id = userId AND chat_id = user_events.conversation_id AND user_events.created_at >= chat_participants.joined_at)`）。
      *
      * 若提供 [conversationFilter]，则仅返回该会话的事件（`conversation_id = null` 的如 `PRESENCE` 事件会被排除），
      * 且非成员无法读取他人群会话的哨兵事件。
@@ -342,11 +345,9 @@ class UserSyncRepository(
         val targetDeviceId = deviceId
         val cursor = sincePts.coerceAtLeast(0L)
         val safeLimit = limit.coerceIn(1, MAX_SYNC_LIMIT)
-        val memberChatIds = memberChatIdsInTx(userId)
 
         val visibilityPredicate = visibilityPredicate(
             userId = userId,
-            memberChatIds = memberChatIds,
             conversationFilter = conversationFilter,
         )
         val rows = UserEvents
@@ -369,7 +370,7 @@ class UserSyncRepository(
         val nextPts = when {
             hasMore -> page.last().pts
             conversationFilter != null -> page.lastOrNull()?.pts ?: cursor
-            else -> currentPtsInTx(userId, memberChatIds)
+            else -> currentPtsInTx(userId)
         }
         UserSyncEventsPage(
             events = page,
@@ -448,7 +449,7 @@ class UserSyncRepository(
      * 返回指定用户当前可见的最大事件序号 `pts`；无任何可见事件时返回 `0`。
      */
     suspend fun currentPts(userId: String): Long = serverTransaction {
-        currentPtsInTx(userId, memberChatIdsInTx(userId))
+        currentPtsInTx(userId)
     }
 
     /**
@@ -496,17 +497,10 @@ class UserSyncRepository(
         return totalDeleted
     }
 
-    private fun memberChatIdsInTx(userId: String): Set<String> =
-        ChatParticipants
-            .select(ChatParticipants.chatId)
-            .where { ChatParticipants.userId eq userId }
-            .mapTo(linkedSetOf()) { it[ChatParticipants.chatId] }
-
-    private fun currentPtsInTx(userId: String, memberChatIds: Set<String>): Long {
+    private fun currentPtsInTx(userId: String): Long {
         val maxIdExpr = UserEvents.id.max()
         val predicate = visibilityPredicate(
             userId = userId,
-            memberChatIds = memberChatIds,
             conversationFilter = null,
         )
         return UserEvents
@@ -519,7 +513,6 @@ class UserSyncRepository(
 
     private fun visibilityPredicate(
         userId: String,
-        memberChatIds: Set<String>,
         conversationFilter: String?,
     ): Op<Boolean> {
         val directPredicate: Op<Boolean> = if (conversationFilter != null) {
@@ -527,17 +520,30 @@ class UserSyncRepository(
         } else {
             UserEvents.userId eq userId
         }
-        val groupChatIds = if (conversationFilter != null) {
-            if (conversationFilter in memberChatIds) setOf(conversationFilter) else emptySet()
+        val memberAtEventTime = exists(
+            ChatParticipants
+                .select(ChatParticipants.chatId)
+                .where {
+                    val base = (ChatParticipants.userId eq userId) and
+                        (UserEvents.conversationId eq ChatParticipants.chatId) and
+                        (UserEvents.createdAt greaterEq ChatParticipants.joinedAt)
+                    if (conversationFilter != null) {
+                        base and (ChatParticipants.chatId eq conversationFilter)
+                    } else {
+                        base
+                    }
+                },
+        )
+        val groupPredicate: Op<Boolean> = if (conversationFilter != null) {
+            (UserEvents.userId eq GROUP_EVENT_SCOPE_USER_ID) and
+                (UserEvents.kind inList GROUP_SCOPED_EVENT_KINDS) and
+                (UserEvents.conversationId eq conversationFilter) and
+                memberAtEventTime
         } else {
-            memberChatIds
+            (UserEvents.userId eq GROUP_EVENT_SCOPE_USER_ID) and
+                (UserEvents.kind inList GROUP_SCOPED_EVENT_KINDS) and
+                memberAtEventTime
         }
-        if (groupChatIds.isEmpty()) {
-            return directPredicate
-        }
-        val groupPredicate = (UserEvents.userId eq GROUP_EVENT_SCOPE_USER_ID) and
-            (UserEvents.kind inList GROUP_SCOPED_EVENT_KINDS) and
-            (UserEvents.conversationId inList groupChatIds)
         return directPredicate or groupPredicate
     }
 

@@ -48,7 +48,7 @@ class UserSyncRoutesTest : ServerAuthzMatrixSupport() {
         }
     }
 
-    private fun seedGroup(chatId: String, memberIds: List<String>) {
+    private fun seedGroup(chatId: String, memberIds: List<String>, joinedAtMs: Long = 0L) {
         transaction {
             Chats.insert {
                 it[id] = chatId
@@ -61,6 +61,7 @@ class UserSyncRoutesTest : ServerAuthzMatrixSupport() {
                     it[ChatParticipants.chatId] = chatId
                     it[userId] = memberId
                     it[role] = "MEMBER"
+                    it[joinedAt] = joinedAtMs
                 }
             }
         }

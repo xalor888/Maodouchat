@@ -409,7 +409,96 @@ class UserSyncRepositoryTest {
         }
     }
 
-    private fun seedChat(chatId: String, isGroup: Boolean, memberIds: List<String>) {
+    @Test
+    fun `group sentinel events before member joinedAt are hidden while own join and direct events stay visible`() = runBlocking {
+        seedUserWithDevice("old_member", deviceId = 1)
+        seedUserWithDevice("new_member", deviceId = 1)
+        seedChat(chatId = "g1", isGroup = true, memberIds = listOf("old_member"), joinedAtMs = 1_000L)
+
+        // new_member 入群前的本人专属事件（私聊/在线状态/个人会话设置）不得受入群时间限制
+        val pDirectMsg = repo.recordEvent("new_member", UserEventKind.MESSAGE, "dm1", "m_dm_early", nowMs = 500L)
+        val pDirectPresence = repo.recordEvent("new_member", UserEventKind.PRESENCE, null, UserEventPayloadRef.PRESENCE, nowMs = 600L)
+        val pDirectConv = repo.recordEvent("new_member", UserEventKind.CONVERSATION, "dm1", UserEventPayloadRef.METADATA_CHANGED, nowMs = 700L)
+
+        // new_member 入群前（< 3_000L）的群哨兵事件
+        val pPreMsg = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g1", "gm_before", nowMs = 2_000L)
+        val pPreMeta = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.CONVERSATION, "g1", UserEventPayloadRef.METADATA_CHANGED, nowMs = 2_500L)
+        val pPreMembership = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.CONVERSATION, "g1", UserEventPayloadRef.MEMBERSHIP_CHANGED, nowMs = 2_999L)
+
+        // new_member 于 3_000L 入群，且同事务产生 created_at == joined_at 的入群事件
+        addParticipant(chatId = "g1", userId = "new_member", joinedAtMs = 3_000L)
+        val pOwnJoin = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.CONVERSATION, "g1", UserEventPayloadRef.MEMBERSHIP_CHANGED, nowMs = 3_000L)
+        val pPostMsg = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g1", "gm_after", nowMs = 4_000L)
+
+        // 老成员可见全部 5 条群事件
+        val oldPage = repo.eventsSince("old_member", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(listOf(pPreMsg, pPreMeta, pPreMembership, pOwnJoin, pPostMsg), oldPage.events.map { it.pts })
+        assertEquals(pPostMsg, oldPage.nextPts)
+        assertEquals(pPostMsg, repo.currentPts("old_member"))
+
+        // 新成员可见本人入群前直连事件 + 自己的入群事件（== 边界）+ 入群后群事件，看不到入群前 3 条群哨兵事件
+        val newPage = repo.eventsSince("new_member", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(
+            listOf(pDirectMsg, pDirectPresence, pDirectConv, pOwnJoin, pPostMsg),
+            newPage.events.map { it.pts },
+        )
+        assertFalse(newPage.events.any { it.pts in setOf(pPreMsg, pPreMeta, pPreMembership) })
+        assertEquals(pPostMsg, newPage.nextPts)
+        assertEquals(pPostMsg, repo.currentPts("new_member"))
+
+        // 带 conversationFilter 查询群会话时同样只返回入群边界及之后的群事件
+        val newFiltered = repo.eventsSince("new_member", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1")
+        assertEquals(listOf(pOwnJoin, pPostMsg), newFiltered.events.map { it.pts })
+        assertEquals(pPostMsg, newFiltered.nextPts)
+    }
+
+    @Test
+    fun `currentPts and nextPts stay consistent with joinedAt visibility across multiple groups`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedChat(chatId = "g1", isGroup = true, memberIds = listOf("u1"), joinedAtMs = 1_000L)
+        seedChat(chatId = "g2", isGroup = true, memberIds = listOf("u1"), joinedAtMs = 1_000L)
+        // u2 在 g1 入群较晚（5_000L），在 g2 入群较早（1_000L）
+        addParticipant(chatId = "g1", userId = "u2", joinedAtMs = 5_000L)
+        addParticipant(chatId = "g2", userId = "u2", joinedAtMs = 1_000L)
+
+        // 只有一条不可见的 g1 历史事件时，u2 的 currentPts 与 nextPts 必须仍为 0
+        val pG1Early = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g1", "g1_before", nowMs = 2_000L)
+        assertEquals(0L, repo.currentPts("u2"))
+        val emptyForU2 = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10)
+        assertTrue(emptyForU2.events.isEmpty())
+        assertEquals(0L, emptyForU2.nextPts)
+
+        // 写入 g2 的事件（t=2_000L >= u2 在 g2 的 joinedAt=1_000L），u2 可见
+        val pG2Visible = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.GROUP_MESSAGE, "g2", "g2_visible", nowMs = 2_000L)
+        // 再写入一条 pts 更大但时间仍早于 u2 在 g1 的 joinedAt 的事件
+        val pG1StillEarly = repo.recordEvent(GROUP_EVENT_SCOPE_USER_ID, UserEventKind.CONVERSATION, "g1", UserEventPayloadRef.METADATA_CHANGED, nowMs = 4_999L)
+        assertTrue(pG2Visible < pG1StillEarly)
+
+        // u1 可见全部 3 条，最大 pts 为 pG1StillEarly
+        assertEquals(pG1StillEarly, repo.currentPts("u1"))
+        val u1Page = repo.eventsSince("u1", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(listOf(pG1Early, pG2Visible, pG1StillEarly), u1Page.events.map { it.pts })
+        assertEquals(pG1StillEarly, u1Page.nextPts)
+
+        // u2 仅可见 pG2Visible，且 currentPts / nextPts 不得跳到不可见的 pG1StillEarly
+        assertEquals(pG2Visible, repo.currentPts("u2"))
+        val u2Page = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10)
+        assertEquals(listOf(pG2Visible), u2Page.events.map { it.pts })
+        assertEquals(pG2Visible, u2Page.nextPts)
+
+        // 带 conversationFilter=g1 查 u2 同样返回空且 nextPts 不越界
+        val u2G1Filtered = repo.eventsSince("u2", deviceId = 1, sincePts = 0L, limit = 10, conversationFilter = "g1")
+        assertTrue(u2G1Filtered.events.isEmpty())
+        assertEquals(0L, u2G1Filtered.nextPts)
+    }
+
+    private fun seedChat(
+        chatId: String,
+        isGroup: Boolean,
+        memberIds: List<String>,
+        joinedAtMs: Long = 0L,
+    ) {
         transaction {
             Chats.insert {
                 it[id] = chatId
@@ -422,7 +511,19 @@ class UserSyncRepositoryTest {
                     it[ChatParticipants.chatId] = chatId
                     it[userId] = memberId
                     it[role] = "MEMBER"
+                    it[joinedAt] = joinedAtMs
                 }
+            }
+        }
+    }
+
+    private fun addParticipant(chatId: String, userId: String, joinedAtMs: Long) {
+        transaction {
+            ChatParticipants.insert {
+                it[ChatParticipants.chatId] = chatId
+                it[ChatParticipants.userId] = userId
+                it[role] = "MEMBER"
+                it[joinedAt] = joinedAtMs
             }
         }
     }

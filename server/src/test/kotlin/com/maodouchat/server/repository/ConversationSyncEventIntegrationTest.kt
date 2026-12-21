@@ -1,16 +1,20 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.UserEvents
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.UpdateChatSettingsRequest
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -176,6 +180,141 @@ class ConversationSyncEventIntegrationTest {
         )
         assertEquals(2, syncRepo.eventsSince("u1", deviceId = 1, sincePts = 0L).events.size)
         assertEquals(1, syncRepo.eventsSince("u2", deviceId = 1, sincePts = 0L).events.size)
+    }
+
+    @Test
+    fun `real join paths hide pre-join group events while keeping each new member's own membership_changed event visible`() = runBlocking {
+        setupDb()
+        val creation = ConversationCreationRepository()
+        val membership = GroupMembershipRepository()
+        val invitations = GroupInvitationRepository()
+        val channels = ChannelSubscriptionRepository(invitationRepository = invitations)
+        val syncRepo = UserSyncRepository()
+        val preJoinMs = System.currentTimeMillis() - 10_000L
+
+        // 1. addMembers 入群（u2）
+        val group = creation.create(
+            participantIds = listOf("u1"),
+            isGroup = true,
+            groupName = "join-cutoff-group",
+            creatorId = "u1",
+        )
+        transaction {
+            ChatParticipants.update({ (ChatParticipants.chatId eq group.id) and (ChatParticipants.userId eq "u1") }) {
+                it[joinedAt] = preJoinMs - 1_000L
+            }
+        }
+        val preGroupMsg = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.GROUP_MESSAGE,
+            conversationId = group.id,
+            payloadRef = "pre_msg_1",
+            nowMs = preJoinMs,
+        )
+        val preGroupMeta = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.CONVERSATION,
+            conversationId = group.id,
+            payloadRef = UserEventPayloadRef.METADATA_CHANGED,
+            nowMs = preJoinMs + 100L,
+        )
+        assertEquals(
+            GroupMemberMutationResult.UPDATED,
+            membership.addMembers(group.id, "u1", listOf("u2"), maxMembers = 100).result,
+        )
+        val u2JoinedAt = transaction {
+            ChatParticipants.selectAll()
+                .where { (ChatParticipants.chatId eq group.id) and (ChatParticipants.userId eq "u2") }
+                .single()[ChatParticipants.joinedAt]
+        }
+        val u2Events = syncRepo.eventsSince("u2", deviceId = 1, sincePts = 0L).events
+        assertEquals(1, u2Events.size, "addMembers 新成员应仅看到自己的入群事件，实际=$u2Events")
+        assertEquals(UserEventKind.CONVERSATION, u2Events.single().kind)
+        assertEquals(UserEventPayloadRef.MEMBERSHIP_CHANGED, u2Events.single().payloadRef)
+        assertEquals(u2JoinedAt, u2Events.single().createdAt)
+        assertEquals(u2Events.single().pts, syncRepo.currentPts("u2"))
+        val u1Events = syncRepo.eventsSince("u1", deviceId = 1, sincePts = 0L).events
+        assertEquals(listOf(preGroupMsg, preGroupMeta, u2Events.single().pts), u1Events.map { it.pts })
+
+        // 2. inviteMembers + accept 入群（u3）
+        val preBeforeU3 = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.GROUP_MESSAGE,
+            conversationId = group.id,
+            payloadRef = "pre_msg_u3",
+            nowMs = System.currentTimeMillis() - 5_000L,
+        )
+        val invite = invitations.inviteMembers(group.id, "u1", listOf("u3"), maxMembers = 100)
+        assertEquals(GroupMemberMutationResult.UPDATED, invite.result)
+        val inviteId = invitations.listIncoming("u3").single().id
+        val accepted = invitations.accept(inviteId, "u3", maxMembers = 100)
+        assertEquals(GroupInviteAcceptResult.ACCEPTED, accepted.result)
+        val u3Events = syncRepo.eventsSince("u3", deviceId = 1, sincePts = 0L, conversationFilter = group.id).events
+        assertEquals(listOf(UserEventPayloadRef.MEMBERSHIP_CHANGED), u3Events.map { it.payloadRef })
+        assertTrue(u3Events.single().pts > preBeforeU3)
+        val u3JoinedAt = transaction {
+            ChatParticipants.selectAll()
+                .where { (ChatParticipants.chatId eq group.id) and (ChatParticipants.userId eq "u3") }
+                .single()[ChatParticipants.joinedAt]
+        }
+        assertEquals(u3JoinedAt, u3Events.single().createdAt)
+
+        // 3. consumeToken 入群（u4）
+        val tokenResult = invitations.configureToken(
+            chatId = group.id,
+            actorId = "u1",
+            rotate = true,
+            expiresAt = System.currentTimeMillis() + 60_000L,
+            maxUses = 10,
+        )
+        assertEquals(GroupMemberMutationResult.UPDATED, tokenResult.result)
+        val token = tokenResult.invite!!.token
+        val preBeforeU4 = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.GROUP_MESSAGE,
+            conversationId = group.id,
+            payloadRef = "pre_msg_u4",
+            nowMs = System.currentTimeMillis() - 5_000L,
+        )
+        val joinedByToken = invitations.consumeToken(token, "u4", maxMembers = 100)
+        assertTrue(joinedByToken != null && joinedByToken.newlyJoined)
+        val u4Events = syncRepo.eventsSince("u4", deviceId = 1, sincePts = 0L, conversationFilter = group.id).events
+        assertEquals(listOf(UserEventPayloadRef.MEMBERSHIP_CHANGED), u4Events.map { it.payloadRef })
+        assertTrue(u4Events.single().pts > preBeforeU4)
+        val u4JoinedAt = transaction {
+            ChatParticipants.selectAll()
+                .where { (ChatParticipants.chatId eq group.id) and (ChatParticipants.userId eq "u4") }
+                .single()[ChatParticipants.joinedAt]
+        }
+        assertEquals(u4JoinedAt, u4Events.single().createdAt)
+
+        // 4. joinChannel 自助订阅频道（u2）
+        val channel = creation.create(
+            participantIds = listOf("u1"),
+            isGroup = true,
+            groupName = "join-cutoff-channel",
+            creatorId = "u1",
+            chatType = ChatType.CHANNEL,
+        )
+        assertTrue(channels.updateChannelUsername(channel.id, "u1", "phase4_ch") is ChannelUsernameUpdateResult.Updated)
+        val preChannelMsg = syncRepo.recordEvent(
+            userId = GROUP_EVENT_SCOPE_USER_ID,
+            kind = UserEventKind.GROUP_MESSAGE,
+            conversationId = channel.id,
+            payloadRef = "pre_ch_msg",
+            nowMs = System.currentTimeMillis() - 5_000L,
+        )
+        val joinedCh = channels.joinChannel("phase4_ch", "u2", maxSubscribers = 100)
+        assertTrue(joinedCh != null && joinedCh.newlyJoined)
+        val u2ChEvents = syncRepo.eventsSince("u2", deviceId = 1, sincePts = 0L, conversationFilter = channel.id).events
+        assertEquals(listOf(UserEventPayloadRef.MEMBERSHIP_CHANGED), u2ChEvents.map { it.payloadRef })
+        assertTrue(u2ChEvents.single().pts > preChannelMsg)
+        val u2ChJoinedAt = transaction {
+            ChatParticipants.selectAll()
+                .where { (ChatParticipants.chatId eq channel.id) and (ChatParticipants.userId eq "u2") }
+                .single()[ChatParticipants.joinedAt]
+        }
+        assertEquals(u2ChJoinedAt, u2ChEvents.single().createdAt)
     }
 
     private fun assertGroupEventRows(chatId: String, expectedPayloadRefs: List<String>) {
