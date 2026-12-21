@@ -36,7 +36,7 @@ internal class LoginOidcController(
         repository.startOidc(redirectTo).fold(
             onSuccess = { response ->
                 val url = AppLinkRouter.sanitizeHttpUrl(response.authorizationUrl)
-                if (response.ok && url != null) {
+                if (response.ok && url != null && isSecureAuthorizationUrl(url)) {
                     OidcStartResult.Launch(url)
                 } else {
                     OidcStartResult.Failure(null)
@@ -48,6 +48,15 @@ internal class LoginOidcController(
         throw error
     } catch (error: Exception) {
         OidcStartResult.Failure(error)
+    }
+
+    /** 授权页必须走 HTTPS；仅允许本机回环 http（开发/自托管本机调试）。 */
+    private fun isSecureAuthorizationUrl(url: String): Boolean {
+        if (url.startsWith("https://", ignoreCase = true)) return true
+        val lower = url.lowercase()
+        return lower.startsWith("http://localhost") ||
+            lower.startsWith("http://127.0.0.1") ||
+            lower.startsWith("http://[::1]")
     }
 
     suspend fun exchange(code: String): OidcExchangeResult {

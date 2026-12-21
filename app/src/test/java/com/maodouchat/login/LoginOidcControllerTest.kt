@@ -72,6 +72,22 @@ class LoginOidcControllerTest {
             )
         )
         assertIs<OidcStartResult.Failure>(unsafeScheme.start())
+        val insecureRemote = LoginOidcController(
+            AuthNetworkRepository(
+                oidcStartApi = {
+                    Result.success(OidcStartResponse(ok = true, authorizationUrl = "http://idp.example.com/auth"))
+                }
+            )
+        )
+        assertIs<OidcStartResult.Failure>(insecureRemote.start())
+        val loopbackHttp = LoginOidcController(
+            AuthNetworkRepository(
+                oidcStartApi = {
+                    Result.success(OidcStartResponse(ok = true, authorizationUrl = "http://localhost:8080/auth"))
+                }
+            )
+        )
+        assertIs<OidcStartResult.Launch>(loopbackHttp.start())
 
         val notOk = LoginOidcController(
             AuthNetworkRepository(

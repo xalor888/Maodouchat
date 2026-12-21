@@ -22,6 +22,8 @@ import com.maodouchat.server.repository.UnlinkIdentityResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.repository.getSuspendedUntil
+import com.maodouchat.server.service.MfaService
+import com.maodouchat.server.service.isTotpEnabled
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -326,6 +328,10 @@ internal fun Route.configureOidcRoutes(
 
         val errorParam = call.request.queryParameters["error"]
         if (!errorParam.isNullOrBlank()) {
+            // 上游拒绝时也顺手消费 state，避免该 state 在 TTL 内继续有效。
+            call.request.queryParameters["state"]?.trim()?.takeIf { it.isNotEmpty() }?.let { staleState ->
+                oidcAuthRepo.consumeLoginState(oidcSha256Hex(staleState), nowMs = clockMs())
+            }
             oidcRoutesLogger.warn("OIDC callback returned provider error")
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("第三方登录失败"))
             return@get
@@ -400,7 +406,8 @@ internal fun Route.configureOidcRoutes(
         oidcAuthRepo.createExchangeCode(
             codeHash = oidcSha256Hex(exchangeCode),
             userId = user.id,
-            nowMs = now,
+            // 用落定时刻计时：discover/exchange/verify 最坏可耗 ~30s，不能用进入回调时的 now。
+            nowMs = clockMs(),
         )
         val redirectUrl = buildOidcCallbackRedirectUrl(consumed.redirectTo, exchangeCode)
         call.response.headers.append(HttpHeaders.Location, redirectUrl)
@@ -444,6 +451,11 @@ internal fun Route.configureOidcRoutes(
         val user = userRepo.getById(userId)
         if (user == null || userRepo.getSuspendedUntil(userId) > 0L) {
             call.respond(HttpStatusCode.Unauthorized, ErrorResponse("第三方登录失败"))
+            return@post
+        }
+        // 本地 TOTP 是应用内第二因子：OIDC 登录不得绕过。P1 先 fail-closed，后续可加二步 totpCode 校验。
+        if (withContext(Dispatchers.IO) { MfaService().isTotpEnabled(userId) }) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("该账号启用了两步验证，请使用密码登录", code = "OIDC_TOTP_REQUIRED"))
             return@post
         }
 
