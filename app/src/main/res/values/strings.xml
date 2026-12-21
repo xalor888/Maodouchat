@@ -3231,4 +3231,23 @@
     <string name="account_oidc_unlink_not_linked">未绑定第三方账号</string>
     <string name="account_oidc_unlink_last_login_method">这是唯一登录方式，无法解绑</string>
     <string name="account_oidc_unlink_failed">解绑失败</string>
+    <!-- 声明式插件 -->
+    <string name="plugin_section_title">插件</string>
+    <string name="plugin_import_button">从文件导入插件</string>
+    <string name="plugin_empty_hint">尚未安装声明式插件。导入 JSON 清单可自定义主题或消息徽标规则。</string>
+    <string name="plugin_kind_theme">主题</string>
+    <string name="plugin_kind_ui">界面装饰</string>
+    <string name="plugin_item_meta">v%1$s · %2$s</string>
+    <string name="plugin_item_meta_with_author">v%1$s · %2$s · %3$s</string>
+    <string name="plugin_uninstall_action">卸载插件</string>
+    <string name="plugin_import_ok">已安装插件：%1$s</string>
+    <string name="plugin_uninstall_ok">已卸载插件：%1$s</string>
+    <string name="plugin_import_failed_read">读取插件文件失败</string>
+    <string name="plugin_import_failed_too_large">插件文件过大（上限 256KB）</string>
+    <string name="plugin_import_failed_forbidden_key">插件包含不允许的代码字段，已拒绝导入</string>
+    <string name="plugin_import_failed_format">不支持的插件清单格式</string>
+    <string name="plugin_import_failed_id">插件 ID 不合法</string>
+    <string name="plugin_import_failed_color">插件包含非法色值</string>
+    <string name="plugin_import_failed_invalid">插件清单解析失败</string>
+    <string name="plugin_import_failed_duplicate">插件已安装：%1$s</string>
 </resources>

@@ -249,6 +249,8 @@ class MaodouchatApp : Application() {
         // 启动即加载运行时服务器配置（设置页可配置，免重新构建 APK），
         // 必须在任何网络调用（含 ImageLoader 的 apiHost 解析）之前完成
         ApiConfig.init(this)
+        // 启动时载入已安装的声明式插件清单（纯数据，单条损坏会忽略并记录日志，不阻断启动）
+        runCatching { com.maodouchat.plugin.PluginRegistry.load(this) }
         // 第三方服务器模式，后台拉取服务器身份（名称/公告），失败静默
         com.maodouchat.network.ServerIdentity.refreshAsync()
         // TokenManager is a process singleton; initialize it before any network worker may read tokens.

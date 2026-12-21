@@ -387,6 +387,11 @@ fun ThemeEditorScreen(onBack: () -> Unit = {}) {
                     )
                     HorizontalDivider(thickness = MaodouDesign.Stroke.hairline, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = MaodouDesign.Spacing.lg))
                 }
+
+                item(key = "plugins_section") {
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                    ThemePluginsSection()
+                }
             }
         }
     }

@@ -3273,4 +3273,23 @@
     <string name="account_oidc_unlink_not_linked">No third-party account is linked</string>
     <string name="account_oidc_unlink_last_login_method">This is your only sign-in method and cannot be unlinked</string>
     <string name="account_oidc_unlink_failed">Failed to unlink third-party sign-in</string>
+    <!-- Declarative plugins -->
+    <string name="plugin_section_title">Plugins</string>
+    <string name="plugin_import_button">Import plugin</string>
+    <string name="plugin_empty_hint">No declarative plugins installed. Import a JSON manifest to customize themes or message badge rules.</string>
+    <string name="plugin_kind_theme">Theme</string>
+    <string name="plugin_kind_ui">UI decoration</string>
+    <string name="plugin_item_meta">v%1$s · %2$s</string>
+    <string name="plugin_item_meta_with_author">v%1$s · %2$s · %3$s</string>
+    <string name="plugin_uninstall_action">Uninstall plugin</string>
+    <string name="plugin_import_ok">Installed plugin: %1$s</string>
+    <string name="plugin_uninstall_ok">Uninstalled plugin: %1$s</string>
+    <string name="plugin_import_failed_read">Failed to read plugin file</string>
+    <string name="plugin_import_failed_too_large">Plugin file is too large (256KB max)</string>
+    <string name="plugin_import_failed_forbidden_key">Plugin contains disallowed code keys and was rejected</string>
+    <string name="plugin_import_failed_format">Unsupported plugin manifest format</string>
+    <string name="plugin_import_failed_id">Invalid plugin ID</string>
+    <string name="plugin_import_failed_color">Plugin contains an invalid color value</string>
+    <string name="plugin_import_failed_invalid">Failed to parse plugin manifest</string>
+    <string name="plugin_import_failed_duplicate">Plugin is already installed: %1$s</string>
 </resources>

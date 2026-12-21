@@ -1,0 +1,241 @@
+package com.maodouchat.ui.screen.settings
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.maodouchat.R
+import com.maodouchat.plugin.PluginDecodeResult
+import com.maodouchat.plugin.PluginError
+import com.maodouchat.plugin.PluginInstallResult
+import com.maodouchat.plugin.PluginKind
+import com.maodouchat.plugin.PluginManifest
+import com.maodouchat.plugin.PluginManifestCodec
+import com.maodouchat.plugin.PluginRegistry
+import com.maodouchat.ui.theme.MaodouDesign
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal sealed interface PluginFeedback {
+    data class Installed(val name: String) : PluginFeedback
+    data class Uninstalled(val name: String) : PluginFeedback
+    data object ReadFailed : PluginFeedback
+    data class DuplicateId(val id: String) : PluginFeedback
+    data class DecodeFailed(val error: PluginError) : PluginFeedback
+}
+
+/**
+ * 主题编辑器中的「插件」分区（可独立挂载）：
+ * - 展示已安装声明式插件（名称 / 版本 / 作者）并提供卸载按钮；
+ * - 通过 SAF `OpenDocument` 导入 `maodou-plugin/1` JSON 清单并分类提示结果。
+ */
+@Composable
+fun ThemePluginsSection(
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val plugins by PluginRegistry.pluginsFlow.collectAsState()
+    val scope = rememberCoroutineScope()
+    var feedback by remember { mutableStateOf<PluginFeedback?>(null) }
+
+    LaunchedEffect(Unit) {
+        PluginRegistry.load(context)
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val readResult = withContext(Dispatchers.IO) {
+                    readTextBounded(maxBytes = PluginManifestCodec.MAX_SIZE_BYTES) {
+                        context.contentResolver.openInputStream(uri)
+                    }
+                }
+                when (readResult) {
+                    ReadBoundedResult.TooLarge ->
+                        feedback = PluginFeedback.DecodeFailed(PluginError.TooLarge)
+                    ReadBoundedResult.Failure ->
+                        feedback = PluginFeedback.ReadFailed
+                    is ReadBoundedResult.Ok -> {
+                        when (val decoded = PluginManifestCodec.decode(readResult.text)) {
+                            is PluginDecodeResult.Failure ->
+                                feedback = PluginFeedback.DecodeFailed(decoded.error)
+                            is PluginDecodeResult.Ok -> {
+                                val manifest = decoded.manifest
+                                when (val result = PluginRegistry.install(context, manifest)) {
+                                    is PluginInstallResult.Installed ->
+                                        feedback = PluginFeedback.Installed(manifest.name)
+                                    is PluginInstallResult.DuplicateId ->
+                                        feedback = PluginFeedback.DuplicateId(result.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val currentFeedback = feedback
+    val toastMsg: String? = when (currentFeedback) {
+        null -> null
+        is PluginFeedback.Installed -> stringResource(R.string.plugin_import_ok, currentFeedback.name)
+        is PluginFeedback.Uninstalled -> stringResource(R.string.plugin_uninstall_ok, currentFeedback.name)
+        PluginFeedback.ReadFailed -> stringResource(R.string.plugin_import_failed_read)
+        is PluginFeedback.DuplicateId -> stringResource(R.string.plugin_import_failed_duplicate, currentFeedback.id)
+        is PluginFeedback.DecodeFailed -> when (currentFeedback.error) {
+            PluginError.TooLarge -> stringResource(R.string.plugin_import_failed_too_large)
+            is PluginError.ForbiddenKey -> stringResource(R.string.plugin_import_failed_forbidden_key)
+            is PluginError.UnsupportedFormat -> stringResource(R.string.plugin_import_failed_format)
+            is PluginError.InvalidId -> stringResource(R.string.plugin_import_failed_id)
+            is PluginError.InvalidColor -> stringResource(R.string.plugin_import_failed_color)
+            PluginError.Empty,
+            PluginError.InvalidJson,
+            is PluginError.InvalidField,
+            -> stringResource(R.string.plugin_import_failed_invalid)
+        }
+    }
+    LaunchedEffect(toastMsg) {
+        if (toastMsg != null) {
+            Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+            feedback = null
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.plugin_section_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(
+                onClick = {
+                    runCatching { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                },
+            ) {
+                Text(
+                    text = stringResource(R.string.plugin_import_button),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (plugins.isEmpty()) {
+            Text(
+                text = stringResource(R.string.plugin_empty_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+            )
+        } else {
+            plugins.forEach { plugin ->
+                InstalledPluginRow(
+                    manifest = plugin,
+                    onUninstall = {
+                        if (PluginRegistry.uninstall(context, plugin.id)) {
+                            feedback = PluginFeedback.Uninstalled(plugin.name)
+                        }
+                    },
+                )
+                HorizontalDivider(
+                    thickness = MaodouDesign.Stroke.hairline,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.lg),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+    }
+}
+
+@Composable
+private fun InstalledPluginRow(
+    manifest: PluginManifest,
+    onUninstall: () -> Unit,
+) {
+    val kindLabel = stringResource(
+        when (manifest.kind) {
+            PluginKind.THEME -> R.string.plugin_kind_theme
+            PluginKind.DECLARATIVE_UI -> R.string.plugin_kind_ui
+        },
+    )
+    val metaText = if (manifest.author.isNotBlank()) {
+        stringResource(R.string.plugin_item_meta_with_author, manifest.version, manifest.author, kindLabel)
+    } else {
+        stringResource(R.string.plugin_item_meta, manifest.version, kindLabel)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = manifest.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = metaText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(
+            onClick = onUninstall,
+            modifier = Modifier.size(MaodouDesign.Size.iconLarge),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.plugin_uninstall_action),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(MaodouDesign.Size.iconDense),
+            )
+        }
+    }
+}
