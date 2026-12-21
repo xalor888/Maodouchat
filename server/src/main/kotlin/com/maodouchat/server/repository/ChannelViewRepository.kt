@@ -6,6 +6,7 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
+import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.and
@@ -94,7 +95,8 @@ class ChannelViewRepository {
         val messageExists = MessagingV2Messages.select(MessagingV2Messages.id)
             .where {
                 (MessagingV2Messages.id eq messageId) and
-                    (MessagingV2Messages.conversationId eq chatId)
+                    (MessagingV2Messages.conversationId eq chatId) and
+                    (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
             }
             .limit(1)
             .any()
