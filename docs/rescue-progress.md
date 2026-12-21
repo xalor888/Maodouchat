@@ -57,11 +57,12 @@
 | (Round33 验证) | 全量复跑口径更新：app **6173**、domain:messaging **4132**、core:model **820**、server **919** 全绿；字符串 parity 3019。 |
 | b8fef9d4f | 主题编辑器实时聊天预览：11 槽位按 草稿→已保存→主题家族默认 解析，浅/深变体切换与取色器拖动即时更新；3 条中英文案（parity 3022）；6 条单测/Robolectric 绿。 |
 | 7c36e5b97 | 频道阅读数（服务端）：`channel_message_views` 表 + 迁移 v14（同用户去重），`POST/GET /api/channels/{chatId}/messages/{messageId}/views`，成员/频道/消息归属校验；路由基线同步；36 定向测试绿。 |
+| 155d942f2 | 频道阅读数客户端数据/网络/仓库接线：`ChannelViewCountDto`、`ApiSurface.recordChannelMessageView/getChannelMessageViews`、`ContactNetworkRepository.recordChannelView/channelViewCount` + 单测（消息气泡 UI 待接）。 |
 
 ## 验证
 
 - `:app:testDebugUnitTest`：6,147 tests，0 failed（2026-12-21，Fuzz 瘦身后）。
-- server `../gradlew test`：919 tests，0 failed（2026-12-21，含 presence-exceptions/迁移 v13 新增用例，16m17s）。
+- server `../gradlew test`：924 tests，0 failed（2026-12-21，含频道阅读数/迁移 v14 新增用例，16m47s）。
 - `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
 
 ## 运行保障

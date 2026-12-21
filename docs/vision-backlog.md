@@ -7,7 +7,7 @@
 
 - **P0-1 审核统一总开关**：`content_moderation_enabled`（默认 true，关键词+AI 总闸）已落地 — `7a4bef4ef`。
 - **P1-3 last seen 模糊档位 + 互惠 + 例外名单**：`RECENTLY/WITHIN_WEEK/WITHIN_MONTH/LONG_AGO` + 客户端展示 + target 隐私门禁 — `813e7401a` / `f42d88aaa` / `6b6b9e56a`；服务端 Always/Never Share With 例外名单 + 迁移 v13 — `1a3b27b62`；客户端数据层 — `4d75054c7`；Android 设置二级弹窗 UI — `45497226e`（`showOnline=false` 仍为全局关，ALLOW 不能覆盖它）。
-- **P1-5 频道**：公开 `@username`（迁移 v12 + 匿名元数据发现 + 自助订阅 + 客户端 `/ch/{username}` 预览页）— `bcdd5da25` / `ed9f4882d` / `17886cf01`；阅读数服务端（`channel_message_views` + 迁移 v14 + views 路由）— `7c36e5b97`；**客户端展示/讨论群评论区仍待做**。
+- **P1-5 频道**：公开 `@username`（迁移 v12 + 匿名元数据发现 + 自助订阅 + 客户端 `/ch/{username}` 预览页）— `bcdd5da25` / `ed9f4882d` / `17886cf01`；阅读数服务端（`channel_message_views` + 迁移 v14 + views 路由）— `7c36e5b97` + 客户端数据/仓库层 — `155d942f2`；**消息气泡展示/讨论群评论区仍待做**。
 - **P1-6 Bot**：能力清单去掉无出口类型 + 只读 surface 限流 — `e4fe146b2` / `76c344ad6`；**Inline Query 仍待做**。
 - **P1-7 主题包 + 实时预览**：`maodou-theme/1` 导出/导入/分享 + 深度上限/BOM/哨兵修复 — `e75fd82d5` / `394546741` / `6278b8cb6`；主题编辑器实时聊天预览（草稿优先/变体切换/11 槽位）— `b8fef9d4f`。
 - **Telegram 体感**：会话列表与聊天详情离线优先、快速连发（`pendingSendCount` + `beginSend/endSend`）— `8ca5afb0d` / `663e31b7c` / `bbccada7c` / `7940ec5bb` / `0610bc9fc` / `6278b8cb6`。

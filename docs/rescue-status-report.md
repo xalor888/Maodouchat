@@ -16,10 +16,10 @@
 
 ## 2. 最新验证口径（2026-12-21）
 
-- server `../gradlew test`：**919 tests / 0 failed**（16m17s，含迁移 v13、presence-exceptions、频道 @username、审核总开关等新用例）。
-- `:app:testDebugUnitTest`：**6173 tests / 0 failed / 1 skipped**（Round 33 全量复跑，含 presence-exceptions UI 10 条新测试）。
+- server `../gradlew test`：**924 tests / 0 failed**（16m47s，含迁移 v14、频道阅读数、迁移 v13、presence-exceptions、频道 @username、审核总开关等新用例）。
+- `:app:testDebugUnitTest`：**6180 tests / 0 failed / 1 skipped**（Round 36 全量复跑，含 presence-exceptions UI 与频道阅读数客户端接线测试）。
 - `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
-- `:core:model:test`：**820 tests / 0 failed**（Round 33 全量复跑）。
+- `:core:model:test`：**823 tests / 0 failed**（Round 36 全量复跑）。
 - `scripts/check-string-parity.py`：zh = en = 3019，parity OK（Round 32 presence-exceptions UI 后）。
 
 ## 3. 已落地的主要改动
@@ -54,7 +54,7 @@
 
 - **第三方授权登录（OAuth2/OIDC）**：全库仍缺失（仅 JwtConfig 注释提到 OAuth scope）。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
-- **频道**：阅读数服务端已做（`7c36e5b97`，`channel_message_views` + views 路由）；客户端展示、讨论群评论区、@username 网页 HTML 预览仍待做。
+- **频道**：阅读数服务端 + 客户端数据/仓库层已做（`7c36e5b97` / `155d942f2`）；消息气泡展示、讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
 - **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；进一步单二进制/SQLite 或 `lite` profile 未做。
 - ~~在线状态例外名单 Android 设置 UI~~：已落地（`45497226e`，隐私弹窗内二级弹窗，好友三态 默认/总是共享/永不共享）。
