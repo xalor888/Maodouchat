@@ -57,7 +57,7 @@
 ## 验证
 
 - `:app:testDebugUnitTest`：6,147 tests，0 failed（2026-12-21，Fuzz 瘦身后）。
-- server `../gradlew test`：910 tests，0 failed（2026-12-21，含 Round26 复核修复新增用例，16m02s）。
+- server `../gradlew test`：919 tests，0 failed（2026-12-21，含 presence-exceptions/迁移 v13 新增用例，16m17s）。
 - `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
 
 ## 运行保障
