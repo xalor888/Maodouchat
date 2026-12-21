@@ -81,6 +81,7 @@
 | 3fcf98a35 | OIDC 可选自动关联：仅当运维显式 `OIDC_AUTO_LINK_VERIFIED_EMAIL=true` 时，已验证 provider 邮箱匹配的既有账号自动 `bindIdentity` 后登录；默认仍禁止按邮箱合并（防接管）。OIDC 路由测试绿。 |
 | (Round58 验证) | server 全量 **1003 tests / 0 failed**（16m46s，含 OIDC 可选注册/自动关联、SSRF/TOTP/azp 修复后的最终回归）；app 最近全量 6195 / 0 failed / 1 skipped；指标更新至 2cbca02e5。 |
 | dbdd94ea0 | OIDC 深链严格化：`maodouchat://oidc` 仅接受唯一 `oidc_code` 参数，拒绝额外/重复/尾随参数；AppLinkRouterTest 绿。 |
+| (Round60 验证) | 严格深链解析后 app 全量复跑 **6195 tests / 0 failed / 1 skipped**（2m10s）；server 最近全量 1003 绿（16m46s）；parity 3035。 |
 
 ## 验证
 
