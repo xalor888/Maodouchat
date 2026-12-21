@@ -5,8 +5,6 @@ import com.maodouchat.server.model.FriendRequestResponse
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.blockedEitherWayIds
-import com.maodouchat.server.service.FcmPushService
-import com.maodouchat.server.service.enqueueFriendRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -26,7 +24,6 @@ internal suspend fun blockedEitherWay(
 
 internal suspend fun notifyFriendRequest(
     userRepository: UserRepository,
-    pushService: FcmPushService,
     json: Json,
     request: FriendRequestResponse,
     action: String,
@@ -41,22 +38,4 @@ internal suspend fun notifyFriendRequest(
 
     if (request.toUser.id !in blockedFromSender) LocalRealtimeBus.publish(request.fromUser.id, envelope)
     if (request.fromUser.id !in blockedFromRecipient) LocalRealtimeBus.publish(request.toUser.id, envelope)
-    when (action) {
-        "CREATED" -> if (request.fromUser.id !in blockedFromRecipient) {
-            pushService.enqueueFriendRequest(
-                recipientId = request.toUser.id,
-                fromUserId = request.fromUser.id,
-                requestId = request.id,
-                action = action,
-            )
-        }
-        "ACCEPTED" -> if (request.toUser.id !in blockedFromSender) {
-            pushService.enqueueFriendRequest(
-                recipientId = request.fromUser.id,
-                fromUserId = request.toUser.id,
-                requestId = request.id,
-                action = action,
-            )
-        }
-    }
 }

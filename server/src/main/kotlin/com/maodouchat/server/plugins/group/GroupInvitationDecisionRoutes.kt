@@ -5,7 +5,6 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.GroupInviteAcceptResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -22,7 +21,6 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
     userRepo: UserRepository,
     invitationService: GroupInvitationService,
     queryRepository: ConversationQueryRepository,
-    pushService: FcmPushService,
     json: Json,
 ) {
     post("/api/group-invitations/{inviteId}/accept") {
@@ -45,7 +43,7 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
                     )
                 }
                 invitationService.get(inviteId)?.let { invitation ->
-                    notifyGroupInvite(json, invitation, "ACCEPTED", pushService)
+                    notifyGroupInvite(json, invitation, "ACCEPTED")
                 }
                 call.respond(buildJsonObject {
                     put("status", "accepted")
@@ -93,7 +91,7 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
             return@post
         }
         invitationService.get(inviteId)?.let { invitation ->
-            notifyGroupInvite(json, invitation, "DECLINED", pushService)
+            notifyGroupInvite(json, invitation, "DECLINED")
         }
         call.respond(buildJsonObject { put("status", "declined") })
     }
@@ -110,7 +108,7 @@ internal fun Route.configureGroupInvitationDecisionRoutes(
             return@delete
         }
         invitationService.get(inviteId)?.let { invitation ->
-            notifyGroupInvite(json, invitation, "CANCELLED", pushService)
+            notifyGroupInvite(json, invitation, "CANCELLED")
         }
         call.respond(buildJsonObject { put("status", "cancelled") })
     }

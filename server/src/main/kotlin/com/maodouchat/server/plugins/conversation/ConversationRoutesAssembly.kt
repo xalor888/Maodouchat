@@ -3,7 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.ConversationCommandService
 import com.maodouchat.server.service.ConversationQueryService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -15,7 +14,6 @@ internal fun Route.configureConversationRoutes(
     participantRepository: ConversationParticipantRepository,
     queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
-    pushService: FcmPushService,
     createRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
@@ -31,7 +29,6 @@ internal fun Route.configureConversationRoutes(
         commandService = commandService,
         queryService = queryService,
         invitationService = invitationService,
-        pushService = pushService,
         createRateLimiter = createRateLimiter,
         json = json,
     )

@@ -8,7 +8,6 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.GroupMemberMutationResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import com.maodouchat.server.service.GroupMembershipService
 import io.ktor.http.HttpStatusCode
@@ -25,7 +24,6 @@ internal fun Route.configureGroupInvitationMemberRoutes(
     invitationService: GroupInvitationService,
     queryRepository: ConversationQueryRepository,
     participantRepository: ConversationParticipantRepository,
-    pushService: FcmPushService,
     json: Json,
 ) {
     post("/api/chats/{chatId}/members") {
@@ -122,7 +120,7 @@ internal fun Route.configureGroupInvitationMemberRoutes(
             invitationService.listForChat(chatId)
                 .filter { it.userId in invitedIds }
                 .forEach { invitation ->
-                    notifyGroupInvite(json, invitation, "CREATED", pushService)
+                    notifyGroupInvite(json, invitation, "CREATED")
                 }
         }
         val updated = queryRepository.getById(chatId) ?: run {

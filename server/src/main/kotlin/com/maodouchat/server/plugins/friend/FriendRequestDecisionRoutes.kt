@@ -8,7 +8,6 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.acceptRequest
 import com.maodouchat.server.repository.cancelRequest
 import com.maodouchat.server.repository.rejectRequest
-import com.maodouchat.server.service.FcmPushService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
@@ -21,7 +20,6 @@ import kotlinx.serialization.json.Json
 internal fun Route.configureFriendRequestDecisionRoutes(
     userRepository: UserRepository,
     friendRepository: FriendRepository,
-    pushService: FcmPushService,
     json: Json,
 ) {
     authenticate("auth-jwt") {
@@ -29,7 +27,7 @@ internal fun Route.configureFriendRequestDecisionRoutes(
             val userId = call.requireUserId()
             if (call.rejectIfSuspended(userRepository, userId)) return@post
             call.respondToMutation(friendRepository.acceptRequest(userId, parseRawOrEmpty(call.parameters, "id"))) {
-                notifyFriendRequest(userRepository, pushService, json, it, "ACCEPTED")
+                notifyFriendRequest(userRepository, json, it, "ACCEPTED")
             }
         }
 
@@ -37,7 +35,7 @@ internal fun Route.configureFriendRequestDecisionRoutes(
             val userId = call.requireUserId()
             if (call.rejectIfSuspended(userRepository, userId)) return@post
             call.respondToMutation(friendRepository.rejectRequest(userId, parseRawOrEmpty(call.parameters, "id"))) {
-                notifyFriendRequest(userRepository, pushService, json, it, "REJECTED")
+                notifyFriendRequest(userRepository, json, it, "REJECTED")
             }
         }
 
@@ -45,7 +43,7 @@ internal fun Route.configureFriendRequestDecisionRoutes(
             val userId = call.requireUserId()
             if (call.rejectIfSuspended(userRepository, userId)) return@post
             call.respondToMutation(friendRepository.cancelRequest(userId, parseRawOrEmpty(call.parameters, "id"))) {
-                notifyFriendRequest(userRepository, pushService, json, it, "CANCELLED")
+                notifyFriendRequest(userRepository, json, it, "CANCELLED")
             }
         }
     }

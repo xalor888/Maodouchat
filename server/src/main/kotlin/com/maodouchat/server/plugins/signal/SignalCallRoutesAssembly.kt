@@ -4,7 +4,6 @@ import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.AccountSecurityActionGate
 import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.CallSignalingService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.TurnCredentialService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -18,7 +17,6 @@ internal fun Route.configureSignalCallRoutes(
     signalingRepo: SignalingRepository,
     callInviteRateLimiter: CallInviteRateLimiter,
     turnCredentialService: TurnCredentialService,
-    pushService: FcmPushService,
     json: Json,
     accountSecurityActionGate: AccountSecurityActionGate,
 ) {
@@ -40,7 +38,6 @@ internal fun Route.configureSignalCallRoutes(
             turnCredentialService,
         ),
         turnCredentialService = turnCredentialService,
-        pushService = pushService,
         json = json,
     )
 }

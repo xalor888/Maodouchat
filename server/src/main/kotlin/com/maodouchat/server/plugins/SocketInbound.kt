@@ -8,11 +8,9 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getMessageRestrictionUntil
 import com.maodouchat.server.repository.getSuspendedUntil
 import com.maodouchat.server.service.CallInviteRateLimiter
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.Rejected
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.Stored
-import com.maodouchat.server.service.enqueueIncomingCall
 import com.maodouchat.server.service.isMaintenanceMode
 import com.maodouchat.server.service.send
 import io.ktor.websocket.*
@@ -43,7 +41,6 @@ internal suspend fun WebSocketSession.handleWsMessage(
     participantRepository: ConversationParticipantRepository,
     conversationQueryRepository: ConversationQueryRepository,
     callSignalingService: com.maodouchat.server.service.CallSignalingService,
-    pushService: FcmPushService,
     wsMessageRateLimiter: BoundedRateLimiter,
     wsTypingRateLimiter: BoundedRateLimiter,
     wsSignalingRateLimiter: BoundedRateLimiter
@@ -127,14 +124,6 @@ internal suspend fun WebSocketSession.handleWsMessage(
                         )
                     )))
                     LocalRealtimeBus.publish(payload.toUserId, signalMsg)
-                    if (payload.type.equals("offer", ignoreCase = true) && (payload.groupId.isBlank() || payload.groupInvite)) {
-                        pushService.enqueueIncomingCall(
-                            recipientId = payload.toUserId,
-                            senderId = senderId,
-                            isVideo = sdpHasActiveVideo(payload.payload),
-                            callId = payload.callId
-                        )
-                    }
                 }
             }
         }

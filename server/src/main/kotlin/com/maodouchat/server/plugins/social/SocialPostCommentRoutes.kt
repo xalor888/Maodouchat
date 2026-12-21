@@ -8,7 +8,6 @@ import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.StarMessageRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.AiGateway
-import com.maodouchat.server.service.FcmPushService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
@@ -18,7 +17,6 @@ internal fun Route.configureSocialPostCommentRoutes(
     postRepo: PostRepository,
     moderationRuleRepo: ModerationRuleRepository,
     aiGateway: AiGateway,
-    pushService: FcmPushService,
     conversationParticipantRepo: ConversationParticipantRepository,
     conversationQueryRepo: ConversationQueryRepository,
     starMessageRepo: StarMessageRepository,
@@ -32,5 +30,5 @@ internal fun Route.configureSocialPostCommentRoutes(
 ) {
     configureSocialPostCommentReadRoutes(postRepo = postRepo)
 
-    configureSocialPostCommentWriteRoutes(userRepo = userRepo, postRepo = postRepo, moderationRuleRepo = moderationRuleRepo, aiGateway = aiGateway, pushService = pushService, commentRateLimiter = commentRateLimiter, commentLikeRateLimiter = commentLikeRateLimiter)
+    configureSocialPostCommentWriteRoutes(userRepo = userRepo, postRepo = postRepo, moderationRuleRepo = moderationRuleRepo, aiGateway = aiGateway, commentRateLimiter = commentRateLimiter, commentLikeRateLimiter = commentLikeRateLimiter)
 }

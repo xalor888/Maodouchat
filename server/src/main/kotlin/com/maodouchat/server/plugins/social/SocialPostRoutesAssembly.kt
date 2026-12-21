@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.AiGateway
-import com.maodouchat.server.service.FcmPushService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
@@ -12,7 +11,6 @@ internal fun Route.configureSocialPostRoutes(
     postRepo: PostRepository,
     moderationRuleRepo: ModerationRuleRepository,
     aiGateway: AiGateway,
-    pushService: FcmPushService,
     conversationParticipantRepo: ConversationParticipantRepository,
     conversationQueryRepo: ConversationQueryRepository,
     starMessageRepo: StarMessageRepository,
@@ -29,7 +27,6 @@ internal fun Route.configureSocialPostRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
-        pushService = pushService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         starMessageRepo = starMessageRepo,
@@ -46,7 +43,6 @@ internal fun Route.configureSocialPostRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
-        pushService = pushService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         starMessageRepo = starMessageRepo,
@@ -63,7 +59,6 @@ internal fun Route.configureSocialPostRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
-        pushService = pushService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         starMessageRepo = starMessageRepo,
@@ -80,7 +75,6 @@ internal fun Route.configureSocialPostRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
-        pushService = pushService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         starMessageRepo = starMessageRepo,
@@ -97,7 +91,6 @@ internal fun Route.configureSocialPostRoutes(
         postRepo = postRepo,
         moderationRuleRepo = moderationRuleRepo,
         aiGateway = aiGateway,
-        pushService = pushService,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         starMessageRepo = starMessageRepo,

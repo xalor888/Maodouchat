@@ -3,8 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.AiGateway
-import com.maodouchat.server.service.FcmPushService
-import com.maodouchat.server.service.enqueuePostInteraction
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -18,7 +16,6 @@ internal fun Route.configureSocialPostLikeRoutes(
     postRepo: PostRepository,
     moderationRuleRepo: ModerationRuleRepository,
     aiGateway: AiGateway,
-    pushService: FcmPushService,
     conversationParticipantRepo: ConversationParticipantRepository,
     conversationQueryRepo: ConversationQueryRepository,
     starMessageRepo: StarMessageRepository,
@@ -35,7 +32,6 @@ internal fun Route.configureSocialPostLikeRoutes(
                 val userId = call.requireUserId()
                 if (call.rejectIfSuspended(userRepo, userId)) return@post
                 val postId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@post
-                // 点赞/取消点赞限流，此前无限流可对作者反复 like/unlike 刷 FCM 通知
                 if (!postLikeRateLimiter.acquire(userId, maxPerMinute = 30)) {
                     call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
                     return@post
@@ -45,17 +41,11 @@ internal fun Route.configureSocialPostLikeRoutes(
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("不能给自己的动态点赞"))
                     return@post
                 }
-                val wasAlreadyLiked = postRepo.hasLiked(postId, userId)
                 if (!postRepo.likePost(postId, userId)) {
                     call.respond(HttpStatusCode.NotFound, ErrorResponse("动态不存在"))
                     return@post
                 }
                 val post = postRepo.getPostById(postId, userId)
-                postRepo.getPostAuthorId(postId)?.let { authorId ->
-                    if (!wasAlreadyLiked && !userRepo.isBlockedEitherWay(authorId, userId)) {
-                        pushService.enqueuePostInteraction(authorId, userId, postId, "LIKE")
-                    }
-                }
                 if (post != null) call.respond(post) else call.respond(
                 buildJsonObject {
 put("status", "ok")

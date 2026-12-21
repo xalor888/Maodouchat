@@ -23,15 +23,13 @@ fun Application.configureAdminEnhanceRouting(
     announcementRepo: AnnouncementRepository,
     userTagRepo: UserTagRepository,
     rateLimitStatsRepo: RateLimitStatsRepository,
-    fcmPushService: com.maodouchat.server.service.FcmPushService? = null,
-    pushTokenRepo: com.maodouchat.server.repository.PushTokenRepository? = null,
     exportRepository: AdminExportRepository = AdminExportRepository(),
     exportService: AdminExportService = AdminExportService(exportRepository),
 ) {
     configureUserTagRoutes(userTagRepo)
 
     configureAnnouncementClientRoutes(announcementRepo, userTagRepo)
-    configureAnnouncementAdminRoutes(announcementRepo, userTagRepo, fcmPushService, pushTokenRepo)
+    configureAnnouncementAdminRoutes(announcementRepo)
 
     routing {
         configureAdminAuditExportRoutes(exportRepository, exportService)

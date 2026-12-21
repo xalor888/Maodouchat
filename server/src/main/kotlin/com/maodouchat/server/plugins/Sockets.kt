@@ -12,9 +12,7 @@ import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getSuspendedUntil
 import com.maodouchat.server.repository.isAccessTokenAllowed
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
-import com.maodouchat.server.service.shutdown
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.routing.*
@@ -35,10 +33,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 fun Application.configureSockets(
     userRepo: UserRepository,
     signalingRepo: com.maodouchat.server.repository.SignalingRepository = com.maodouchat.server.repository.SignalingRepository(),
-    pushService: FcmPushService = FcmPushService(
-        com.maodouchat.server.repository.PushTokenRepository(),
-        com.maodouchat.server.repository.NotificationPreferenceRepository()
-    ),
     callInviteRateLimiter: CallInviteRateLimiter = CallInviteRateLimiter(),
     authTokenRepo: AuthTokenRepository = AuthTokenRepository(),
     turnCredentialService: com.maodouchat.server.service.TurnCredentialService? = null,
@@ -52,11 +46,6 @@ fun Application.configureSockets(
         callInviteRateLimiter,
         turnCredentialService,
     )
-    // Tests and standalone plugin installs may use the default FCM service instead of the
-    // Routing-owned instance. shutdown() is idempotent when production shares one instance.
-    environment.monitor.subscribe(ApplicationStopped) {
-        pushService.shutdown()
-    }
     // Server-side keepalive: periodic pings reap half-open TCP without relying on client
     // app-level pings; the timeout drops sessions that stop answering pings. Defaults are
     // conservative; tune via env if needed. Client-side reconnect policy (off-limits here):
@@ -229,7 +218,6 @@ fun Application.configureSockets(
                                 participantRepository,
                                 conversationQueryRepository,
                                 callSignalingService,
-                                pushService,
                                 wsMessageRateLimiter,
                                 wsTypingRateLimiter,
                                 wsSignalingRateLimiter,

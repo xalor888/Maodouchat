@@ -3,7 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -14,7 +13,6 @@ internal fun Route.configureGroupInvitationLifecycleRoutes(
     invitationService: GroupInvitationService,
     queryRepository: ConversationQueryRepository,
     participantRepository: ConversationParticipantRepository,
-    pushService: FcmPushService,
     json: Json,
 ) {
     configureGroupInvitationQueryRoutes(
@@ -25,7 +23,6 @@ internal fun Route.configureGroupInvitationLifecycleRoutes(
         userRepo = userRepo,
         invitationService = invitationService,
         queryRepository = queryRepository,
-        pushService = pushService,
         json = json,
     )
 }

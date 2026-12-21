@@ -5,7 +5,6 @@ import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.AiGateway
 import com.maodouchat.server.service.AiGatewayService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.TurnCredentialService
 import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.DeveloperAnalyticsService
@@ -31,7 +30,6 @@ import kotlinx.serialization.json.put
 
 // attachmentChunkPathRegex 现居 RateLimitConfig.kt（internal，同包共享）。
 private val RoutingInstalledKey = AttributeKey<Unit>("MaodouchatRoutingInstalled")
-private val RoutingPushServiceKey = AttributeKey<FcmPushService>("MaodouchatRoutingPushService")
 
 
 fun Application.configureRouting(
@@ -40,7 +38,6 @@ fun Application.configureRouting(
     aiGateway: AiGateway = AiGatewayService(),
     notificationPreferenceRepo: NotificationPreferenceRepository = NotificationPreferenceRepository(),
     pushTokenRepo: PushTokenRepository = PushTokenRepository(),
-    pushService: FcmPushService = FcmPushService(pushTokenRepo, notificationPreferenceRepo),
     signalingRepo: SignalingRepository = SignalingRepository(),
     callInviteRateLimiter: CallInviteRateLimiter = CallInviteRateLimiter(),
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository = com.maodouchat.server.messaging.v2.MessagingV2Repository(),
@@ -51,12 +48,8 @@ fun Application.configureRouting(
     ),
     developerAnalyticsService: DeveloperAnalyticsService = DeveloperAnalyticsService(),
 ) {
-    if (attributes.contains(RoutingInstalledKey)) {
-        if (attributes[RoutingPushServiceKey] !== pushService) pushService.shutdown()
-        return
-    }
+    if (attributes.contains(RoutingInstalledKey)) return
     attributes.put(RoutingInstalledKey, Unit)
-    attributes.put(RoutingPushServiceKey, pushService)
     // 请求级可观测性：trace id + 结构化访问日志 + 慢请求告警。
     configureRequestObservability()
     val services = buildRoutingServiceAssembly(
@@ -110,7 +103,6 @@ fun Application.configureRouting(
         aiSummaryCleanupScope.cancel()
         BotWebhookService.shutdown(webhookLifecycleId)
         cacheService.shutdown(cacheLifecycleId)
-        pushService.shutdown()
     }
     val limiters = buildRateLimiterAssembly()
     // 1-on-1 聊天创建锁：防止同一对用户并发创建多个聊天
@@ -168,7 +160,6 @@ fun Application.configureRouting(
             participantRepository = services.conversationParticipantRepo,
             queryService = services.conversationQueryService,
             invitationService = services.groupInvitationService,
-            pushService = pushService,
             createRateLimiter = limiters.createChatRateLimiter,
             json = json,
         )
@@ -178,13 +169,11 @@ fun Application.configureRouting(
             invitationService = services.groupInvitationService,
             queryRepository = services.conversationQueryRepo,
             participantRepository = services.conversationParticipantRepo,
-            pushService = pushService,
             json = json,
         )
         configureFriendRoutes(
             userRepository = userRepo,
             friendRepository = services.friendRepo,
-            pushService = pushService,
             requestRateLimiter = limiters.friendRequestRateLimiter,
             json = json,
         )
@@ -214,7 +203,6 @@ fun Application.configureRouting(
             signalingRepo = signalingRepo,
             callInviteRateLimiter = callInviteRateLimiter,
             turnCredentialService = turnCredentialService,
-            pushService = pushService,
             json = json,
             accountSecurityActionGate = limiters.accountSecurityActionGate,
         )
@@ -321,7 +309,6 @@ fun Application.configureRouting(
             postRepo = postRepo,
             moderationRuleRepo = services.moderationRuleRepo,
             aiGateway = aiGateway,
-            pushService = pushService,
             conversationParticipantRepo = services.conversationParticipantRepo,
             conversationQueryRepo = services.conversationQueryRepo,
             starMessageRepo = services.starMessageRepo,

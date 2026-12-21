@@ -5,10 +5,8 @@ import com.maodouchat.server.model.SendSignalRequest
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.CallSignalingService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.Rejected
 import com.maodouchat.server.service.Stored
-import com.maodouchat.server.service.enqueueIncomingCall
 import com.maodouchat.server.service.hangUp
 import com.maodouchat.server.service.send
 import io.ktor.http.HttpHeaders
@@ -27,7 +25,6 @@ import kotlinx.serialization.json.put
 internal fun Route.configureCallSignalingMessageRoutes(
     userRepository: UserRepository,
     callSignalingService: CallSignalingService,
-    pushService: FcmPushService,
     json: Json,
 ) {
     authenticate("auth-jwt") {
@@ -43,16 +40,6 @@ internal fun Route.configureCallSignalingMessageRoutes(
                 is Stored -> {
                     val stored = outcome.request
                     sendSignalWakeup(json, fromUserId, stored)
-                    if (stored.type.equals("offer", ignoreCase = true) &&
-                        (stored.groupId.isBlank() || stored.groupInvite)
-                    ) {
-                        pushService.enqueueIncomingCall(
-                            recipientId = stored.toUserId,
-                            senderId = fromUserId,
-                            isVideo = sdpHasActiveVideo(stored.payload),
-                            callId = stored.callId,
-                        )
-                    }
                     call.respond(buildJsonObject { put("status", "ok") })
                 }
             }

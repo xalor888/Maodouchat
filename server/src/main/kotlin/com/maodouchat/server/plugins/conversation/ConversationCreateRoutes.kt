@@ -9,7 +9,6 @@ import com.maodouchat.server.service.ConversationQueryService
 import com.maodouchat.server.service.CreateConversationCommand
 import com.maodouchat.server.service.CreateConversationOutcome
 import com.maodouchat.server.service.CreateConversationResult
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isChannelsEnabled
@@ -28,7 +27,6 @@ internal fun Route.configureConversationCreateRoutes(
     commandService: ConversationCommandService,
     queryService: ConversationQueryService,
     invitationService: GroupInvitationService,
-    pushService: FcmPushService,
     createRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
@@ -75,7 +73,7 @@ internal fun Route.configureConversationCreateRoutes(
                 invitationService.listForChat(conversationId)
                     .filter { it.userId in invitedIds }
                     .forEach { invitation ->
-                        notifyGroupInvite(json, invitation, "CREATED", pushService)
+                        notifyGroupInvite(json, invitation, "CREATED")
                     }
             }
             val response = queryService.getById(conversationId, userId) ?: run {

@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.CallSignalingService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.TurnCredentialService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
@@ -12,7 +11,6 @@ internal fun Route.configureCallSignalingRoutes(
     userRepository: UserRepository,
     callSignalingService: CallSignalingService,
     turnCredentialService: TurnCredentialService,
-    pushService: FcmPushService,
     json: Json,
 ) {
     configureCallSignalingIceRoutes(
@@ -22,7 +20,6 @@ internal fun Route.configureCallSignalingRoutes(
     configureCallSignalingMessageRoutes(
         userRepository = userRepository,
         callSignalingService = callSignalingService,
-        pushService = pushService,
         json = json,
     )
     configureCallSignalingPendingRoutes(callSignalingService)

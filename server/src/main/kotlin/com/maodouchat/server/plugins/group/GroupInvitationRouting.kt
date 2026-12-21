@@ -3,7 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.ConversationQueryRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.GroupInvitationService
 import com.maodouchat.server.service.GroupMembershipService
 import io.ktor.server.auth.authenticate
@@ -17,17 +16,16 @@ internal fun Route.configureGroupInvitationRoutes(
     invitationService: GroupInvitationService,
     queryRepository: ConversationQueryRepository,
     participantRepository: ConversationParticipantRepository,
-    pushService: FcmPushService,
     json: Json,
 ) {
     authenticate("auth-jwt") {
         configureGroupInvitationMemberRoutes(
             userRepo, membershipService, invitationService,
-            queryRepository, participantRepository, pushService, json,
+            queryRepository, participantRepository, json,
         )
         configureGroupInvitationLifecycleRoutes(
             userRepo, invitationService,
-            queryRepository, participantRepository, pushService, json,
+            queryRepository, participantRepository, json,
         )
     }
 }

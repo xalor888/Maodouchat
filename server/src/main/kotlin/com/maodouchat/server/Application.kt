@@ -32,7 +32,6 @@ import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.AiGatewayService
 import com.maodouchat.server.service.BotWebhookService
 import com.maodouchat.server.service.DeveloperAnalyticsService
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.CallInviteRateLimiter
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -90,7 +89,6 @@ fun main() {
     val postRepo = PostRepository()
     val notificationPreferenceRepo = NotificationPreferenceRepository()
     val pushTokenRepo = PushTokenRepository()
-    val pushService = FcmPushService(pushTokenRepo, notificationPreferenceRepo)
     val signalingRepo = SignalingRepository()
     val callInviteRateLimiter = CallInviteRateLimiter()
     val turnCredentialService = com.maodouchat.server.service.TurnCredentialService(
@@ -135,7 +133,6 @@ fun main() {
         configureSockets(
             userRepo,
             signalingRepo = signalingRepo,
-            pushService = pushService,
             callInviteRateLimiter = callInviteRateLimiter,
             turnCredentialService = turnCredentialService,
         )
@@ -145,7 +142,6 @@ fun main() {
             aiGateway = aiGateway,
             notificationPreferenceRepo = notificationPreferenceRepo,
             pushTokenRepo = pushTokenRepo,
-            pushService = pushService,
             signalingRepo = signalingRepo,
             callInviteRateLimiter = callInviteRateLimiter,
             messagingV2Repository = messagingV2Repository,
@@ -160,8 +156,6 @@ fun main() {
             announcementRepo = announcementRepo,
             userTagRepo = userTagRepo,
             rateLimitStatsRepo = rateLimitStatsRepo,
-            fcmPushService = pushService,
-            pushTokenRepo = pushTokenRepo
         )
         // B2 密聊防泄漏扩展（Surface #71–#78）：burnz/ttlz/fwlz/simz/2faz/ndz/dvz/sntz + hints
         configureSecretSurfaceRouting(

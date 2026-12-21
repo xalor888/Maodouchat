@@ -6,7 +6,6 @@ import com.maodouchat.server.repository.FriendRepository
 import com.maodouchat.server.repository.FriendRequestResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.sendRequest
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isFriendRequestsEnabled
 import io.ktor.http.HttpStatusCode
@@ -21,7 +20,6 @@ import kotlinx.serialization.json.Json
 internal fun Route.configureFriendRequestSendRoutes(
     userRepository: UserRepository,
     friendRepository: FriendRepository,
-    pushService: FcmPushService,
     requestRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
@@ -45,7 +43,7 @@ internal fun Route.configureFriendRequestSendRoutes(
             }
             when (val result = friendRepository.sendRequest(userId, recipientUserId, request.message)) {
                 is FriendRequestResult.Success -> {
-                    notifyFriendRequest(userRepository, pushService, json, result.request, "CREATED")
+                    notifyFriendRequest(userRepository, json, result.request, "CREATED")
                     call.respond(HttpStatusCode.Created, result.request)
                 }
                 is FriendRequestResult.Failure -> {

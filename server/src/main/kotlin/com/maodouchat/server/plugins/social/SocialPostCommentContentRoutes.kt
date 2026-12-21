@@ -6,11 +6,8 @@ import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.attachReference
 import com.maodouchat.server.repository.evaluate
-import com.maodouchat.server.repository.isBlockedEitherWay
 import com.maodouchat.server.service.AiGateway
-import com.maodouchat.server.service.FcmPushService
 import com.maodouchat.server.service.ModerationEngine
-import com.maodouchat.server.service.enqueuePostInteraction
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -24,7 +21,6 @@ internal fun Route.configureSocialPostCommentContentRoutes(
     postRepo: PostRepository,
     moderationRuleRepo: ModerationRuleRepository,
     aiGateway: AiGateway,
-    pushService: FcmPushService,
     commentRateLimiter: BoundedRateLimiter,
 ) {
     authenticate("auth-jwt") {
@@ -64,21 +60,6 @@ internal fun Route.configureSocialPostCommentContentRoutes(
             else {
                 moderation.matches.mapNotNull { it.eventId }.takeIf { it.isNotEmpty() }?.let { ids ->
                     moderationRuleRepo.attachReference(ids, comment.id)
-                }
-                val postAuthorId = postRepo.getPostAuthorId(postId)
-                postAuthorId?.let { authorId ->
-                    if (!userRepo.isBlockedEitherWay(authorId, userId)) {
-                        // 评论附内容预览；1.132：附评论 id
-                        pushService.enqueuePostInteraction(authorId, userId, postId, "COMMENT", comment.content, comment.id)
-                    }
-                }
-                // 回复目标作者也通知（非发帖者本人时，避免重复）；1.122：互动类型细化 REPLY
-                val replyToId = req.replyToId
-                if (!replyToId.isNullOrBlank()) {
-                    val replyAuthor = postRepo.getCommentAuthorId(replyToId)
-                    if (replyAuthor != null && replyAuthor != postAuthorId && !userRepo.isBlockedEitherWay(replyAuthor, userId)) {
-                        pushService.enqueuePostInteraction(replyAuthor, userId, postId, "REPLY", comment.content, comment.id)
-                    }
                 }
                 call.respond(HttpStatusCode.Created, comment)
                 if (audience != null) {

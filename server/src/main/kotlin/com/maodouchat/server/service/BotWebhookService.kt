@@ -45,7 +45,7 @@ object BotWebhookService {
     @Volatile
     internal var fallbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // 有界 fallback 并发，原无界 launch 在慢 webhook + 500 人群下协程无限堆积
-    //（每条事件挂起最多 6s 退避重试）；满则丢弃并计数告警（与 FcmPushService drop 策略一致）
+    //（每条事件挂起最多 6s 退避重试）；满则丢弃并计数告警
     internal val fallbackSemaphore = Semaphore(FALLBACK_MAX_CONCURRENCY)
     internal val droppedFallbackOverflow = AtomicLong(0)
 

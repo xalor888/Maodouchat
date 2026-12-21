@@ -3,9 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.isBlockedEitherWay
-import com.maodouchat.server.service.FcmPushService
-import com.maodouchat.server.service.enqueuePostInteraction
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -17,7 +14,6 @@ import kotlinx.serialization.json.*
 internal fun Route.configureSocialPostCommentLikeRoutes(
     userRepo: UserRepository,
     postRepo: PostRepository,
-    pushService: FcmPushService,
     commentLikeRateLimiter: BoundedRateLimiter,
 ) {
     authenticate("auth-jwt") {
@@ -32,19 +28,10 @@ internal fun Route.configureSocialPostCommentLikeRoutes(
                 call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("操作过于频繁，请稍后再试"))
                 return@post
             }
-            val (likeCount, newLike) = postRepo.likeComment(postId, cid, userId)
+            val (likeCount, _) = postRepo.likeComment(postId, cid, userId)
             if (likeCount < 0) {
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("评论不存在"))
                 return@post
-            }
-            // 新点赞时通知评论作者（非本人、双向拉黑过滤）；1.113：互动类型细化 COMMENT_LIKE
-            if (newLike) {
-                val commentAuthor = postRepo.getCommentAuthorId(cid)
-                if (commentAuthor != null && commentAuthor != userId && !userRepo.isBlockedEitherWay(commentAuthor, userId)) {
-                    // 评论被赞附内容预览；1.132：附评论 id
-                    val preview = postRepo.getComment(cid, userId)?.content
-                    pushService.enqueuePostInteraction(commentAuthor, userId, postId, "COMMENT_LIKE", preview, cid)
-                }
             }
             call.respond(
             buildJsonObject {
