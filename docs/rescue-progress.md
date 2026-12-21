@@ -59,6 +59,7 @@
 | 7c36e5b97 | 频道阅读数（服务端）：`channel_message_views` 表 + 迁移 v14（同用户去重），`POST/GET /api/channels/{chatId}/messages/{messageId}/views`，成员/频道/消息归属校验；路由基线同步；36 定向测试绿。 |
 | 155d942f2 | 频道阅读数客户端数据/网络/仓库接线：`ChannelViewCountDto`、`ApiSurface.recordChannelMessageView/getChannelMessageViews`、`ContactNetworkRepository.recordChannelView/channelViewCount` + 单测（消息气泡 UI 待接）。 |
 | b2c4eee1e | 频道阅读数 Android 闭环：`ChatDetailUiState.channelViewCounts` + `ChatMessageRowState.channelViewCount`；气泡下方显示 `N 次浏览`；可见列表项 `snapshotFlow` 触发 `ChannelViewTracker` 按 chatId:messageId 去重上报、失败静默/取消回滚；16 新测试绿。 |
+| 12c83a3aa | 复核修复：`PrivacyService` 解耦 showOnline 总闸与 onlineVisibility nobody（nobody+ALLOW 可达，显式 showOnline=false 仍全隐）；`PresenceExceptionRepository` 替换锁 owner 行；PUT 例外限流 30/min；频道阅读上报校验 expectedChatId 与 message.chatId。 |
 
 ## 验证
 

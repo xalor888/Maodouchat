@@ -72,7 +72,7 @@
 - 频道 `channel_username` 迁移索引名与 Exposed 新库 DDL 命名可能不一致（无功能影响）。
 - 真实 PostgreSQL 上 v12/v13 迁移矩阵与 5000 人频道 `EXPLAIN` 未跑（H2 `MODE=PostgreSQL` 已验证）。
 - `presence_exceptions` 新增 DENY 未实时向被隐藏方广播撤回状态（下次查询/状态变更生效）。
-- 隐私 `showOnline=false` 为全局总闸，ALLOW 例外不能覆盖它；通过旧接口设 `nobody` 会同步把 `showOnline` 置 false。
+- 隐私 `showOnline=false` 为显式全局总闸，ALLOW 例外不能覆盖它；`onlineVisibility=nobody` 已与总闸解耦（`12c83a3aa`），`nobody + ALLOW` 可达。
 - 聊天详情离线首帧若已执行回执，同一轮 `loadChat` 远端返回更高 `memberRevision`/新边界时不重复发送（交由状态观察/下次打开）。
 - `secretSurfaceReadRateLimiter` 为进程级单例，测试同 JVM 复用 bot id 可能串台（与既有 hint 限流模式一致）。
 
