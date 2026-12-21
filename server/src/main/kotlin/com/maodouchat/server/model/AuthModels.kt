@@ -43,4 +43,16 @@ data class RefreshTokenRequest(
 )
 
 @Serializable
-data class UserResponse(val id: String, val name: String, val email: String = "", val avatar: String? = null, val status: String = "", val isOnline: Boolean = false, val isModerator: Boolean = false, val lastSeen: Long = 0, val username: String? = null)
+data class UserResponse(
+    val id: String,
+    val name: String,
+    val email: String = "",
+    val avatar: String? = null,
+    val status: String = "",
+    val isOnline: Boolean = false,
+    val isModerator: Boolean = false,
+    val lastSeen: Long = 0,
+    val username: String? = null,
+    /** 可选 TG 式模糊上线档位（RECENTLY / WITHIN_WEEK / WITHIN_MONTH / LONG_AGO / HIDDEN / UNKNOWN）；未开放或无判定时为 null。 */
+    val lastSeenBucket: String? = null,
+)

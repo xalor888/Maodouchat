@@ -28,7 +28,12 @@ internal fun ResultRow.toPrivateUser(isOnlineOverride: Boolean? = null): UserRes
     )
 }
 
-internal fun ResultRow.toPublicUser(lastSeenVisible: Boolean = false, anonymous: Boolean = false): UserResponse {
+internal fun ResultRow.toPublicUser(
+    lastSeenVisible: Boolean = false,
+    anonymous: Boolean = false,
+    lastSeenBucketVisible: Boolean = lastSeenVisible,
+    nowMs: Long = System.currentTimeMillis(),
+): UserResponse {
         if (this[Users.deletedAt] != null) {
             return UserResponse(
                 id = this[Users.id],
@@ -42,9 +47,15 @@ internal fun ResultRow.toPublicUser(lastSeenVisible: Boolean = false, anonymous:
         // 匿名访问（公开主页）隐藏 status/isOnline/lastSeen，外部链接页只需展示姓名与头像。
         val onlineVisible = !anonymous && this[Users.showOnline] && this[Users.isOnline]
         val statusVisible = if (anonymous) "" else if (this[Users.showStatus]) this[Users.status] else ""
-        // 精确 lastSeen 仅对「存在 1:1 会话」的 viewer 可见（8.30 隐私修复）；
+        // 精确 lastSeen 仅对「存在 1:1 会话且未隐藏自己在线状态（互惠规则）」的 viewer 可见（8.30 隐私修复）；
         // 目录/搜索/公开主页一律 0，与好友列表、群成员等界面一致。
-        val lastSeenVisibleValue = if (!anonymous && lastSeenVisible) this[Users.lastSeen] else 0
+        val lastSeenRaw = this[Users.lastSeen]
+        val lastSeenVisibleValue = if (!anonymous && lastSeenVisible) lastSeenRaw else 0L
+        val lastSeenBucketValue = if (!anonymous && lastSeenBucketVisible) {
+            classifyLastSeenBucket(lastSeenRaw, nowMs = nowMs, visible = true).name
+        } else {
+            null
+        }
         return UserResponse(
             id = this[Users.id],
             name = this[Users.name],
@@ -53,7 +64,8 @@ internal fun ResultRow.toPublicUser(lastSeenVisible: Boolean = false, anonymous:
             status = statusVisible,
             isOnline = onlineVisible,
             lastSeen = lastSeenVisibleValue,
-            username = this[Users.username]
+            username = this[Users.username],
+            lastSeenBucket = lastSeenBucketValue,
         )
     }
 /** SQL 唯一冲突判定（包内共享；其余各仓储的私有拷贝后续逐步收敛）。 */

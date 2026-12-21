@@ -7,6 +7,7 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserResponse
 import com.maodouchat.server.service.normalizedEmail
+import com.maodouchat.server.service.resolveLastSeenVisibility
 import com.maodouchat.server.service.toPrivateUser
 import com.maodouchat.server.service.toPublicUser
 import org.jetbrains.exposed.sql.and
@@ -41,7 +42,9 @@ suspend fun UserRepository.getPublicMe(userId: String): UserResponse? {
 
 /**
  * 查看用户公开资料。viewer 与 target 双向拉黑时返回 null（404）。
- * lastSeen 仅在 viewer 与 target 存在 1:1 会话时返回（8.30 隐私修复）。
+ * lastSeen 仅在 viewer 与 target 存在 1:1 会话时返回（8.30 隐私修复）；
+ * 互惠规则：viewer 自己隐藏在线状态（`showOnline=false` 或 `onlineVisibility="nobody"`）时，
+ * 不返回精确 `lastSeen`（置 0），仅降级返回模糊档位 `lastSeenBucket`。
  */
 suspend fun UserRepository.getPublicById(userId: String, viewerId: String? = null): UserResponse? {
     return serverTransaction {
@@ -49,8 +52,27 @@ suspend fun UserRepository.getPublicById(userId: String, viewerId: String? = nul
         if (viewerId != null && viewerId != userId && userId in blockedUserIdsInTx(viewerId)) {
             return@serverTransaction null
         }
-        val lastSeenVisible = viewerId != null && viewerId != userId && hasDirectChatInTx(viewerId, userId)
-        row.toPublicUser(lastSeenVisible = lastSeenVisible)
+        val hasDirectChat = viewerId != null && viewerId != userId && hasDirectChatInTx(viewerId, userId)
+        val visibility = if (hasDirectChat) {
+            val viewerRow = Users.select(Users.showOnline, Users.onlineVisibility)
+                .where { Users.id eq viewerId }
+                .firstOrNull()
+            resolveLastSeenVisibility(
+                hasDirectChat = true,
+                viewerShowOnline = viewerRow?.get(Users.showOnline) ?: false,
+                viewerOnlineVisibility = viewerRow?.get(Users.onlineVisibility),
+            )
+        } else {
+            resolveLastSeenVisibility(
+                hasDirectChat = false,
+                viewerShowOnline = true,
+                viewerOnlineVisibility = null,
+            )
+        }
+        row.toPublicUser(
+            lastSeenVisible = visibility.exactVisible,
+            lastSeenBucketVisible = visibility.bucketVisible,
+        )
     }
 }
 

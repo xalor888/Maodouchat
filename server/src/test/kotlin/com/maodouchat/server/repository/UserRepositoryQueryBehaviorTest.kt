@@ -121,6 +121,57 @@ class UserRepositoryQueryBehaviorTest {
     }
 
     @Test
+    fun `getPublicById enforces reciprocity and populates lastSeenBucket`() = runBlocking {
+        val recentTs = System.currentTimeMillis() - 60_000L
+        transaction {
+            Users.update({ Users.id eq "target" }) { it[lastSeen] = recentTs }
+            Chats.insert {
+                it[Chats.id] = "chat-target-viewer-reciprocity"
+                it[Chats.isGroup] = false
+                it[Chats.chatType] = "DIRECT"
+            }
+            DirectChatPairs.insert {
+                it[DirectChatPairs.pairKey] = "target:viewer"
+                it[DirectChatPairs.chatId] = "chat-target-viewer-reciprocity"
+                it[DirectChatPairs.createdAt] = System.currentTimeMillis()
+            }
+        }
+
+        // 无 1:1 会话：lastSeen = 0 且 lastSeenBucket = null
+        val strangerView = repo.getPublicById("target", viewerId = "stranger")
+        assertNotNull(strangerView)
+        assertEquals(0L, strangerView.lastSeen)
+        assertNull(strangerView.lastSeenBucket)
+
+        // 有 1:1 会话且 viewer 未隐藏在线状态：返回精确 lastSeen 与档位
+        setVisibility("viewer", showOnline = true, visibility = "everyone")
+        val openPeerView = repo.getPublicById("target", viewerId = "viewer")
+        assertNotNull(openPeerView)
+        assertEquals(recentTs, openPeerView.lastSeen)
+        assertEquals("RECENTLY", openPeerView.lastSeenBucket)
+
+        // 互惠规则：viewer 设为 nobody（即使 showOnline 仍为 true），不能看到精确 lastSeen，降级为档位
+        setVisibility("viewer", showOnline = true, visibility = "nobody")
+        val hiddenPeerView = repo.getPublicById("target", viewerId = "viewer")
+        assertNotNull(hiddenPeerView)
+        assertEquals(0L, hiddenPeerView.lastSeen, "viewer 设 nobody 后不得看到对方精确 lastSeen")
+        assertEquals("RECENTLY", hiddenPeerView.lastSeenBucket, "viewer 设 nobody 后应降级返回模糊档位")
+
+        // 互惠规则：viewer 仅把 showOnline 设为 false 时同样降级
+        setVisibility("viewer", showOnline = false, visibility = "everyone")
+        val showOnlineOffView = repo.getPublicById("target", viewerId = "viewer")
+        assertNotNull(showOnlineOffView)
+        assertEquals(0L, showOnlineOffView.lastSeen)
+        assertEquals("RECENTLY", showOnlineOffView.lastSeenBucket)
+
+        // 本人查看自己公开资料仍保留精确 lastSeen 与档位，不受自己 nobody 影响
+        val mePublic = repo.getPublicMe("viewer")
+        assertNotNull(mePublic)
+        assertEquals(123_456L, mePublic.lastSeen)
+        assertEquals("LONG_AGO", mePublic.lastSeenBucket)
+    }
+
+    @Test
     fun `shouldShowOnlineTo keeps every visibility mode`() = runBlocking {
         assertFalse(repo.shouldShowOnlineTo("target", null), "匿名不可见")
         assertTrue(repo.shouldShowOnlineTo("target", "target"), "本人永远可见")
