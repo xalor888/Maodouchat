@@ -82,6 +82,9 @@
 | (Round58 验证) | server 全量 **1003 tests / 0 failed**（16m46s，含 OIDC 可选注册/自动关联、SSRF/TOTP/azp 修复后的最终回归）；app 最近全量 6195 / 0 failed / 1 skipped；指标更新至 2cbca02e5。 |
 | dbdd94ea0 | OIDC 深链严格化：`maodouchat://oidc` 仅接受唯一 `oidc_code` 参数，拒绝额外/重复/尾随参数；AppLinkRouterTest 绿。 |
 | (Round60 验证) | 严格深链解析后 app 全量复跑 **6195 tests / 0 failed / 1 skipped**（2m10s）；server 最近全量 1003 绿（16m46s）；parity 3035。 |
+| d3f950517 | 复核整改：OIDC JDK transport 发请求前解析域名并拒绝解析到回环/私网/链路本地/CGNAT/ULA 的任一地址（字面量拦截之外）；JWKS force refresh 默认 30s 冷却防未知 kid/错签洪泛绕过 1h 缓存；OidcProviderClientTest 18 绿。 |
+| 290a62300 | 复核整改：Android OIDC pendingAttempt 持久化到 SharedPreferences（仅 baseUrl+startedAt，不存 code/token），进程重建后深链回调仍可恢复并一次性消费清 prefs；8 条持久化/恢复测试 + OIDC/深链测试 22 绿。 |
+| (复核 PG 验证) | 启动本地真实 PostgreSQL 16.16（127.0.0.1:55432），`POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest`：**22 suites / 60 tests / 0 failed / 0 skipped**（1m21s），含 PostgresMigrationMatrixTest（v1→v16）、PostgresUpgradeDataPreservationTest、PostgresLegacySchemaUpgradeTest 等。 |
 
 ## 验证
 

@@ -1,6 +1,6 @@
 # Maodouchat 拯救阶段状态报告
 
-> 更新时间：2026-12-21（Round 31）。基线 `802e09dc0`，当前包含本文件提交前 HEAD `58f31e035`。
+> 更新时间：2026-12-21（独立复核整改 Round 1）。基线 `802e09dc0`；本轮整改提交 `d3f950517`（OIDC DNS/JWKS 冷却）、`290a62300`（Android 回调持久化），完整逐提交记录见 `docs/rescue-progress.md`。
 > 本文只记录有代码/测试证据的结果；**不代表** Phase 2–4 已全部完成。
 
 ## 1. 代码规模（`.kt` / `.java`，排除 build/reference）
@@ -12,11 +12,12 @@
 | 合计 | 5,461 | 581,540 |
 
 - 相对基线 `802e09dc0`：`3,334 files changed, +27,768 / -379,713`（净删约 35.2 万行，主要来自删除同义反复 FuzzTest、死代码与僵尸栈；新增代码集中在 OIDC、频道 @username/阅读数、presence-exceptions、主题包/预览等用户愿景功能）。
-- 最近 58 个 Round 共 128 个提交（`802e09dc0..3fcf98a35`）。
+- 截至 `3fcf98a35` 共 128 个提交（`802e09dc0..3fcf98a35`）；之后的复核整改提交见 `docs/rescue-progress.md`。
 
 ## 2. 最新验证口径（2026-12-21）
 
 - server `../gradlew test`：**1003 tests / 0 failed**（16m46s，含 OIDC 迁移 v15/v16 与全链路/可选注册/自动关联、频道阅读数/迁移 v14、presence-exceptions/迁移 v13、频道 @username、审核总开关等新用例）。
+- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **22 suites / 60 tests / 0 failed / 0 skipped**（1m21s，含 v1→v16 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例）。
 - `:app:testDebugUnitTest`：**6195 tests / 0 failed / 1 skipped**（Round 53 全量复跑，含 OIDC Android 登录/解绑、presence-exceptions UI、频道阅读数 UI、主题预览等）。
 - `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
 - `:core:model:test`：**823 tests / 0 failed**（Round 36 全量复跑）。
@@ -52,7 +53,7 @@
 
 ### 4.1 用户愿景未完成项
 
-- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地，并完成安全复核修复、SSRF 字面量私网拦截、TOTP fail-closed、**可选自动注册**与**可选已验证邮箱自动关联**（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da` / `8e4ba8df2` / `8b6329af8` / `e1a43e819` / `186530c9a` / `3fcf98a35`）；自动关联默认关闭；真机浏览器→App 端到端未实测。
+- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地，并完成安全复核修复、字面量私网拦截 + DNS 解析结果拦截（JDK transport）、JWKS force 刷新 30s 冷却、TOTP fail-closed、**可选自动注册**与**可选已验证邮箱自动关联**、Android pendingAttempt 跨进程持久化（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da` / `8e4ba8df2` / `8b6329af8` / `e1a43e819` / `186530c9a` / `3fcf98a35` / `d3f950517` / `290a62300`）；自动关联默认关闭；真机浏览器→App 端到端仍未实测。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
@@ -70,7 +71,7 @@
 ### 4.3 已知风险/待后续
 
 - 频道 `channel_username` 迁移索引名与 Exposed 新库 DDL 命名可能不一致（无功能影响）。
-- 真实 PostgreSQL 上 v12/v13 迁移矩阵与 5000 人频道 `EXPLAIN` 未跑（H2 `MODE=PostgreSQL` 已验证）。
+- 真实 PostgreSQL 16 上 `postgresIntegrationTest` 已跑通 22 suites / 60 tests（含 v1→v16 迁移矩阵与升级数据保留）；5000 人频道 `EXPLAIN` 性能计划与 Redis 集成测试（本机无 redis-server/Docker）尚未执行；真机 OIDC 浏览器→App 端到端未实测。
 - `presence_exceptions` 新增 DENY 未实时向被隐藏方广播撤回状态（下次查询/状态变更生效）。
 - 隐私 `showOnline=false` 为显式全局总闸，ALLOW 例外不能覆盖它；`onlineVisibility=nobody` 已与总闸解耦（`12c83a3aa`），`nobody + ALLOW` 可达。
 - 聊天详情离线首帧若已执行回执，同一轮 `loadChat` 远端返回更高 `memberRevision`/新边界时不重复发送（交由状态观察/下次打开）。
