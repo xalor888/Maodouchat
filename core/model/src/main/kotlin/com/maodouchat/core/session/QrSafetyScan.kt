@@ -57,7 +57,7 @@ object QrSafetyScanEvaluator {
 }
 
 /** 指纹比较前的归一化（原为 ContactSubScreens 私有扩展，逐字迁移）。 */
-internal fun String.normalizedFingerprint(): String = filter { it.isLetterOrDigit() }.lowercase()
+fun String.normalizedFingerprint(): String = filter { it.isLetterOrDigit() }.lowercase()
 
 /** 安全码比较前的归一化（原为 ContactSubScreens 私有扩展，逐字迁移）。 */
-internal fun String.normalizedSafetyCode(): String = filter { it.isDigit() }
+fun String.normalizedSafetyCode(): String = filter { it.isDigit() }

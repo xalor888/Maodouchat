@@ -33,16 +33,16 @@ rootProject.name = "Maodouchat"
 // 而不是先占位。
 //
 // core/util、core/serialization 零生产引用，已在 Phase 1 绿区清理中移除。
-// core/platform 合并了原 core/network、core/realtime、core/crypto、core/session 四个纯 JVM 模块（包名保持不变，零行为变化）。
+// :core 合并了原 core/model 与 core/platform（含 network、realtime、crypto、session、watermark）两个纯 JVM 模块（目录复用 core/model，包名保持不变，零行为变化）。
 // domain/core 合并了原 domain/messaging、domain/conversation、domain/contacts、domain/groups、domain/calls 五个纯 JVM 模块（包名保持不变，零行为变化）。
 // 要判断某个模块是不是真在用，跑 `grep -rn "com.maodouchat.core.<模块>" app/src core domain server/src`。
 include(":app")
 include(
-    ":core:model",
-    ":core:platform",
+    ":core",
     ":core:testing",
     ":domain:core",
 )
+project(":core").projectDir = file("core/model")
 
 // Matrix-first client work lives in its own feature module so the existing
 // Maodouchat messaging stack and server remain untouched.

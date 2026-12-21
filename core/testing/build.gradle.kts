@@ -7,7 +7,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core:model"))
+    implementation(project(":core"))
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.5.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
@@ -20,8 +20,7 @@ dependencies {
     // 本模块是纯 JVM（org.jetbrains.kotlin.jvm），只能依赖同平台的模块。
     // 原 core/crypto、core/network、core/realtime、core/session 曾为 Android library，
     // G222c 改为 org.jetbrains.kotlin.jvm 纳入 ArchUnit 扫描范围；
-    // 现已收敛合并为纯 JVM 模块 :core:platform（各包名保持不变）。
-    testImplementation(project(":core:platform"))
+    // 现已与 :core:model 收敛合并为单一纯 JVM 模块 :core（各包名保持不变）。
     testImplementation(project(":domain:core"))
 }
 

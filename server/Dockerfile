@@ -8,7 +8,7 @@ COPY gradlew gradlew.bat gradle.properties settings.gradle.kts build.gradle.kts 
 COPY gradle ./gradle
 COPY server/settings.gradle.kts server/build.gradle.kts server/gradle.properties ./server/
 COPY server/src ./server/src
-COPY core/platform/src/main/kotlin/com/maodouchat/core/watermark ./core/platform/src/main/kotlin/com/maodouchat/core/watermark
+COPY core/model/src/main/kotlin/com/maodouchat/core/watermark ./core/model/src/main/kotlin/com/maodouchat/core/watermark
 
 # Strip host-only Gradle settings that break Linux container builds
 # (e.g. Windows org.gradle.java.home pointing at Android Studio JBR).

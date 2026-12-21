@@ -234,7 +234,7 @@ android {
 // 都在跑的同一条命令）直接失败，体积护栏把发布路径锁死了。
 //
 // SizeGuard 只 import java.io/java.util.zip，是纯 JVM main；它与 ApkReport / SizeBucket
-// 同在 :core:model，只需该模块的编译产物与 Kotlin 运行时，
+// 同在 :core，只需该模块的编译产物与 Kotlin 运行时，
 // 因此用一条独立、可解析、与 Android 变体解析无关的配置。
 val sizeGuardRuntime: Configuration = configurations.create("sizeGuardRuntime") {
     isCanBeConsumed = false
@@ -264,12 +264,12 @@ dependencies {
 tasks.register<JavaExec>("verifyReleaseSize") {
     group = "verification"
     description = "体积护栏：检查 Release APK 体积 ≤ 基线（默认 26MB），超限即失败"
-    dependsOn("assembleRelease", ":core:model:compileKotlin")
+    dependsOn("assembleRelease", ":core:compileKotlin")
     classpath = files(
         layout.buildDirectory.dir("intermediates/javac/release/classes"),
         layout.buildDirectory.dir("tmp/kotlin-classes/release"),
-        // SizeGuard 已迁入 :core:model（纯 JVM 模块），运行时需要它的编译产物。
-        project(":core:model").layout.buildDirectory.dir("classes/kotlin/main"),
+        // SizeGuard 在 :core（纯 JVM 模块，目录 core/model），运行时需要它的编译产物。
+        project(":core").layout.buildDirectory.dir("classes/kotlin/main"),
         sizeGuardRuntime
     )
     mainClass.set("com.maodouchat.core.model.SizeGuard")
@@ -304,10 +304,8 @@ ksp {
 dependencies {
     // 合并模块：涵盖原 domain:messaging / domain:conversation / domain:contacts / domain:groups / domain:calls（包名不变）。
     implementation(project(":domain:core"))
-    // 核心通用领域模型（ConversationId, UserId 等）
-    implementation(project(":core:model"))
-    // 合并模块：涵盖原 core:crypto / core:realtime / core:session / core:network（包名不变）。
-    implementation(project(":core:platform"))
+    // 合并模块：涵盖原 core:model 与 core:platform（crypto / realtime / session / network / watermark，包名不变）。
+    implementation(project(":core"))
     // Matrix-first client slice; isolated feature module, no changes to messaging/server.
     implementation(project(":feature:matrix"))
 

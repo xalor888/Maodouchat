@@ -12,11 +12,11 @@ kotlin {
     jvmToolchain(21)
 }
 
-// server 是独立 Gradle 构建（server/settings.gradle.kts），不能写 project(":core:platform")。
-// 通过 sourceSets 直接复用 core/platform 下的纯 JVM 水印包，保持单一实现、零漂移。
+// server 是独立 Gradle 构建（server/settings.gradle.kts），不能写 project(":core")。
+// 通过 sourceSets 直接复用 core/model 下的纯 JVM 水印包，保持单一实现、零漂移。
 sourceSets {
     main {
-        kotlin.srcDir("../core/platform/src/main/kotlin/com/maodouchat/core/watermark")
+        kotlin.srcDir("../core/model/src/main/kotlin/com/maodouchat/core/watermark")
     }
 }
 

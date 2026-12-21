@@ -54,7 +54,7 @@ fi
 if [ "$run_jvm" = 1 ]; then
   echo "═══ core/domain 模块测试（含架构门禁与热点棘轮） ═══"
   # `test` 命中每个含该任务的子工程，排除 :app 避免重复跑 app 的单测。
-  # 这 44 例（原 core:crypto/realtime/session 现合并为 core:platform、domain:messaging 等）此前 CI 与本脚本都没有执行过。
+  # 这 44 例（原 core:crypto/realtime/session 现与 core:model 合并为 core、domain:messaging 等）此前 CI 与本脚本都没有执行过。
   ./gradlew test -x :app:test --console=plain
   echo ""
 fi
