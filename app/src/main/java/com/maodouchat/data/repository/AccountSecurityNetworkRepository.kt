@@ -4,6 +4,7 @@ import com.maodouchat.network.ApiService
 import com.maodouchat.core.model.CurrentUserPublicResponse
 import com.maodouchat.core.model.DeleteAccountResponse
 import com.maodouchat.core.model.DeviceInfoDto
+import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.SetUsernameResponse
 import com.maodouchat.core.model.UserDto
 import com.maodouchat.core.model.UserPrivacyDto
@@ -53,6 +54,10 @@ internal class AccountSecurityNetworkRepository(
         { token -> ApiService.getPrivacy(token) },
     private val updatePrivacyApi: suspend (String, String?) -> Result<UserPrivacyDto> =
         { token, defaultPostVisibility -> ApiService.updatePrivacy(token, defaultPostVisibility = defaultPostVisibility) },
+    private val presenceExceptionsApi: suspend (String) -> Result<PresenceExceptionsDto> =
+        { token -> ApiService.getPresenceExceptions(token) },
+    private val updatePresenceExceptionsApi: suspend (String, List<String>, List<String>) -> Result<PresenceExceptionsDto> =
+        { token, allow, deny -> ApiService.updatePresenceExceptions(token, allow, deny) },
     private val changePasswordApi: suspend (String, String, String) -> Result<Unit> =
         { token, oldPassword, newPassword -> ApiService.changePassword(token, oldPassword, newPassword) },
 ) {
@@ -134,4 +139,17 @@ internal class AccountSecurityNetworkRepository(
         token: String,
         defaultPostVisibility: String?,
     ): Result<UserPrivacyDto> = updatePrivacyApi(token, defaultPostVisibility)
+
+    /**
+     * 在线状态例外名单（ALLOW/DENY，DENY 优先，单侧上限 200；规范化/去重/过滤自身由服务端负责）。
+     */
+    suspend fun presenceExceptions(token: String? = null): Result<PresenceExceptionsDto> =
+        presenceExceptionsApi(token ?: currentAccessToken())
+
+    suspend fun replacePresenceExceptions(
+        token: String? = null,
+        allow: List<String> = emptyList(),
+        deny: List<String> = emptyList(),
+    ): Result<PresenceExceptionsDto> =
+        updatePresenceExceptionsApi(token ?: currentAccessToken(), allow, deny)
 }

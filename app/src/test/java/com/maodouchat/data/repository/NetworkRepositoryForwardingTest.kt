@@ -1,6 +1,7 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.core.model.PostDto
+import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.UserDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -169,6 +170,36 @@ class NetworkRepositoryForwardingTest {
 
             repo.updateProfile("tok", name = "新名")
             assertEquals(listOf<Any?>("tok", "新名", null), args)
+        }
+    }
+
+    @Test
+    fun `AccountSecurityNetworkRepository 在线状态例外名单按位置透传且默认空列表`() {
+        var getToken: String? = null
+        var putArgs: List<Any?>? = null
+        val expected = PresenceExceptionsDto(ok = true, allow = listOf("u1"), deny = listOf("u2"))
+        val boom = IllegalStateException("网络异常")
+        val repo = AccountSecurityNetworkRepository(
+            presenceExceptionsApi = { token ->
+                getToken = token
+                Result.success(expected)
+            },
+            updatePresenceExceptionsApi = { token, allow, deny ->
+                putArgs = listOf(token, allow, deny)
+                Result.failure(boom)
+            },
+        )
+
+        runBlocking {
+            assertSame(expected, repo.presenceExceptions("tok").getOrNull())
+            assertEquals("tok", getToken)
+
+            val failed = repo.replacePresenceExceptions("tok2", allow = listOf("u1"), deny = listOf("u2", "u3"))
+            assertEquals(listOf<Any?>("tok2", listOf("u1"), listOf("u2", "u3")), putArgs)
+            assertSame(boom, failed.exceptionOrNull())
+
+            repo.replacePresenceExceptions("tok3")
+            assertEquals(listOf<Any?>("tok3", emptyList<String>(), emptyList<String>()), putArgs)
         }
     }
 }

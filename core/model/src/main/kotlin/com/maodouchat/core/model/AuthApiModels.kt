@@ -63,6 +63,19 @@ data class UpdatePrivacyRequest(
 )
 
 @Serializable
+data class PresenceExceptionsDto(
+    val ok: Boolean = false,
+    val allow: List<String> = emptyList(),
+    val deny: List<String> = emptyList(),
+)
+
+@Serializable
+data class UpdatePresenceExceptionsRequest(
+    val allow: List<String> = emptyList(),
+    val deny: List<String> = emptyList(),
+)
+
+@Serializable
 data class PublicUpdatesDto(
     val versionCode: Int = 0,
     val versionName: String = "0",

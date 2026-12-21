@@ -405,4 +405,53 @@ class AuthApiModelsTest {
         assertEquals(max, json.decodeFromString<DeleteAccountResponse>(json.encodeToString(max)))
     }
 
+    @Test
+    fun presenceExceptionsDtoDefaultsAndEmptyRoundTrip() {
+        val decoded = json.decodeFromString<PresenceExceptionsDto>("""{}""")
+        assertFalse(decoded.ok)
+        assertEquals(emptyList<String>(), decoded.allow)
+        assertEquals(emptyList<String>(), decoded.deny)
+        val explicitEmpty = json.decodeFromString<PresenceExceptionsDto>("""{"ok":true,"allow":[],"deny":[]}""")
+        assertTrue(explicitEmpty.ok)
+        assertEquals(emptyList<String>(), explicitEmpty.allow)
+        assertEquals(emptyList<String>(), explicitEmpty.deny)
+        assertEquals(explicitEmpty, json.decodeFromString<PresenceExceptionsDto>(json.encodeToString(explicitEmpty)))
+    }
+
+    @Test
+    fun presenceExceptionsDtoNormalRoundTripAndIgnoresUnknownKeys() {
+        val dto = PresenceExceptionsDto(ok = true, allow = listOf("u1", "u2"), deny = listOf("u3"))
+        val encoded = json.encodeToString(dto)
+        assertTrue(encoded.contains("\"allow\""))
+        assertTrue(encoded.contains("\"deny\""))
+        assertEquals(dto, json.decodeFromString<PresenceExceptionsDto>(encoded))
+        val withUnknown = json.decodeFromString<PresenceExceptionsDto>(
+            """{"ok":true,"allow":["u1"],"deny":["u2","u3"],"extraField":"ignored","limit":200}"""
+        )
+        assertEquals(PresenceExceptionsDto(ok = true, allow = listOf("u1"), deny = listOf("u2", "u3")), withUnknown)
+    }
+
+    @Test
+    fun updatePresenceExceptionsRequestDefaultsAndEmptyRoundTrip() {
+        val request = UpdatePresenceExceptionsRequest()
+        assertEquals(emptyList<String>(), request.allow)
+        assertEquals(emptyList<String>(), request.deny)
+        assertEquals(request, json.decodeFromString<UpdatePresenceExceptionsRequest>(json.encodeToString(request)))
+        val decoded = json.decodeFromString<UpdatePresenceExceptionsRequest>("""{"allow":[],"deny":[]}""")
+        assertEquals(request, decoded)
+    }
+
+    @Test
+    fun updatePresenceExceptionsRequestNormalRoundTripAndIgnoresUnknownKeys() {
+        val request = UpdatePresenceExceptionsRequest(allow = listOf("u1"), deny = listOf("u2", "u3"))
+        val encoded = json.encodeToString(request)
+        assertTrue(encoded.contains("\"allow\""))
+        assertTrue(encoded.contains("\"deny\""))
+        assertEquals(request, json.decodeFromString<UpdatePresenceExceptionsRequest>(encoded))
+        val withUnknown = json.decodeFromString<UpdatePresenceExceptionsRequest>(
+            """{"allow":["u1"],"deny":["u2"],"unknown":true}"""
+        )
+        assertEquals(UpdatePresenceExceptionsRequest(allow = listOf("u1"), deny = listOf("u2")), withUnknown)
+    }
+
 }

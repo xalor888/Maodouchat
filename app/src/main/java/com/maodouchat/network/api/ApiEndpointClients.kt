@@ -19,6 +19,7 @@ import com.maodouchat.core.model.PinnedMessagesListResponse
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PostLikersResponse
+import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
@@ -55,6 +56,8 @@ override suspend fun setUsername(token: String, username: String): Result<SetUse
 override suspend fun clearUsername(token: String): Result<Unit> = ApiSocialEndpoints.clearUsername(token)
 override suspend fun getPrivacy(token: String): Result<UserPrivacyDto> = ApiSocialEndpoints.getPrivacy(token)
 override suspend fun updatePrivacy(token: String, showOnline: Boolean?, showStatus: Boolean?, searchable: Boolean?, defaultPostVisibility: String?, onlineVisibility: String?): Result<UserPrivacyDto> = ApiSocialEndpoints.updatePrivacy(token, showOnline, showStatus, searchable, defaultPostVisibility, onlineVisibility)
+override suspend fun getPresenceExceptions(token: String): Result<PresenceExceptionsDto> = ApiSocialEndpoints.getPresenceExceptions(token)
+override suspend fun updatePresenceExceptions(token: String, allow: List<String>, deny: List<String>): Result<PresenceExceptionsDto> = ApiSocialEndpoints.updatePresenceExceptions(token, allow, deny)
 override suspend fun getPublicUpdates(baseUrl: String): Result<PublicUpdatesDto> = ApiSocialEndpoints.getPublicUpdates(baseUrl)
 override suspend fun getNotificationSettings(token: String): Result<NotificationSettingsResponse> = ApiSocialEndpoints.getNotificationSettings(token)
 override suspend fun updateNotificationSettings(token: String, request: NotificationSettingsRequest): Result<NotificationSettingsResponse> = ApiSocialEndpoints.updateNotificationSettings(token, request)

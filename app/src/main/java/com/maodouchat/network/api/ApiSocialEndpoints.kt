@@ -6,6 +6,7 @@ import com.maodouchat.core.model.NearbyLocationStatusResponse
 import com.maodouchat.core.model.NearbyUserResponse
 import com.maodouchat.core.model.NotificationSettingsRequest
 import com.maodouchat.core.model.NotificationSettingsResponse
+import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
@@ -14,6 +15,7 @@ import com.maodouchat.core.model.RemovePushTokenRequest
 import com.maodouchat.core.model.SetUsernameRequest
 import com.maodouchat.core.model.SetUsernameResponse
 import com.maodouchat.core.model.UpdateNearbyLocationRequest
+import com.maodouchat.core.model.UpdatePresenceExceptionsRequest
 import com.maodouchat.core.model.UpdatePrivacyRequest
 import com.maodouchat.core.model.UserDto
 import com.maodouchat.core.model.UserPrivacyDto
@@ -142,6 +144,30 @@ suspend fun updatePrivacy(
     defaultPostVisibility: String?,
     onlineVisibility: String?): Result<UserPrivacyDto> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/users/privacy").addHeader("Authorization", "Bearer $token").put(jsonBody(json.encodeToString(UpdatePrivacyRequest.serializer(), UpdatePrivacyRequest(showOnline, showStatus, searchable, defaultPostVisibility, onlineVisibility)))).build(), UserPrivacyDto.serializer())
+
+suspend fun getPresenceExceptions(token: String): Result<PresenceExceptionsDto> =
+    send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/privacy/presence-exceptions")
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+            .build(),
+        PresenceExceptionsDto.serializer()
+    )
+
+suspend fun updatePresenceExceptions(
+    token: String,
+    allow: List<String>,
+    deny: List<String>,
+): Result<PresenceExceptionsDto> =
+    send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/privacy/presence-exceptions")
+            .addHeader("Authorization", "Bearer $token")
+            .put(jsonBody(json.encodeToString(UpdatePresenceExceptionsRequest.serializer(), UpdatePresenceExceptionsRequest(allow = allow, deny = deny))))
+            .build(),
+        PresenceExceptionsDto.serializer()
+    )
 
 suspend fun getPublicUpdates(baseUrl: String): Result<PublicUpdatesDto> =
     send(

@@ -19,6 +19,7 @@ import com.maodouchat.core.model.PinnedMessagesListResponse
 import com.maodouchat.core.model.PostCommentDto
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PostLikersResponse
+import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.PublicChannelResponse
 import com.maodouchat.core.model.PublicProfileResponse
 import com.maodouchat.core.model.PublicUpdatesDto
@@ -58,6 +59,14 @@ interface ApiSurface : SocialApi {
     defaultPostVisibility: String? = null,
     onlineVisibility: String? = null
 ): Result<UserPrivacyDto>
+
+    suspend fun getPresenceExceptions(token: String): Result<PresenceExceptionsDto>
+
+    suspend fun updatePresenceExceptions(
+        token: String,
+        allow: List<String> = emptyList(),
+        deny: List<String> = emptyList(),
+    ): Result<PresenceExceptionsDto>
 
     suspend fun getPublicUpdates(baseUrl: String): Result<PublicUpdatesDto>
 
