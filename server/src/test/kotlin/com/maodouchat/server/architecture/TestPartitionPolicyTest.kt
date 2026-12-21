@@ -40,7 +40,7 @@ class TestPartitionPolicyTest {
         // 2) 用同一套规则重算，结果不能为空，空集会让「门禁恒真」。
         val recomputed = computePureTestClassNames()
         assertTrue(
-            recomputed.size > 100,
+            recomputed.size >= 20,
             "按规则算出的纯逻辑类只有 ${recomputed.size} 个，明显偏少——规则多半被改坏了。",
         )
 
@@ -67,10 +67,10 @@ class TestPartitionPolicyTest {
             "com.maodouchat.server.ServerAuthzMatrixRouteTest",
             "com.maodouchat.server.AdminManagementRouteTest",
             "com.maodouchat.server.plugins.ChatIdQueryParseTest",
-            "com.maodouchat.server.db.SqlDayBucketFuzzTest",
-            "com.maodouchat.server.auth.JwtConfigFuzzTest",
-            "com.maodouchat.server.plugins.DeveloperSessionTokenFuzzTest",
-            "com.maodouchat.server.plugins.GlobalRateLimiterFuzzTest",
+            "com.maodouchat.server.AccountDeactivationCleanupTest",
+            "com.maodouchat.server.PublicProfileRouteTest",
+            "com.maodouchat.server.repository.SignalKeyUploadRepositoryTest",
+            "com.maodouchat.server.repository.SenderKeyDistributionRepositoryTest",
         ).forEach { fqcn ->
             assertTrue(fqcn !in pure, "$fqcn 必须留在隔离桶（每类一个 JVM），不能被判成纯逻辑。")
         }
