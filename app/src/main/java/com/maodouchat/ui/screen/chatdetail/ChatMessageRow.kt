@@ -140,6 +140,7 @@ internal fun ChatMessageRow(
     val secretChatId = state.secretChatId
     val waitingForDevice = state.waitingForDevice
     val groupReadCount = state.groupReadCount
+    val channelViewCount = state.channelViewCount
     val selectionMode = state.selectionMode
     // 选中态以 `State` 形式传给装饰层：身份跨重组不变（content lambda 因此不被重建），
     // 值变化只让 drawBehind 重画，不重组气泡。直接捕获 `state` 这个新实例会让
@@ -320,6 +321,12 @@ internal fun ChatMessageRow(
                             message = message,
                             groupReadCount = groupReadCount,
                             onStatusClick = onStatusClick
+                        )
+                    }
+                    if (channelViewCount != null) {
+                        ChatMessageRowChannelViews(
+                            count = channelViewCount,
+                            isOwn = isOwn,
                         )
                     }
                 }

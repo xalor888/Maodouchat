@@ -30,6 +30,7 @@
     <string name="chat_create_channel">新建频道</string>
     <string name="chat_detail_channel_header">频道</string>
     <string name="chat_channel_leave">退出频道</string>
+    <string name="channel_views_count">%1$d 次浏览</string>
     <string name="chat_this_chat">该聊天</string>
     <string name="chat_unknown">未知</string>
     <string name="chat_delete_title">删除聊天</string>

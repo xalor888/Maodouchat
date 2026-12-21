@@ -96,8 +96,24 @@ internal fun BoxScope.ChatDetailTimelineSection(
     // 注意：回调被 remember 到行里，所以这里必须读实时值（下面的 rememberUpdatedState），
     // 否则会永久捕获首帧的 state（草稿/群标记都过期）。
     val latestState = androidx.compose.runtime.rememberUpdatedState(state)
+    val latestItems = androidx.compose.runtime.rememberUpdatedState(reversedChatItems)
     val latestResolveSenderName = androidx.compose.runtime.rememberUpdatedState(resolveSenderName)
     val latestOnOpenProfile = androidx.compose.runtime.rememberUpdatedState(onOpenProfile)
+    // 频道会话：仅在 LazyColumn 可见项集合或列表内容变化时触发上报（按 messageId 去重，避免每帧请求）。
+    val currentChannelChatId = state.chat?.id?.takeIf { state.chat?.isChannel == true && it.isNotBlank() }
+    androidx.compose.runtime.LaunchedEffect(currentChannelChatId, listState) {
+        if (currentChannelChatId == null) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow {
+            val items = latestItems.value
+            listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
+                (items.getOrNull(info.index) as? ChatItem.Msg)?.message
+            }
+        }.collect { visibleMessages ->
+            visibleMessages.forEach { message ->
+                viewModel.recordChannelMessageView(message)
+            }
+        }
+    }
     val mentionSenderOnReply: (Message) -> Unit = { message ->
         targets.replyTarget = message
         val liveState = latestState.value

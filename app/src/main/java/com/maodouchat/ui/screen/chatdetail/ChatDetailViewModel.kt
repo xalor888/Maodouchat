@@ -193,6 +193,12 @@ class ChatDetailViewModel(
     private val outgoingHydrationController get() = deps.outgoingHydrationController
     private val groupCallController get() = deps.groupCallController
     private val sessionTeardownController get() = deps.sessionTeardownController
+    internal val channelViewTracker = com.maodouchat.domain.messaging.ChannelViewTracker { targetChatId, messageId ->
+        com.maodouchat.data.repository.ContactNetworkRepository().recordChannelView(
+            chatId = targetChatId,
+            messageId = messageId,
+        )
+    }
 
     init {
         _uiState.update {

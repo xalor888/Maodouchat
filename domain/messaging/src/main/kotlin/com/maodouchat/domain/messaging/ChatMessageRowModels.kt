@@ -34,4 +34,6 @@ data class ChatMessageRowState(
     val waitingForDevice: Boolean = false,
     /** 回复话题串：该根消息的直接回复条数（0 = 不显示徽章）。 */
     val replyCount: Int = 0,
+    /** 频道消息去重阅读数（null = 不展示，非频道或尚未拉取）。 */
+    val channelViewCount: Long? = null,
 )

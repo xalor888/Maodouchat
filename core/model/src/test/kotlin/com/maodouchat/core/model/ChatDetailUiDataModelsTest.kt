@@ -71,4 +71,13 @@ class ChatDetailUiDataModelsTest {
         assertEquals(0, state.pendingSendCount)
         assertFalse(state.isSending)
     }
+
+    @Test
+    fun `channelViewCounts defaults to empty map and updates cleanly`() {
+        val initial = ChatDetailUiState()
+        assertTrue(initial.channelViewCounts.isEmpty())
+
+        val updated = initial.copy(channelViewCounts = mapOf("msg-1" to 42L, "msg-2" to 7L))
+        assertEquals(mapOf("msg-1" to 42L, "msg-2" to 7L), updated.channelViewCounts)
+    }
 }

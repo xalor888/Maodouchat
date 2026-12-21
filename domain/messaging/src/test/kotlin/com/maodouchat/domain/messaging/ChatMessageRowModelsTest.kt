@@ -23,5 +23,9 @@ class ChatMessageRowModelsTest {
         assertTrue(state.isSelected)
         assertTrue(state.selectionMode)
         assertEquals(null, state.groupReadCount)
+        assertEquals(null, state.channelViewCount)
+
+        val withViews = state.copy(channelViewCount = 19L)
+        assertEquals(19L, withViews.channelViewCount)
     }
 }

@@ -31,6 +31,7 @@
     <string name="chat_create_channel">New channel</string>
     <string name="chat_detail_channel_header">Channel</string>
     <string name="chat_channel_leave">Leave channel</string>
+    <string name="channel_views_count">%1$d views</string>
     <string name="chat_this_chat">this chat</string>
     <string name="chat_unknown">Unknown</string>
     <string name="chat_delete_title">Delete chat</string>

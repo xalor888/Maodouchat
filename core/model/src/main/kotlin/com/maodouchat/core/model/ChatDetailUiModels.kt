@@ -75,6 +75,8 @@ data class ChatDetailUiState(
     val isLoadingReadReceipts: Boolean = false,
     /** 群聊消息已读人数缓存（messageId → 已读/总数）。 */
     val groupReadCounts: Map<String, ReadCountUi> = emptyMap(),
+    /** 频道消息去重阅读数（messageId → 阅读数）；非频道会话为空。 */
+    val channelViewCounts: Map<String, Long> = emptyMap(),
     val showAiConsentDialog: Boolean = false,
     val isAiWorking: Boolean = false,
     val aiDraftOriginal: String? = null,
