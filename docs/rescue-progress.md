@@ -76,6 +76,7 @@
 | 8b6329af8 | OIDC 风险续修：exchange 对本地启用 TOTP 的用户 fail-closed（403 OIDC_TOTP_REQUIRED，防绕过第二因子）；`error` 回调顺手消费 state；exchange code TTL 从落定时刻计时；Android 授权 URL 强制 https（仅 loopback http 例外）。 |
 | (Round53 验证) | 全量复跑：server **1002 tests / 0 failed**（16m52s，含 OIDC 全链路 + 迁移 v15/v16）；app **6195 tests / 0 failed / 1 skipped**（2m13s，含 OIDC Android 登录/解绑 UI）。 |
 | e1a43e819 | OIDC SSRF 加固：issuer/discovery 返回的 authorization/token/jwks 端点拒绝字面量私网/回环/链路本地/元数据 IP（含 IPv4 CGNAT、IPv6 ULA），仅显式 allowLoopbackHttp 测试模式放行回环；OidcProviderClientTest 15→16 绿。 |
+| (Round55 指标) | 当前生产 3,530 文件 / 287,842 行，测试 1,931 / 293,652，合计 581,494；相对基线净删约 35.2 万行（+27,719/−379,713，3,334 文件，123 提交）。 |
 
 ## 验证
 
