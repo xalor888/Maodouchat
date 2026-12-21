@@ -64,7 +64,7 @@
 
 ### 4.2 核心蓝图 Phase 2–4 未完成
 
-- Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；core 模块合并已落地（`27f8bc355`，`:core:{network,realtime,crypto,session}` → `:core:platform`，包名不变，settings 由 12 模块降为 9）。**仍未做**：Bot/Admin 路由表驱动、`plugins` 真实子包、客户端模块继续收敛（9→4）、`ChatDetailViewModel` 三 Store 拆分、WebRTCManager 三块拆分、手写 AppGraph/AccountSessionComponent 取代 `MaodouchatApp`。
+- Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；core 模块合并（`27f8bc355`，core 6→3）与 domain 模块合并（`c0c5ea8fb`，domain 5→1，包名均不变）已落地，settings 由 12 模块降为 **6**（`:app` `:core:model` `:core:platform` `:core:testing` `:domain:core` `:feature:matrix`）。**仍未做**：Bot/Admin 路由表驱动、`plugins` 真实子包、进一步合并（core:testing/core:platform/core:model → 更少模块）、`ChatDetailViewModel` 三 Store 拆分、WebRTCManager 三块拆分、手写 AppGraph/AccountSessionComponent 取代 `MaodouchatApp`。
 - Phase 4 统一事件流协议（`user_pts/chat_seq/device_seq` 单同步游标、群密文单份+指针投递等）：**未做**。
 - `Maodouchat_Matrix` 分支收尾：**已合入 main**（`0b9ee36a9`，merge commit；`:feature:matrix` 独立模块 8 suites / 39 tests 通过，`MatrixLiveHomeserverTest` 需真实 homeserver 故跳过；`:app:testDebugUnitTest` 6204 / 0 failed / 1 skipped，`:app:compileDebugAndroidTestKotlin` 通过）。原分支指针仍停在 `5978f06f3`，可删除或继续维护。
 
