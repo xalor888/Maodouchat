@@ -197,6 +197,13 @@ object ServerConfig {
     val allowRegistration: Boolean get() = env("ALLOW_REGISTRATION", "true").toBooleanStrictOrNull() ?: true
 
     /**
+     * 服务端部署档位：full（默认，全量功能与路由）或 lite（轻量自托管：不注册 Bot/Admin/Developer 路由面，
+     * 保留核心 IM/E2EE/频道/隐私/OIDC/附件等）。未知值在 validate() 中 fail-closed。
+     */
+    val serverProfile: String get() = env("SERVER_PROFILE", "full").trim().lowercase()
+    val isFullProfile: Boolean get() = serverProfile == "full"
+
+    /**
      * 第三方部署可关闭官网首页（PUBLIC_SITE=false），“/” 改为展示极简服务器名片，
      * 自建服务器无需也不应替运营方展示毛豆官网。
      */
@@ -313,6 +320,9 @@ object ServerConfig {
     fun validate() {
         // 无论生产/开发都强制校验 JWT_SECRET — 不再有弱默认值可以"漏过"
         require(jwtSecret.length >= 32) { "JWT_SECRET must be at least 32 characters." }
+        require(serverProfile == "full" || serverProfile == "lite") {
+            "SERVER_PROFILE must be 'full' or 'lite'."
+        }
         require(
             redisUrl.isBlank() || redisUrl.startsWith("redis://") || redisUrl.startsWith("rediss://")
         ) { "REDIS_URL must start with redis:// or rediss:// (or stay empty for local-only fanout)." }

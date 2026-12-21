@@ -107,18 +107,21 @@ fun Application.configureRouting(
     val limiters = buildRateLimiterAssembly()
     // 1-on-1 聊天创建锁：防止同一对用户并发创建多个聊天
 
-    // 管理后台路由（/admin/*），首个「明确未完成」模块落地
-    configureAdminRouting(userRepo, postRepo, services)
+    // SERVER_PROFILE=lite：轻量自托管不暴露管理后台/开发者/机器人路由面；默认 full 保持全量。
+    if (ServerConfig.isFullProfile) {
+        // 管理后台路由（/admin/*），首个「明确未完成」模块落地
+        configureAdminRouting(userRepo, postRepo, services)
 
-    // 开发者路由（/api/developer/*、/api/developer-account/*）：authTokenRepo 与
-    // participantRepo 取装配好的同一实例，不再读 DeveloperSessionAuth 顶层单例。
-    configureDeveloperRouting(
-        developerAnalyticsService = developerAnalyticsService,
-        userRepo = userRepo,
-        authTokenRepo = services.authTokenRepo,
-        participantRepo = services.conversationParticipantRepo,
-        loginGate = limiters.loginGate,
-    )
+        // 开发者路由（/api/developer/*、/api/developer-account/*）：authTokenRepo 与
+        // participantRepo 取装配好的同一实例，不再读 DeveloperSessionAuth 顶层单例。
+        configureDeveloperRouting(
+            developerAnalyticsService = developerAnalyticsService,
+            userRepo = userRepo,
+            authTokenRepo = services.authTokenRepo,
+            participantRepo = services.conversationParticipantRepo,
+            loginGate = limiters.loginGate,
+        )
+    }
 
     routing {
         // AI 设置云同步：挂在 configureRouting 内，测试装配（直接调本函数）与生产装配
@@ -210,22 +213,24 @@ fun Application.configureRouting(
             json = json,
             accountSecurityActionGate = limiters.accountSecurityActionGate,
         )
-        configureBotRoutes(
-            userRepo = userRepo,
-            starMessageRepo = services.starMessageRepo,
-            pinnedMessageRepo = services.pinnedMessageRepo,
-            serviceMessageRepo = services.serviceMessageRepo,
-            groupMembershipService = services.groupMembershipService,
-            groupProfileRepo = services.groupProfileRepo,
-            groupModerationRepo = services.groupModerationRepo,
-            groupInvitationService = services.groupInvitationService,
-            conversationCommandService = services.conversationCommandService,
-            conversationParticipantRepo = services.conversationParticipantRepo,
-            conversationQueryRepo = services.conversationQueryRepo,
-            botSendRateLimiter = limiters.botSendRateLimiter,
-            json = json,
-            messagingV2Repository = messagingV2Repository,
-        )
+        if (ServerConfig.isFullProfile) {
+            configureBotRoutes(
+                userRepo = userRepo,
+                starMessageRepo = services.starMessageRepo,
+                pinnedMessageRepo = services.pinnedMessageRepo,
+                serviceMessageRepo = services.serviceMessageRepo,
+                groupMembershipService = services.groupMembershipService,
+                groupProfileRepo = services.groupProfileRepo,
+                groupModerationRepo = services.groupModerationRepo,
+                groupInvitationService = services.groupInvitationService,
+                conversationCommandService = services.conversationCommandService,
+                conversationParticipantRepo = services.conversationParticipantRepo,
+                conversationQueryRepo = services.conversationQueryRepo,
+                botSendRateLimiter = limiters.botSendRateLimiter,
+                json = json,
+                messagingV2Repository = messagingV2Repository,
+            )
+        }
 
         // Authentication and public identity routes.
         configureAuthRoutes(
@@ -287,17 +292,19 @@ fun Application.configureRouting(
             conversationQueryRepo = services.conversationQueryRepo,
             json = json,
         )
-        configureBotUserRoutes(
-            userRepo = userRepo,
-            conversationParticipantRepo = services.conversationParticipantRepo,
-            commandService = services.conversationCommandService,
-            conversationQueryRepo = services.conversationQueryRepo,
-            groupMembershipService = services.groupMembershipService,
-            botCreateRateLimiter = limiters.botCreateRateLimiter,
-            botTokenRateLimiter = limiters.botTokenRateLimiter,
-            createChatRateLimiter = limiters.createChatRateLimiter,
-            json = json,
-        )
+        if (ServerConfig.isFullProfile) {
+            configureBotUserRoutes(
+                userRepo = userRepo,
+                conversationParticipantRepo = services.conversationParticipantRepo,
+                commandService = services.conversationCommandService,
+                conversationQueryRepo = services.conversationQueryRepo,
+                groupMembershipService = services.groupMembershipService,
+                botCreateRateLimiter = limiters.botCreateRateLimiter,
+                botTokenRateLimiter = limiters.botTokenRateLimiter,
+                createChatRateLimiter = limiters.createChatRateLimiter,
+                json = json,
+            )
+        }
         configureReportModerationRoutes(
             userRepo = userRepo,
             postRepo = postRepo,
