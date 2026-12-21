@@ -103,6 +103,11 @@ object MaodouThemePackageCodec {
         if (exceedsMaxSize(text)) return ThemePackageDecodeResult.Failure(ThemePackageError.TooLarge)
         val normalized = text.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         if (normalized.isBlank()) return ThemePackageDecodeResult.Failure(ThemePackageError.Empty)
+        // 64KB 限制拦不住「深度嵌套的 64KB」：kotlinx.serialization 解析会递归到栈溢出
+        // （StackOverflowError 不是 Exception，catch 不到）。先线性扫描括号深度再解析。
+        if (exceedsJsonNestingDepth(normalized)) {
+            return ThemePackageDecodeResult.Failure(ThemePackageError.InvalidJson)
+        }
 
         val root = try {
             json.parseToJsonElement(normalized) as? JsonObject
@@ -178,6 +183,34 @@ object MaodouThemePackageCodec {
             ),
             source = ThemePackageSource.MAODOU_JSON,
         )
+    }
+
+    /** 线性扫描 JSON 结构深度（跳过字符串与转义）；主题包合法结构不超过 4 层，64 足够宽松。 */
+    private fun exceedsJsonNestingDepth(text: String, maxDepth: Int = 64): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (ch in text) {
+            if (inString) {
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    inString = false
+                }
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '{', '[' -> {
+                    depth += 1
+                    if (depth > maxDepth) return true
+                }
+                '}', ']' -> if (depth > 0) depth -= 1
+            }
+        }
+        return false
     }
 
     /**

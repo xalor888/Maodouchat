@@ -285,4 +285,22 @@ class MaodouThemePackageTest {
         )
         assertEquals(ThemePackageError.Empty, bomOnly.error)
     }
+
+    @Test
+    fun decode_rejectsDeeplyNestedJsonWithoutStackOverflow() {
+        val deep = buildString {
+            append("{\"format\":\"maodou-theme/1\",\"name\":\"x\",\"slots\":")
+            repeat(200) { append('[') }
+            repeat(200) { append(']') }
+            append('}')
+        }
+        val result = assertIs<ThemePackageDecodeResult.Failure>(MaodouThemePackageCodec.decode(deep))
+        assertEquals(ThemePackageError.InvalidJson, result.error)
+
+        // 字符串字面量里的括号不计入结构深度。
+        val bracketsInName = MaodouThemePackageCodec.encode(
+            MaodouThemePackage(name = "[[[[{{{{", lightSlots = mapOf("accent" to 0xFF3390EC.toInt()))
+        )
+        assertIs<ThemePackageDecodeResult.Success>(MaodouThemePackageCodec.decode(bracketsInName))
+    }
 }
