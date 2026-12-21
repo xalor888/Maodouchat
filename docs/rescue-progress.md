@@ -21,10 +21,14 @@
 | 0ec62e8e4 | 发消息热路径：snapshot 60s TTL 缓存 + PreKey 快路径；10+ HTTP → 1 次 POST（409/覆盖不一致强刷纠偏）。 |
 | d1d559bf0 | 绿区死代码：悬浮球全链、DeviceEventConsistencyGuard、零引用 core:util + core:serialization 等 -642L。 |
 | ffeaf2976 | Sealed Sender 假文案/空转轮询收口；通知开关回页重读；附件菜单 14/15 项限高可滚。 |
+| 0b61d54d7 | 新增 docs/rescue-progress.md 进度单一事实源。 |
+| b5b94063f | 内联删除 2 个单调用方 NetworkRepository（Announcement/Push，-49L）；其余 4 个受 ui 禁直连 ApiService 棘轮暂缓。 |
+| 6d38e1e57 | `inlineMarkdown` 按 (text,color) `remember` 缓存，不再每次重组重跑 93 分支解析。 |
+| 1ee8ba4da | 媒体气泡性能：`SubcomposeAsyncImage`→`AsyncImage` + ImageRequest remember + 按像素解码；语音气泡按 messageId 局部订阅；组合期 MediaCache IO 移出。 |
 
 ## 验证
 
-- `:app:testDebugUnitTest`：6,160 tests，0 failed（2026-12-21）。
+- `:app:testDebugUnitTest`：6,165 tests，0 failed（2026-12-21）。
 - server `../gradlew test`：912 tests，0 failed（2026-12-21，上一轮后）。
 - `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
 
