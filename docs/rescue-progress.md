@@ -80,6 +80,7 @@
 | 186530c9a | OIDC 可选自动注册：`OIDC_ALLOW_REGISTRATION=true` + 全局允许注册 + 已验证邮箱 + 非黑名单域名 → 创建全新账号（随机不可猜密码）并绑定 subject；邮箱已存在时绝不自动合并仍 403 OIDC_ACCOUNT_NOT_LINKED；OIDC 路由/客户端测试绿。 |
 | 3fcf98a35 | OIDC 可选自动关联：仅当运维显式 `OIDC_AUTO_LINK_VERIFIED_EMAIL=true` 时，已验证 provider 邮箱匹配的既有账号自动 `bindIdentity` 后登录；默认仍禁止按邮箱合并（防接管）。OIDC 路由测试绿。 |
 | (Round58 验证) | server 全量 **1003 tests / 0 failed**（16m46s，含 OIDC 可选注册/自动关联、SSRF/TOTP/azp 修复后的最终回归）；app 最近全量 6195 / 0 failed / 1 skipped；指标更新至 2cbca02e5。 |
+| dbdd94ea0 | OIDC 深链严格化：`maodouchat://oidc` 仅接受唯一 `oidc_code` 参数，拒绝额外/重复/尾随参数；AppLinkRouterTest 绿。 |
 
 ## 验证
 
