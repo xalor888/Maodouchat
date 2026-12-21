@@ -10,6 +10,7 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.messaging.ConversationMessageStagingGateway
 import com.maodouchat.domain.messaging.MessagingV2MessageGatewayOutcome
+import com.maodouchat.watermark.OutboundTextWatermarkPolicy
 
 /**
  * Application boundary for user-visible v2 messages.
@@ -17,12 +18,18 @@ import com.maodouchat.domain.messaging.MessagingV2MessageGatewayOutcome
  * A message becomes durable locally before it is handed to the encrypted outbox. Screens may
  * still decide optimistic UI and error presentation, but do not reimplement persistence/enqueue
  * ordering. New callers use typed [DecodedContentPayload] and explicit [MessagingV2MessageGatewayOutcome].
+ *
+ * When [watermarkPolicy] is provided and enabled, the optional `mw/1` text watermark is applied
+ * **only to the outbound outbox payload body**, never to the local [Message.content] written by
+ * [LocalMessageStore.insertMessage] or indexed by [indexMessage]. This keeps local display, copy,
+ * edit, and FTS search free of zero-width characters while stamping outbound wire text.
  */
 class MessagingV2MessageGateway(
     private val database: AppDatabase,
     private val messageStore: LocalMessageStore,
     private val outbox: MessagingV2Outbox,
     private val indexMessage: suspend (Message) -> Unit = {},
+    private val watermarkPolicy: OutboundTextWatermarkPolicy? = null,
 ) : ConversationMessageStagingGateway {
     override suspend fun stage(
         message: Message,
@@ -31,6 +38,7 @@ class MessagingV2MessageGateway(
     ): MessagingV2MessageGatewayOutcome {
         val normalized = ContentPayloadCodec.normalizeLocalMessage(message)
         val owner = outbox.currentOwnerUserId()
+        val outboundPayload = applyOutboundWatermark(normalized, payload, owner)
         val staged = database.withTransaction {
             if (database.messagingV2Dao().isMessageTerminal(owner, normalized.id)) {
                 false
@@ -38,7 +46,7 @@ class MessagingV2MessageGateway(
                 messageStore.insertMessage(normalized)
                 outbox.enqueueContentPayloadInCurrentTransaction(
                     conversationId = normalized.chatId,
-                    payload = payload,
+                    payload = outboundPayload,
                     groupRevision = groupRevision,
                     messageId = normalized.id,
                 )
@@ -58,6 +66,7 @@ class MessagingV2MessageGateway(
     ): MessagingV2MessageGatewayOutcome {
         val normalized = ContentPayloadCodec.normalizeLocalMessage(message)
         val owner = outbox.currentOwnerUserId()
+        val outboundPayload = applyOutboundWatermark(normalized, payload, owner)
         val staged = database.withTransaction {
             if (database.messagingV2Dao().isMessageTerminal(owner, normalized.id)) {
                 false
@@ -65,7 +74,7 @@ class MessagingV2MessageGateway(
                 messageStore.insertMessage(normalized)
                 outbox.retryContentPayloadInCurrentTransaction(
                     conversationId = normalized.chatId,
-                    payload = payload,
+                    payload = outboundPayload,
                     groupRevision = groupRevision,
                     messageId = normalized.id,
                 )
@@ -75,6 +84,17 @@ class MessagingV2MessageGateway(
         if (!staged) return MessagingV2MessageGatewayOutcome.Rejected.TerminalTombstone(normalized.id)
         outbox.wakeAfterCommit()
         return MessagingV2MessageGatewayOutcome.Staged(normalized)
+    }
+
+    private fun applyOutboundWatermark(
+        normalized: Message,
+        payload: DecodedContentPayload,
+        owner: String,
+    ): DecodedContentPayload {
+        val policy = watermarkPolicy ?: return payload
+        val senderId = normalized.senderId.ifBlank { owner }
+        val embeddedBody = policy.embed(payload.body, payload.type, senderId)
+        return if (embeddedBody == payload.body) payload else payload.copy(body = embeddedBody)
     }
 
     override suspend fun cancel(messageId: String): Boolean {
