@@ -58,6 +58,7 @@ internal fun ColorPickerDialog(
     title: String,
     initial: Color,
     recent: List<Color> = emptyList(),
+    onColorChange: ((Color) -> Unit)? = null,
     onDismiss: () -> Unit,
     onPick: (Color) -> Unit
 ) {
@@ -143,7 +144,15 @@ internal fun ColorPickerDialog(
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
 
             var hexInput by remember { mutableStateOf(CustomThemeStore.formatArgb(picked).removePrefix("#")) }
-            LaunchedEffect(picked) { hexInput = CustomThemeStore.formatArgb(picked).removePrefix("#") }
+            var userEdited by remember { mutableStateOf(false) }
+            LaunchedEffect(picked) {
+                hexInput = CustomThemeStore.formatArgb(picked).removePrefix("#")
+                if (userEdited) {
+                    onColorChange?.invoke(picked)
+                } else {
+                    userEdited = true
+                }
+            }
             OutlinedTextField(
                 value = hexInput,
                 onValueChange = { v ->

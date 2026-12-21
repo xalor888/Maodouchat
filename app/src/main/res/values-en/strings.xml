@@ -3088,6 +3088,9 @@
     <string name="server_url_extra">Server address cannot contain user info, query, or fragment</string>
     <string name="server_url_port">Invalid port number</string>
     <string name="theme_editor_title">Edit Theme</string>
+    <string name="theme_editor_preview_title">Live preview</string>
+    <string name="theme_editor_preview_msg_incoming">Morning! This new palette looks super clean.</string>
+    <string name="theme_editor_preview_msg_outgoing">Just tuned it—try both light and dark ✓✓</string>
     <string name="theme_import">Import</string>
     <string name="theme_export">Export</string>
     <string name="theme_reset_all">Reset</string>

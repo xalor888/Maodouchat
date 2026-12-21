@@ -3047,6 +3047,9 @@
     <string name="server_url_extra">服务器地址不能包含用户名、参数或锚点</string>
     <string name="server_url_port">端口号无效</string>
     <string name="theme_editor_title">编辑主题</string>
+    <string name="theme_editor_preview_title">实时预览</string>
+    <string name="theme_editor_preview_msg_incoming">早安，这套新配色看起来很清爽！</string>
+    <string name="theme_editor_preview_msg_outgoing">刚调好的，浅色和深色都试试看 ✓✓</string>
     <string name="theme_import">导入</string>
     <string name="theme_export">导出</string>
     <string name="theme_reset_all">重置</string>
