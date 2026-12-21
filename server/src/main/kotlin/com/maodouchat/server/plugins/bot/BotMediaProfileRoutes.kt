@@ -17,16 +17,9 @@ internal fun Route.configureBotMediaProfileRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotMediaProfileReadRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
-        botSendRateLimiter = botSendRateLimiter,
-        json = json,
-        messagingV2Repository = messagingV2Repository,
+    configureBotReadProbeTableRoutes(
+        specs = BOT_MEDIA_PROFILE_READ_PROBE_ROUTES,
+        botRateLimiter = botSendRateLimiter,
     )
 
     configureBotMediaBehaviorRoutes(

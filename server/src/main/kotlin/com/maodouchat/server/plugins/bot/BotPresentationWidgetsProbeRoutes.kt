@@ -6,23 +6,11 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 展示·探测：ping 存活与 getMyStats 自检。 */
+/** Bot 展示·探测：getMyStats 自检（依赖仓储统计，不入 BotReadProbeTable；ping 已收敛至 BotReadProbeTable）。 */
 internal fun Route.configureBotPresentationWidgetsProbeRoutes(
     participantRepository: ConversationParticipantRepository,
     botRateLimiter: BoundedRateLimiter,
 ) {
-
-    get("/api/bot/ping") {
-        val bot = call.requireRateLimitedBot(botRateLimiter) ?: return@get
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, null, null, "ping")
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("botId", bot.id)
-put("ts", System.currentTimeMillis())
-        }
-    )
-    }
 
     get("/api/bot/getMyStats") {
         val bot = call.requireRateLimitedBot(botRateLimiter) ?: return@get

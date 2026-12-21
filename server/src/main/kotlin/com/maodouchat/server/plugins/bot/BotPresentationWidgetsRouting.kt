@@ -12,6 +12,10 @@ internal fun Route.configureBotPresentationWidgetsRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
+    configureBotReadProbeTableRoutes(
+        specs = BOT_WIDGET_PING_READ_PROBE_ROUTES,
+        botRateLimiter = botRateLimiter,
+    )
     configureBotPresentationWidgetsProbeRoutes(
         participantRepository = participantRepository,
         botRateLimiter = botRateLimiter,

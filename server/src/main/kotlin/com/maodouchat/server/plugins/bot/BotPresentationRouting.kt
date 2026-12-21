@@ -140,7 +140,8 @@ internal fun Route.configureBotPresentationRoutes(
         json = json,
     )
 
-    configureBotPresentationProbesRoutes(
+    configureBotReadProbeTableRoutes(
+        specs = BOT_HEALTH_READ_PROBE_ROUTES + BOT_TRUST_FLAGS_READ_PROBE_ROUTES,
         botRateLimiter = botRateLimiter,
     )
 

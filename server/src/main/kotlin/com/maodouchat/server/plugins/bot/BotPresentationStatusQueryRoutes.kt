@@ -10,7 +10,8 @@ internal fun Route.configureBotPresentationStatusQueryRoutes(
         botRateLimiter = botRateLimiter,
     )
 
-    configureBotPresentationStatusQueryMetaRoutes(
+    configureBotReadProbeTableRoutes(
+        specs = BOT_STATUS_META_READ_PROBE_ROUTES,
         botRateLimiter = botRateLimiter,
     )
 
