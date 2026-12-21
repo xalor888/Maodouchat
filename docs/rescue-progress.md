@@ -28,6 +28,7 @@
 | 202ed305f | 再裁 485 个同义反复 Oracle FuzzTest（-126,583L），仅留 47 个安全/解析守卫；同步修 TestPartitionPolicyTest 阈值。 |
 | 7c903aa64 | 复核收口：恢复误删的 4 个有效安全/策略测试（789L）；snapshot cache 归属不明不入缓存；恢复 loading 指示条宽。 |
 | a91dedfeb | 去掉 `expectedDeviceIds == null` 的本地旧会话快路径：无快照期望设备时不再跳过新设备发现（改测为仍发现新设备 5）。 |
+| 97ea5cdcd | Phase 3 设置首页去重：删 12+ 条重复假别名入口（7→1 通用、5→1 安全中心、壁纸去重），-155L。 |
 
 ## 验证
 
