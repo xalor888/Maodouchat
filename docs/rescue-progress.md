@@ -67,6 +67,7 @@
 | 1f2eb9980 | OIDC P0：ServerConfig OIDC 配置与校验；`OidcSupport` PKCE S256/state/nonce/verifier/redirectTo 清洗/ID Token claims 校验（iss/aud/exp/iat/nbf/nonce/sub/email_verified）/JWKS RSA≥2048 与 EC P-256 解析/RS256+ES256 验签；25 测试绿（路由/DB/HTTP 客户端待 P1）。 |
 | 80c699c02 | OIDC Provider HTTP 客户端：discovery/JWKS 1h 缓存单飞、kid miss 仅刷新一次、token exchange 脱敏、verifyIdToken 全链路、仅 https/禁重定向/10s 超时/256KB 上限；15 测试绿（路由/DB/会话签发待做）。 |
 | 858470c11 | OIDC 数据层：迁移 v15（`oidc_login_states`/`oauth_identities`）；`OidcSecretCipher` AES-256-GCM + HKDF 域分离加密 verifier/nonce；`OidcAuthRepository` 单次 state 消费（FOR UPDATE+DELETE）、绑定/解绑/查邮箱；45 定向测试绿。 |
+| 6ecc7db5d | OIDC 路由 P1a：`GET /api/auth/oidc/status`（匿名能力）与 `POST /api/auth/oidc/start`（PKCE S256/state/nonce 落库、redirectTo 清洗、每 IP 20/min、discover 失败 502/503 统一文案、复用客户端缓存）；两条进公开白名单与路由基线；7 测试 + 门禁 25 绿。 |
 
 ## 验证
 
