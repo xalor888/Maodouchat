@@ -89,6 +89,8 @@
 | 0b9ee36a9 | **Maodouchat_Matrix 分支收尾**：合并到 main（`:feature:matrix` 独立模块 + Rust SDK 客户端切片 + MatrixActivity/SyncService/通知中心）；冲突仅 `ClientArchitectureTest`（取 main 版本，避免旧分支整段覆盖）；`:feature:matrix` 39 tests（1 opt-in 跳过）、app 6204 tests / 0 failed、androidTest 编译通过。 |
 | 27f8bc355 | **Phase 2 批次 1：core 模块合并**：`:core:network` `:core:realtime` `:core:crypto` `:core:session` → 单一纯 JVM 模块 `:core:platform`（包名不变，125 个 .kt 字节级迁移、零逻辑改动，220 处 app import 无需改）；settings 由 12 模块降为 9；验证 platform 563 / testing 3 / model 832 / domain(messaging 4138、conversation 1546、groups 423、contacts 232、calls 592) / app 6204 全绿，androidTest 与 server 追溯门禁通过。 |
 | c0c5ea8fb | **Phase 2 批次 2：domain 模块合并**：`:domain:messaging` `:domain:conversation` `:domain:contacts` `:domain:groups` `:domain:calls` → 单一纯 JVM 模块 `:domain:core`（包名不变，1928 个 .kt 字节级迁移、零逻辑改动，349 处 app import 无需改）；settings 由 9 模块降为 **6**（app / core:model / core:platform / core:testing / domain:core / feature:matrix）；引入 junit-vintage 同跑原 JUnit4 用例；验证 :domain:core **6931**（强制重跑）/ testing 3 / platform 563 / model 832 / app 6204 全绿，androidTest 与 server 追溯+MCP 目录门禁通过。 |
+| d3590c933 | 愿景 P1 插件生态切片：`maodou-plugin/1` 声明式插件清单 + 加载器（**纯数据，不执行任何第三方代码**）：禁 script/code/eval/wasm/dex 等键、JSON 深度 ≤32、体积 ≤256KB、色值严格校验、槽位白名单；主题插件安装/卸载按 ARGB 快照精确回滚；装饰规则 API；主题编辑器「插件」分区 SAF 导入/卸载 + 启动载入容错；18 条中英文案（parity 3053）；PluginManifest 13 + PluginRegistry 5 测试绿，app 全量 6222 绿。 |
+| 2473547e3 | 愿景「想曰」消息级水印协议 `mw/1`（server 新包 `com.maodouchat.server.textwatermark`）：**模式 A 可逆载荷**（JSON{id,ts,kid} + HMAC-SHA256 16B tag，零宽字符逐位承载，base32 严格解码）与**模式 B 不可见溯源标记**（HMAC 派生短标记，可判定归属不可解载荷）；KDoc 诚实声明不抗裁剪/无机密性/碰撞率/体积膨胀/ZWJ emoji 副作用；13 测试绿（强制重跑），ServerArchitectureTest 8 绿。 |
 
 ## 验证
 
