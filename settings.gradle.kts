@@ -33,13 +33,12 @@ rootProject.name = "Maodouchat"
 // 而不是先占位。
 //
 // core/util、core/serialization 零生产引用，已在 Phase 1 绿区清理中移除。
-// :core 合并了原 core/model 与 core/platform（含 network、realtime、crypto、session、watermark）两个纯 JVM 模块（目录复用 core/model，包名保持不变，零行为变化）。
+// :core 合并了原 core/model、core/platform（含 network、realtime、crypto、session、watermark）与 core/testing（ArchUnit A01 门禁）三个纯 JVM 模块（目录复用 core/model，包名保持不变，零行为变化）。
 // domain/core 合并了原 domain/messaging、domain/conversation、domain/contacts、domain/groups、domain/calls 五个纯 JVM 模块（包名保持不变，零行为变化）。
 // 要判断某个模块是不是真在用，跑 `grep -rn "com.maodouchat.core.<模块>" app/src core domain server/src`。
 include(":app")
 include(
     ":core",
-    ":core:testing",
     ":domain:core",
 )
 project(":core").projectDir = file("core/model")

@@ -40,7 +40,7 @@ class ArchitectureTest {
      * 上面两条 ArchUnit 规则看着很硬，但有一个结构性盲区一直没人说过：
      * 本模块是纯 JVM，只能依赖同平台模块。原 `core/crypto`、`core/network`、
      * `core/realtime`、`core/session` 曾为 Android library（现已改为 JVM 并合并为
-     * `:core:platform`），往 `core/testing` 加 Android 依赖会「No matching variant」
+     * `:core`），往 `:core` 加 Android 依赖会「No matching variant」
      * 直接编译失败（历史实测：只补 core/util 之后，ArchUnit 共看见 103 个类 /
      * 4 个包；这 4 个 Android 模块的类一个都不在）。
      *
@@ -61,7 +61,7 @@ class ArchitectureTest {
         assertTrue(
             classes.size >= MIN_SCANNABLE_CLASSES,
             "ArchUnit 只看见 ${classes.size} 个类，低于下限 $MIN_SCANNABLE_CLASSES——" +
-                "有 JVM 模块掉出了 core/testing 的依赖表，A01 规则正在静默失效。",
+                "有 JVM 模块掉出了 :core 的依赖表，A01 规则正在静默失效。",
         )
 
         val scannable = classes.map { it.packageName }.toSortedSet()
@@ -74,7 +74,7 @@ class ArchitectureTest {
     }
 
     private companion object {
-        /** G222b 103 → G222c 四个模块全纳入后实测 194（现已合并为 :core:platform，包名与类数不变）。 */
+        /** G222b 103 → G222c 四个模块全纳入后实测 194（现已合并为 :core，包名与类数不变）。 */
         const val MIN_SCANNABLE_CLASSES = 190
 
         /**
@@ -82,7 +82,7 @@ class ArchitectureTest {
          * 对它们的约束由 :app 侧 ClientArchitectureTest 负责。
          */
         // 原四个模块（crypto / network / realtime / session）已全部由
-        // Android library 改为 org.jetbrains.kotlin.jvm 并合并为 :core:platform
+        // Android library 改为 org.jetbrains.kotlin.jvm 并合并为 :core
         // 纳入依赖表，结构性盲区已清零。这里留一个空集，让上面的断言可读；
         // 将来若又有模块退回 Android library，要如实登记回来。
         val STRUCTURALLY_UNREACHABLE_PACKAGES = emptySet<String>()

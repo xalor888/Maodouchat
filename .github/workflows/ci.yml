@@ -320,12 +320,12 @@ jobs:
       - name: Architecture check (A01 module dependency gate)
         run: ./gradlew checkArchitecture --no-daemon --console=plain
 
-      # 客户端架构门禁 + 热点棘轮。此前 :core:testing 被 include 进 settings，但
+      # 客户端架构门禁 + 热点棘轮。此前原 :core:testing 被 include 进 settings，但
       # 没有任何模块依赖它、CI 也从不调用它的 test 任务，于是 A01 的类级 ArchUnit 规则
       # 从未在 CI 上执行过（第三次「门禁不门禁」）。这一步让它真正运行：
-      # ArchUnit 规则 + 客户端架构门禁与热点棘轮（精确相等棘轮）。
+      # ArchUnit 规则（现已并入 :core 模块）+ 客户端架构门禁与热点棘轮（精确相等棘轮）。
       #
-      # 命令从 `:core:testing:test` 换成 `test -x :app:test`，点名式维护漏掉了
+      # 命令从原 `:core:testing:test` 换成 `test -x :app:test`，点名式维护漏掉了
       # 原 :core:crypto / :core:realtime / :core:session（现与 :core:model 合并为 :core）/ :domain:core（原 :domain:messaging 等）的 44 例
       # （含加密健康策略与身份信任状态机）：CI 没跑过，本地 run-tests.sh 也没有。
       # 同一个病，还是「绿着但其实没跑」。`test` 命中每个含该任务的子工程，将来新增

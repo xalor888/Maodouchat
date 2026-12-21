@@ -40,7 +40,6 @@ class MessagingInvariantTraceabilityTest {
         listOf(
             "server/src/test/kotlin", "app/src/test/java", "app/src/androidTest/java",
             "core/model/src/test/kotlin",
-            "core/testing/src/test/kotlin",
             "domain/core/src/test/kotlin",
         )
             .map { File(repoRoot, it) }
