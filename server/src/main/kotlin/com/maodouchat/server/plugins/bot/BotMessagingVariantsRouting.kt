@@ -29,7 +29,8 @@ internal fun Route.configureBotMessagingVariantsRoutes(
         json = json,
     )
 
-    configureBotMessagingSendVariantsRoutes(
+    configureBotSendVariantTableRoutes(
+        specs = BOT_SEND_VARIANT_TABLE,
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,
