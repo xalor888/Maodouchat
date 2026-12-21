@@ -38,7 +38,10 @@ class ChatInlineSendController(
         val sendOwnerUserId = ownerUserId()
         if (token().isBlank() || sendOwnerUserId.isBlank()) {
             updateState {
-                it.copy(isSending = false, groupEncryptionWarning = text(sessionExpiredRes))
+                it.copy(
+                    isSending = it.pendingSendCount > 0 || it.preparingAttachmentMessageIds.isNotEmpty(),
+                    groupEncryptionWarning = text(sessionExpiredRes),
+                )
             }
             return null
         }
@@ -54,7 +57,13 @@ class ChatInlineSendController(
         )
         val completion = CompletableDeferred<Boolean>()
         completions[msgId] = completion
-        updateState { it.copy(messages = mergeMessageVersions(it.messages, listOf(optimistic)), isSending = true) }
+        updateState {
+            it.copy(
+                messages = mergeMessageVersions(it.messages, listOf(optimistic)),
+                pendingSendCount = it.pendingSendCount + 1,
+                isSending = true,
+            )
+        }
         scope.launch {
             enqueueInlineViaMessagingV2(
                 optimistic = optimistic,
@@ -88,12 +97,13 @@ class ChatInlineSendController(
             when (result) {
                 is OutgoingMessageResult.Staged -> {
                     updateState { state ->
-                        state.copy(
-                            messages = state.messages.map {
-                                if (it.id == result.message.id) result.message else it
-                            },
-                            isSending = false,
-                        )
+                        finishInFlightSend(state) {
+                            it.copy(
+                                messages = it.messages.map { msg ->
+                                    if (msg.id == result.message.id) result.message else msg
+                                },
+                            )
+                        }
                     }
                     onMessageSent(result.message.chatId, preview, type.name)
                     completion.complete(true)
@@ -101,13 +111,14 @@ class ChatInlineSendController(
                 is OutgoingMessageResult.Failed -> {
                     val warning = sendFailureMessage(result.error)
                     updateState { state ->
-                        state.copy(
-                            messages = state.messages.map {
-                                if (it.id == result.message.id) result.message else it
-                            },
-                            isSending = false,
-                            groupEncryptionWarning = warning,
-                        )
+                        finishInFlightSend(state) {
+                            it.copy(
+                                messages = it.messages.map { msg ->
+                                    if (msg.id == result.message.id) result.message else msg
+                                },
+                                groupEncryptionWarning = warning,
+                            )
+                        }
                     }
                     logWarning(
                         "v2 inline enqueue failed: ${result.error.message}",
@@ -117,12 +128,23 @@ class ChatInlineSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            updateState { it.copy(isSending = false) }
+            updateState { state -> finishInFlightSend(state) }
             completion.cancel(error)
             throw error
         } finally {
             completions.remove(optimistic.id, completion)
         }
+    }
+
+    private fun finishInFlightSend(
+        state: ChatDetailUiState,
+        transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
+    ): ChatDetailUiState {
+        val nextPending = (state.pendingSendCount - 1).coerceAtLeast(0)
+        return transform(state).copy(
+            pendingSendCount = nextPending,
+            isSending = nextPending > 0 || state.preparingAttachmentMessageIds.isNotEmpty(),
+        )
     }
 
     /** 异常 → 用户可理解文案；原始 message 只进日志。 */

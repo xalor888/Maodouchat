@@ -396,6 +396,22 @@ class ChatFileTransferControllerTest {
     }
 
     @Test
+    fun cancelPreparingTransferKeepsIsSendingWhenPendingTextSendInFlight() {
+        val message = fileMessage("m1")
+        val harness = Harness(
+            state(messages = listOf(message), preparing = setOf("m1")).copy(
+                isSending = true,
+                pendingSendCount = 1,
+            ),
+            dispatcher,
+        )
+        harness.controller().cancelFileTransfer("m1")
+        assertTrue(harness.uiState.value.preparingAttachmentMessageIds.isEmpty())
+        assertTrue(harness.uiState.value.isSending)
+        assertEquals(1, harness.uiState.value.pendingSendCount)
+    }
+
+    @Test
     fun cancelTransferDoesNotDeleteWhenOwnerSessionChanged() = runTest {
         val message = fileMessage("m1")
         val cleanupDispatcher = StandardTestDispatcher(testScheduler)

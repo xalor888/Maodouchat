@@ -38,6 +38,10 @@ class ChatInlineSendControllerTest {
     private fun fakeFacade(
         staged: MutableList<Message> = mutableListOf(),
         stageError: Throwable? = null,
+        stageHandler: suspend (Message) -> Unit = { message ->
+            if (stageError != null) throw stageError
+            staged += message
+        },
     ) = ChatOutgoingFacade(
         getCachedConversation = { chat },
         fetchConversations = { listOf(chat) },
@@ -63,14 +67,8 @@ class ChatInlineSendControllerTest {
             )
         },
         hydrateConversation = { resolvedChat, _, peerId -> ResolvedOutgoingChat(resolvedChat.id, resolvedChat, peerId) },
-        stageDurableMessage = { message, _, _, _ ->
-            if (stageError != null) throw stageError
-            staged += message
-        },
-        retryDurableMessage = { message, _, _, _ ->
-            if (stageError != null) throw stageError
-            staged += message
-        },
+        stageDurableMessage = { message, _, _, _ -> stageHandler(message) },
+        retryDurableMessage = { message, _, _, _ -> stageHandler(message) },
         persistFailedMessage = {},
     )
 
@@ -87,6 +85,10 @@ class ChatInlineSendControllerTest {
         stageError: Throwable? = null,
         token: String = "tok",
         ownerUserId: String = "owner-1",
+        stageHandler: suspend (Message) -> Unit = { message ->
+            if (stageError != null) throw stageError
+            staged += message
+        },
     ) = ChatInlineSendController(
         scope = scope,
         ownerUserId = { ownerUserId },
@@ -102,7 +104,7 @@ class ChatInlineSendControllerTest {
         },
         mergeMessages = ::mergeMessageVersions,
         completions = completions,
-        outgoingFacade = fakeFacade(staged, stageError),
+        outgoingFacade = fakeFacade(staged, stageError, stageHandler),
         onMessageSent = { chatId, preview, typeName -> sentEvents += Triple(chatId, preview, typeName) },
         sessionExpiredRes = expiredRes,
         sendFailureText = { kind ->
@@ -235,5 +237,54 @@ class ChatInlineSendControllerTest {
 
         assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
         assertFalse(harness.current.groupEncryptionWarning!!.contains("x".repeat(10)))
+    }
+
+    @Test
+    fun blankTokenDuringInFlightSendKeepsIsSendingTrue() = runTest(dispatcher) {
+        val harness = Harness(
+            state().copy(isSending = true, pendingSendCount = 1),
+        )
+        val sent = harness.controller(backgroundScope, token = "").sendInlineContent(
+            "sticker-1", MessageType.STICKER, "preview-sticker",
+        )
+
+        assertNull(sent)
+        assertEquals("text:$expiredRes", harness.current.groupEncryptionWarning)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+    }
+
+    @Test
+    fun concurrentInlineSendsKeepIsSendingUntilAllFinish() = runTest(dispatcher) {
+        val gate1 = CompletableDeferred<Unit>()
+        val gate2 = CompletableDeferred<Unit>()
+        val gates = mapOf("sticker-1" to gate1, "sticker-2" to gate2)
+        val harness = Harness(state())
+        val controller = harness.controller(
+            backgroundScope,
+            stageHandler = { message ->
+                gates.getValue(message.content).await()
+                harness.staged += message
+            },
+        )
+
+        val id1 = controller.sendInlineContent("sticker-1", MessageType.STICKER, "p1")
+        assertTrue(id1 != null)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+
+        val id2 = controller.sendInlineContent("sticker-2", MessageType.STICKER, "p2")
+        assertTrue(id2 != null && id2 != id1)
+        assertTrue(harness.current.isSending)
+        assertEquals(2, harness.current.pendingSendCount)
+
+        gate1.complete(Unit)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+
+        gate2.complete(Unit)
+        assertFalse(harness.current.isSending)
+        assertEquals(0, harness.current.pendingSendCount)
+        assertEquals(2, harness.staged.size)
     }
 }

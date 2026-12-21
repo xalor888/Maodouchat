@@ -86,6 +86,7 @@ class ChatComposerSendController(
                 messages = mergeMessageVersions(it.messages, listOf(optimistic)),
                 inputText = if (allowed.clearDraft) "" else it.inputText,
                 groupEncryptionWarning = null,
+                pendingSendCount = it.pendingSendCount + 1,
                 isSending = true,
                 silentSend = if (allowed.consumeSilent) false else it.silentSend
             )
@@ -136,17 +137,18 @@ class ChatComposerSendController(
             }
             when (result) {
                 is OutgoingMessageResult.Staged -> updateState { state ->
-                    state.copy(
-                        messages = state.messages.map {
-                            if (it.id == result.message.id) result.message else it
-                        },
-                        isSending = false,
-                    )
+                    finishInFlightSend(state) {
+                        it.copy(
+                            messages = it.messages.map { msg ->
+                                if (msg.id == result.message.id) result.message else msg
+                            },
+                        )
+                    }
                 }
                 is OutgoingMessageResult.Failed -> {
                     if (result.durableCommitCompleted) {
                         // durable 提交已成功：后置异常只记 convergence，气泡保持原状态，不能标红。
-                        updateState { it.copy(isSending = false) }
+                        updateState { state -> finishInFlightSend(state) }
                         logWarning(
                             "v2 text enqueue post-commit convergence warning: ${result.error.message}",
                             result.error,
@@ -154,13 +156,14 @@ class ChatComposerSendController(
                     } else {
                         val warning = sendFailureMessage(result.error)
                         updateState { state ->
-                            state.copy(
-                                messages = state.messages.map {
-                                    if (it.id == result.message.id) result.message else it
-                                },
-                                isSending = false,
-                                groupEncryptionWarning = warning,
-                            )
+                            finishInFlightSend(state) {
+                                it.copy(
+                                    messages = it.messages.map { msg ->
+                                        if (msg.id == result.message.id) result.message else msg
+                                    },
+                                    groupEncryptionWarning = warning,
+                                )
+                            }
                         }
                         logWarning(
                             "v2 text enqueue failed: ${result.error.message}",
@@ -170,9 +173,20 @@ class ChatComposerSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            updateState { it.copy(isSending = false) }
+            updateState { state -> finishInFlightSend(state) }
             throw error
         }
+    }
+
+    private fun finishInFlightSend(
+        state: ChatDetailUiState,
+        transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
+    ): ChatDetailUiState {
+        val nextPending = (state.pendingSendCount - 1).coerceAtLeast(0)
+        return transform(state).copy(
+            pendingSendCount = nextPending,
+            isSending = nextPending > 0 || state.preparingAttachmentMessageIds.isNotEmpty(),
+        )
     }
 
     /**

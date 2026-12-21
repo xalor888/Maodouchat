@@ -182,7 +182,6 @@ internal fun ChatDetailVoiceAndSendBar(
                     .background(
                         when {
                             isRecording -> Color.Transparent
-                            canSend && isSending -> MaterialTheme.colorScheme.surfaceVariant
                             canSend && silentSend -> MaterialTheme.colorScheme.secondary
                             canSend -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
@@ -256,7 +255,6 @@ internal fun ChatDetailVoiceAndSendBar(
                     .then(
                         if (canSend && !isRecording) {
                             Modifier.combinedClickable(
-                                enabled = !isSending,
                                 interactionSource = sendInteraction,
                                 indication = null,
                                 onClick = {
@@ -284,7 +282,7 @@ internal fun ChatDetailVoiceAndSendBar(
                     canSend -> Icon(
                         Icons.AutoMirrored.Outlined.Send,
                         contentDescription = stringResource(R.string.chat_send),
-                        tint = if (isSending) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                     )
                     else -> Icon(

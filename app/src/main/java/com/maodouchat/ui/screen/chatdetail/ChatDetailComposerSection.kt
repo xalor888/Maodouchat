@@ -82,7 +82,6 @@ internal fun ChatDetailComposerSection(
         onSaveEdit = onSaveEdit,
         onCancelEdit = onCancelEdit,
         onSend = {
-            if (state.isSending) return@ComposerPane
             viewModel.sendMessage(replyTarget = targets.replyTarget)
             targets.replyTarget = null
         },

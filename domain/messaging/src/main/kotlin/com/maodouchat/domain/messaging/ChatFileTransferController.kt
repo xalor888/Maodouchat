@@ -169,7 +169,11 @@ class ChatFileTransferController(
                     fileTransferStates = state.fileTransferStates - messageId,
                     fileTransferErrors = state.fileTransferErrors - messageId,
                     preparingAttachmentMessageIds = remainingPreparing,
-                    isSending = if (preparing && remainingPreparing.isEmpty()) false else state.isSending
+                    isSending = if (preparing && remainingPreparing.isEmpty()) {
+                        state.pendingSendCount > 0
+                    } else {
+                        state.isSending
+                    }
                 )
             }
         }

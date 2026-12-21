@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +41,10 @@ class ChatComposerSendControllerTest {
         staged: MutableList<Message> = mutableListOf(),
         stageError: Throwable? = null,
         convergence: MutableList<Pair<String, Throwable>> = mutableListOf(),
+        stageHandler: suspend (Message) -> Unit = { message ->
+            if (stageError != null) throw stageError
+            staged += message
+        },
     ) = ChatOutgoingFacade(
         getCachedConversation = { chat },
         fetchConversations = { listOf(chat) },
@@ -65,14 +70,8 @@ class ChatComposerSendControllerTest {
             )
         },
         hydrateConversation = { resolvedChat, _, peerId -> ResolvedOutgoingChat(resolvedChat.id, resolvedChat, peerId) },
-        stageDurableMessage = { message, _, _, _ ->
-            if (stageError != null) throw stageError
-            staged += message
-        },
-        retryDurableMessage = { message, _, _, _ ->
-            if (stageError != null) throw stageError
-            staged += message
-        },
+        stageDurableMessage = { message, _, _, _ -> stageHandler(message) },
+        retryDurableMessage = { message, _, _, _ -> stageHandler(message) },
         persistFailedMessage = {},
         onConvergenceWarning = { message, error -> convergence += message to error },
     )
@@ -94,6 +93,10 @@ class ChatComposerSendControllerTest {
         token: String = "tok",
         requireSilentSend: Boolean = true,
         botInboxError: Throwable? = null,
+        stageHandler: suspend (Message) -> Unit = { message ->
+            if (stageError != null) throw stageError
+            staged += message
+        },
     ) = ChatComposerSendController(
         scope = scope,
         ownerUserId = { "owner-1" },
@@ -117,7 +120,7 @@ class ChatComposerSendControllerTest {
             botInbox += listOf(liveToken, chatId, plaintext, isGroup, peerId)
             if (botInboxError != null) throw botInboxError
         },
-        outgoingFacade = fakeFacade(staged, stageError, convergence),
+        outgoingFacade = fakeFacade(staged, stageError, convergence, stageHandler),
         mentionsEnabled = { true },
         logWarning = { message, error -> warnings += message to error },
         sendInFlightRes = inFlightRes,
@@ -187,12 +190,118 @@ class ChatComposerSendControllerTest {
     }
 
     @Test
-    fun sendMessageAlreadySendingReturnsFalse() = runTest(dispatcher) {
-        val harness = Harness(state(isSending = true))
-        val sent = harness.controller(backgroundScope).sendMessage()
+    fun sendMessageAllowsConcurrentInFlightSendsAndTracksPendingCount() = runTest(dispatcher) {
+        val gate1 = CompletableDeferred<Unit>()
+        val gate2 = CompletableDeferred<Unit>()
+        val gates = mapOf("first" to gate1, "second" to gate2)
+        val harness = Harness(state(inputText = "first"))
+        val controller = harness.controller(
+            backgroundScope,
+            stageHandler = { message ->
+                gates.getValue(message.content).await()
+                harness.staged += message
+            },
+        )
 
-        assertFalse(sent)
-        assertEquals("text:$inFlightRes", harness.current.groupEncryptionWarning)
+        val sent1 = controller.sendMessage()
+        assertTrue(sent1)
+        assertEquals("", harness.current.inputText)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+        assertEquals(1, harness.current.messages.size)
+        val firstId = harness.current.messages[0].id
+
+        harness.current = harness.current.copy(inputText = "second")
+        val sent2 = controller.sendMessage()
+        assertTrue(sent2)
+        assertEquals("", harness.current.inputText)
+        assertTrue(harness.current.isSending)
+        assertEquals(2, harness.current.pendingSendCount)
+        assertEquals(2, harness.current.messages.size)
+        val secondId = harness.current.messages.first { it.content == "second" }.id
+        assertTrue(firstId != secondId)
+
+        gate1.complete(Unit)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+        assertEquals(1, harness.staged.size)
+
+        gate2.complete(Unit)
+        assertFalse(harness.current.isSending)
+        assertEquals(0, harness.current.pendingSendCount)
+        assertEquals(2, harness.staged.size)
+    }
+
+    @Test
+    fun sendMessageDoubleTapAfterInputClearedIsRejected() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val harness = Harness(state(inputText = "same"))
+        val controller = harness.controller(
+            backgroundScope,
+            stageHandler = { message ->
+                gate.await()
+                harness.staged += message
+            },
+        )
+
+        assertTrue(controller.sendMessage())
+        assertEquals("", harness.current.inputText)
+        assertEquals(1, harness.current.messages.size)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+
+        val secondTap = controller.sendMessage()
+        assertFalse(secondTap)
+        assertEquals("text:$emptyRes", harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.current.messages.size)
+        assertTrue(harness.current.isSending)
+        assertEquals(1, harness.current.pendingSendCount)
+
+        gate.complete(Unit)
+        assertFalse(harness.current.isSending)
+        assertEquals(0, harness.current.pendingSendCount)
+        assertEquals(1, harness.staged.size)
+    }
+
+    @Test
+    fun sendMessageConcurrentFailureOnlyMarksFailedBubbleAndKeepsOtherInFlight() = runTest(dispatcher) {
+        val gate1 = CompletableDeferred<Unit>()
+        val gate2 = CompletableDeferred<Unit>()
+        val harness = Harness(state(inputText = "will-fail"))
+        val controller = harness.controller(
+            backgroundScope,
+            stageHandler = { message ->
+                if (message.content == "will-fail") {
+                    gate1.await()
+                    throw RuntimeException("boom")
+                } else {
+                    gate2.await()
+                    harness.staged += message
+                }
+            },
+        )
+
+        assertTrue(controller.sendMessage())
+        harness.current = harness.current.copy(inputText = "will-succeed")
+        assertTrue(controller.sendMessage())
+        assertEquals(2, harness.current.pendingSendCount)
+        assertTrue(harness.current.isSending)
+
+        gate1.complete(Unit)
+        val failedMsg = harness.current.messages.first { it.content == "will-fail" }
+        val pendingMsg = harness.current.messages.first { it.content == "will-succeed" }
+        assertEquals(MessageStatus.FAILED, failedMsg.status)
+        assertEquals(MessageStatus.SENDING, pendingMsg.status)
+        assertEquals("text:$failedRes", harness.current.groupEncryptionWarning)
+        assertEquals(1, harness.current.pendingSendCount)
+        assertTrue(harness.current.isSending)
+
+        gate2.complete(Unit)
+        assertEquals(MessageStatus.FAILED, harness.current.messages.first { it.content == "will-fail" }.status)
+        assertEquals(MessageStatus.SENDING, harness.current.messages.first { it.content == "will-succeed" }.status)
+        assertEquals(0, harness.current.pendingSendCount)
+        assertFalse(harness.current.isSending)
+        assertEquals(1, harness.staged.size)
     }
 
     @Test

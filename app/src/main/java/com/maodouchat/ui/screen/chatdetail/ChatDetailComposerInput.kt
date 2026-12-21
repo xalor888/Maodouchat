@@ -56,7 +56,7 @@ import com.maodouchat.ui.theme.UnreadRed
  *
  * @param value 当前输入文本
  * @param onValueChange 文本变化
- * @param isSending 是否正在发送（发送中禁用回车发送，防重复）
+ * @param isSending 是否正在发送（保留以兼容调用方；连发已放开，重复回车由输入框清空后的 BLANK 守卫拦住）
  * @param pendingInsert 待插入文本（表情面板点 emoji 时由上层送到光标处）；
  *   非空时插入到当前选区（选区非空则替换选区），插入后光标停在插入内容之后。
  * @param onInsertConsumed 待插入文本已被消费（上层据此清空 pendingInsert）
@@ -146,7 +146,7 @@ internal fun ChatDetailComposerInput(
                         imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default
                     ),
                     keyboardActions = KeyboardActions(
-                        onSend = { if (enterToSend && !isSending) onSend() }
+                        onSend = { if (enterToSend) onSend() }
                     ),
                     modifier = Modifier
                         .fillMaxWidth()

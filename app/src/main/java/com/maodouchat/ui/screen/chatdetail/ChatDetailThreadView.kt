@@ -229,7 +229,7 @@ internal fun ChatDetailThreadView(
             }
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
             IconButton(
-                enabled = input.isNotBlank() && !state.isSending,
+                enabled = input.isNotBlank(),
                 onClick = {
                     val body = input.trim()
                     if (body.isNotEmpty()) {

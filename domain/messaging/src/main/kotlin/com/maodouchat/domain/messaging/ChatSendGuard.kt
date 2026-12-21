@@ -57,9 +57,8 @@ object ChatSendGuard {
         replyTarget: Message? = null,
         forcedMeta: MessageMeta? = null,
     ): SendDecision {
-        // 重入保护必须最先：快速双击在 isSending 置位前的同帧窗口会各生成不同 msgId，
-        // 服务端按 requestedId 去重拦不住，于是出现重复可见气泡。
-        if (state.isSending) return SendDecision.Reject(SendRejectReason.ALREADY_SENDING)
+        // 允许快速连续发消息（多条在途）：不再因 state.isSending 硬拒绝。
+        // 输入框发送后同步清空，重复双击自然命中下方 BLANK 守卫。
 
         val rawText = (forceText ?: state.inputText).trim()
         val text = if (rawText.length > MAX_TEXT_LENGTH) rawText.take(MAX_TEXT_LENGTH) else rawText

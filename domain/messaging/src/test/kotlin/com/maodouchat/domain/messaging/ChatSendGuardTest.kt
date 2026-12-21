@@ -131,7 +131,7 @@ class ChatSendGuardTest {
     }
 
     @Test
-    fun `an in-flight send blocks reentry so double taps cannot duplicate bubbles`() {
+    fun `an in-flight send allows a new non-blank message for rapid sending`() {
         val result = ChatSendGuard.checkSend(
             state = state(isSending = true, inputText = "hi"),
             ownerUserId = "me",
@@ -140,8 +140,37 @@ class ChatSendGuardTest {
             forceText = null,
             mentionsEnabled = true,
         )
+        assertIs<SendDecision.Allow>(result)
+        assertEquals("hi", result.text)
+        assertTrue(result.clearDraft)
+    }
+
+    @Test
+    fun `an in-flight send still rejects blank input after the composer clears`() {
+        val result = ChatSendGuard.checkSend(
+            state = state(isSending = true, inputText = ""),
+            ownerUserId = "me",
+            token = "tok",
+            silent = null,
+            forceText = null,
+            mentionsEnabled = true,
+        )
         assertIs<SendDecision.Reject>(result)
-        assertEquals(SendRejectReason.ALREADY_SENDING, result.reason)
+        assertEquals(SendRejectReason.BLANK, result.reason)
+    }
+
+    @Test
+    fun `an in-flight send still enforces blocked contact guard`() {
+        val result = ChatSendGuard.checkSend(
+            state = state(isSending = true, inputText = "hi", isContactBlocked = true),
+            ownerUserId = "me",
+            token = "tok",
+            silent = null,
+            forceText = null,
+            mentionsEnabled = true,
+        )
+        assertIs<SendDecision.Reject>(result)
+        assertEquals(SendRejectReason.BLOCKED, result.reason)
     }
 
     // 群 @所有人

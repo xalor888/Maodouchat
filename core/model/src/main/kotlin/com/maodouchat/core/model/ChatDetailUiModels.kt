@@ -47,6 +47,8 @@ data class ChatDetailUiState(
     val voicePreviewPath: String? = null,
     val voicePreviewDurationMs: Long = 0L,
     val isSending: Boolean = false,
+    /** 当前在途的文本/内联发送协程计数；所有在途发送与准备中附件结束后 isSending 才回到 false。 */
+    val pendingSendCount: Int = 0,
     val isReporting: Boolean = false,
     val identityWarning: String? = null,
     val safetyCode: String? = null,
