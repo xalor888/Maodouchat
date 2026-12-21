@@ -235,6 +235,29 @@ class OidcProviderClientTest {
     }
 
     @Test
+    fun `discover rejects literal private loopback and metadata IP endpoints`() {
+        val metadataIssuer = OidcProviderClient(
+            config = defaultConfig(issuerOverride = "https://169.254.169.254/latest"),
+            http = FakeTransport(),
+        )
+        assertIs<OidcProviderResult.Failure>(metadataIssuer.discover())
+
+        for ((field, doc) in listOf(
+            "token_endpoint" to discoveryJson(tokenValue = "https://10.0.0.5/token"),
+            "jwks_uri" to discoveryJson(jwksValue = "https://192.168.1.10/jwks"),
+            "authorization_endpoint" to discoveryJson(authValue = "https://[fd00::1]/authorize"),
+        )) {
+            val client = OidcProviderClient(
+                config = defaultConfig(),
+                http = FakeTransport(onGet = { jsonResponse(200, doc) }),
+            )
+            val result = assertIs<OidcProviderResult.Failure>(client.discover())
+            val err = assertIs<OidcProviderError.InvalidUrl>(result.error)
+            assertEquals(field, err.field)
+        }
+    }
+
+    @Test
     fun `discover rejects redirects and non-2xx and invalid json`() {
         for (status in listOf(302, 404, 500)) {
             val client = OidcProviderClient(

@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.net.InetAddress
 import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -290,8 +291,37 @@ private fun validateOidcUrl(
         }
         return UrlValidation.Invalid(OidcProviderError.InvalidUrl(field, reason))
     }
+    // SSRF 硬防线：拒绝字面量私网/回环/链路本地/元数据 IP（含 IPv4 CGNAT 与 IPv6 ULA）。
+    if (isDisallowedLiteralIp(host) && !(allowLoopbackHttp && isLoopbackHost(host))) {
+        return UrlValidation.Invalid(
+            OidcProviderError.InvalidUrl(field, "$field must not target a private, loopback, or link-local address.")
+        )
+    }
     val normalizedScheme = scheme + trimmed.substring(trimmed.indexOf("://"))
     return UrlValidation.Valid(uri, normalizedScheme)
+}
+
+private fun isDisallowedLiteralIp(host: String): Boolean {
+    val normalized = host.removePrefix("[").removeSuffix("]")
+    val isV4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(normalized)
+    val isV6 = normalized.contains(':')
+    if (!isV4 && !isV6) return false
+    val address = runCatching { InetAddress.getByName(normalized) }.getOrNull() ?: return true
+    if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
+        address.isSiteLocalAddress || address.isMulticastAddress
+    ) {
+        return true
+    }
+    val bytes = address.address
+    if (bytes.size == 4) {
+        val a = bytes[0].toInt() and 0xff
+        val b = bytes[1].toInt() and 0xff
+        if (a == 100 && b in 64..127) return true // 100.64.0.0/10 CGNAT
+    } else if (bytes.size == 16) {
+        val first = bytes[0].toInt() and 0xff
+        if ((first and 0xfe) == 0xfc) return true // fc00::/7 unique local
+    }
+    return false
 }
 
 private fun isLoopbackHost(host: String): Boolean =
