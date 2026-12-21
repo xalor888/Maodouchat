@@ -1,0 +1,2 @@
+12-14 15:07:20.654  8716  8731 I MatrixSameAccount: same-account SAS verification completed=false
+12-14 15:07:21.716  8716  8731 I MatrixSameAccount: MATRIX_SAME_ACCOUNT_VERIFIED=user=@same_e4d9c32f:mdmatrix.local firstDevice=zkiGDEER decrypted=[verified-hello-1797232040705]

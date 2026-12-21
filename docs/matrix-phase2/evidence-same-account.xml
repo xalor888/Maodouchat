@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T07:07:21" hostname="localhost">
+  <testsuite name="com.maodouchat.feature.matrix.MatrixSameAccountVerificationTest" tests="1" failures="0" errors="0" skipped="0" time="1.945" timestamp="2026-12-14T07:07:21" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5560" />
+    </properties>
+    <testcase name="same_account_two_devices_verify_then_decrypt" classname="com.maodouchat.feature.matrix.MatrixSameAccountVerificationTest" time="1.945" />
+  </testsuite>
+</testsuites>

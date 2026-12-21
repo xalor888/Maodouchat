@@ -1,0 +1,4 @@
+{
+  "org.matrix.e2e_cross_signing": true,
+  "org.matrix.simplified_msc3575": true
+}

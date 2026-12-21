@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-14T07:07:00" hostname="localhost">
+  <testsuite name="com.maodouchat.feature.matrix.MatrixE2eeLiveTest" tests="1" failures="0" errors="0" skipped="0" time="3.425" timestamp="2026-12-14T07:07:00" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5560" />
+    </properties>
+    <testcase name="two_accounts_text_and_image_are_encrypted_and_decryptable" classname="com.maodouchat.feature.matrix.MatrixE2eeLiveTest" time="3.425" />
+  </testsuite>
+</testsuites>
