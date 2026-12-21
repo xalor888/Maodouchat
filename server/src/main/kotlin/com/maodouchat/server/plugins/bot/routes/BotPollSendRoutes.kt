@@ -11,7 +11,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 投票发送：sendPoll / sendDice。 */
+/** Bot 投票发送：sendPoll。 */
 internal fun Route.configureBotPollSendRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -76,46 +76,6 @@ internal fun Route.configureBotPollSendRoutes(
 put("ok", true)
 putJsonElement("poll", poll)
 put("messageId", msgId)
-        }
-    )
-    }
-
-    post("/api/bot/sendDice") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val fields = when (val parsed = parseBotSendDiceFields(obj)) {
-            is BotSendDiceFieldsResult.Ok -> parsed.fields
-            BotSendDiceFieldsResult.MissingRequired ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId required"))
-        }
-        val chatId = fields.chatId
-        if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
-        }
-        if (!com.maodouchat.server.service.RuntimeConfigService.isGroupPlayEnabled()) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("group play disabled"))
-        }
-        val value = (1..fields.sides).random()
-        val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
-        val now = System.currentTimeMillis()
-        val content = buildBotDiceContent(fields.diceEmoji, value, fields.sides)
-        val ok = runCatchingBotPublish {
-            serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "TEXT")
-        }.getOrDefault(false)
-        if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "sendDice")
-        val botMessage = com.maodouchat.server.model.MessageResponse(
-            id = msgId, chatId = chatId, senderId = bot.id, content = content,
-            type = "TEXT", timestamp = now, status = "SENT"
-        )
-        fanoutBotMessage(userRepo, conversationParticipantRepo, json, bot.id, chatId, botMessage, messagingV2Repository = messagingV2Repository)
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("messageId", msgId)
-put("value", value)
-put("sides", fields.sides)
         }
     )
     }

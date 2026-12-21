@@ -375,6 +375,7 @@ class RouteRegistrySplitTest {
             "BotCallbackQueryRoutes.kt",
             "BotPollRouting.kt",
             "BotPollSendRoutes.kt",
+            "BotDiceSendTable.kt",
             "BotPollVoteRoutes.kt",
             "BotChatModerationRouting.kt",
             "BotChatLeaveRoutes.kt",

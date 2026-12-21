@@ -22,6 +22,16 @@ internal fun Route.configureBotPollRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
+    configureBotDiceSendTableRoutes(
+        specs = BOT_DICE_SEND_TABLE.filter { it.kind == BotDiceSendKind.DICE },
+        userRepo = userRepo,
+        serviceMessageRepo = serviceMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        json = json,
+        messagingV2Repository = messagingV2Repository,
+    )
+
     configureBotPollVoteRoutes(
         botSendRateLimiter = botSendRateLimiter,
         conversationParticipantRepo = conversationParticipantRepo,
