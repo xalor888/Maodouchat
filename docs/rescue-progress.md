@@ -78,6 +78,7 @@
 | e1a43e819 | OIDC SSRF 加固：issuer/discovery 返回的 authorization/token/jwks 端点拒绝字面量私网/回环/链路本地/元数据 IP（含 IPv4 CGNAT、IPv6 ULA），仅显式 allowLoopbackHttp 测试模式放行回环；OidcProviderClientTest 15→16 绿。 |
 | (Round55 指标) | 当前生产 3,530 文件 / 287,842 行，测试 1,931 / 293,652，合计 581,494；相对基线净删约 35.2 万行（+27,719/−379,713，3,334 文件，123 提交）。 |
 | 186530c9a | OIDC 可选自动注册：`OIDC_ALLOW_REGISTRATION=true` + 全局允许注册 + 已验证邮箱 + 非黑名单域名 → 创建全新账号（随机不可猜密码）并绑定 subject；邮箱已存在时绝不自动合并仍 403 OIDC_ACCOUNT_NOT_LINKED；OIDC 路由/客户端测试绿。 |
+| 3fcf98a35 | OIDC 可选自动关联：仅当运维显式 `OIDC_AUTO_LINK_VERIFIED_EMAIL=true` 时，已验证 provider 邮箱匹配的既有账号自动 `bindIdentity` 后登录；默认仍禁止按邮箱合并（防接管）。OIDC 路由测试绿。 |
 
 ## 验证
 
