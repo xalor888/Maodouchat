@@ -86,6 +86,7 @@
 | 290a62300 | 复核整改：Android OIDC pendingAttempt 持久化到 SharedPreferences（仅 baseUrl+startedAt，不存 code/token），进程重建后深链回调仍可恢复并一次性消费清 prefs；8 条持久化/恢复测试 + OIDC/深链测试 22 绿。 |
 | (复核 PG 验证) | 启动本地真实 PostgreSQL 16.16（127.0.0.1:55432），`POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest`：**22 suites / 60 tests / 0 failed / 0 skipped**（1m21s），含 PostgresMigrationMatrixTest（v1→v16）、PostgresUpgradeDataPreservationTest、PostgresLegacySchemaUpgradeTest 等。 |
 | bb49e5589 | 复核整改 Phase2 切片：新增 `SERVER_PROFILE=lite|full`（默认 full）；lite 不注册 Bot/Admin/Developer 路由面、保留核心 IM/E2EE/频道/隐私/OIDC；非法值 validate fail-closed；ServerProfileConfigTest + full 路由快照门禁绿。 |
+| 0b9ee36a9 | **Maodouchat_Matrix 分支收尾**：合并到 main（`:feature:matrix` 独立模块 + Rust SDK 客户端切片 + MatrixActivity/SyncService/通知中心）；冲突仅 `ClientArchitectureTest`（取 main 版本，避免旧分支整段覆盖）；`:feature:matrix` 39 tests（1 opt-in 跳过）、app 6204 tests / 0 failed、androidTest 编译通过。 |
 
 ## 验证
 

@@ -66,7 +66,7 @@
 
 - Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`，默认 full；lite 不注册 Bot/Admin/Developer 路由面，核心 IM 保留，配置 fail-closed）。**仍未做**：Bot/Admin 路由表驱动、`plugins` 真实子包、客户端模块 12→4、`ChatDetailViewModel` 三 Store 拆分、WebRTCManager 三块拆分、手写 AppGraph/AccountSessionComponent 取代 `MaodouchatApp`。
 - Phase 4 统一事件流协议（`user_pts/chat_seq/device_seq` 单同步游标、群密文单份+指针投递等）：**未做**。
-- `Maodouchat_Matrix` 分支收尾：**未开始**（按用户要求最后处理）。
+- `Maodouchat_Matrix` 分支收尾：**已合入 main**（`0b9ee36a9`，merge commit；`:feature:matrix` 独立模块 8 suites / 39 tests 通过，`MatrixLiveHomeserverTest` 需真实 homeserver 故跳过；`:app:testDebugUnitTest` 6204 / 0 failed / 1 skipped，`:app:compileDebugAndroidTestKotlin` 通过）。原分支指针仍停在 `5978f06f3`，可删除或继续维护。
 
 ### 4.3 已知风险/待后续
 
