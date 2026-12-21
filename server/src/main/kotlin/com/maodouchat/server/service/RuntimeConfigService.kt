@@ -6,6 +6,7 @@ import com.maodouchat.server.db.serverTransaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -342,6 +343,11 @@ object RuntimeConfigService {
      */
     fun ensureStarted() {
         scheduleRefreshIfStale()
+    }
+
+    /** 停机时取消后台刷新（此前 refreshScope 从未 cancel — 审计列出的 7 处泄露之一）。 */
+    fun shutdown() {
+        refreshScope.cancel()
     }
 
     private fun publishLocal(values: Map<String, String>) {

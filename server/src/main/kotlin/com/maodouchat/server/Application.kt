@@ -170,6 +170,7 @@ fun main() {
             LocalRealtimeBus.useBackend(null)
             realtimeBus?.close()
             BotWebhookService.fallbackScope.cancel()
+            com.maodouchat.server.service.RuntimeConfigService.shutdown()
             aiGateway.close()
             rateLimitSampler.shutdownNow()
             runCatching { dataSource.close() }
