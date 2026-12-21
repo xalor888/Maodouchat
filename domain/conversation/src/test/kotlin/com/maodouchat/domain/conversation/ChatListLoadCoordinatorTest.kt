@@ -59,6 +59,31 @@ class ChatListLoadCoordinatorTest {
     }
 
     @Test
+    fun coldStartSeedsLocalCachedChatsBeforeRemoteResponds() = runTest(dispatcher) {
+        var state = ChatListLoadState()
+        val remote = CompletableDeferred<Result<List<ChatDto>>>()
+        val coordinator = buildCoordinator(
+            getState = { state },
+            updateState = { state = it(state) },
+            getAllChats = { flowOf(listOf(Chat(id = "cached", lastMessage = "local"))) },
+            fetchRemoteChats = { remote.await() },
+        )
+
+        coordinator.requestLoadChats(Trigger.USER_REFRESH)
+        runCurrent()
+
+        // 远端还没返回时，本地缓存会话已经上屏（不再停在骨架屏）。
+        assertEquals(listOf("cached"), state.chats.map { it.id })
+        assertFalse(state.isLoading)
+
+        remote.complete(Result.success(listOf(ChatDto(id = "cached", lastMessage = "remote", lastMessageTime = 1))))
+        runCurrent()
+
+        assertEquals("remote", state.chats.single().lastMessage)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
     fun reconnectDebouncesSilentReload() = runTest(dispatcher) {
         var state = ChatListLoadState(isLoading = true, chats = listOf(Chat(id = "keep")))
         var fetchCount = 0

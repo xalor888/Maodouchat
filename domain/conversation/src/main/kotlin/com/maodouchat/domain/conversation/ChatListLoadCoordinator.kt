@@ -130,6 +130,21 @@ class ChatListLoadCoordinator(
                     finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
                     return@launch
                 }
+                // 离线优先（Telegram 体感）：冷启动/空列表时先把本地 SQLCipher 缓存会话
+                // 直接上屏，不必等远端 /chats 返回（弱网下此前一直停在骨架屏）。
+                // 远端成功后会按原逻辑整表替换；失败则走 onFailure 的本地回退。
+                if (getState().chats.isEmpty()) {
+                    val cachedChats = try {
+                        getAllChats().firstOrNull().orEmpty()
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                    if (cachedChats.isNotEmpty() && requestId == loadChatsRequestId && stillCurrent()) {
+                        updateState { it.copy(chats = cachedChats, isLoading = false) }
+                    }
+                }
                 val result = fetchRemoteChats()
                 result.fold(
                     onSuccess = { chatDtos ->
