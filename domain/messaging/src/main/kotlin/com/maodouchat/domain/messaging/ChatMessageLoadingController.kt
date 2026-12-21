@@ -134,6 +134,33 @@ class ChatMessageLoadingController(
         return checkNotNull(applied)
     }
 
+    /**
+     * 执行单次历史装载的阅读侧效果（密聊阅后即焚武装 或 非密聊已读回执 + emitChatRead）。
+     * 返回 true 表示已实际触发过阅读侧效果，供同一 loadChat 的远端阶段去重。
+     */
+    private suspend fun executeReadSideEffects(
+        effectiveChatId: String,
+        historyPlan: HistoryLoadPlan,
+        readBoundary: String?,
+    ): Boolean {
+        if (historyPlan.armSecretDisappearing) {
+            armSecretDisappearing(effectiveChatId, readBoundary)
+            return true
+        }
+        if (historyPlan.enqueueReadReceipt) {
+            // 不变量：两者同源于 shouldReceipt（ChatHistoryLoadPolicy）。破约时跳过，绝不拿 chatId 冒充消息 id。
+            val throughMessageId = historyPlan.readReceiptThroughMessageId ?: return false
+            enqueueReadReceipt(
+                effectiveChatId,
+                throughMessageId,
+                historyPlan.readReceiptGroupRevision,
+            )
+            emitChatRead(effectiveChatId)
+            return true
+        }
+        return false
+    }
+
     fun loadChat() {
         val initialOlderGeneration = olderLoadGeneration.get()
         uiState.update { it.copy(isLoading = true, initialTimelineReady = false) }
@@ -154,9 +181,10 @@ class ChatMessageLoadingController(
                 val initialUiRevision = uiState.value.chat?.memberRevision
                 var cachedPlan: ChatLoadPlan? = null
                 var cachedResolved: Chat? = null
+                var readSideEffectsHandled = false
                 // 离线优先（Telegram 体感）：有本地缓存时先应用聊天头 + 最近消息上屏，
-                // 不再干等 fetchChatById；回执/阅后即焚/附件补齐/副作用清单等远端落定后统一执行一次，
-                // 避免重复触发回执或误用旧 revision 失效 SenderKey。
+                // 并立即触发阅读侧效果（回执或阅后即焚武装），避免弱网退出/取消时丢失；
+                // 附件补齐/副作用清单等仍等远端落定后统一执行一次，避免误用旧 revision 失效 SenderKey。
                 if (cachedChat != null) {
                     val cached = cachedChat.copy(
                         participants = cachedChat.participants.map { p -> withLocalNickname(p) }
@@ -178,11 +206,12 @@ class ChatMessageLoadingController(
                         if (!sessionMayContinue(loadOwnerUserId)) return@withContext
                         val cachedMessages = getRecentMessages(effectiveChatId, HISTORY_PAGE_SIZE)
                         val cachedUnreadCount = chatUnreadCount(effectiveChatId)
+                        val cachedReadBoundary = getLatestIncomingMessage(effectiveChatId, loadOwnerUserId)?.id
                         val cachedHistoryPlan = ChatHistoryLoadPolicy.planHistoryLoad(
                             messages = cachedMessages,
                             unreadCount = cachedUnreadCount,
                             isSecretChat = uiState.value.isSecretChat == true,
-                            readBoundaryMessageId = null,
+                            readBoundaryMessageId = cachedReadBoundary,
                             groupRevision = uiState.value.chat?.memberRevision
                                 ?.takeIf { uiState.value.chat?.isGroup == true },
                         )
@@ -191,6 +220,9 @@ class ChatMessageLoadingController(
                             unreadSeparatorId = cachedHistoryPlan.unreadSeparatorId,
                             initialOlderGeneration = initialOlderGeneration,
                         )
+                        if (executeReadSideEffects(effectiveChatId, cachedHistoryPlan, cachedReadBoundary)) {
+                            readSideEffectsHandled = true
+                        }
                     }
                     if (!sessionMayContinue(loadOwnerUserId)) {
                         uiState.update { it.copy(isLoading = false) }
@@ -264,18 +296,11 @@ class ChatMessageLoadingController(
                     hydrateMissingLocalAttachments(messages)
                     maybeGenerateUnreadSummary(messages)
                     showNewDeviceHistoryBanner(messages)
-                    if (historyPlan.armSecretDisappearing) {
-                        armSecretDisappearing(effectiveChatId, readBoundary)
-                    } else if (historyPlan.enqueueReadReceipt) {
-                        // 不变量：两者同源于 shouldReceipt（ChatHistoryLoadPolicy）。破约时跳过，绝不拿 chatId 冒充消息 id。
-                        historyPlan.readReceiptThroughMessageId?.let { throughMessageId ->
-                            enqueueReadReceipt(
-                                effectiveChatId,
-                                throughMessageId,
-                                historyPlan.readReceiptGroupRevision,
-                            )
-                            emitChatRead(effectiveChatId)
-                        }
+                    // 去重取舍：本轮 loadChat 首帧已执行过回执/阅后即焚武装时不再重复发送
+                    // （即便远端返回更高 memberRevision 或新 readBoundary，也留待状态观察/下次打开处理，
+                    // 保证单次 loadChat 内阅读侧效果恰好执行一次）。
+                    if (!readSideEffectsHandled) {
+                        executeReadSideEffects(effectiveChatId, historyPlan, readBoundary)
                     }
                 }
                 refreshPinnedMessages(loadOwnerUserId)

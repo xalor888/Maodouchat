@@ -517,9 +517,9 @@ class ChatMessageLoadingControllerTest {
         assertNull(harness.uiState.value.initialLoadError)
         assertEquals(listOf(true), harness.planFromCache)
         assertEquals("m2", harness.historyLoadedCalls.single().third)
-        // 回执与副作用清单延迟到远端落定后统一执行一次，避免重复触发。
-        assertTrue(harness.receipts.isEmpty())
-        assertTrue(harness.emittedReads.isEmpty())
+        // 阅读侧效果（回执）已在缓存首帧执行一次，避免弱网取消丢失；其余副作用仍延迟到远端落定后统一执行一次。
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", 1L)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
         assertTrue(harness.botCommandsRefreshes.isEmpty())
         assertTrue(harness.pinnedRefreshes.isEmpty())
         assertTrue(harness.invalidatedEpochs.isEmpty())
@@ -529,14 +529,14 @@ class ChatMessageLoadingControllerTest {
         remote.complete(remoteChat)
         harness.settle()
 
-        // 远端返回后更新为最新聊天与消息；回执、副作用、SenderKey 失效各仅执行一次。
+        // 远端返回后更新为最新聊天与消息；首帧已执行的回执不重复，其余副作用、SenderKey 失效各仅执行一次。
         assertEquals("Remote Group", harness.uiState.value.chat?.groupName)
         assertEquals(listOf("m1", "m2", "m3"), harness.uiState.value.messages.map { it.id })
         assertTrue(harness.uiState.value.initialTimelineReady)
         assertFalse(harness.uiState.value.isLoading)
         assertNull(harness.uiState.value.initialLoadError)
         assertEquals(listOf(true, false), harness.planFromCache)
-        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m3", 5L)), harness.receipts)
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", 1L)), harness.receipts)
         assertEquals(listOf("c1"), harness.emittedReads)
         assertEquals(listOf("c1"), harness.botCommandsRefreshes)
         assertEquals(listOf("owner-1"), harness.pinnedRefreshes)
@@ -641,5 +641,146 @@ class ChatMessageLoadingControllerTest {
         harness.settle()
 
         assertFalse(harness.uiState.value.hasMoreOlderMessages)
+    }
+
+    @Test
+    fun cancelledRemoteWithCachedChatPreservesFirstFrameReadReceipt() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val cachedMessages = listOf(
+            message(id = "m1", senderId = "owner-1", timestamp = 1000L),
+            message(id = "m2", senderId = "u2", timestamp = 2000L),
+        )
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat
+            recentMessages = cachedMessages
+            unreadCount = 1
+            latestIncoming = cachedMessages.last()
+            planEffects = listOf(ChatLoadEffect.RefreshBotCommands("c1"))
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+
+        harness.controller().loadChat()
+        fetchStarted.await()
+
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", null)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
+        assertTrue(harness.armedDisappearing.isEmpty())
+
+        // 模拟用户在远端返回前退出页面（协程取消）。
+        harness.scopeJob.cancel()
+        harness.settle()
+
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", null)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
+        assertTrue(harness.armedDisappearing.isEmpty())
+        assertFalse(harness.uiState.value.isLoading)
+        assertTrue(harness.botCommandsRefreshes.isEmpty())
+        assertTrue(harness.pinnedRefreshes.isEmpty())
+    }
+
+    @Test
+    fun cancelledRemoteWithCachedSecretChatPreservesFirstFrameDisappearingArm() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val cachedMessages = listOf(
+            message(id = "m1", senderId = "owner-1", timestamp = 1000L),
+            message(id = "m2", senderId = "u2", timestamp = 2000L),
+        )
+        val harness = Harness(dispatcher).apply {
+            uiState.update { it.copy(isSecretChat = true) }
+            cachedChat = chat
+            recentMessages = cachedMessages
+            unreadCount = 1
+            latestIncoming = cachedMessages.last()
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+
+        harness.controller().loadChat()
+        fetchStarted.await()
+
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertEquals(listOf<Pair<String, String?>>("c1" to "m2"), harness.armedDisappearing)
+        assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.emittedReads.isEmpty())
+
+        harness.scopeJob.cancel()
+        harness.settle()
+
+        assertEquals(listOf<Pair<String, String?>>("c1" to "m2"), harness.armedDisappearing)
+        assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.emittedReads.isEmpty())
+        assertFalse(harness.uiState.value.isLoading)
+    }
+
+    @Test
+    fun cachedSecretChatArmsDisappearingOnceAcrossFirstFrameAndRemote() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val cachedMessages = listOf(
+            message(id = "m1", senderId = "owner-1", timestamp = 1000L),
+            message(id = "m2", senderId = "u2", timestamp = 2000L),
+        )
+        val harness = Harness(dispatcher).apply {
+            uiState.update { it.copy(isSecretChat = true) }
+            cachedChat = chat
+            recentMessages = cachedMessages
+            unreadCount = 1
+            latestIncoming = cachedMessages.last()
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+
+        harness.controller().loadChat()
+        fetchStarted.await()
+        assertEquals(listOf<Pair<String, String?>>("c1" to "m2"), harness.armedDisappearing)
+
+        harness.latestIncoming = message(id = "m3", senderId = "u2", timestamp = 3000L)
+        remote.complete(chat)
+        harness.settle()
+
+        assertEquals(listOf<Pair<String, String?>>("c1" to "m2"), harness.armedDisappearing)
+        assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.emittedReads.isEmpty())
+    }
+
+    @Test
+    fun cachedChatWithoutFirstFrameReadBoundaryStillRunsReceiptAfterRemote() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val m1 = message(id = "m1", senderId = "owner-1", timestamp = 1000L)
+        val m2 = message(id = "m2", senderId = "u2", timestamp = 2000L)
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat
+            recentMessages = listOf(m1)
+            unreadCount = 1
+            latestIncoming = null
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+
+        harness.controller().loadChat()
+        fetchStarted.await()
+        assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.emittedReads.isEmpty())
+
+        harness.recentMessages = listOf(m1, m2)
+        harness.latestIncoming = m2
+        remote.complete(chat)
+        harness.settle()
+
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", null)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
     }
 }
