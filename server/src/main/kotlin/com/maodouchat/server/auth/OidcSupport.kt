@@ -129,6 +129,7 @@ enum class OidcClaimsFailureReason {
     ISSUER_MISMATCH,
     AUDIENCE_MISSING,
     AUDIENCE_MISMATCH,
+    AZP_MISMATCH,
     EXP_MISSING,
     EXP_INVALID,
     TOKEN_EXPIRED,
@@ -139,6 +140,7 @@ enum class OidcClaimsFailureReason {
     NONCE_MISSING,
     NONCE_MISMATCH,
     SUBJECT_MISSING,
+    SUBJECT_INVALID,
 }
 
 sealed class OidcClaimsValidation {
@@ -193,6 +195,21 @@ fun validateOidcIdTokenClaims(
 
     val audResult = validateAudienceClaim(claims["aud"], expectedClientId)
     if (audResult != null) return OidcClaimsValidation.Failure(audResult)
+    // OIDC Core 1.0 §3.1.3.7：aud 为多值时必须有 azp；azp 存在时必须等于本 client_id。
+    val rawAud = claims["aud"]
+    val audienceIsMulti = when (rawAud) {
+        is Collection<*> -> rawAud.size > 1
+        is Array<*> -> rawAud.size > 1
+        else -> false
+    }
+    val rawAzp = claims["azp"]
+    if (rawAzp != null) {
+        if (rawAzp !is String || rawAzp != expectedClientId) {
+            return OidcClaimsValidation.Failure(OidcClaimsFailureReason.AZP_MISMATCH)
+        }
+    } else if (audienceIsMulti) {
+        return OidcClaimsValidation.Failure(OidcClaimsFailureReason.AZP_MISMATCH)
+    }
 
     if (!claims.containsKey("exp") || claims["exp"] == null) {
         return OidcClaimsValidation.Failure(OidcClaimsFailureReason.EXP_MISSING)
@@ -233,6 +250,9 @@ fun validateOidcIdTokenClaims(
 
     val subject = claims["sub"] as? String
     if (subject.isNullOrBlank()) return OidcClaimsValidation.Failure(OidcClaimsFailureReason.SUBJECT_MISSING)
+    if (subject.length > 255 || subject != subject.trim() || subject.any { it.isISOControl() }) {
+        return OidcClaimsValidation.Failure(OidcClaimsFailureReason.SUBJECT_INVALID)
+    }
 
     val email = (claims["email"] as? String)?.takeIf { it.isNotBlank() }
     val emailVerified = claims["email_verified"] == true

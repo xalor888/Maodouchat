@@ -147,8 +147,10 @@ fun LoginScreen(
     LaunchedEffect(ApiConfig.BASE_URL) {
         viewModel.refreshOidcStatus()
     }
-    LaunchedEffect(pendingOidcCode) {
+    LaunchedEffect(pendingOidcCode, state.isLoading, state.oidcLoading, state.isLoggedIn) {
         val code = pendingOidcCode ?: return@LaunchedEffect
+        // 忙或已登录时先不消费，等状态就绪后重试；避免一次性 code 被静默丢弃或覆盖已有会话。
+        if (state.isLoading || state.oidcLoading || state.isLoggedIn) return@LaunchedEffect
         if (OidcCallbackBus.consume(code)) {
             viewModel.exchangeOidcCode(code)
         }

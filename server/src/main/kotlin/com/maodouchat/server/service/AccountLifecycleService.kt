@@ -132,6 +132,8 @@ class AccountLifecycleService {
             PresenceExceptions.deleteWhere {
                 (PresenceExceptions.ownerId eq userId) or (PresenceExceptions.targetId eq userId)
             }
+            // OIDC 绑定随账号注销清理，避免 (provider, subject) 永久占位导致该外部身份无法再绑定新账号。
+            OauthIdentities.deleteWhere { OauthIdentities.userId eq userId }
 
             Users.update({ Users.id eq userId }) {
                 it[Users.name] = DELETED_USER_NAME

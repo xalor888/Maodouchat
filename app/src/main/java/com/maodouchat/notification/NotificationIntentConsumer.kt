@@ -18,6 +18,7 @@ import com.maodouchat.core.model.sanitizePostIdStrict
 import com.maodouchat.core.model.sanitizeUserIdStrict
 import com.maodouchat.domain.conversation.NotificationIntentPolicy
 import com.maodouchat.login.OidcCallbackBus
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
 import com.maodouchat.telecom.TelecomHelper
 
@@ -65,7 +66,7 @@ class NotificationIntentConsumer(
                     if (dest is AppLinkDestination.OidcCallback) {
                         // OIDC 回调免登录：仅未登录时投递一次性 code 到登录流程，不进入 notificationTarget 回放队列。
                         if (!tokenManager.isLoggedIn()) {
-                            OidcCallbackBus.emit(dest.code)
+                            OidcCallbackBus.emit(dest.code, currentBaseUrl = ApiConfig.BASE_URL)
                         }
                         intent.data = null
                         return

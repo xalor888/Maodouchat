@@ -40,6 +40,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 import java.net.URLEncoder
+import java.net.URLDecoder
 
 private val oidcRoutesLogger = LoggerFactory.getLogger("OidcRoutes")
 private const val DEFAULT_OIDC_PROVIDER = "oidc"
@@ -165,8 +166,22 @@ internal fun buildOidcAuthorizationUrl(
 internal fun buildOidcCallbackRedirectUrl(redirectTo: String?, oidcCode: String): String {
     val base = oidcSanitizeRedirectTo(redirectTo)
     val fragmentIndex = base.indexOf('#')
-    val pathAndQuery = if (fragmentIndex >= 0) base.substring(0, fragmentIndex) else base
+    val rawPathAndQuery = if (fragmentIndex >= 0) base.substring(0, fragmentIndex) else base
     val fragment = if (fragmentIndex >= 0) base.substring(fragmentIndex) else ""
+    // 防止 redirectTo 自带 oidc_code 造成参数污染（客户端取首个会拿到攻击者值）：先剔除同名键。
+    val pathAndQuery = if ('?' in rawPathAndQuery) {
+        val path = rawPathAndQuery.substringBefore('?')
+        val kept = rawPathAndQuery.substringAfter('?').split('&').filter { pair ->
+            if (pair.isEmpty()) return@filter false
+            val key = runCatching {
+                URLDecoder.decode(pair.substringBefore('='), Charsets.UTF_8)
+            }.getOrDefault(pair.substringBefore('='))
+            key != "oidc_code"
+        }
+        if (kept.isEmpty()) path else "$path?${kept.joinToString("&")}"
+    } else {
+        rawPathAndQuery
+    }
     val separator = when {
         pathAndQuery.endsWith('?') || pathAndQuery.endsWith('&') -> ""
         '?' in pathAndQuery -> "&"

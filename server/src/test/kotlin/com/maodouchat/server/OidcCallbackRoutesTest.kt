@@ -620,6 +620,9 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
         assertEquals("maodouchat://oidc?oidc_code=abc", buildOidcCallbackRedirectUrl("maodouchat://oidc", "abc"))
         assertEquals("/chats?tab=all&oidc_code=abc", buildOidcCallbackRedirectUrl("/chats?tab=all", "abc"))
         assertEquals("/chats?tab=all&oidc_code=abc#bottom", buildOidcCallbackRedirectUrl("/chats?tab=all#bottom", "abc"))
+        // redirectTo 自带同名参数必须被剔除，避免客户端取首个拿到攻击者值。
+        assertEquals("/?oidc_code=abc", buildOidcCallbackRedirectUrl("/?oidc_code=attacker", "abc"))
+        assertEquals("/chats?tab=all&oidc_code=abc", buildOidcCallbackRedirectUrl("/chats?oidc_code=attacker&tab=all", "abc"))
     }
 
     companion object {

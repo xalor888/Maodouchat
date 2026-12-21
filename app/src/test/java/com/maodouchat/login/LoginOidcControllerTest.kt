@@ -127,7 +127,9 @@ class LoginOidcControllerTest {
     @Test
     fun `OidcCallbackBus consumes pending code once`() {
         assertNull(OidcCallbackBus.pendingCode.value)
-        OidcCallbackBus.emit("code-1")
+        OidcCallbackBus.markStarted("https://a.example")
+        assertFalse(OidcCallbackBus.emit("code-1", currentBaseUrl = "https://b.example"))
+        assertTrue(OidcCallbackBus.emit("code-1", currentBaseUrl = "https://a.example"))
         assertEquals("code-1", OidcCallbackBus.pendingCode.value)
         assertFalse(OidcCallbackBus.consume("other-code"))
         assertEquals("code-1", OidcCallbackBus.pendingCode.value)

@@ -356,6 +356,7 @@ class OidcProviderClientTest {
             .withIssuer(issuer)
             .withSubject("user-ec")
             .withArrayClaim("aud", arrayOf("other-client", clientId))
+            .withClaim("azp", clientId)
             .withClaim("nonce", nonce)
             .withClaim("email", "bob@example.com")
             .withClaim("email_verified", "true")

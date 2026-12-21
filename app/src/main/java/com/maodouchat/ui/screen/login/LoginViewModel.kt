@@ -9,6 +9,7 @@ import com.maodouchat.domain.messaging.LoginSubmitValidationPolicy
 import com.maodouchat.domain.messaging.LoginValidationFailure
 import com.maodouchat.R
 import com.maodouchat.login.LoginAccess
+import com.maodouchat.login.OidcCallbackBus
 import com.maodouchat.login.loginPostAuthInitializer
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
@@ -268,6 +269,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     /** 查询当前服务器是否启用 OIDC 登录；切换服务器后可再次调用。 */
     fun refreshOidcStatus() {
         val requestedBaseUrl = ApiConfig.BASE_URL
+        // 切服后旧服务器的 enabled 状态立即作废，避免请求完成前还显示第三方登录按钮。
+        _uiState.update { it.copy(oidcEnabled = false) }
         viewModelScope.launch {
             val enabled = oidcController.fetchEnabled()
             if (ApiConfig.BASE_URL == requestedBaseUrl) {
@@ -285,6 +288,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 when (val result = oidcController.start()) {
                     is OidcStartResult.Launch -> {
+                        OidcCallbackBus.markStarted(ApiConfig.BASE_URL)
                         _uiState.update { it.copy(oidcLoading = false) }
                         onLaunchUrl(result.authorizationUrl)
                     }
@@ -303,6 +307,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onOidcLaunchFailed() {
+        OidcCallbackBus.clearPendingAttempt()
         _uiState.update {
             it.copy(oidcLoading = false, errorMessage = text(R.string.login_oidc_browser_failed))
         }
@@ -311,6 +316,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     /** 使用深链回调的一次性 `oidc_code` 换取会话并复用密码登录成功后的落盘/初始化路径。 */
     fun exchangeOidcCode(code: String) {
         val state = _uiState.value
+        if (state.isLoggedIn || tokenManager.isLoggedIn()) return
         if (state.isLoading || state.oidcLoading) return
         _uiState.update { it.copy(isLoading = true, oidcLoading = true, errorMessage = null, infoMessage = null) }
         viewModelScope.launch {

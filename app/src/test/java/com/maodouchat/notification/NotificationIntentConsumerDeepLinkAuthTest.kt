@@ -12,6 +12,7 @@ import com.maodouchat.domain.conversation.NotificationTarget
 import com.maodouchat.domain.conversation.NotificationTargetReplayDecision
 import com.maodouchat.domain.conversation.NotificationTargetReplayPolicy
 import com.maodouchat.login.OidcCallbackBus
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
 import io.mockk.every
 import io.mockk.mockk
@@ -138,6 +139,7 @@ class NotificationIntentConsumerDeepLinkAuthTest {
     @Test
     fun oidcCallbackEmitsCodeWhenLoggedOutAndIgnoresWhenLoggedIn() {
         every { tokenManager.isLoggedIn() } returns false
+        OidcCallbackBus.markStarted(ApiConfig.BASE_URL)
         val loggedOutIntent = viewIntent("maodouchat://oidc?oidc_code=abc_123")
 
         consumer.consume(loggedOutIntent, callingPackage = "com.android.chrome", callingActivityPackage = null)

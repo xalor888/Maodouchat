@@ -194,6 +194,7 @@ class OidcSupportTest {
                 mapOf(
                     "iss" to "$issuer/",
                     "aud" to listOf("other-app", clientId),
+                    "azp" to clientId,
                     "iat" to REMOVE,
                     "email" to REMOVE,
                     "name" to REMOVE,
@@ -368,6 +369,7 @@ class OidcSupportTest {
             .withIssuer(issuer)
             .withSubject("rsa-user")
             .withArrayClaim("aud", arrayOf("other", clientId))
+            .withClaim("azp", clientId)
             .withClaim("nonce", nonce)
             .withClaim("email", "rsa@example.com")
             .withClaim("email_verified", true)
@@ -462,6 +464,27 @@ class OidcSupportTest {
             clockSkewMs = clockSkewMs,
         )
         assertEquals(OidcClaimsValidation.Failure(expected), result)
+    }
+
+    @Test
+    fun `validate claims enforces azp for multi audience and rejects invalid subject`() {
+        val ok = validateOidcIdTokenClaims(
+            issuer = issuer,
+            clientId = clientId,
+            expectedNonce = nonce,
+            nowMs = nowMs,
+            claims = validClaims(mapOf("aud" to listOf("other-app", clientId), "azp" to clientId)),
+        )
+        assertIs<OidcClaimsValidation.Ok>(ok)
+        assertFailure(OidcClaimsFailureReason.AZP_MISMATCH, validClaims(mapOf("aud" to listOf("other-app", clientId))))
+        assertFailure(
+            OidcClaimsFailureReason.AZP_MISMATCH,
+            validClaims(mapOf("aud" to listOf("other-app", clientId), "azp" to "other-app")),
+        )
+        assertFailure(OidcClaimsFailureReason.AZP_MISMATCH, validClaims(mapOf("azp" to "other-app")))
+        assertFailure(OidcClaimsFailureReason.SUBJECT_INVALID, validClaims(mapOf("sub" to " padded")))
+        assertFailure(OidcClaimsFailureReason.SUBJECT_INVALID, validClaims(mapOf("sub" to "x".repeat(256))))
+        assertFailure(OidcClaimsFailureReason.SUBJECT_INVALID, validClaims(mapOf("sub" to "a\u0000b")))
     }
 
     private fun toBase64UrlUnsigned(value: BigInteger): String {
