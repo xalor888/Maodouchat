@@ -38,6 +38,7 @@
 | bcdd5da25 | 愿景 P1：频道公开 `@username` 发现 + 自助订阅 + 管理员设置用户名；迁移 v12（`chats.channel_username` 唯一索引）；3 新路由；38 项测试绿。 |
 | ed9f4882d | 客户端频道闭环：`PublicChannelScreen` 预览页 + `/ch/{username}` 与 `maodouchat://ch` 深链（避开 ChatDetail 的 `/c/`）+ 订阅跳转；`PublicChannelPolicy` 纯逻辑单测；字符串 parity 2997。 |
 | e4fe146b2 | 修 Bot 开发者能力清单虚报：移除无任何生产出口的 `inline_query` / `member_join` / `member_leave`。 |
+| 76c344ad6 | Bot 只读 surface（`getSecretSurfaceFlags` + `burnz` 等 8 个 healthz）补 per-bot 限流 120/min，堵住 `logCommand` 写风暴。 |
 
 ## 验证
 
