@@ -35,6 +35,7 @@
 | 6f76d0915 | 修 `RuntimeConfigService.refreshScope` 停机从不 cancel（审计 7 处协程作用域泄露之一）。 |
 | 813e7401a | 愿景 P1：TG 式 last seen 模糊档位（RECENTLY/WITHIN_WEEK/WITHIN_MONTH/LONG_AGO/HIDDEN）+ 互惠降级；`UserResponse.lastSeenBucket` 可选字段（默认 null，线上 JSON 不变）。 |
 | f42d88aaa | 客户端展示 last seen 档位：`UserDto/User/UserPresenceSnapshot` 透传 `lastSeenBucket`，`ContactProfileSheet` 映射 4 档文案（HIDDEN/UNKNOWN 回退离线），字符串 parity 2977=2977。 |
+| bcdd5da25 | 愿景 P1：频道公开 `@username` 发现 + 自助订阅 + 管理员设置用户名；迁移 v12（`chats.channel_username` 唯一索引）；3 新路由；38 项测试绿。 |
 
 ## 验证
 
