@@ -10,6 +10,8 @@ import com.maodouchat.server.repository.GroupProfileRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.getById
 import com.maodouchat.server.service.ChannelSubscriptionService
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isChannelsEnabled
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
@@ -85,6 +87,13 @@ internal fun Route.configureGroupAdminProfileTextRoutes(
         }
 
         put("/api/chats/{chatId}/username") {
+            if (!RuntimeConfigService.isChannelsEnabled()) {
+                call.respond(
+                    HttpStatusCode.Forbidden,
+                    ErrorResponse("频道功能已关闭，请联系管理员", code = "CHANNELS_DISABLED"),
+                )
+                return@put
+            }
             val userId = call.requireUserId()
             val chatId = parseRawOrEmpty(call.parameters, "chatId")
             if (call.rejectIfSuspended(userRepo, userId)) return@put
@@ -107,7 +116,9 @@ internal fun Route.configureGroupAdminProfileTextRoutes(
             }
             when (val result = channelSubscriptionService.updateChannelUsername(chatId, userId, normalized)) {
                 is ChannelUsernameUpdateResult.Updated -> {
-                    notifyGroupRevisionChanged(queryRepository, participantRepository, json, chatId, "CHANNEL_USERNAME_UPDATED", userId)
+                    if (result.changed) {
+                        notifyGroupRevisionChanged(queryRepository, participantRepository, json, chatId, "CHANNEL_USERNAME_UPDATED", userId)
+                    }
                     call.respond(
                         buildJsonObject {
                             put("ok", true)

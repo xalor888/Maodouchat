@@ -3,9 +3,11 @@ package com.maodouchat.server
 import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.SystemSettings
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.plugins.MAX_CHANNEL_SUBSCRIBERS
+import com.maodouchat.server.service.RuntimeConfigService
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.batchInsert
+import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -229,5 +232,148 @@ class PublicChannelRouteTest : ServerAuthzMatrixSupport() {
                 Chats.selectAll().where { Chats.id eq otherChannelId }.single()[Chats.channelUsername] == null
             }
         )
+    }
+
+    @Test
+    fun `channel join enforces per-channel member_limit below global cap`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val alice = client.login("alice@example.com")
+        val bob = client.login("bob@example.com")
+        val channelId = seedChannel("capped_channel")
+        transaction {
+            Chats.update({ Chats.id eq channelId }) {
+                it[memberLimit] = 2
+            }
+        }
+
+        // creator u1 已占用 1 席，alice u2 订阅后满员
+        val firstJoin = client.postJson("/api/channels/capped_channel/join", alice, "{}")
+        assertEquals(HttpStatusCode.OK, firstJoin.status, firstJoin.bodyAsText())
+
+        // bob u3 再加入应按单频道 member_limit=2 返回 409
+        val cappedResp = client.postJson("/api/channels/capped_channel/join", bob, "{}")
+        assertEquals(HttpStatusCode.Conflict, cappedResp.status, cappedResp.bodyAsText())
+        assertEquals("CHANNEL_MEMBER_LIMIT_EXCEEDED", bodyJson(cappedResp.bodyAsText()).code())
+    }
+
+    @Test
+    fun `channel join rejects joiner who blocked existing member and ignores unrelated blocks`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val alice = client.login("alice@example.com")
+        val bob = client.login("bob@example.com")
+        seedChannel("reverse_block_ch", creatorId = "u1")
+
+        transaction {
+            Users.insert {
+                it[id] = "u_outsider_blk"
+                it[name] = "Outsider"
+                it[email] = "outsider_blk@example.test"
+                it[passwordHash] = "x"
+            }
+            // alice 拉黑非频道成员，不应影响其加入频道
+            BlockedUsers.insert {
+                it[blockerId] = "u2"
+                it[blockedId] = "u_outsider_blk"
+            }
+            // bob 拉黑频道内成员 u1（反向拉黑），应被拦截 403
+            BlockedUsers.insert {
+                it[blockerId] = "u3"
+                it[blockedId] = "u1"
+            }
+        }
+
+        val allowedResp = client.postJson("/api/channels/reverse_block_ch/join", alice, "{}")
+        assertEquals(HttpStatusCode.OK, allowedResp.status, allowedResp.bodyAsText())
+
+        val blockedResp = client.postJson("/api/channels/reverse_block_ch/join", bob, "{}")
+        assertEquals(HttpStatusCode.Forbidden, blockedResp.status, blockedResp.bodyAsText())
+        assertEquals("CHANNEL_JOIN_BLOCKED", bodyJson(blockedResp.bodyAsText()).code())
+    }
+
+    @Test
+    fun `put channel username is idempotent and does not bump memberRevision when unchanged`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val owner = client.login("alex@example.com")
+        val channelId = seedChannel("same_name_ch")
+        val revInitial = transaction {
+            Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision]
+        }
+
+        val sameLower = client.putJson("/api/chats/$channelId/username", owner, """{"username":"same_name_ch"}""")
+        assertEquals(HttpStatusCode.OK, sameLower.status, sameLower.bodyAsText())
+        assertEquals("same_name_ch", bodyJson(sameLower.bodyAsText()).string("username"))
+        assertEquals(
+            revInitial,
+            transaction { Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision] },
+            "同名更新不得递增 memberRevision",
+        )
+
+        val sameNormalized = client.putJson("/api/chats/$channelId/username", owner, """{"username":" @Same_Name_CH "}""")
+        assertEquals(HttpStatusCode.OK, sameNormalized.status, sameNormalized.bodyAsText())
+        assertEquals("same_name_ch", bodyJson(sameNormalized.bodyAsText()).string("username"))
+        assertEquals(
+            revInitial,
+            transaction { Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision] },
+            "规范化后同名更新不得递增 memberRevision",
+        )
+
+        // 真正改动时 revision + 1
+        val changed = client.putJson("/api/chats/$channelId/username", owner, """{"username":"new_name_ch"}""")
+        assertEquals(HttpStatusCode.OK, changed.status, changed.bodyAsText())
+        assertEquals(
+            revInitial + 1,
+            transaction { Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision] },
+        )
+
+        // 清空时 revision + 1；再次清空为 null / 空白串保持不变
+        val cleared = client.putJson("/api/chats/$channelId/username", owner, """{"username":null}""")
+        assertEquals(HttpStatusCode.OK, cleared.status, cleared.bodyAsText())
+        val revCleared = transaction {
+            Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision]
+        }
+        assertEquals(revInitial + 2, revCleared)
+
+        val clearedAgain = client.putJson("/api/chats/$channelId/username", owner, """{"username":"   "}""")
+        assertEquals(HttpStatusCode.OK, clearedAgain.status, clearedAgain.bodyAsText())
+        assertEquals(
+            revCleared,
+            transaction { Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision] },
+            "已为空时重复清空不得递增 memberRevision",
+        )
+    }
+
+    @Test
+    fun `put channel username returns 403 CHANNELS_DISABLED when channels are disabled`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val owner = client.login("alex@example.com")
+        val channelId = seedChannel("disabled_ch")
+        try {
+            transaction {
+                SystemSettings.deleteWhere { SystemSettings.key eq RuntimeConfigService.KEY_CHANNELS_ENABLED }
+                SystemSettings.insert {
+                    it[key] = RuntimeConfigService.KEY_CHANNELS_ENABLED
+                    it[value] = "false"
+                    it[updatedAt] = System.currentTimeMillis()
+                    it[updatedBy] = "test"
+                }
+            }
+            RuntimeConfigService.invalidate()
+            val resp = client.putJson("/api/chats/$channelId/username", owner, """{"username":"renamed_ch"}""")
+            assertEquals(HttpStatusCode.Forbidden, resp.status, resp.bodyAsText())
+            assertEquals("CHANNELS_DISABLED", bodyJson(resp.bodyAsText()).code())
+            assertEquals(
+                "disabled_ch",
+                transaction { Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.channelUsername] },
+            )
+        } finally {
+            transaction {
+                SystemSettings.deleteWhere { SystemSettings.key eq RuntimeConfigService.KEY_CHANNELS_ENABLED }
+            }
+            RuntimeConfigService.invalidate()
+        }
     }
 }

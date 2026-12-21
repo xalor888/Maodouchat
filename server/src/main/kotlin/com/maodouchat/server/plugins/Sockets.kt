@@ -185,13 +185,8 @@ fun Application.configureSockets(
                 // 此前固定 30s：1000 条闲置连接 = 约 2000 次 DB 查询/分钟。
                 authWatchdog = launch {
                     while (isActive) {
-                        val remainingMs = if (accessExpiresAtMs > 0L) {
-                            (accessExpiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
-                        } else {
-                            WS_IDLE_AUTH_RECHECK_MS
-                        }
-                        delay(remainingMs.coerceAtMost(WS_IDLE_AUTH_RECHECK_MS).coerceAtLeast(1L))
-                        // watchdog 循环体包 runCatching，DB 瞬时故障不得取消
+                        delay(wsAuthWatchdogDelayMs(accessExpiresAtMs, System.currentTimeMillis()))
+                        // watchdog 循环体包 try/catch，DB 瞬时故障不得取消
                         // 整条 WS 连接（原无 catch，子协程异常取消父 Job → 全站重连风暴）
                         try {
                             val guard = sessionGuard()
@@ -204,9 +199,14 @@ fun Application.configureSockets(
                         } catch (e: Exception) {
                             wsLogger.warn("WS auth watchdog transient error for user {}", userId, e)
                         }
-                        // token 已过期但 guard 仍放行（时钟漂移/宽限）时，避免 delay(0) 空转。
-                        if (accessExpiresAtMs > 0L && System.currentTimeMillis() >= accessExpiresAtMs) {
-                            delay(WS_IDLE_AUTH_RECHECK_MS)
+                        // token 已过期但 guard 抛瞬时异常或仍放行（时钟漂移/宽限）时，短间隔重试，避免 5min 退避或 delay(0) 空转。
+                        val retryDelayMs = wsAuthWatchdogDelayMs(
+                            accessExpiresAtMs = accessExpiresAtMs,
+                            nowMs = System.currentTimeMillis(),
+                            afterCheck = true,
+                        )
+                        if (retryDelayMs > 0L) {
+                            delay(retryDelayMs)
                         }
                     }
                 }

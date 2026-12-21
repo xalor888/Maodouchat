@@ -5,6 +5,9 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RevokedAccessTokens
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.plugins.WS_EXPIRED_AUTH_RETRY_MS
+import com.maodouchat.server.plugins.WS_IDLE_AUTH_RECHECK_MS
+import com.maodouchat.server.plugins.wsAuthWatchdogDelayMs
 import com.maodouchat.server.plugins.wsCloseReason
 import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.WsSessionVerdict
@@ -135,5 +138,21 @@ class WsSessionGuardTest {
             repo.checkWsSession("u404", 0L, accessJti, sessionId, now + 60_000L, now)
         }
         assertEquals(WsSessionVerdict.ACCOUNT_DELETED, missingUser.verdict)
+    }
+
+    @Test
+    fun `watchdog delay uses short retry when expired and min remaining when active`() {
+        val base = 1_000_000L
+        // 未过期：取 min(剩余, 5min)
+        assertEquals(12_345L, wsAuthWatchdogDelayMs(accessExpiresAtMs = base + 12_345L, nowMs = base))
+        assertEquals(WS_IDLE_AUTH_RECHECK_MS, wsAuthWatchdogDelayMs(accessExpiresAtMs = base + 900_000L, nowMs = base))
+        assertEquals(WS_IDLE_AUTH_RECHECK_MS, wsAuthWatchdogDelayMs(accessExpiresAtMs = 0L, nowMs = base))
+        assertEquals(0L, wsAuthWatchdogDelayMs(accessExpiresAtMs = base + 12_345L, nowMs = base, afterCheck = true))
+        assertEquals(0L, wsAuthWatchdogDelayMs(accessExpiresAtMs = 0L, nowMs = base, afterCheck = true))
+
+        // 已过期：复检后（无论瞬时 DB 异常或宽限放行）使用短间隔重试，避免睡 5min
+        assertEquals(WS_EXPIRED_AUTH_RETRY_MS, wsAuthWatchdogDelayMs(accessExpiresAtMs = base, nowMs = base, afterCheck = true))
+        assertEquals(WS_EXPIRED_AUTH_RETRY_MS, wsAuthWatchdogDelayMs(accessExpiresAtMs = base - 1L, nowMs = base, afterCheck = true))
+        assertTrue(WS_EXPIRED_AUTH_RETRY_MS < WS_IDLE_AUTH_RECHECK_MS)
     }
 }

@@ -37,6 +37,29 @@ internal const val MAX_WS_PER_USER = 8
  */
 internal const val WS_IDLE_AUTH_RECHECK_MS = 300_000L
 
+/**
+ * token 已过期但 watchdog 复检遇到瞬时异常或仍被放行（时钟漂移/宽限）时的短重试间隔。
+ * 既避免 delay(0) 空转，也避免沿用 5 分钟空闲兜底间隔造成过期会话滞留。
+ */
+internal const val WS_EXPIRED_AUTH_RETRY_MS = 5_000L
+
+/** 计算 WS auth watchdog 等待时长；正常未过期取 min(剩余, 5min)，已过期用短重试间隔。 */
+internal fun wsAuthWatchdogDelayMs(
+    accessExpiresAtMs: Long,
+    nowMs: Long,
+    afterCheck: Boolean = false,
+): Long {
+    if (afterCheck) {
+        return if (accessExpiresAtMs > 0L && nowMs >= accessExpiresAtMs) WS_EXPIRED_AUTH_RETRY_MS else 0L
+    }
+    val remainingMs = if (accessExpiresAtMs > 0L) {
+        (accessExpiresAtMs - nowMs).coerceAtLeast(0L)
+    } else {
+        WS_IDLE_AUTH_RECHECK_MS
+    }
+    return remainingMs.coerceAtMost(WS_IDLE_AUTH_RECHECK_MS).coerceAtLeast(1L)
+}
+
 internal val wsLogger = LoggerFactory.getLogger("Sockets")
 
 /**

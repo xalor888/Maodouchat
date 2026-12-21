@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.Users
@@ -10,12 +11,20 @@ import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.exists
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
 
 internal val CHANNEL_USERNAME_REGEX = Regex("^[a-z0-9_-]{3,50}$")
+
+private fun normalizeChannelUsername(raw: String?): String? = raw
+    ?.trim()
+    ?.lowercase()
+    ?.removePrefix("@")
+    ?.takeIf(String::isNotEmpty)
 
 data class PublicChannelMetadata(
     val id: String,
@@ -37,7 +46,7 @@ data class ChannelJoinResult(
 )
 
 sealed interface ChannelUsernameUpdateResult {
-    data class Updated(val username: String?) : ChannelUsernameUpdateResult
+    data class Updated(val username: String?, val changed: Boolean = true) : ChannelUsernameUpdateResult
     data object ChatNotFound : ChannelUsernameUpdateResult
     data object NotChannel : ChannelUsernameUpdateResult
     data object ActorNotParticipant : ChannelUsernameUpdateResult
@@ -49,9 +58,39 @@ sealed interface ChannelUsernameUpdateResult {
 class ChannelSubscriptionRepository(
     private val invitationRepository: GroupInvitationRepository = GroupInvitationRepository(),
 ) {
+    /**
+     * 针对单候选入群的双向拉黑存在性检查：只绑定 chatId + userId，避免 IN 全量成员 ID。
+     * 调用方需已在事务内锁定相关 Users / Chats 行。
+     */
+    private fun hasBlockedParticipant(chatId: String, userId: String): Boolean {
+        val blockedByJoiner = exists(
+            ChatParticipants.select(ChatParticipants.userId)
+                .where {
+                    (ChatParticipants.chatId eq chatId) and
+                        (ChatParticipants.userId neq userId) and
+                        (ChatParticipants.userId eq BlockedUsers.blockedId)
+                },
+        )
+        val blockedJoiner = exists(
+            ChatParticipants.select(ChatParticipants.userId)
+                .where {
+                    (ChatParticipants.chatId eq chatId) and
+                        (ChatParticipants.userId neq userId) and
+                        (ChatParticipants.userId eq BlockedUsers.blockerId)
+                },
+        )
+        return BlockedUsers.select(BlockedUsers.blockerId)
+            .where {
+                ((BlockedUsers.blockerId eq userId) and blockedByJoiner) or
+                    ((BlockedUsers.blockedId eq userId) and blockedJoiner)
+            }
+            .limit(1)
+            .any()
+    }
+
     /** 仅查询公开元数据，不触碰 lastMessage / participants / groupInviteToken。 */
     suspend fun findPublicChannel(username: String): PublicChannelMetadata? {
-        val normalized = username.trim().lowercase().removePrefix("@")
+        val normalized = normalizeChannelUsername(username) ?: return null
         if (!CHANNEL_USERNAME_REGEX.matches(normalized)) return null
         return serverTransaction {
             val chat = Chats.select(
@@ -85,7 +124,7 @@ class ChannelSubscriptionRepository(
      * 频道自助订阅；锁序：Users -> Chats(forUpdate) -> ChatParticipants。
      */
     suspend fun joinChannel(username: String, userId: String, maxSubscribers: Int): ChannelJoinResult? {
-        val normalized = username.trim().lowercase().removePrefix("@")
+        val normalized = normalizeChannelUsername(username) ?: return null
         if (!CHANNEL_USERNAME_REGEX.matches(normalized)) return null
         return serverTransaction {
             val joiner = invitationRepository.lockUsers(listOf(userId)).firstOrNull()
@@ -106,16 +145,20 @@ class ChannelSubscriptionRepository(
                 return@serverTransaction ChannelJoinResult(chatId = chatId, newlyJoined = false)
             }
 
-            val memberIds = ChatParticipants.select(ChatParticipants.userId)
-                .where { ChatParticipants.chatId eq chatId }
-                .map { it[ChatParticipants.userId] }
-            if (invitationRepository.hasBlockedCandidate(memberIds.toSet(), listOf(userId))) {
+            if (hasBlockedParticipant(chatId, userId)) {
                 return@serverTransaction ChannelJoinResult(chatId = chatId, newlyJoined = false, blocked = true)
             }
-            if (memberIds.size >= maxSubscribers) {
+            val effectiveLimit = effectiveGroupMemberLimit(chat, maxSubscribers)
+            val subscriberCount = ChatParticipants.select(ChatParticipants.userId)
+                .where { ChatParticipants.chatId eq chatId }
+                .count()
+            if (subscriberCount >= effectiveLimit.toLong()) {
                 return@serverTransaction ChannelJoinResult(chatId = chatId, newlyJoined = false, limitExceeded = true)
             }
 
+            val memberIds = ChatParticipants.select(ChatParticipants.userId)
+                .where { ChatParticipants.chatId eq chatId }
+                .map { it[ChatParticipants.userId] }
             val now = System.currentTimeMillis()
             ChatParticipants.insert {
                 it[ChatParticipants.chatId] = chatId
@@ -166,20 +209,28 @@ class ChannelSubscriptionRepository(
             if (role !in GroupMutationTransaction.ADMIN_ROLES) {
                 return@serverTransaction ChannelUsernameUpdateResult.Forbidden
             }
-            if (username != null) {
+            val normalized = normalizeChannelUsername(username)
+            val currentNormalized = normalizeChannelUsername(chat[Chats.channelUsername])
+            if (currentNormalized == normalized) {
+                return@serverTransaction ChannelUsernameUpdateResult.Updated(
+                    username = chat[Chats.channelUsername],
+                    changed = false,
+                )
+            }
+            if (normalized != null) {
                 val conflict = Chats.select(Chats.id)
-                    .where { (Chats.channelUsername eq username) and (Chats.id neq chatId) }
+                    .where { (Chats.channelUsername eq normalized) and (Chats.id neq chatId) }
                     .limit(1)
                     .any()
                 if (conflict) return@serverTransaction ChannelUsernameUpdateResult.Taken
             }
             val nextRevision = chat[Chats.memberRevision] + 1
             Chats.update({ Chats.id eq chatId }) {
-                it[channelUsername] = username
+                it[channelUsername] = normalized
                 it[memberRevision] = nextRevision
             }
             GroupMutationTransaction.insertAudit(chatId, actorId, "CHANNEL_USERNAME_UPDATED")
-            ChannelUsernameUpdateResult.Updated(username)
+            ChannelUsernameUpdateResult.Updated(username = normalized, changed = true)
         }
     } catch (conflict: ExposedSQLException) {
         if (isUniqueViolation(conflict)) ChannelUsernameUpdateResult.Taken else throw conflict
