@@ -3,6 +3,16 @@
 > 基线：HEAD `b370fff55`（2026-12-21 只读调研）。
 > 范围：仅记录仓库现有代码证据与真实差距，不含性能主观评价或未验证结论；未修改任何业务代码。
 
+## 已完成更新（2026-12-21）
+
+- **P0-1 审核统一总开关**：`content_moderation_enabled`（默认 true，关键词+AI 总闸）已落地 — `7a4bef4ef`。
+- **P1-3 last seen 模糊档位 + 互惠**：`RECENTLY/WITHIN_WEEK/WITHIN_MONTH/LONG_AGO` + 客户端展示 + target 隐私门禁 — `813e7401a` / `f42d88aaa` / `6b6b9e56a`；**例外名单仍待做**。
+- **P1-5 频道公开 `@username`**：迁移 v12 + 匿名元数据发现 + 自助订阅 + 客户端 `/ch/{username}` 预览页 — `bcdd5da25` / `ed9f4882d` / `17886cf01`；**阅读数/讨论群仍待做**。
+- **P1-6 Bot**：能力清单去掉无出口类型 + 只读 surface 限流 — `e4fe146b2` / `76c344ad6`；**Inline Query 仍待做**。
+- **P1-7 主题包**：`maodou-theme/1` 导出/导入/分享 + 深度上限/BOM/哨兵修复 — `e75fd82d5` / `394546741` / `6278b8cb6`。
+- **Telegram 体感**：会话列表与聊天详情离线优先、快速连发（`pendingSendCount` + `beginSend/endSend`）— `8ca5afb0d` / `663e31b7c` / `bbccada7c` / `7940ec5bb` / `0610bc9fc` / `6278b8cb6`。
+- **服务端清理/性能/安全**：删除 FcmPush 僵尸栈（-1074L）、`/v1/mcp` 限流、WS watchdog 30s→5min、`refreshScope` shutdown 且可重启 — `d4c4a7256` / `04e4930fb` / `5c9f047eb` / `6f76d0915` / `6b6b9e56a`。
+
 ## 愿景项现状对照表
 
 | 愿景项 | 现状 | 证据（file:path） | 差距 / 下一步建议优先级 |
