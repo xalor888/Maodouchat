@@ -40,6 +40,7 @@
 | e4fe146b2 | 修 Bot 开发者能力清单虚报：移除无任何生产出口的 `inline_query` / `member_join` / `member_leave`。 |
 | 76c344ad6 | Bot 只读 surface（`getSecretSurfaceFlags` + `burnz` 等 8 个 healthz）补 per-bot 限流 120/min，堵住 `logCommand` 写风暴。 |
 | 5c9f047eb | WS 空闲鉴权兜底复检 30s→5min（token 到期瞬间仍精确复检）：1000 闲置连接的 DB 查询从 ~2000/min 降到 ~200/min；吊销路径本就主动踢线。 |
+| e75fd82d5 | 愿景 P1 主题生态：`maodou-theme/1` 主题包导出/导入/分享（严格 JSON 校验 + 64KB 上限 + `.attheme` 兼容），14 条中英文案；app 6154、domain:messaging 4109 测试绿。 |
 
 ## 验证
 
