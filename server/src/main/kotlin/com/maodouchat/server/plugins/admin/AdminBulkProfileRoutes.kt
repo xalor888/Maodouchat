@@ -6,6 +6,5 @@ import io.ktor.server.routing.Route
 internal fun Route.configureAdminBulkProfileRoutes(
     userDispositionService: com.maodouchat.server.service.UserDispositionService,
 ) {
-    configureAdminBulkProfileSearchableRoutes(userDispositionService = userDispositionService)
-    configureAdminBulkProfilePresenceRoutes(userDispositionService = userDispositionService)
+    configureAdminBulkSettingRoutes(userDispositionService = userDispositionService)
 }

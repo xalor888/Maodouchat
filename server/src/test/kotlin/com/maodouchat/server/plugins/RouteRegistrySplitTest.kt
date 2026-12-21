@@ -345,8 +345,7 @@ class RouteRegistrySplitTest {
             "AdminBulkPostRestrictRoutes.kt",
             "AdminBulkClearRestrictionsRoutes.kt",
             "AdminBulkProfileRoutes.kt",
-            "AdminBulkProfileSearchableRoutes.kt",
-            "AdminBulkProfilePresenceRoutes.kt",
+            "AdminBulkSettingRoutes.kt",
         )
         val BOT_ROUTE_MODULES = listOf(
             "BotCoreRouting.kt",
