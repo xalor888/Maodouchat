@@ -129,15 +129,10 @@ internal fun Route.configureBotPresentationRoutes(
         json = json,
     )
 
-    configureBotPresentationHintSafetyRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
+    configureBotPresentationHintSafetyRoutes()
 
-    configureBotPresentationHintMediaRoutes(
+    configureBotPresentationHintTableRoutes(
+        specs = BOT_PRESENTATION_HINT_TABLE,
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,

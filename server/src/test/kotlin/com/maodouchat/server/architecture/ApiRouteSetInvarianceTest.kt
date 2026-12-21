@@ -73,7 +73,10 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 332 条 `VERB path`。搬移路由文件（含 git mv 进子目录）后必须与之一致；
+         * 基线：当前实测 331 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`，此处同步移除这 12 条字面量；
+         * `POST /api/bot/sendSecretHint` 410 墓碑保留原字面量；真实运行时路由树仍由
+         * `ServerAuthzSurfaceRouteTest` / `ApiRouteSurfaceSnapshot.kt` 582 基线全覆盖）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -278,15 +281,10 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendDiceCustom",
             "POST /api/bot/sendDivider",
             "POST /api/bot/sendDocument",
-            "POST /api/bot/sendDownloadHint",
-            "POST /api/bot/sendFileHint",
-            "POST /api/bot/sendGifHint",
             "POST /api/bot/sendHr",
-            "POST /api/bot/sendInviteHint",
             "POST /api/bot/sendJsonCard",
             "POST /api/bot/sendKeyValue",
             "POST /api/bot/sendLocation",
-            "POST /api/bot/sendLocationHint",
             "POST /api/bot/sendMarkdown",
             "POST /api/bot/sendMentionCard",
             "POST /api/bot/sendMessage",
@@ -296,15 +294,12 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendNudge",
             "POST /api/bot/sendNudgeCard",
             "POST /api/bot/sendPhoto",
-            "POST /api/bot/sendPhotoHint",
             "POST /api/bot/sendPoll",
             "POST /api/bot/sendPollQuiz",
             "POST /api/bot/sendProgress",
-            "POST /api/bot/sendQrHint",
             "POST /api/bot/sendQuote",
             "POST /api/bot/sendQuoteCard",
             "POST /api/bot/sendRemind",
-            "POST /api/bot/sendSafetyHint",
             "POST /api/bot/sendSecret2faGateHint",
             "POST /api/bot/sendSecretAutoDestroyHint",
             "POST /api/bot/sendSecretDeviceVerifyHint",
@@ -314,8 +309,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretScreenshotBurnHint",
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
-            "POST /api/bot/sendSecureHint",
-            "POST /api/bot/sendSpoilerHint",
             "POST /api/bot/sendStatus",
             "POST /api/bot/sendSteps",
             "POST /api/bot/sendSticker",
@@ -324,9 +317,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendToast",
             "POST /api/bot/sendVenue",
             "POST /api/bot/sendVideo",
-            "POST /api/bot/sendVideoHint",
             "POST /api/bot/sendVoice",
-            "POST /api/bot/sendWatermarkHint",
             "POST /api/bot/setChatDescription",
             "POST /api/bot/setChatPermissions",
             "POST /api/bot/setChatPhoto",
