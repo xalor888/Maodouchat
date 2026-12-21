@@ -55,7 +55,7 @@
 - **第三方授权登录（OAuth2/OIDC）**：全库仍缺失（仅 JwtConfig 注释提到 OAuth scope）。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道阅读数、讨论群评论区、@username 网页 HTML 预览**：未做（仅 JSON 元数据 + 客户端预览页）。
-- **主题实时预览/完整 .attheme 键覆盖率/外观偏好备份**：部分；主题包已做。
+- **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
 - **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；进一步单二进制/SQLite 或 `lite` profile 未做。
 - ~~在线状态例外名单 Android 设置 UI~~：已落地（`45497226e`，隐私弹窗内二级弹窗，好友三态 默认/总是共享/永不共享）。
 - **「想曰」式水印消息加密**：仅已有图片/密聊整页 DWT+SVD 盲水印；消息级水印协议未定义/未实现。
