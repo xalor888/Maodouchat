@@ -140,9 +140,20 @@ class ChatListLoadCoordinator(
                         throw cancellation
                     } catch (_: Exception) {
                         emptyList()
-                    }
+                    }.let { ChatListRemoteMergePolicy.filterDeleted(it, deletedChatIds) }
                     if (cachedChats.isNotEmpty() && requestId == loadChatsRequestId && stillCurrent()) {
-                        updateState { it.copy(chats = cachedChats, isLoading = false) }
+                        updateState { state ->
+                            // getAllChats 挂起期间可能已有新状态写入 chats：不得用旧缓存覆盖。
+                            if (state.chats.isNotEmpty()) {
+                                state
+                            } else {
+                                state.copy(
+                                    chats = cachedChats,
+                                    isLoading = false,
+                                    secretChatIds = cachedChats.filter { it.isSecret }.map { it.id }.toSet(),
+                                )
+                            }
+                        }
                     }
                 }
                 val result = fetchRemoteChats()

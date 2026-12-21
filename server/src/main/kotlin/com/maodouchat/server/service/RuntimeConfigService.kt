@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -37,7 +38,22 @@ object RuntimeConfigService {
     private val lastRefreshAttemptAt = AtomicLong(0L)
     private val refreshInFlight = AtomicBoolean(false)
     private val localWriteGeneration = AtomicLong(0L)
-    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // 进程级 object：shutdown() 取消后若同 JVM 再次启动（测试/热重载）必须能重建作用域，
+    // 否则已取消的 scope 会静默丢弃 launch，refreshInFlight 永久卡 true。
+    @Volatile
+    private var refreshScope = newRefreshScope()
+
+    private fun newRefreshScope(): CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun activeRefreshScope(): CoroutineScope {
+        val current = refreshScope
+        if (current.isActive) return current
+        synchronized(this) {
+            if (!refreshScope.isActive) refreshScope = newRefreshScope()
+            return refreshScope
+        }
+    }
 
     const val KEY_ALLOW_REGISTRATION = "allow_registration"
     const val KEY_MAINTENANCE_MODE = "maintenance_mode"
@@ -348,6 +364,7 @@ object RuntimeConfigService {
     /** 停机时取消后台刷新（此前 refreshScope 从未 cancel — 审计列出的 7 处泄露之一）。 */
     fun shutdown() {
         refreshScope.cancel()
+        refreshInFlight.set(false)
     }
 
     private fun publishLocal(values: Map<String, String>) {
@@ -377,7 +394,7 @@ object RuntimeConfigService {
         }
         lastRefreshAttemptAt.set(now)
         val generation = localWriteGeneration.get()
-        refreshScope.launch {
+        val job = activeRefreshScope().launch {
             try {
                 val rows = serverTransaction {
                     SystemSettings.selectAll().associate {
@@ -395,5 +412,7 @@ object RuntimeConfigService {
                 refreshInFlight.set(false)
             }
         }
+        // 作用域若在 launch 前被并发取消，协程体可能永不进入 try/finally；这里兜底复位。
+        job.invokeOnCompletion { refreshInFlight.set(false) }
     }
 }

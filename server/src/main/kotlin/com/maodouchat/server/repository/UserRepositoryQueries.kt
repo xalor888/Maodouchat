@@ -54,14 +54,26 @@ suspend fun UserRepository.getPublicById(userId: String, viewerId: String? = nul
         }
         val hasDirectChat = viewerId != null && viewerId != userId && hasDirectChatInTx(viewerId, userId)
         val visibility = if (hasDirectChat) {
-            val viewerRow = Users.select(Users.showOnline, Users.onlineVisibility)
-                .where { Users.id eq viewerId }
-                .firstOrNull()
-            resolveLastSeenVisibility(
-                hasDirectChat = true,
-                viewerShowOnline = viewerRow?.get(Users.showOnline) ?: false,
-                viewerOnlineVisibility = viewerRow?.get(Users.onlineVisibility),
+            // 先看 target 自己的在线隐私设置：showOnline=false / nobody / 非好友的 contacts
+            // 一律不暴露任何 lastSeen（此前只看 viewer 设置，target 关了在线仍泄精确时间）。
+            val targetVisibleToViewer = UserRepository.onlineVisibleToViewer(
+                showOnline = row[Users.showOnline],
+                visibility = row[Users.onlineVisibility],
+                targetId = userId,
+                viewerId = viewerId!!,
             )
+            if (!targetVisibleToViewer) {
+                com.maodouchat.server.service.LastSeenVisibility(exactVisible = false, bucketVisible = false)
+            } else {
+                val viewerRow = Users.select(Users.showOnline, Users.onlineVisibility)
+                    .where { Users.id eq viewerId }
+                    .firstOrNull()
+                resolveLastSeenVisibility(
+                    hasDirectChat = true,
+                    viewerShowOnline = viewerRow?.get(Users.showOnline) ?: false,
+                    viewerOnlineVisibility = viewerRow?.get(Users.onlineVisibility),
+                )
+            }
         } else {
             resolveLastSeenVisibility(
                 hasDirectChat = false,

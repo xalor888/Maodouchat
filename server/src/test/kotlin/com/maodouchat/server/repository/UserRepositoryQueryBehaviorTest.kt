@@ -164,6 +164,24 @@ class UserRepositoryQueryBehaviorTest {
         assertEquals(0L, showOnlineOffView.lastSeen)
         assertEquals("RECENTLY", showOnlineOffView.lastSeenBucket)
 
+        // target 自己隐藏在线状态（nobody / showOnline=false）时，即使有 1:1 会话且 viewer 公开，
+        // 也不得泄露精确 lastSeen 或模糊档位。
+        setVisibility("viewer", showOnline = true, visibility = "everyone")
+        setVisibility("target", showOnline = true, visibility = "nobody")
+        val targetNobodyView = repo.getPublicById("target", viewerId = "viewer")
+        assertNotNull(targetNobodyView)
+        assertEquals(0L, targetNobodyView.lastSeen, "target 设 nobody 后不得泄露精确 lastSeen")
+        assertNull(targetNobodyView.lastSeenBucket, "target 设 nobody 后不得泄露档位")
+
+        setVisibility("target", showOnline = false, visibility = "everyone")
+        val targetShowOffView = repo.getPublicById("target", viewerId = "viewer")
+        assertNotNull(targetShowOffView)
+        assertEquals(0L, targetShowOffView.lastSeen)
+        assertNull(targetShowOffView.lastSeenBucket)
+
+        // 恢复 target 默认可见，供后续本人资料断言使用
+        setVisibility("target", showOnline = true, visibility = "everyone")
+
         // 本人查看自己公开资料仍保留精确 lastSeen 与档位，不受自己 nobody 影响
         val mePublic = repo.getPublicMe("viewer")
         assertNotNull(mePublic)
