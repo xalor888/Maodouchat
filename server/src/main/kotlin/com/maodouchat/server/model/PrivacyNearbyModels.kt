@@ -1,5 +1,7 @@
 package com.maodouchat.server.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // 隐私与附近 DTO：隐私设置、位置上报与附近的人。
@@ -44,4 +46,20 @@ data class NearbyUserResponse(
     val user: UserResponse,
     val distanceMeters: Int,
     val locationUpdatedAt: Long
+)
+
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class PresenceExceptionsResponse(
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val ok: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val allow: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val deny: List<String> = emptyList()
+)
+
+
+@Serializable
+data class UpdatePresenceExceptionsRequest(
+    val allow: List<String> = emptyList(),
+    val deny: List<String> = emptyList()
 )

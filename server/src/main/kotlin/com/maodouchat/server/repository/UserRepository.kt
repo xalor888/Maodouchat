@@ -41,19 +41,52 @@ class UserRepository {
             return normalizeOnlineVisibility(visibility, showOnline) != "nobody"
         }
 
+        /**
+         * TG 式在线状态可见性纯函数判定（不含 targetId == viewerId 的本人特例）。
+         *
+         * 规则：
+         * 1. `showOnline == false`（全局关闭）→ 恒不可见（即使命中 ALLOW）；
+         * 2. `DENY`（Never Share With）→ 恒不可见（覆盖 everyone / contacts / ALLOW）；
+         * 3. `ALLOW`（Always Share With）→ 可见（覆盖 contacts / nobody）；
+         * 4. `NONE` → `everyone` 可见、`contacts` 仅好友可见、其余（`nobody`）不可见。
+         */
+        fun resolvePresenceVisibility(
+            showOnline: Boolean,
+            visibility: String?,
+            isFriend: Boolean,
+            exception: PresenceExceptionKind = PresenceExceptionKind.NONE,
+        ): Boolean {
+            if (!showOnline) return false
+            return when (exception) {
+                PresenceExceptionKind.DENY -> false
+                PresenceExceptionKind.ALLOW -> true
+                PresenceExceptionKind.NONE -> when (normalizeOnlineVisibility(visibility, showOnline)) {
+                    "everyone" -> true
+                    "contacts" -> isFriend
+                    else -> false
+                }
+            }
+        }
+
         fun onlineVisibleToViewer(
             showOnline: Boolean,
             visibility: String?,
             targetId: String,
-            viewerId: String
+            viewerId: String,
+            exception: PresenceExceptionKind = PresenceExceptionKind.NONE,
         ): Boolean {
             if (targetId == viewerId) return true
             if (!showOnline) return false
-            return when (normalizeOnlineVisibility(visibility, showOnline)) {
-                "everyone" -> true
-                "contacts" -> FriendRepository().areFriends(targetId, viewerId)
-                else -> false
-            }
+            if (exception == PresenceExceptionKind.DENY) return false
+            if (exception == PresenceExceptionKind.ALLOW) return true
+            val normalized = normalizeOnlineVisibility(visibility, showOnline)
+            val isFriend = if (normalized == "contacts") FriendRepository().areFriends(targetId, viewerId) else false
+            return resolvePresenceVisibility(
+                showOnline = showOnline,
+                visibility = normalized,
+                isFriend = isFriend,
+                exception = exception,
+            )
         }
 
         /**

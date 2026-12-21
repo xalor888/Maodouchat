@@ -59,9 +59,9 @@ class PresenceVisibilityQueryCountTest {
 
         assertTrue(visible.isEmpty())
         assertEquals(
-            2,
+            3,
             logger.statements.get(),
-            "5000 viewer 只能发 users + friendships 两条 SQL，实际 ${logger.statements.get()}",
+            "5000 viewer 只能发 users + presence_exceptions + friendships 三条 SQL，实际 ${logger.statements.get()}",
         )
     }
 }

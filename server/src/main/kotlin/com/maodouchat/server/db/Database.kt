@@ -105,6 +105,8 @@ private fun createSchemaTablesUnlocked() {
             JobLeases,
             // B02 账号注销可重试清理作业。
             AccountDeletionJobs,
+            // P1-3 TG 式在线状态例外名单（Always Share With / Never Share With）。
+            PresenceExceptions,
     )
 }
 

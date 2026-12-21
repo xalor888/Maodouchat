@@ -223,5 +223,29 @@ internal object DatabaseMigrations {
                 addChatChannelUsernameColumn()
             }
         },
+        object : DatabaseMigration {
+            override val version = 13
+            override val description = "Add presence_exceptions for Telegram-style online visibility exceptions"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 v1 基线建表时已包含该表（createSchemaTables），这里只给既有库补表。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS presence_exceptions (
+                        owner_id VARCHAR(50) NOT NULL,
+                        target_id VARCHAR(50) NOT NULL,
+                        kind VARCHAR(10) NOT NULL,
+                        updated_at BIGINT NOT NULL,
+                        CONSTRAINT pk_presence_exceptions PRIMARY KEY (owner_id, target_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_presence_exceptions_owner " +
+                        "ON presence_exceptions (owner_id)"
+                )
+            }
+        },
     )
 }

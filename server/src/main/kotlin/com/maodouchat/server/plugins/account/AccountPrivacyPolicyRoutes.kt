@@ -1,8 +1,11 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
+import com.maodouchat.server.repository.ReplacePresenceExceptionsResult
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.getPresenceExceptions
 import com.maodouchat.server.repository.getPrivacy
+import com.maodouchat.server.repository.replacePresenceExceptions
 import com.maodouchat.server.repository.updatePrivacyWithTransitions
 import io.ktor.http.*
 import io.ktor.server.application.call
@@ -57,6 +60,32 @@ internal fun Route.configureAccountPrivacyPolicyRoutes(
                 )
             }
             call.respond(update.privacy)
+        }
+
+        get("/api/privacy/presence-exceptions") {
+            val userId = call.requireUserId()
+            call.respond(userRepo.getPresenceExceptions(userId))
+        }
+
+        put("/api/privacy/presence-exceptions") {
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@put
+            val req = call.receiveJson<UpdatePresenceExceptionsRequest>()
+            if (req == null) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
+                return@put
+            }
+            when (val result = userRepo.replacePresenceExceptions(userId, req.allow, req.deny)) {
+                is ReplacePresenceExceptionsResult.Updated -> call.respond(result.response)
+                is ReplacePresenceExceptionsResult.TooMany -> call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("例外名单单侧上限为 ${result.maxPerList} 人")
+                )
+                ReplacePresenceExceptionsResult.OwnerNotFound -> call.respond(
+                    HttpStatusCode.NotFound,
+                    ErrorResponse("用户不存在")
+                )
+            }
         }
     }
 }

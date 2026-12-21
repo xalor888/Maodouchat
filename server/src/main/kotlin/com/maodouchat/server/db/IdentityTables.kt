@@ -154,3 +154,18 @@ object NotificationPreferences : Table("notification_preferences") {
     val updatedAt = long("updated_at").default(System.currentTimeMillis())
     override val primaryKey = PrimaryKey(userId)
 }
+
+
+/** TG 式在线状态例外名单（Always Share With / Never Share With）。 */
+object PresenceExceptions : Table("presence_exceptions") {
+    val ownerId = varchar("owner_id", 50)
+    val targetId = varchar("target_id", 50)
+    /** ALLOW / DENY — DENY 优先于 ALLOW。 */
+    val kind = varchar("kind", 10)
+    val updatedAt = long("updated_at")
+    override val primaryKey = PrimaryKey(ownerId, targetId)
+
+    init {
+        index("idx_presence_exceptions_owner", false, ownerId)
+    }
+}

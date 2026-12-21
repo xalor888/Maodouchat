@@ -54,14 +54,26 @@ suspend fun UserRepository.getPublicById(userId: String, viewerId: String? = nul
         }
         val hasDirectChat = viewerId != null && viewerId != userId && hasDirectChatInTx(viewerId, userId)
         val visibility = if (hasDirectChat) {
-            // 先看 target 自己的在线隐私设置：showOnline=false / nobody / 非好友的 contacts
-            // 一律不暴露任何 lastSeen（此前只看 viewer 设置，target 关了在线仍泄精确时间）。
-            val targetVisibleToViewer = UserRepository.onlineVisibleToViewer(
-                showOnline = row[Users.showOnline],
-                visibility = row[Users.onlineVisibility],
-                targetId = userId,
-                viewerId = viewerId!!,
-            )
+            // 先看 target 自己的在线隐私设置与例外名单：showOnline=false / nobody / 非好友的 contacts / DENY
+            // 一律不暴露任何 lastSeen；showOnline=true 下 ALLOW 可覆盖 contacts/nobody。
+            val showOnline = row[Users.showOnline]
+            val targetVisibleToViewer = if (!showOnline) {
+                false
+            } else {
+                val exception = presenceExceptionKindInTx(userId, viewerId)
+                val targetNormalized = UserRepository.normalizeOnlineVisibility(row[Users.onlineVisibility], showOnline)
+                val isFriend = if (exception == PresenceExceptionKind.NONE && targetNormalized == "contacts") {
+                    FriendRepository().areFriendsInTransaction(userId, viewerId)
+                } else {
+                    false
+                }
+                UserRepository.resolvePresenceVisibility(
+                    showOnline = showOnline,
+                    visibility = targetNormalized,
+                    isFriend = isFriend,
+                    exception = exception,
+                )
+            }
             if (!targetVisibleToViewer) {
                 com.maodouchat.server.service.LastSeenVisibility(exactVisible = false, bucketVisible = false)
             } else {
