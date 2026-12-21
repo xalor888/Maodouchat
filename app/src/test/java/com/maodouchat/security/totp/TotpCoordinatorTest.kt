@@ -2,6 +2,8 @@ package com.maodouchat.security.totp
 
 import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.DeleteAccountResponse
+import com.maodouchat.core.model.OidcStartResponse
+import com.maodouchat.core.model.OidcStatusDto
 import com.maodouchat.domain.messaging.TotpState
 import com.maodouchat.core.network.AuthApi
 import kotlinx.coroutines.runBlocking
@@ -165,6 +167,9 @@ class TotpCoordinatorTest {
         override suspend fun regenerateTotpCodes(token: String, code: String): Result<List<String>> = regenerateResult
 
         override suspend fun login(email: String, password: String, totpCode: String): Result<AuthResponse> = Result.failure(NotImplementedError())
+        override suspend fun getOidcStatus(): Result<OidcStatusDto> = Result.success(OidcStatusDto())
+        override suspend fun startOidc(redirectTo: String): Result<OidcStartResponse> = Result.failure(NotImplementedError())
+        override suspend fun exchangeOidc(code: String): Result<AuthResponse> = Result.failure(NotImplementedError())
         override suspend fun register(name: String, email: String, password: String): Result<AuthResponse> = Result.failure(NotImplementedError())
         override suspend fun logout(refreshToken: String, accessToken: String?, deviceId: String): Result<Unit> = Result.success(Unit)
         override suspend fun logoutAll(token: String): Result<Unit> = Result.success(Unit)

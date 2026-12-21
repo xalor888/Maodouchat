@@ -137,6 +137,15 @@
                     android:scheme="maodouchat"
                     android:host="invite" />
             </intent-filter>
+            <!-- OIDC 登录回调自定义 scheme：maodouchat://oidc?oidc_code={code} -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="maodouchat"
+                    android:host="oidc" />
+            </intent-filter>
         </activity>
 
         <provider

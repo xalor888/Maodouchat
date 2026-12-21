@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -12,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -37,6 +39,7 @@ internal fun LoginActions(
     state: LoginUiState,
     onSubmit: () -> Unit,
     onOpenServer: () -> Unit,
+    onStartOidcLogin: () -> Unit = {},
 ) {
     // 提交按钮
     val btnInteractionSource = remember { MutableInteractionSource() }
@@ -48,7 +51,7 @@ internal fun LoginActions(
     )
     Button(
         onClick = { onSubmit() },
-        enabled = !state.isLoading,
+        enabled = !state.isLoading && !state.oidcLoading,
         shape = RoundedCornerShape(MaodouDimens.ControlRadius),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
         interactionSource = btnInteractionSource,
@@ -73,6 +76,31 @@ internal fun LoginActions(
                 else -> stringResource(R.string.reset_password_action)
             }
             Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, fontSize = 16.sp))
+        }
+    }
+
+    if (state.selectedTab == 0 && state.oidcEnabled) {
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        OutlinedButton(
+            onClick = onStartOidcLogin,
+            enabled = !state.isLoading && !state.oidcLoading,
+            shape = RoundedCornerShape(MaodouDimens.ControlRadius),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(MaodouDesign.Size.primaryButtonHeight)
+        ) {
+            if (state.oidcLoading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = MaodouDesign.Stroke.emphasis,
+                    modifier = Modifier.size(MaodouDesign.Size.iconMedium)
+                )
+            } else {
+                Text(
+                    stringResource(R.string.login_oidc_button),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                )
+            }
         }
     }
 

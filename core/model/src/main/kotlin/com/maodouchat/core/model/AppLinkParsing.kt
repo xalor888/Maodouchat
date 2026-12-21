@@ -13,6 +13,7 @@ package com.maodouchat.core.model
  * - https://chat.mdou.me/c/{chatId}
  * - maodouchat://post/{postId}[?comment=...]
  * - maodouchat://invite/{code} / https://chat.mdou.me/join/{code}
+ * - maodouchat://oidc?oidc_code={code}（OIDC 一次性授权码回调，免登录）
  * - maodouchat:chat-invite:v1:{token}（生产分享/QR 冒号协议，与 QrPayloadParser 同构）
  */
 fun AppLinkRouter.parseDeepLink(uriString: String): AppLinkParseResult {

@@ -426,4 +426,37 @@ class AppLinkRouterTest {
         assertNull(AppLinkRouter.sanitizeHttpUrl("http://exa mple.com"))
         assertNull(AppLinkRouter.sanitizeHttpUrl("https:///no-host"))
     }
+
+    @Test
+    fun oidcCallbackAcceptedAndInvalidVariantsRejected() {
+        val accepted = AppLinkRouter.parseDeepLink("maodouchat://oidc?oidc_code=abc_123-XYZ")
+        assertIs<AppLinkParseResult.Accepted>(accepted)
+        val dest = accepted.destination as AppLinkDestination.OidcCallback
+        assertEquals("abc_123-XYZ", dest.code)
+        assertEquals(false, dest.requiresAuth)
+        assertEquals("oidc_callback/abc_123-XYZ", dest.toRoute())
+
+        val withExtraQuery = AppLinkRouter.parseDeepLink("maodouchat://oidc?foo=1&oidc_code=abc")
+        assertIs<AppLinkParseResult.Accepted>(withExtraQuery)
+        assertEquals(AppLinkDestination.OidcCallback("abc"), withExtraQuery.destination)
+
+        val rejected = listOf(
+            "maodouchat://oidc",
+            "maodouchat://oidc?oidc_code=",
+            "maodouchat://oidc?other=abc",
+            "maodouchat://oidc/?oidc_code=abc",
+            "maodouchat://oidc/extra?oidc_code=abc",
+            "maodouchat://oidc?oidc_code=a%20b",
+            "maodouchat://oidc?oidc_code=a/b",
+            "maodouchat://oidc?oidc_code=a+b",
+            "maodouchat://oidc?oidc_code=abc#frag",
+            "maodouchat://oidc?oidc_code=" + "a".repeat(AppLinkRouter.MAX_OIDC_CODE_LENGTH + 1),
+            "maodouchat://other?oidc_code=abc",
+            "https://chat.mdou.me/oidc?oidc_code=abc",
+            "https://evil.com/oidc?oidc_code=abc",
+        )
+        for (raw in rejected) {
+            assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink(raw), "Expected Rejected for $raw")
+        }
+    }
 }

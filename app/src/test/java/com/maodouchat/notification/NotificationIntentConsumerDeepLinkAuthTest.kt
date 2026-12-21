@@ -11,6 +11,7 @@ import com.maodouchat.core.model.AppLinkDestination
 import com.maodouchat.domain.conversation.NotificationTarget
 import com.maodouchat.domain.conversation.NotificationTargetReplayDecision
 import com.maodouchat.domain.conversation.NotificationTargetReplayPolicy
+import com.maodouchat.login.OidcCallbackBus
 import com.maodouchat.network.TokenManager
 import io.mockk.every
 import io.mockk.mockk
@@ -47,6 +48,7 @@ class NotificationIntentConsumerDeepLinkAuthTest {
 
     @After
     fun tearDown() {
+        OidcCallbackBus.clear()
         unmockkAll()
     }
 
@@ -131,5 +133,27 @@ class NotificationIntentConsumerDeepLinkAuthTest {
             AppLinkAuthDecision.RequireLogin(AppLinkDestination.ChatDetail("c1")),
             AppLinkAuthGate.evaluate(AppLinkDestination.ChatDetail("c1"), isLoggedIn = false),
         )
+    }
+
+    @Test
+    fun oidcCallbackEmitsCodeWhenLoggedOutAndIgnoresWhenLoggedIn() {
+        every { tokenManager.isLoggedIn() } returns false
+        val loggedOutIntent = viewIntent("maodouchat://oidc?oidc_code=abc_123")
+
+        consumer.consume(loggedOutIntent, callingPackage = "com.android.chrome", callingActivityPackage = null)
+
+        assertEquals("abc_123", OidcCallbackBus.pendingCode.value)
+        assertEquals(emptyList<NotificationTarget?>(), targets)
+        assertNull(loggedOutIntent.data)
+
+        OidcCallbackBus.clear()
+        every { tokenManager.isLoggedIn() } returns true
+        val loggedInIntent = viewIntent("maodouchat://oidc?oidc_code=xyz_789")
+
+        consumer.consume(loggedInIntent, callingPackage = "com.android.chrome", callingActivityPackage = null)
+
+        assertNull(OidcCallbackBus.pendingCode.value)
+        assertEquals(emptyList<NotificationTarget?>(), targets)
+        assertNull(loggedInIntent.data)
     }
 }

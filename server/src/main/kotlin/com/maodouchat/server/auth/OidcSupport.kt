@@ -37,6 +37,7 @@ const val OIDC_STATE_BYTES = 32
 const val OIDC_NONCE_BYTES = 32
 const val OIDC_CODE_VERIFIER_BYTES = 64
 const val OIDC_MAX_REDIRECT_LENGTH = 512
+const val OIDC_ANDROID_CALLBACK_REDIRECT = "maodouchat://oidc"
 const val OIDC_DEFAULT_CLOCK_SKEW_MS = 30_000L
 private const val OIDC_MIN_RSA_MODULUS_BITS = 2048
 private const val OIDC_EC_CURVE_P256 = "P-256"
@@ -103,12 +104,15 @@ private fun randomBase64Url(byteCount: Int): String {
 /**
  * Sanitizes post-login `redirectTo` to prevent open redirects and header/log injection.
  *
- * Allows only relative paths starting with a single `/`, not starting with `//`,
- * containing no `\`, no control characters or Unicode line separators, and length <= 512.
+ * Allows only:
+ * - the exact Android callback URI `maodouchat://oidc`, or
+ * - relative paths starting with a single `/`, not starting with `//`,
+ *   containing no `\`, no control characters or Unicode line separators, and length <= 512.
  * Falls back to `/` for any rejected input.
  */
 fun oidcSanitizeRedirectTo(raw: String?): String {
     if (raw.isNullOrEmpty()) return "/"
+    if (raw == OIDC_ANDROID_CALLBACK_REDIRECT) return OIDC_ANDROID_CALLBACK_REDIRECT
     if (raw.length > OIDC_MAX_REDIRECT_LENGTH) return "/"
     if (!raw.startsWith('/')) return "/"
     if (raw.startsWith("//")) return "/"

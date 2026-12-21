@@ -2956,6 +2956,9 @@
     <string name="login_advanced_expand">展开高级设置</string>
     <string name="login_advanced_collapse">收起高级设置</string>
     <string name="login_advanced_default_hint">默认服务器由管理员配置；仅在自建部署时需要切换。</string>
+    <string name="login_oidc_button">使用第三方账号登录</string>
+    <string name="login_oidc_failed">第三方登录失败，请重试</string>
+    <string name="login_oidc_browser_failed">无法打开浏览器，请检查系统浏览器设置</string>
     <string name="secret_chat_screenshot_burned">检测到截屏/录屏：已焚毁本机密聊解密缓存</string>
     <string name="chat_ai_conversation_profile">会话画像</string>
     <string name="chat_ai_conversation_profile_title">会话画像</string>

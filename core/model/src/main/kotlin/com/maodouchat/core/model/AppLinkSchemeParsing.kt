@@ -45,6 +45,17 @@ fun AppLinkRouter.parseMaodouScheme(afterScheme: String): AppLinkParseResult {
             if (segments.size > 2) return AppLinkParseResult.Rejected("bad_invite")
             AppLinkParseResult.Accepted(AppLinkDestination.GroupInvite(code))
         }
+        "oidc" -> {
+            if (path != "oidc" || segments.size != 1) {
+                return AppLinkParseResult.Rejected("bad_oidc")
+            }
+            if (query.contains('#')) return AppLinkParseResult.Rejected("bad_oidc")
+            val rawCode = parseQueryParam(query, "oidc_code")
+                ?: return AppLinkParseResult.Rejected("bad_oidc_code")
+            val code = sanitizeOidcCode(rawCode)
+                ?: return AppLinkParseResult.Rejected("bad_oidc_code")
+            AppLinkParseResult.Accepted(AppLinkDestination.OidcCallback(code))
+        }
         else -> AppLinkParseResult.Rejected("unsupported")
     }
 }

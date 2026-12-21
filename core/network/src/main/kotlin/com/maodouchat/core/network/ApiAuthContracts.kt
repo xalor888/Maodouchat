@@ -2,6 +2,8 @@ package com.maodouchat.core.network
 
 import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.DeleteAccountResponse
+import com.maodouchat.core.model.OidcStartResponse
+import com.maodouchat.core.model.OidcStatusDto
 
 interface AuthApi {
     suspend fun getTotpStatus(token: String): Result<String>
@@ -17,6 +19,12 @@ interface AuthApi {
     suspend fun disableTotp(token: String, code: String): Result<String>
 
     suspend fun login(email: String, password: String, totpCode: String = ""): Result<AuthResponse>
+
+    suspend fun getOidcStatus(): Result<OidcStatusDto>
+
+    suspend fun startOidc(redirectTo: String): Result<OidcStartResponse>
+
+    suspend fun exchangeOidc(code: String): Result<AuthResponse>
 
     suspend fun register(name: String, email: String, password: String): Result<AuthResponse>
 

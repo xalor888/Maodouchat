@@ -52,4 +52,13 @@ class AppLinkAuthGateTest {
         assertIs<AppLinkAuthDecision.Proceed>(decision)
         assertEquals(dest, decision.destination)
     }
+
+    @Test
+    fun oidcCallbackProceedsWithoutLogin() {
+        val dest = AppLinkDestination.OidcCallback("abc")
+        assertEquals(false, dest.requiresAuth)
+        val decision = AppLinkAuthGate.evaluate(dest, isLoggedIn = false)
+        assertIs<AppLinkAuthDecision.Proceed>(decision)
+        assertEquals(dest, decision.destination)
+    }
 }

@@ -110,6 +110,13 @@ fun AppLinkRouter.sanitizeChatInviteToken(raw: String): String? {
     return single
 }
 
+/** OIDC 一次性授权码严格清洗：仅允许 1..256 位 `[A-Za-z0-9_-]`，拒绝空白/路径分隔/控制字符。 */
+fun AppLinkRouter.sanitizeOidcCode(raw: String): String? {
+    if (raw.isEmpty() || raw.length > AppLinkRouter.MAX_OIDC_CODE_LENGTH) return null
+    if (raw.any { c -> !(c.isLetterOrDigit() || c == '_' || c == '-') }) return null
+    return raw
+}
+
 fun AppLinkRouter.sanitizeOpaqueId(raw: String): String? {
     val single = raw.substringBefore('/').substringBefore('?').substringBefore('#').trim()
         .take(AppLinkRouter.MAX_ID_LENGTH)

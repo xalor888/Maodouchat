@@ -5,6 +5,10 @@ import com.maodouchat.core.model.ChangePasswordRequest
 import com.maodouchat.core.model.DeleteAccountRequest
 import com.maodouchat.core.model.DeleteAccountResponse
 import com.maodouchat.core.model.LoginRequest
+import com.maodouchat.core.model.OidcExchangeRequest
+import com.maodouchat.core.model.OidcStartRequest
+import com.maodouchat.core.model.OidcStartResponse
+import com.maodouchat.core.model.OidcStatusDto
 import com.maodouchat.core.model.RefreshTokenRequest
 import com.maodouchat.core.model.RegisterRequest
 import com.maodouchat.core.model.RegisterWithCodeRequest
@@ -110,6 +114,27 @@ override suspend fun disableTotp(token: String, code: String): Result<String> = 
 
 override suspend fun login(email: String, password: String, totpCode: String): Result<AuthResponse> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/auth/login").post(jsonBody(json.encodeToString(LoginRequest.serializer(), LoginRequest(email, password, totpCode)))).build(), AuthResponse.serializer())
+
+override suspend fun getOidcStatus(): Result<OidcStatusDto> =
+    send(Request.Builder().url("${ApiConfig.BASE_URL}/api/auth/oidc/status").get().build(), OidcStatusDto.serializer())
+
+override suspend fun startOidc(redirectTo: String): Result<OidcStartResponse> =
+    send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/auth/oidc/start")
+            .post(jsonBody(json.encodeToString(OidcStartRequest.serializer(), OidcStartRequest(redirectTo))))
+            .build(),
+        OidcStartResponse.serializer()
+    )
+
+override suspend fun exchangeOidc(code: String): Result<AuthResponse> =
+    send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/auth/oidc/exchange")
+            .post(jsonBody(json.encodeToString(OidcExchangeRequest.serializer(), OidcExchangeRequest(code))))
+            .build(),
+        AuthResponse.serializer()
+    )
 
 override suspend fun register(name: String, email: String, password: String): Result<AuthResponse> =
     send(Request.Builder().url("${ApiConfig.BASE_URL}/api/auth/register").post(jsonBody(json.encodeToString(RegisterRequest.serializer(), RegisterRequest(name, email, password)))).build(), AuthResponse.serializer())

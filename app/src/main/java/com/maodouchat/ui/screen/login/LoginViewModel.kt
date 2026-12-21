@@ -10,7 +10,9 @@ import com.maodouchat.domain.messaging.LoginValidationFailure
 import com.maodouchat.R
 import com.maodouchat.login.LoginAccess
 import com.maodouchat.login.loginPostAuthInitializer
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
+import com.maodouchat.core.model.AuthResponse
 import com.maodouchat.core.model.toUserFacingMessage
 import com.maodouchat.core.model.UserFacingErrorPolicy
 import com.maodouchat.core.session.LogoutStorePolicy
@@ -47,6 +49,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     internal val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+    private val oidcController = LoginOidcController(AuthNetworkRepository())
     private var logoutJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -235,87 +238,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
                 result.fold(
                     onSuccess = { auth ->
-                        if (auth.requiresTotp) {
-                            // 服务端对「已启用 TOTP 但码错误」也回 requiresTotp（不区分缺码/错码）。
-                            // 用户这次已经填过码 → 明确提示错误，否则同一句「需要二次验证码」会让人
-                            // 以为输入没生效。
-                            val codeWasEntered = state.totpCode.isNotBlank()
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    requiresTotp = true,
-                                    errorMessage = text(
-                                        if (codeWasEntered) R.string.login_totp_invalid
-                                        else R.string.login_totp_required
-                                    ),
-                                    infoMessage = text(R.string.login_totp_hint)
-                                )
-                            }
-                            return@launch
-                        }
-                        if (auth.token.isBlank() || auth.userId.isBlank()) {
-                            _uiState.update {
-                                it.copy(isLoading = false, errorMessage = text(R.string.error_operation_failed))
-                            }
-                            return@launch
-                        }
-                        LoginAccess.secureSessionManager.purgeIfAccountChanged(auth.userId)
-                        // Token 持久化失败 = 下次冷启动丢失登录态，直接暴露给用户
-                        // saveAuthSession 内部对 EncryptedSharedPreferences commit()（同步
-                        // fsync），移到 IO 调度器避免主线程卡顿
-                        val sessionSaved = withContext(Dispatchers.IO) {
-                            tokenManager.saveAuthSession(
-                                token = auth.token,
-                                refreshToken = auth.refreshToken,
-                                userId = auth.userId,
-                                accessTokenExpiresAt = auth.expiresAt,
-                                refreshTokenExpiresAt = auth.refreshExpiresAt
-                            )
-                        }
-                        if (!sessionSaved) {
-                            _uiState.update { it.copy(isLoading = false, errorMessage = text(R.string.error_session_persist_failed)) }
-                            return@launch
-                        }
-                        LoginAccess.notificationCenter.refreshAccount()
-                        // Server upload may retry later, but the account-scoped local store must
-                        // be ready before navigation can expose any cipher entry point.
-                        val localCryptoReady = withContext(Dispatchers.IO) {
-                            var localReady = false
-                            for (attempt in 0 until 3) {
-                                try {
-                                    LoginAccess.signalProtocol.initialize(auth.token, auth.userId)
-                                } catch (error: kotlinx.coroutines.CancellationException) {
-                                    throw error
-                                } catch (error: Exception) {
-                                    android.util.Log.w("LoginViewModel", "Signal initialize attempt ${attempt + 1} failed", error)
-                                }
-                                localReady = LoginAccess.signalProtocol.isLocalStoreReadyFor(auth.userId)
-                                if (LoginAccess.signalProtocol.isInitializedFor(auth.userId)) break
-                                if (attempt < 2) kotlinx.coroutines.delay(500L * (attempt + 1))
-                            }
-                            if (!localReady) {
-                                android.util.Log.w("LoginViewModel", "Signal local key restore failed after retries")
-                            }
-                            localReady
-                        }
-                        if (!localCryptoReady) {
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    isLoggedIn = false,
-                                    errorMessage = text(R.string.security_e2ee_not_ready),
-                                )
-                            }
-                            return@launch
-                        }
-                        // Signal 就绪后置位登录成功，后置步骤（推送注册/提醒调度/
-                        // 附件对账）失败不再吞掉 isLoggedIn，把已生效的会话留在登录页
-                        _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
-                        // isLoggedIn=true 后登录页立刻 popUpTo(LOGIN){inclusive=true}
-                        // 销毁本 VM，viewModelScope 随之取消。后置初始化统一交给应用级 scope 的
-                        // 协调器继续跑完（推送注册/保活/AI 提醒/Worker 重排/附件对账/
-                        // SenderKey 重试），且取消不再被 runCatching 吞成 Log.w。
-                        loginPostAuthInitializer(getApplication()).start()
+                        completeAuthSession(auth = auth, totpCodeEntered = state.totpCode.isNotBlank())
                     },
                     onFailure = { error ->
                         _uiState.update {
@@ -340,6 +263,171 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    /** 查询当前服务器是否启用 OIDC 登录；切换服务器后可再次调用。 */
+    fun refreshOidcStatus() {
+        val requestedBaseUrl = ApiConfig.BASE_URL
+        viewModelScope.launch {
+            val enabled = oidcController.fetchEnabled()
+            if (ApiConfig.BASE_URL == requestedBaseUrl) {
+                _uiState.update { it.copy(oidcEnabled = enabled) }
+            }
+        }
+    }
+
+    /** 发起 OIDC 授权流程，成功后通过 [onLaunchUrl] 打开系统浏览器。 */
+    fun startOidcLogin(onLaunchUrl: (String) -> Unit) {
+        val state = _uiState.value
+        if (state.isLoading || state.oidcLoading || !state.oidcEnabled) return
+        _uiState.update { it.copy(oidcLoading = true, errorMessage = null, infoMessage = null) }
+        viewModelScope.launch {
+            try {
+                when (val result = oidcController.start()) {
+                    is OidcStartResult.Launch -> {
+                        _uiState.update { it.copy(oidcLoading = false) }
+                        onLaunchUrl(result.authorizationUrl)
+                    }
+                    is OidcStartResult.Failure -> {
+                        val message = result.error?.let {
+                            userFacingError(it, text(R.string.login_oidc_failed))
+                        } ?: text(R.string.login_oidc_failed)
+                        _uiState.update { it.copy(oidcLoading = false, errorMessage = message) }
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                _uiState.update { it.copy(oidcLoading = false) }
+                throw error
+            }
+        }
+    }
+
+    fun onOidcLaunchFailed() {
+        _uiState.update {
+            it.copy(oidcLoading = false, errorMessage = text(R.string.login_oidc_browser_failed))
+        }
+    }
+
+    /** 使用深链回调的一次性 `oidc_code` 换取会话并复用密码登录成功后的落盘/初始化路径。 */
+    fun exchangeOidcCode(code: String) {
+        val state = _uiState.value
+        if (state.isLoading || state.oidcLoading) return
+        _uiState.update { it.copy(isLoading = true, oidcLoading = true, errorMessage = null, infoMessage = null) }
+        viewModelScope.launch {
+            try {
+                when (val result = oidcController.exchange(code)) {
+                    is OidcExchangeResult.Success -> {
+                        completeAuthSession(auth = result.auth, totpCodeEntered = false)
+                    }
+                    is OidcExchangeResult.Failure -> {
+                        val message = result.error?.let {
+                            userFacingError(it, text(R.string.login_oidc_failed))
+                        } ?: text(R.string.login_oidc_failed)
+                        _uiState.update {
+                            it.copy(isLoading = false, oidcLoading = false, errorMessage = message)
+                        }
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                _uiState.update { it.copy(isLoading = false, oidcLoading = false) }
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        oidcLoading = false,
+                        errorMessage = userFacingError(error, text(R.string.login_oidc_failed)),
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun completeAuthSession(auth: AuthResponse, totpCodeEntered: Boolean) {
+        if (auth.requiresTotp) {
+            // 服务端对「已启用 TOTP 但码错误」也回 requiresTotp（不区分缺码/错码）。
+            // 用户这次已经填过码 → 明确提示错误，否则同一句「需要二次验证码」会让人
+            // 以为输入没生效。
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    oidcLoading = false,
+                    requiresTotp = true,
+                    errorMessage = text(
+                        if (totpCodeEntered) R.string.login_totp_invalid
+                        else R.string.login_totp_required
+                    ),
+                    infoMessage = text(R.string.login_totp_hint)
+                )
+            }
+            return
+        }
+        if (auth.token.isBlank() || auth.userId.isBlank()) {
+            _uiState.update {
+                it.copy(isLoading = false, oidcLoading = false, errorMessage = text(R.string.error_operation_failed))
+            }
+            return
+        }
+        LoginAccess.secureSessionManager.purgeIfAccountChanged(auth.userId)
+        // Token 持久化失败 = 下次冷启动丢失登录态，直接暴露给用户
+        // saveAuthSession 内部对 EncryptedSharedPreferences commit()（同步
+        // fsync），移到 IO 调度器避免主线程卡顿
+        val sessionSaved = withContext(Dispatchers.IO) {
+            tokenManager.saveAuthSession(
+                token = auth.token,
+                refreshToken = auth.refreshToken,
+                userId = auth.userId,
+                accessTokenExpiresAt = auth.expiresAt,
+                refreshTokenExpiresAt = auth.refreshExpiresAt
+            )
+        }
+        if (!sessionSaved) {
+            _uiState.update {
+                it.copy(isLoading = false, oidcLoading = false, errorMessage = text(R.string.error_session_persist_failed))
+            }
+            return
+        }
+        LoginAccess.notificationCenter.refreshAccount()
+        // Server upload may retry later, but the account-scoped local store must
+        // be ready before navigation can expose any cipher entry point.
+        val localCryptoReady = withContext(Dispatchers.IO) {
+            var localReady = false
+            for (attempt in 0 until 3) {
+                try {
+                    LoginAccess.signalProtocol.initialize(auth.token, auth.userId)
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.w("LoginViewModel", "Signal initialize attempt ${attempt + 1} failed", error)
+                }
+                localReady = LoginAccess.signalProtocol.isLocalStoreReadyFor(auth.userId)
+                if (LoginAccess.signalProtocol.isInitializedFor(auth.userId)) break
+                if (attempt < 2) kotlinx.coroutines.delay(500L * (attempt + 1))
+            }
+            if (!localReady) {
+                android.util.Log.w("LoginViewModel", "Signal local key restore failed after retries")
+            }
+            localReady
+        }
+        if (!localCryptoReady) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    oidcLoading = false,
+                    isLoggedIn = false,
+                    errorMessage = text(R.string.security_e2ee_not_ready),
+                )
+            }
+            return
+        }
+        // Signal 就绪后置位登录成功，后置步骤（推送注册/提醒调度/
+        // 附件对账）失败不再吞掉 isLoggedIn，把已生效的会话留在登录页
+        _uiState.update { it.copy(isLoading = false, oidcLoading = false, isLoggedIn = true) }
+        // isLoggedIn=true 后登录页立刻 popUpTo(LOGIN){inclusive=true}
+        // 销毁本 VM，viewModelScope 随之取消。后置初始化统一交给应用级 scope 的
+        // 协调器继续跑完（推送注册/保活/AI 提醒/Worker 重排/附件对账/
+        // SenderKey 重试），且取消不再被 runCatching 吞成 Log.w。
+        loginPostAuthInitializer(getApplication()).start()
     }
 
     fun logout() {

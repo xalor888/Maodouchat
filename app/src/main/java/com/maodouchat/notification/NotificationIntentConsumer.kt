@@ -17,6 +17,7 @@ import com.maodouchat.core.model.sanitizeMessageIdStrict
 import com.maodouchat.core.model.sanitizePostIdStrict
 import com.maodouchat.core.model.sanitizeUserIdStrict
 import com.maodouchat.domain.conversation.NotificationIntentPolicy
+import com.maodouchat.login.OidcCallbackBus
 import com.maodouchat.network.TokenManager
 import com.maodouchat.telecom.TelecomHelper
 
@@ -61,6 +62,14 @@ class NotificationIntentConsumer(
             when (val parsed = AppLinkRouter.parseDeepLink(data.toString())) {
                 is AppLinkParseResult.Accepted -> {
                     val dest = parsed.destination
+                    if (dest is AppLinkDestination.OidcCallback) {
+                        // OIDC 回调免登录：仅未登录时投递一次性 code 到登录流程，不进入 notificationTarget 回放队列。
+                        if (!tokenManager.isLoggedIn()) {
+                            OidcCallbackBus.emit(dest.code)
+                        }
+                        intent.data = null
+                        return
+                    }
                     // 业务导航前先过认证门闩并消费决策结果：
                     // - Proceed：已登录或目标免登录，按原逻辑构造目标（owner=当前登录用户）并导航；
                     // - RequireLogin：未登录，入队 pending（owner 未知置空），由 MainActivity 的

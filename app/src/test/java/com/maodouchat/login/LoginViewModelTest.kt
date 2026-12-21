@@ -26,6 +26,8 @@ class LoginViewModelTest {
         assertEquals(0, initial.selectedTab)
         assertFalse(initial.isLoading)
         assertFalse(initial.isLoggedIn)
+        assertFalse(initial.oidcEnabled)
+        assertFalse(initial.oidcLoading)
         assertNull(initial.errorMessage)
     }
 

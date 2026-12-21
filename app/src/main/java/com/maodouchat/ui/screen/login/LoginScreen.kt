@@ -1,6 +1,8 @@
 package com.maodouchat.ui.screen.login
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import androidx.core.net.toUri
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maodouchat.R
 import com.maodouchat.data.repository.PublicServerInfoRepository
+import com.maodouchat.login.OidcCallbackBus
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MaodouDimens
@@ -69,6 +74,8 @@ fun LoginScreen(
     viewModel: LoginViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val pendingOidcCode by OidcCallbackBus.pendingCode.collectAsStateWithLifecycle()
     val motion = LocalMotionSettings.current
     val formScrollState = rememberScrollState()
     // 键盘遮挡修复：焦点落到任一输入框后，等 IME inset 生效再请求把提交区滚进可视区。
@@ -137,6 +144,15 @@ fun LoginScreen(
         serverMaintMsg = o.optString("maintenanceMessage").takeIf { it.isNotBlank() && it != "null" }
     }
 
+    LaunchedEffect(ApiConfig.BASE_URL) {
+        viewModel.refreshOidcStatus()
+    }
+    LaunchedEffect(pendingOidcCode) {
+        val code = pendingOidcCode ?: return@LaunchedEffect
+        if (OidcCallbackBus.consume(code)) {
+            viewModel.exchangeOidcCode(code)
+        }
+    }
     LaunchedEffect(state.isLoggedIn) {
         if (state.isLoggedIn) onLoginSuccess()
     }
@@ -217,6 +233,16 @@ fun LoginScreen(
                             state = state,
                             onSubmit = viewModel::submit,
                             onOpenServer = onOpenServer,
+                            onStartOidcLogin = {
+                                viewModel.startOidcLogin { url ->
+                                    val launched = runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                                    }.isSuccess
+                                    if (!launched) {
+                                        viewModel.onOidcLaunchFailed()
+                                    }
+                                }
+                            },
                         )
                     }
                 }

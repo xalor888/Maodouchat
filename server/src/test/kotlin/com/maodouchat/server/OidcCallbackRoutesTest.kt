@@ -616,6 +616,8 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
     fun `buildOidcCallbackRedirectUrl handles plain query and fragment paths`() {
         assertEquals("/?oidc_code=abc", buildOidcCallbackRedirectUrl(null, "abc"))
         assertEquals("/?oidc_code=abc", buildOidcCallbackRedirectUrl("https://evil.example/steal", "abc"))
+        assertEquals("/?oidc_code=abc", buildOidcCallbackRedirectUrl("maodouchat://other", "abc"))
+        assertEquals("maodouchat://oidc?oidc_code=abc", buildOidcCallbackRedirectUrl("maodouchat://oidc", "abc"))
         assertEquals("/chats?tab=all&oidc_code=abc", buildOidcCallbackRedirectUrl("/chats?tab=all", "abc"))
         assertEquals("/chats?tab=all&oidc_code=abc#bottom", buildOidcCallbackRedirectUrl("/chats?tab=all#bottom", "abc"))
     }

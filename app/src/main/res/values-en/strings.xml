@@ -3037,6 +3037,9 @@
     <string name="login_advanced_expand">Show advanced settings</string>
     <string name="login_advanced_collapse">Hide advanced settings</string>
     <string name="login_advanced_default_hint">The default server is configured by the admin; switch only for self-hosted deployments.</string>
+    <string name="login_oidc_button">Sign in with SSO</string>
+    <string name="login_oidc_failed">SSO sign-in failed. Please try again.</string>
+    <string name="login_oidc_browser_failed">Unable to open browser. Please check your browser settings.</string>
     <string name="login_register_closed">Registration is closed, please contact the administrator</string>
     <string name="notification_announcement_title">System announcement</string>
     <string name="secret_chat_ai_blocked">AI features are not available in secret chats (prevents plaintext leakage)</string>

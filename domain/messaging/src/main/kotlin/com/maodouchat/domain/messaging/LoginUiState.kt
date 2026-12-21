@@ -16,5 +16,7 @@ data class LoginUiState(
     val codeCountdown: Int = 0,
     val errorMessage: String? = null,
     val infoMessage: String? = null,
-    val isLoggedIn: Boolean = false
+    val isLoggedIn: Boolean = false,
+    val oidcEnabled: Boolean = false,
+    val oidcLoading: Boolean = false,
 )

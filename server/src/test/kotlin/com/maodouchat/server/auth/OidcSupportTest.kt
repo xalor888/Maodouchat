@@ -122,6 +122,8 @@ class OidcSupportTest {
         assertEquals("/chats/123?tab=files#latest", oidcSanitizeRedirectTo("/chats/123?tab=files#latest"))
         assertEquals("/login?next=/home", oidcSanitizeRedirectTo("/login?next=/home"))
 
+        assertEquals("maodouchat://oidc", oidcSanitizeRedirectTo("maodouchat://oidc"))
+
         val maxLenPath = "/" + "a".repeat(511)
         assertEquals(512, maxLenPath.length)
         assertEquals(maxLenPath, oidcSanitizeRedirectTo(maxLenPath))
@@ -140,6 +142,14 @@ class OidcSupportTest {
             "/chats\\..\\admin",
             "https://evil.com",
             "http://evil.com/callback",
+            "maodouchat://oidc/",
+            "maodouchat://oidc/extra",
+            "maodouchat://oidc?next=https://evil.com",
+            "maodouchat://oidc#frag",
+            "maodouchat://other",
+            "maodouchat://u/alice",
+            "MAODOUCHAT://oidc",
+            "maodouchat://oidc ",
             "javascript:alert(1)",
             "data:text/html,<script>",
             "relative/path",

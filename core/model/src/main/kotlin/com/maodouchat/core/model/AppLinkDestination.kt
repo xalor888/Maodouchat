@@ -57,6 +57,13 @@ sealed interface AppLinkDestination {
             "join_group_invite/${AppLinkRouter.encodePathSegment(code)}"
     }
 
+    /** OIDC 登录回调深链（`maodouchat://oidc?oidc_code=<code>`，免登录）。 */
+    data class OidcCallback(val code: String) : AppLinkDestination {
+        override val requiresAuth: Boolean = false
+        override fun toRoute(): String =
+            "oidc_callback/${AppLinkRouter.encodePathSegment(code)}"
+    }
+
     data object NotificationCenter : AppLinkDestination {
         override val requiresAuth: Boolean = true
         override fun toRoute(): String = "notification_center"

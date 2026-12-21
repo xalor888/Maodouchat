@@ -14,6 +14,10 @@ object AppLinkRouter {
 
     const val CHAT_INVITE_COLON_PREFIX = "maodouchat:chat-invite:v1:"
 
+    const val OIDC_CALLBACK_REDIRECT = "maodouchat://oidc"
+
+    const val MAX_OIDC_CODE_LENGTH = 256
+
     const val MAX_USER_FACING_URL_LENGTH = 2048
 
     /**
@@ -30,6 +34,7 @@ object AppLinkRouter {
     //   maodouchat + host ch
     //   https + chat.mdou.me + pathPrefix /join/
     //   maodouchat + host invite
+    //   maodouchat + host oidc
     val publicProfileDeepLinkPatterns: List<String> = listOf(
         "https://chat.mdou.me/u/{username}",
         "https://chat.mdou.me/u/{username}?embed={embed}",
