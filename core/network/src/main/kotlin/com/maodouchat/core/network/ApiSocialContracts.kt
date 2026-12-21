@@ -1,5 +1,6 @@
 package com.maodouchat.core.network
 
+import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.ChatFolderDto
 import com.maodouchat.core.model.ChatFoldersSyncResponse
@@ -38,6 +39,18 @@ interface ApiSurface : SocialApi {
     suspend fun getPublicStatus(): Result<String>
 
     suspend fun getPublicChannel(username: String): Result<PublicChannelResponse>
+
+    suspend fun recordChannelMessageView(
+        token: String,
+        chatId: String,
+        messageId: String,
+    ): Result<ChannelViewCountDto>
+
+    suspend fun getChannelMessageViews(
+        token: String,
+        chatId: String,
+        messageId: String,
+    ): Result<ChannelViewCountDto>
 
     suspend fun deleteChat(token: String, chatId: String): Result<Unit>
 

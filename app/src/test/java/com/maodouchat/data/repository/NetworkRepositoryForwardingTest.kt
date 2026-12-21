@@ -1,5 +1,6 @@
 package com.maodouchat.data.repository
 
+import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.PostDto
 import com.maodouchat.core.model.PresenceExceptionsDto
 import com.maodouchat.core.model.UserDto
@@ -201,5 +202,38 @@ class NetworkRepositoryForwardingTest {
             repo.replacePresenceExceptions("tok3")
             assertEquals(listOf<Any?>("tok3", emptyList<String>(), emptyList<String>()), putArgs)
         }
+    }
+
+    @Test
+    fun `ContactNetworkRepository 频道阅读数记录与查询按位置透传且 Result 原样返回`() {
+        var recordArgs: List<Any?>? = null
+        var countArgs: List<Any?>? = null
+        val calls = mutableListOf<String>()
+        val expected = ChannelViewCountDto(ok = true, count = 42L)
+        val boom = IllegalStateException("频道阅读数失败")
+        val repo = ContactNetworkRepository(
+            recordChannelViewApi = { token, chatId, messageId ->
+                calls += "record"
+                recordArgs = listOf(token, chatId, messageId)
+                Result.success(expected)
+            },
+            channelViewCountApi = { token, chatId, messageId ->
+                calls += "count"
+                countArgs = listOf(token, chatId, messageId)
+                Result.failure(boom)
+            },
+        )
+
+        runBlocking {
+            val recorded = repo.recordChannelView("tok-1", "chat-1", "msg-1")
+            assertEquals(listOf<Any?>("tok-1", "chat-1", "msg-1"), recordArgs)
+            assertSame(expected, recorded.getOrNull())
+
+            val counted = repo.channelViewCount("tok-2", "chat-2", "msg-2")
+            assertEquals(listOf<Any?>("tok-2", "chat-2", "msg-2"), countArgs)
+            assertTrue(counted.isFailure)
+            assertSame(boom, counted.exceptionOrNull())
+        }
+        assertEquals(listOf("record", "count"), calls)
     }
 }

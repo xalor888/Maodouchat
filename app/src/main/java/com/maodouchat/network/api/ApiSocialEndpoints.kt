@@ -1,6 +1,7 @@
 package com.maodouchat.network.api
 
 import com.maodouchat.network.*
+import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.CurrentUserPublicResponse
 import com.maodouchat.core.model.NearbyLocationStatusResponse
 import com.maodouchat.core.model.NearbyUserResponse
@@ -117,6 +118,44 @@ suspend fun getPublicProfile(username: String): Result<PublicProfileResponse> {
 suspend fun getPublicChannel(username: String): Result<PublicChannelResponse> {
     val url = "${ApiConfig.BASE_URL}/api/public/channel/${java.net.URLEncoder.encode(username, Charsets.UTF_8.name())}"
     return send(Request.Builder().url(url).get().build(), PublicChannelResponse.serializer())
+}
+
+/** 幂等记录当前用户已读频道消息并返回去重后的阅读数。 */
+
+suspend fun recordChannelMessageView(
+    token: String,
+    chatId: String,
+    messageId: String,
+): Result<ChannelViewCountDto> {
+    val encodedChatId = java.net.URLEncoder.encode(chatId, Charsets.UTF_8.name())
+    val encodedMessageId = java.net.URLEncoder.encode(messageId, Charsets.UTF_8.name())
+    return send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/channels/$encodedChatId/messages/$encodedMessageId/views")
+            .addHeader("Authorization", "Bearer $token")
+            .post(ByteArray(0).toRequestBody(null))
+            .build(),
+        ChannelViewCountDto.serializer(),
+    )
+}
+
+/** 查询频道消息去重后的阅读数。 */
+
+suspend fun getChannelMessageViews(
+    token: String,
+    chatId: String,
+    messageId: String,
+): Result<ChannelViewCountDto> {
+    val encodedChatId = java.net.URLEncoder.encode(chatId, Charsets.UTF_8.name())
+    val encodedMessageId = java.net.URLEncoder.encode(messageId, Charsets.UTF_8.name())
+    return send(
+        Request.Builder()
+            .url("${ApiConfig.BASE_URL}/api/channels/$encodedChatId/messages/$encodedMessageId/views")
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+            .build(),
+        ChannelViewCountDto.serializer(),
+    )
 }
 
 /** 设置用户名 */

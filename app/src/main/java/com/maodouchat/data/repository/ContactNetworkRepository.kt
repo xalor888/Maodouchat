@@ -1,6 +1,7 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.network.ApiService
+import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.FriendRequestDto
 import com.maodouchat.core.model.GroupInvitationDto
@@ -39,6 +40,10 @@ internal class ContactNetworkRepository(
         { token, inviteToken -> ApiService.joinGroupByInvite(token, inviteToken) },
     private val joinChannelApi: suspend (String, String) -> Result<ChatDto> =
         { token, username -> ApiService.joinChannel(token, username) },
+    private val recordChannelViewApi: suspend (String, String, String) -> Result<ChannelViewCountDto> =
+        { token, chatId, messageId -> ApiService.recordChannelMessageView(token, chatId, messageId) },
+    private val channelViewCountApi: suspend (String, String, String) -> Result<ChannelViewCountDto> =
+        { token, chatId, messageId -> ApiService.getChannelMessageViews(token, chatId, messageId) },
 ) {
     suspend fun friends(token: String? = null): Result<List<UserDto>> = friendsApi(token ?: currentAccessToken())
 
@@ -63,4 +68,12 @@ internal class ContactNetworkRepository(
     /** 按公开频道用户名订阅频道（服务端幂等返回 ChatResponse）。 */
     suspend fun joinChannel(token: String? = null, username: String): Result<ChatDto> =
         joinChannelApi(token ?: currentAccessToken(), username)
+
+    /** 幂等记录当前用户已读频道消息并返回去重后的阅读数。 */
+    suspend fun recordChannelView(token: String? = null, chatId: String, messageId: String): Result<ChannelViewCountDto> =
+        recordChannelViewApi(token ?: currentAccessToken(), chatId, messageId)
+
+    /** 查询频道消息去重后的阅读数。 */
+    suspend fun channelViewCount(token: String? = null, chatId: String, messageId: String): Result<ChannelViewCountDto> =
+        channelViewCountApi(token ?: currentAccessToken(), chatId, messageId)
 }

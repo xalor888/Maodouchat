@@ -1,5 +1,6 @@
 package com.maodouchat.network.api
 
+import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.ChatFolderDto
 import com.maodouchat.core.model.ChatFoldersSyncResponse
@@ -36,6 +37,8 @@ import com.maodouchat.core.network.ApiSurface
 internal object ApiEndpointClients : ApiSurface {
 override suspend fun getPublicStatus(): Result<String> = ApiMessagingEndpoints.getPublicStatus()
 override suspend fun getPublicChannel(username: String): Result<PublicChannelResponse> = ApiSocialEndpoints.getPublicChannel(username)
+override suspend fun recordChannelMessageView(token: String, chatId: String, messageId: String): Result<ChannelViewCountDto> = ApiSocialEndpoints.recordChannelMessageView(token, chatId, messageId)
+override suspend fun getChannelMessageViews(token: String, chatId: String, messageId: String): Result<ChannelViewCountDto> = ApiSocialEndpoints.getChannelMessageViews(token, chatId, messageId)
 override suspend fun deleteChat(token: String, chatId: String): Result<Unit> = ApiMessagingEndpoints.deleteChat(token, chatId)
 override suspend fun toggleStarMessage(token: String, messageId: String): Result<StarMessageResponse> = ApiMessagingEndpoints.toggleStarMessage(token, messageId)
 override suspend fun getPinnedMessages(token: String, chatId: String): Result<PinnedMessagesListResponse> = ApiMessagingEndpoints.getPinnedMessages(token, chatId)
