@@ -73,13 +73,14 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 316 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 313 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
          * 的 `get(spec.path)`；Batch 13 将 3 条发送变体路由 `sendMessageSilent`/`sendMarkdown`/`sendNudge`
-         * 收敛至 `BOT_SEND_VARIANT_TABLE` 的 `post(spec.path)`，此处同步移除这 3 条字面量；
-         * `POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及
+         * 收敛至 `BOT_SEND_VARIANT_TABLE` 的 `post(spec.path)`；Batch 17 将 3 条简单发送路由
+         * `sendKeyValue`/`sendNotice`/`sendToast` 收敛至 `BOT_SIMPLE_SEND_TABLE` 的 `post(spec.path)`，
+         * 此处同步移除这 3 条字面量；`POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及
          * `getMyStats`/`listChatPolls`/`getChatHistory`/`health`/`getMe` 保留原字面量；真实运行时路由树仍由
          * `ServerAuthzSurfaceRouteTest` / `ApiRouteSurfaceSnapshot.kt` 582 基线全覆盖）。
          * 真正新增/删除端点时同步改这里，并说明原因。
@@ -276,12 +277,10 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendDocument",
             "POST /api/bot/sendHr",
             "POST /api/bot/sendJsonCard",
-            "POST /api/bot/sendKeyValue",
             "POST /api/bot/sendLocation",
             "POST /api/bot/sendMentionCard",
             "POST /api/bot/sendMessage",
             "POST /api/bot/sendMetric",
-            "POST /api/bot/sendNotice",
             "POST /api/bot/sendNudgeCard",
             "POST /api/bot/sendPhoto",
             "POST /api/bot/sendPoll",
@@ -304,7 +303,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSticker",
             "POST /api/bot/sendTable",
             "POST /api/bot/sendTimeline",
-            "POST /api/bot/sendToast",
             "POST /api/bot/sendVenue",
             "POST /api/bot/sendVideo",
             "POST /api/bot/sendVoice",

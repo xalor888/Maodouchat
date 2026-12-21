@@ -16,7 +16,8 @@ internal fun Route.configureBotPresentationCardsSimpleRoutes(
         botRateLimiter = botRateLimiter,
     )
 
-    configureBotPresentationSimpleSendRoutes(
+    configureBotSimpleSendTableRoutes(
+        specs = BOT_SIMPLE_SEND_TABLE,
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
