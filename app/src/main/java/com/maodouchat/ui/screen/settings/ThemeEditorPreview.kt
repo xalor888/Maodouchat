@@ -40,6 +40,7 @@ internal data class ThemePreviewColors(
     val windowBackground: Color,
     val chatBackground: Color,
     val incomingBubble: Color,
+    val incomingBubbleBorder: Color,
     val incomingText: Color,
     val incomingTime: Color,
     val outgoingBubble: Color,
@@ -56,8 +57,12 @@ internal data class ThemePreviewColors(
  * 解析当前变体下用于预览卡片的有效颜色。
  *
  * 优先级：当前选中变体的 [draft] 覆盖 → [savedColors] 已保存覆盖 → 当前主题家族/变体默认值。
- * 其中 `chat_inText` 遵循 `CustomThemeStore.applyOverrides` 的语义：比 `text_primary` 更具体，
- * 未设置时回落到有效的 `text_primary`；`system_message` 保留 0.6f 透明度叠加。
+ * 规则与 `CustomThemeStore.applyOverrides` 对齐：
+ * - `text_primary` 覆盖 `colorScheme.onBackground`、`colorScheme.onSurface`、`chatPalette.textPrimary`；
+ * - `chat_inText` 随后覆盖 `chatPalette.textPrimary` 与 `colorScheme.onSurface`，并将
+ *   `chatBubbleReceivedBorder` 派生为 `chat_inText.copy(alpha = 0.25f)`；
+ * - `textHint`（用于 `incomingTime`）与 `systemMessageText` 不会被 `applyOverrides` 修改；
+ * - `system_message` 保留 0.6f 透明度叠加。
  */
 internal fun resolveThemePreviewColors(
     savedColors: Map<String, Int>,
@@ -75,14 +80,14 @@ internal fun resolveThemePreviewColors(
     val chatBackground = effective("chat_background") ?: basePaint.chatPalette.chatBackground
     val incomingBubble = effective("chat_inBubble") ?: basePaint.chatPalette.chatBubbleReceived
     val primaryTextOverride = effective("text_primary")
-    val primaryText = primaryTextOverride ?: basePaint.chatPalette.textPrimary
     val incomingTextOverride = effective("chat_inText")
-    val incomingText = incomingTextOverride ?: primaryText
-    val incomingTime = if (incomingTextOverride != null || primaryTextOverride != null) {
-        incomingText.copy(alpha = 0.7f)
-    } else {
-        basePaint.chatPalette.textHint
-    }
+    // applyOverrides 中 chat_inText 会同时覆盖 palette.textPrimary 与 scheme.onSurface
+    val primaryText = incomingTextOverride ?: primaryTextOverride ?: basePaint.chatPalette.textPrimary
+    val incomingText = primaryText
+    val incomingBubbleBorder = incomingTextOverride?.copy(alpha = 0.25f)
+        ?: basePaint.chatPalette.chatBubbleReceivedBorder
+    // applyOverrides 不会修改 textHint 与 systemMessageText
+    val incomingTime = basePaint.chatPalette.textHint
     val outgoingBubble = effective("chat_outBubble")
         ?: basePaint.sentBubbleSpec?.color
         ?: accent
@@ -97,7 +102,7 @@ internal fun resolveThemePreviewColors(
     }
     val systemMessageBackground = effective("system_message")?.copy(alpha = 0.6f)
         ?: basePaint.chatPalette.systemMessageBackground
-    val systemMessageText = primaryTextOverride ?: basePaint.chatPalette.systemMessageText
+    val systemMessageText = basePaint.chatPalette.systemMessageText
     val inputBackground = effective("input_background") ?: basePaint.chatPalette.chatInputBackground
     val unreadBadge = effective("unread_badge") ?: basePaint.chatPalette.unreadRed
 
@@ -106,6 +111,7 @@ internal fun resolveThemePreviewColors(
         windowBackground = windowBackground,
         chatBackground = chatBackground,
         incomingBubble = incomingBubble,
+        incomingBubbleBorder = incomingBubbleBorder,
         incomingText = incomingText,
         incomingTime = incomingTime,
         outgoingBubble = outgoingBubble,
@@ -218,7 +224,7 @@ internal fun ThemeEditorChatPreviewCard(
                     color = colors.incomingBubble,
                     border = BorderStroke(
                         MaodouDesign.Stroke.hairline,
-                        colors.incomingText.copy(alpha = 0.14f),
+                        colors.incomingBubbleBorder,
                     ),
                     modifier = Modifier
                         .widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)

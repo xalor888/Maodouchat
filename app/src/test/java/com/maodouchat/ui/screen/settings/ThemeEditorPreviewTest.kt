@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.maodouchat.R
 import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.ui.theme.resolveThemePaint
+import com.maodouchat.util.CustomThemeStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -46,6 +47,7 @@ class ThemeEditorPreviewTest {
         assertEquals(paint.colorScheme.background, resolved.windowBackground)
         assertEquals(paint.chatPalette.chatBackground, resolved.chatBackground)
         assertEquals(paint.chatPalette.chatBubbleReceived, resolved.incomingBubble)
+        assertEquals(paint.chatPalette.chatBubbleReceivedBorder, resolved.incomingBubbleBorder)
         assertEquals(paint.chatPalette.textPrimary, resolved.incomingText)
         assertEquals(paint.chatPalette.textHint, resolved.incomingTime)
         assertEquals(paint.sentBubbleSpec?.color, resolved.outgoingBubble)
@@ -113,7 +115,8 @@ class ThemeEditorPreviewTest {
     }
 
     @Test
-    fun `chat_inText overrides text_primary and falls back to it when unset`() {
+    fun `chat_inText overrides primaryText and incomingBubbleBorder without touching hint or system text`() {
+        val paint = resolveThemePaint(ThemeFamily.MAODOU, dark = false)
         val textPrimary = Color(0xFF202020)
         val inText = Color(0xFF0055FF)
 
@@ -123,17 +126,75 @@ class ThemeEditorPreviewTest {
         )
         assertEquals(textPrimary, onlyPrimary.primaryText)
         assertEquals(textPrimary, onlyPrimary.incomingText)
-        assertEquals(textPrimary.copy(alpha = 0.7f), onlyPrimary.incomingTime)
-        assertEquals(textPrimary, onlyPrimary.systemMessageText)
+        assertEquals(paint.chatPalette.chatBubbleReceivedBorder, onlyPrimary.incomingBubbleBorder)
+        assertEquals(paint.chatPalette.textHint, onlyPrimary.incomingTime)
+        assertEquals(paint.chatPalette.systemMessageText, onlyPrimary.systemMessageText)
 
         val withInTextDraft = resolveThemePreviewColors(
             savedColors = mapOf("text_primary" to textPrimary.toArgb()),
             draft = mapOf("chat_inText" to inText),
             variant = "light",
         )
-        assertEquals(textPrimary, withInTextDraft.primaryText)
+        assertEquals(inText, withInTextDraft.primaryText)
         assertEquals(inText, withInTextDraft.incomingText)
-        assertEquals(inText.copy(alpha = 0.7f), withInTextDraft.incomingTime)
+        assertEquals(inText.copy(alpha = 0.25f), withInTextDraft.incomingBubbleBorder)
+        assertEquals(paint.chatPalette.textHint, withInTextDraft.incomingTime)
+        assertEquals(paint.chatPalette.systemMessageText, withInTextDraft.systemMessageText)
+    }
+
+    @Test
+    fun `preview colors strictly match CustomThemeStore applyOverrides`() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val fullOverrides = mapOf(
+            "accent" to Color(0xFF112233).toArgb(),
+            "window_background" to Color(0xFF223344).toArgb(),
+            "text_primary" to Color(0xFF334455).toArgb(),
+            "chat_background" to Color(0xFF445566).toArgb(),
+            "chat_inBubble" to Color(0xFF556677).toArgb(),
+            "chat_inText" to Color(0xFF0066CC).toArgb(),
+            "chat_outBubble" to Color(0xFF667788).toArgb(),
+            "chat_outText" to Color(0xFFEEDDCC).toArgb(),
+            "input_background" to Color(0xFF778899).toArgb(),
+            "unread_badge" to Color(0xFF8899AA).toArgb(),
+            "system_message" to Color(0xFF99AABB).toArgb(),
+        )
+        val cases = listOf(
+            "light" to mapOf("text_primary" to Color(0xFF334455).toArgb()),
+            "light" to fullOverrides,
+            "dark" to fullOverrides,
+        )
+        for ((variant, overrides) in cases) {
+            CustomThemeStore.clearAll(context, variant)
+            try {
+                CustomThemeStore.setColors(context, variant, overrides)
+                val basePaint = resolveThemePaint(ThemeFamily.MAODOU, dark = variant == "dark")
+                val applied = CustomThemeStore.applyOverrides(context, variant, basePaint)
+                val preview = resolveThemePreviewColors(
+                    savedColors = CustomThemeStore.getAllColors(context, variant),
+                    variant = variant,
+                    family = ThemeFamily.MAODOU,
+                )
+
+                assertEquals(applied.colorScheme.primary, preview.accent)
+                assertEquals(applied.colorScheme.background, preview.windowBackground)
+                assertEquals(applied.chatPalette.chatBackground, preview.chatBackground)
+                assertEquals(applied.chatPalette.chatBubbleReceived, preview.incomingBubble)
+                assertEquals(applied.chatPalette.chatBubbleReceivedBorder, preview.incomingBubbleBorder)
+                assertEquals(applied.chatPalette.textPrimary, preview.incomingText)
+                assertEquals(applied.chatPalette.textPrimary, preview.primaryText)
+                assertEquals(applied.colorScheme.onSurface, preview.primaryText)
+                assertEquals(applied.chatPalette.textHint, preview.incomingTime)
+                assertEquals(applied.sentBubbleSpec?.color, preview.outgoingBubble)
+                assertEquals(applied.sentBubbleSpec?.content, preview.outgoingText)
+                assertEquals(applied.sentBubbleSpec?.contentSecondary, preview.outgoingTime)
+                assertEquals(applied.chatPalette.systemMessageBackground, preview.systemMessageBackground)
+                assertEquals(applied.chatPalette.systemMessageText, preview.systemMessageText)
+                assertEquals(applied.chatPalette.chatInputBackground, preview.inputBackground)
+                assertEquals(applied.chatPalette.unreadRed, preview.unreadBadge)
+            } finally {
+                CustomThemeStore.clearAll(context, variant)
+            }
+        }
     }
 
     @Test
