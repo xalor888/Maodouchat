@@ -309,7 +309,7 @@ private fun ImageBubbleThumbnail(
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(MaodouDesign.Size.iconWide),
-                        strokeWidth = MaodouDesign.Stroke.actionProgress,
+                        strokeWidth = MaodouDesign.Stroke.actionIndicator,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }

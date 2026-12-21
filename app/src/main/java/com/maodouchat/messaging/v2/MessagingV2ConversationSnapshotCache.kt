@@ -128,10 +128,10 @@ class CachingMessagingV2ConversationSnapshotProvider(
             }
         }
         val fetched = delegate.get(token, conversationId)
-        val liveOwner = owner ?: fetched.ownerUserId
+        // 归属不明时不入缓存（登出/换号竞态窗口）；正常路径的 owner 由 tokenManager 给出。
         if (
-            liveOwner.isNotBlank() &&
-            fetched.ownerUserId == liveOwner &&
+            owner != null &&
+            fetched.ownerUserId == owner &&
             fetched.conversationId == conversationId
         ) {
             cache.put(fetched)
