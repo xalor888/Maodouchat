@@ -26,6 +26,7 @@
 | 6d38e1e57 | `inlineMarkdown` 按 (text,color) `remember` 缓存，不再每次重组重跑 93 分支解析。 |
 | 1ee8ba4da | 媒体气泡性能：`SubcomposeAsyncImage`→`AsyncImage` + ImageRequest remember + 按像素解码；语音气泡按 messageId 局部订阅；组合期 MediaCache IO 移出。 |
 | 202ed305f | 再裁 485 个同义反复 Oracle FuzzTest（-126,583L），仅留 47 个安全/解析守卫；同步修 TestPartitionPolicyTest 阈值。 |
+| 7c903aa64 | 复核收口：恢复误删的 4 个有效安全/策略测试（789L）；snapshot cache 归属不明不入缓存；恢复 loading 指示条宽。 |
 
 ## 验证
 
