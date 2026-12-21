@@ -30,6 +30,7 @@
 | a91dedfeb | 去掉 `expectedDeviceIds == null` 的本地旧会话快路径：无快照期望设备时不再跳过新设备发现（改测为仍发现新设备 5）。 |
 | 97ea5cdcd | Phase 3 设置首页去重：删 12+ 条重复假别名入口（7→1 通用、5→1 安全中心、壁纸去重），-155L。 |
 | d4c4a7256 | 删除僵尸 FcmPush 空壳栈（5 生产文件 + 2 测试，-1074L），清全链路 no-op 传参；push/verify-key 契约保留。 |
+| 04e4930fb | `/v1/mcp` 接入全局限流门（此前完全绕过 RateLimitInstall）；AiMcpRouteTest 47s 绿灯。 |
 
 ## 验证
 
