@@ -128,7 +128,59 @@ class ChatMessageLoadingController(
                 }
                 val liveToken = currentToken()
                 val cachedChat = getChatById(chatId)
-                val fetchedChat = fetchChatById(liveToken, chatId)
+                val initialUiRevision = uiState.value.chat?.memberRevision
+                var cachedPlan: ChatLoadPlan? = null
+                var cachedResolved: Chat? = null
+                // 离线优先（Telegram 体感）：有本地缓存时先应用聊天头 + 最近消息上屏，
+                // 不再干等 fetchChatById；回执/阅后即焚/附件补齐/副作用清单等远端落定后统一执行一次，
+                // 避免重复触发回执或误用旧 revision 失效 SenderKey。
+                if (cachedChat != null) {
+                    val cached = cachedChat.copy(
+                        participants = cachedChat.participants.map { p -> withLocalNickname(p) }
+                    )
+                    if (!sessionMayContinue(loadOwnerUserId)) {
+                        uiState.update { it.copy(isLoading = false) }
+                        return@launch
+                    }
+                    cachedResolved = cached
+                    cachedPlan = applyChatLoadPlan(
+                        ChatLoadInput(
+                            chat = cached,
+                            previousRevision = initialUiRevision,
+                            currentUserId = getCurrentUserId(),
+                            fromCache = true,
+                        ),
+                    )
+                    withContext(Dispatchers.IO) {
+                        if (!sessionMayContinue(loadOwnerUserId)) return@withContext
+                        val cachedMessages = getRecentMessages(effectiveChatId, HISTORY_PAGE_SIZE)
+                        val cachedUnreadCount = chatUnreadCount(effectiveChatId)
+                        val cachedHistoryPlan = ChatHistoryLoadPolicy.planHistoryLoad(
+                            messages = cachedMessages,
+                            unreadCount = cachedUnreadCount,
+                            isSecretChat = uiState.value.isSecretChat == true,
+                            readBoundaryMessageId = null,
+                            groupRevision = uiState.value.chat?.memberRevision
+                                ?.takeIf { uiState.value.chat?.isGroup == true },
+                        )
+                        uiState.update { state ->
+                            initialHistoryLoaded(state, cachedMessages, cachedHistoryPlan.unreadSeparatorId).copy(
+                                hasMoreOlderMessages = cachedMessages.size >= HISTORY_PAGE_SIZE,
+                            )
+                        }
+                    }
+                    if (!sessionMayContinue(loadOwnerUserId)) {
+                        uiState.update { it.copy(isLoading = false) }
+                        return@launch
+                    }
+                }
+                val fetchedChat = try {
+                    fetchChatById(liveToken, chatId)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
                 // getChats can outlive logout/switch — do not invalidate SK / cache / paint meta for next owner.
                 if (!sessionMayContinue(loadOwnerUserId)
                 ) {
@@ -139,7 +191,7 @@ class ChatMessageLoadingController(
                     val chat = fetchedChat.let { raw ->
                         raw.copy(participants = raw.participants.map { p -> withLocalNickname(p) })
                     }
-                    val previousRevision = uiState.value.chat?.memberRevision ?: cachedChat?.memberRevision
+                    val previousRevision = initialUiRevision ?: cachedChat?.memberRevision
                     cacheChats(listOf(chat))
                     // 纯决策交给 ChatDetailLoadCoordinator（可单测），这里只编排副作用。
                     // 函数类型端口不支持具名实参，这里一律用位置实参（顺序与端口声明一致）。
@@ -151,29 +203,14 @@ class ChatMessageLoadingController(
                     )
                     val plan = applyChatLoadPlan(loadInput)
                     applyLoadEffects(plan, chat)
+                } else if (cachedPlan != null && cachedResolved != null) {
+                    // API 失败：本地缓存已在首帧上屏（fromCache = true），保留内容不报错态，仅补执行副作用。
+                    applyLoadEffects(cachedPlan, cachedResolved)
                 } else {
-                    // API 失败时从本地缓存加载聊天信息
-                    if (cachedChat != null) {
-                        // 缓存回退同样走纯决策（fromCache = true），行为与 API 成功路径一致。
-                        val cached = cachedChat.copy(
-                            participants = cachedChat.participants.map { p -> withLocalNickname(p) }
-                        )
-                        val cachedPlan = applyChatLoadPlan(
-                            ChatLoadInput(
-                                chat = cached,
-                                // 缓存回退路径没有 API 侧基线，用当前 UI 上的 revision
-                                previousRevision = uiState.value.chat?.memberRevision,
-                                currentUserId = getCurrentUserId(),
-                                fromCache = true,
-                            ),
-                        )
-                        applyLoadEffects(cachedPlan, cached)
-                    } else {
-                        // 8.52 UX：无本地缓存时记录加载失败，UI 显示错误态 + 重试（区别于真实空会话）
-                        uiState.update { current ->
-                            planLoadFailure(current) {
-                                text(ChatMessageLoadingText.LOAD_FAILED_TITLE, emptyArray())
-                            }
+                    // 8.52 UX：无本地缓存时记录加载失败，UI 显示错误态 + 重试（区别于真实空会话）
+                    uiState.update { current ->
+                        planLoadFailure(current) {
+                            text(ChatMessageLoadingText.LOAD_FAILED_TITLE, emptyArray())
                         }
                     }
                 }

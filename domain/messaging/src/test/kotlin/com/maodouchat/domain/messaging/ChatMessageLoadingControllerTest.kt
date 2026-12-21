@@ -118,6 +118,7 @@ class ChatMessageLoadingControllerTest {
         var sessionMayContinue: Boolean = true
         var cachedChat: Chat? = null
         var fetchedChat: Chat? = null
+        var fetchChatOverride: (suspend (String, String) -> Chat?)? = null
         var recentMessages: List<Message> = emptyList()
         var olderMessages: List<Message> = emptyList()
         var olderGate: CompletableDeferred<Unit>? = null
@@ -193,7 +194,8 @@ class ChatMessageLoadingControllerTest {
             cacheChats = { cachedChats += it },
             fetchChatById = { liveToken, id ->
                 fetchCalls += liveToken to id
-                fetchedChat
+                val override = fetchChatOverride
+                if (override != null) override(liveToken, id) else fetchedChat
             },
             getRecentMessages = { _, _ -> recentMessages },
             getOlderMessages = { chatId, throughTimestamp, throughMessageId, limit ->
@@ -479,5 +481,94 @@ class ChatMessageLoadingControllerTest {
         assertEquals(listOf("c1"), harness.lifecycleService.fetchMembersCalls)
         assertEquals(1, harness.presentMembersCalls.size)
         assertEquals("ADMIN", harness.uiState.value.myMemberRole)
+    }
+
+    @Test
+    fun cachedChatRendersBeforeRemoteCompletesThenUpdatesAndRunsSideEffectsOnce() = runTest(dispatcher) {
+        val fetchStarted = CompletableDeferred<Unit>()
+        val remote = CompletableDeferred<Chat?>()
+        val cachedMessages = listOf(
+            message(id = "m1", senderId = "owner-1", timestamp = 1000L),
+            message(id = "m2", senderId = "u2", timestamp = 2000L),
+        )
+        val refreshedMessages = cachedMessages + message(id = "m3", senderId = "u2", timestamp = 3000L)
+        val remoteChat = chat.copy(isGroup = true, groupName = "Remote Group", memberRevision = 5)
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat.copy(isGroup = true, groupName = "Cached Group", memberRevision = 1)
+            recentMessages = cachedMessages
+            unreadCount = 1
+            latestIncoming = cachedMessages.last()
+            planEffects = listOf(ChatLoadEffect.RefreshBotCommands("c1"))
+            fetchChatOverride = { _, _ ->
+                fetchStarted.complete(Unit)
+                remote.await()
+            }
+        }
+
+        harness.controller().loadChat()
+        fetchStarted.await()
+
+        // 远端仍挂起：本地缓存聊天头 + 最近消息 + 未读分隔线已上屏，且不再转圈。
+        assertEquals("Cached Group", harness.uiState.value.chat?.groupName)
+        assertEquals(listOf("m1", "m2"), harness.uiState.value.messages.map { it.id })
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertFalse(harness.uiState.value.isLoading)
+        assertNull(harness.uiState.value.initialLoadError)
+        assertEquals(listOf(true), harness.planFromCache)
+        assertEquals("m2", harness.historyLoadedCalls.single().third)
+        // 回执与副作用清单延迟到远端落定后统一执行一次，避免重复触发。
+        assertTrue(harness.receipts.isEmpty())
+        assertTrue(harness.emittedReads.isEmpty())
+        assertTrue(harness.botCommandsRefreshes.isEmpty())
+        assertTrue(harness.pinnedRefreshes.isEmpty())
+        assertTrue(harness.invalidatedEpochs.isEmpty())
+
+        harness.recentMessages = refreshedMessages
+        harness.latestIncoming = refreshedMessages.last()
+        remote.complete(remoteChat)
+        harness.settle()
+
+        // 远端返回后更新为最新聊天与消息；回执、副作用、SenderKey 失效各仅执行一次。
+        assertEquals("Remote Group", harness.uiState.value.chat?.groupName)
+        assertEquals(listOf("m1", "m2", "m3"), harness.uiState.value.messages.map { it.id })
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertFalse(harness.uiState.value.isLoading)
+        assertNull(harness.uiState.value.initialLoadError)
+        assertEquals(listOf(true, false), harness.planFromCache)
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m3", 5L)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
+        assertEquals(listOf("c1"), harness.botCommandsRefreshes)
+        assertEquals(listOf("owner-1"), harness.pinnedRefreshes)
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("owner-1", "c1", 5L)), harness.invalidatedEpochs)
+    }
+
+    @Test
+    fun remoteFailureWithCachedChatKeepsLocalContentWithoutErrorAndRunsSideEffectsOnce() = runTest(dispatcher) {
+        val cachedMessages = listOf(
+            message(id = "m1", senderId = "owner-1", timestamp = 1000L),
+            message(id = "m2", senderId = "u2", timestamp = 2000L),
+        )
+        val harness = Harness(dispatcher).apply {
+            cachedChat = chat
+            recentMessages = cachedMessages
+            unreadCount = 1
+            latestIncoming = cachedMessages.last()
+            planEffects = listOf(ChatLoadEffect.RefreshBlockState("u2"))
+            fetchChatOverride = { _, _ -> throw RuntimeException("network down") }
+        }
+
+        harness.controller().loadChat()
+        harness.settle()
+
+        assertEquals("c1", harness.uiState.value.chat?.id)
+        assertEquals(listOf("m1", "m2"), harness.uiState.value.messages.map { it.id })
+        assertTrue(harness.uiState.value.initialTimelineReady)
+        assertFalse(harness.uiState.value.isLoading)
+        assertNull(harness.uiState.value.initialLoadError)
+        assertEquals(listOf(true), harness.planFromCache)
+        assertEquals(listOf("u2"), harness.blockRefreshes)
+        assertEquals(listOf<Triple<String, String, Long?>>(Triple("c1", "m2", null)), harness.receipts)
+        assertEquals(listOf("c1"), harness.emittedReads)
+        assertEquals(listOf("owner-1"), harness.pinnedRefreshes)
     }
 }
