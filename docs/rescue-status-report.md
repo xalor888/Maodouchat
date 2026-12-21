@@ -52,7 +52,7 @@
 
 ### 4.1 用户愿景未完成项
 
-- **第三方授权登录（OAuth2/OIDC）**：P0 基础设施已落地（`1f2eb9980`：配置校验、PKCE/state/nonce/redirectTo 清洗、ID Token claims 校验、JWKS RSA/EC 验签与 25 测试）；P1 路由/数据库/HTTP 客户端与 Android 入口仍缺失。
+- **第三方授权登录（OAuth2/OIDC）**：P0 基础设施 + Provider HTTP 客户端已落地（`1f2eb9980` / `80c699c02`：配置校验、PKCE/state/nonce/redirectTo、claims 校验、JWKS RSA/EC 验签、discovery/JWKS 缓存、token exchange、verifyIdToken）；P1 路由/数据库/会话签发与 Android 入口仍缺失。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
