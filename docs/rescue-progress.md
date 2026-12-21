@@ -25,11 +25,12 @@
 | b5b94063f | 内联删除 2 个单调用方 NetworkRepository（Announcement/Push，-49L）；其余 4 个受 ui 禁直连 ApiService 棘轮暂缓。 |
 | 6d38e1e57 | `inlineMarkdown` 按 (text,color) `remember` 缓存，不再每次重组重跑 93 分支解析。 |
 | 1ee8ba4da | 媒体气泡性能：`SubcomposeAsyncImage`→`AsyncImage` + ImageRequest remember + 按像素解码；语音气泡按 messageId 局部订阅；组合期 MediaCache IO 移出。 |
+| 202ed305f | 再裁 485 个同义反复 Oracle FuzzTest（-126,583L），仅留 47 个安全/解析守卫；同步修 TestPartitionPolicyTest 阈值。 |
 
 ## 验证
 
-- `:app:testDebugUnitTest`：6,165 tests，0 failed（2026-12-21）。
-- server `../gradlew test`：912 tests，0 failed（2026-12-21，上一轮后）。
+- `:app:testDebugUnitTest`：6,147 tests，0 failed（2026-12-21，Fuzz 瘦身后）。
+- server `../gradlew test`：894 tests，0 failed（2026-12-21，Fuzz 瘦身后）。
 - `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
 
 ## 运行保障
