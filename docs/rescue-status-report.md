@@ -52,7 +52,7 @@
 
 ### 4.1 用户愿景未完成项
 
-- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口已落地（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506`：status/start/callback/exchange/unlink，已绑定账号可从登录页经浏览器 + `maodouchat://oidc` 深链完成登录）；自动注册/按邮箱合并有意默认不做，设置页 unlink UI 待做；真机浏览器→App 端到端未实测。
+- **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da`）；自动注册/按邮箱合并有意默认不做；真机浏览器→App 端到端未实测。
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。

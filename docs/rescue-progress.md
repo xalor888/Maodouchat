@@ -71,11 +71,12 @@
 | 6c7c9bfcb | OIDC P1b 登录闭环：迁移 v16 `oidc_exchange_codes`；`GET /api/auth/oidc/callback`（state 单次消费、code exchange、ID Token 验签、email_verified、已绑定账号查找、302 带 60s 一次性 oidc_code）；`POST /api/auth/oidc/exchange`（单次消费换 AuthResponse）；`POST /api/auth/oidc/unlink`（auth-jwt，防最后登录方式锁死）；门禁与测试绿（不按邮箱自动合并/自动注册后置）。 |
 | 4368ada12 | 维护任务 `authSessionExpiry` 顺带清理过期 `oidc_login_states` / `oidc_exchange_codes`；MaintenanceRunner 测试绿。 |
 | ebe545506 | OIDC Android 闭环：服务端精确放行 `maodouchat://oidc` 回调；DTO/AuthApi 3 方法/仓库；LoginScreen 状态显示按钮→浏览器 start→深链回调进 `OidcCallbackBus`→`exchangeOidcCode` 复用会话落盘/Signal 初始化；Manifest host oidc；parity 3026；app/server 测试绿。设置页 unlink UI 待做。 |
+| ad5ace9da | OIDC 解绑 UI：安全中心 `AccountSecurityOidcUnlinkSection`（enabled 才显示、确认弹窗、`unlinkOidc`、成功/未绑定/409 唯一登录方式/失败映射）；AuthApi/AuthApiClient/AuthNetworkRepository 增 unlinkOidc；9 条中英文案（parity 3035）；5 条控制器单测；server 全量 1001 绿（17m07s）。 |
 
 ## 验证
 
 - `:app:testDebugUnitTest`：6,147 tests，0 failed（2026-12-21，Fuzz 瘦身后）。
-- server `../gradlew test`：924 tests，0 failed（2026-12-21，含频道阅读数/迁移 v14 新增用例，16m47s）。
+- server `../gradlew test`：1001 tests，0 failed（2026-12-21，含 OIDC 迁移 v15/v16 与路由/仓储新增用例，17m07s）。
 - `:app:compileDebugAndroidTestKotlin`、`:core:testing:test`、`checkArchitecture`、`check-string-parity.py`、pre-push lint 均通过。
 
 ## 运行保障
