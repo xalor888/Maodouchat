@@ -102,6 +102,7 @@
 | 808337ed0 | **Phase 2 批次 10：Bot Hint Spec 五文件合一表驱动**——CALL_THEME/FEEL_MOTION/NOTIFY/SECRET_LEAK/SECRET_PRIVACY 共 **34 条** spec 合并为 `BOT_HINT_SPEC_TABLE` 单表（处理体逐字 diff 一致、spec 34/34 逐字比对一致），6 文件 → 2 文件（**-337L**）；路由集合零变化（582 快照未改，34 条路径全在快照内）；server 全量 **1051 tests / 0 fail**（子代理 17m07s），我强制重跑定向 4 条绿。 |
 | a03a218f3 | **Phase 2 批次 11：Bot 展示提示路由表驱动**——`BOT_PRESENTATION_HINT_TABLE` **12 条**声明式 spec（守卫顺序与 disabledError、defaultHint、contentPrefix、parseMode 逐条保留），删 13 个文件（**-936L**）；`sendSecretHint` 410 墓碑形态不同故保留原实现；运行时 **582 基线快照零变化**（13 条 hint 路径全在快照内）；字面量基线 `ApiRouteSetInvarianceTest` 同步 343→331（模板化路由不再以字面量出现）；server 全量 **1054 tests / 0 fail**（子代理），我强制重跑定向 7 条绿。 |
 | (Round18 PG 复验) | **真实 PostgreSQL 16.16 复跑 v17 迁移**（本地实例 127.0.0.1:55432）：`postgresIntegrationTest` **22 suites / 60 tests / 0 failed / 0 skipped**（1m18s），含 `PostgresMigrationMatrixTest`（空库→最新版本 `expectedMigrationVersion()`=**17**、旧库只补缺失版本、并发只记一次）、`PostgresUpgradeDataPreservationTest`、`PostgresLegacySchemaUpgradeTest`、`PostgresRestoreUpgradeTest`；测试后已停止实例。 |
+| a564f47f9 | **Phase 4 客户端切片：Android 统一 pts 消费**——`core/platform` 新增 `SyncEvent`/`SyncPage`/`SyncAck*` 契约（与服务端逐字对齐）、`SyncApi` 接口、单调只增 `SyncCursorStore`、`SyncCoordinator`（Mutex 串行 + 分页上限 50 + 保守失败：fetch/listener/ack 任一失败都不推进水位，CancellationException 原样重抛）；app 侧 `SyncApiClient` 复用既有 `ApiService.send`（含 401 自动刷新与 409 DEVICE_NOT_READY 映射）、`SharedPrefsSyncCursorStore` 按 userId 账号隔离；app **6229**（1 skip）/ core:platform **576** 全绿（我独立复跑）。 |
 
 ## 验证
 
