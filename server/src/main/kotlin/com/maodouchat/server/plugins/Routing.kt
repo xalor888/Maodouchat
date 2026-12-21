@@ -240,6 +240,7 @@ fun Application.configureRouting(
             publicProfileRateLimiter = limiters.publicProfileRateLimiter,
             loginGate = limiters.loginGate,
             sessionService = services.sessionService,
+            oidcStartRateLimiter = limiters.oidcStartRateLimiter,
         )
 
         // 官网静态页面（无需认证）

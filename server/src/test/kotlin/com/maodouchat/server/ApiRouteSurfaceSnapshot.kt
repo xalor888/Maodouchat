@@ -153,6 +153,8 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "POST /api/auth/login",
     "POST /api/auth/logout",
     "POST /api/auth/logout-all",
+    "POST /api/auth/oidc/start",
+    "GET /api/auth/oidc/status",
     "POST /api/auth/refresh",
     "POST /api/auth/register",
     "POST /api/auth/register-with-code",

@@ -31,6 +31,7 @@ internal class RateLimiterAssembly(
     val commentLikeRateLimiter: BoundedRateLimiter,
     val totpManageRateLimiter: BoundedRateLimiter,
     val accountSecurityActionGate: AccountSecurityActionGate,
+    val oidcStartRateLimiter: BoundedRateLimiter,
 )
 
 internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
@@ -80,6 +81,8 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     val totpManageRateLimiter = BoundedRateLimiter()
     // P1-SRV-05 缺口3：改密/删号/设备重置的账号级低阈值频控门禁
     val accountSecurityActionGate = AccountSecurityActionGate()
+    // OIDC 登录发起限流：每 IP 每分钟最多 20 次
+    val oidcStartRateLimiter = BoundedRateLimiter()
     return RateLimiterAssembly(
         preKeyFetchTracker = preKeyFetchTracker,
         sendCodeRateLimiter = sendCodeRateLimiter,
@@ -107,5 +110,6 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
         commentLikeRateLimiter = commentLikeRateLimiter,
         totpManageRateLimiter = totpManageRateLimiter,
         accountSecurityActionGate = accountSecurityActionGate,
+        oidcStartRateLimiter = oidcStartRateLimiter,
     )
 }

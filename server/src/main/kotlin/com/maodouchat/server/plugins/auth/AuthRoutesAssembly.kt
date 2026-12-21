@@ -19,6 +19,7 @@ internal fun Route.configureAuthRoutes(
     publicProfileRateLimiter: BoundedRateLimiter,
     loginGate: LoginAttemptGate,
     sessionService: SessionService,
+    oidcStartRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     configurePublicUpdateRoutes(cacheService)
     configurePublicProfileRoutes(
@@ -46,5 +47,8 @@ internal fun Route.configureAuthRoutes(
         loginEmailRateLimiter = loginEmailRateLimiter,
         loginGate = loginGate,
         sessionService = sessionService,
+    )
+    configureOidcRoutes(
+        oidcStartRateLimiter = oidcStartRateLimiter,
     )
 }
