@@ -67,7 +67,7 @@ class AuthSessionIdentityMismatchCountMigrationTest {
             }
         }
 
-        assertEquals(listOf(7, 8, 9, 10, 11), runDatabaseMigrations(), "既有库应补跑新增的 v7/v8/v9/v10/v11")
+        assertEquals(listOf(7, 8, 9, 10, 11, 12), runDatabaseMigrations(), "既有库应补跑新增的 v7/v8/v9/v10/v11/v12")
         assertEquals(emptyList(), runDatabaseMigrations(), "迁移必须幂等")
 
         transaction {
@@ -84,9 +84,9 @@ class AuthSessionIdentityMismatchCountMigrationTest {
     @Test
     fun `a fresh database still ends up with the column and the latest version`() {
         connectDatabase()
-        assertEquals((1..11).toList(), runDatabaseMigrations())
-        assertEquals(11, expectedMigrationVersion())
-        assertEquals(11, appliedMigrationVersion())
+        assertEquals((1..12).toList(), runDatabaseMigrations())
+        assertEquals(12, expectedMigrationVersion())
+        assertEquals(12, appliedMigrationVersion())
     }
 
     private fun connectDatabase() {

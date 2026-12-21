@@ -12,6 +12,8 @@ object Chats : Table("chats") {
     val groupName = varchar("group_name", 200).nullable()
     val groupAnnouncement = text("group_announcement").nullable()
     val groupAvatar = varchar("group_avatar", 500).nullable()
+    /** 频道公开 @username（仅 CHANNEL 使用；NULL 多行不冲突）。 */
+    val channelUsername = varchar("channel_username", 50).nullable().uniqueIndex()
     val groupInviteToken = varchar("group_invite_token", 80).nullable().uniqueIndex()
     val groupInviteExpiresAt = long("group_invite_expires_at").default(0)
     val groupInviteMaxUses = integer("group_invite_max_uses").default(0)

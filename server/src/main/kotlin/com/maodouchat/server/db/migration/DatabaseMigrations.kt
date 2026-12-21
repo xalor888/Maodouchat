@@ -2,6 +2,7 @@ package com.maodouchat.server.db.migration
 
 import com.maodouchat.server.db.addSignalingEpochSequenceColumns
 import com.maodouchat.server.db.addAuthSessionIdentityMismatchCountColumn
+import com.maodouchat.server.db.addChatChannelUsernameColumn
 import com.maodouchat.server.db.addChatMemberLimitColumn
 import com.maodouchat.server.db.applyBaselineSchemaMigration
 import com.maodouchat.server.db.backfillDirectChatPairs
@@ -212,6 +213,14 @@ internal object DatabaseMigrations {
                     "CREATE INDEX IF NOT EXISTS idx_account_deletion_jobs_due " +
                         "ON account_deletion_jobs (status, next_attempt_at)"
                 )
+            }
+        },
+        object : DatabaseMigration {
+            override val version = 12
+            override val description = "Add chats.channel_username column and unique index for public channel discovery"
+
+            override fun apply() {
+                addChatChannelUsernameColumn()
             }
         },
     )

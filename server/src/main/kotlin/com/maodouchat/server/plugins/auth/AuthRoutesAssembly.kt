@@ -26,6 +26,9 @@ internal fun Route.configureAuthRoutes(
         cacheService = cacheService,
         rateLimiter = publicProfileRateLimiter,
     )
+    configurePublicChannelRoutes(
+        rateLimiter = publicProfileRateLimiter,
+    )
     configureAuthAccountRoutes(
         userRepo = userRepo,
         authTokenRepo = authTokenRepo,
