@@ -395,32 +395,45 @@ internal fun Route.configureOidcRoutes(
             return@get
         }
 
-        // 已绑定账号直接登录；未绑定时**绝不按邮箱合并已有账号**（防接管）。
-        // 仅在 OIDC_ALLOW_REGISTRATION=true 且全局允许注册、邮箱已验证且未被占用时创建全新账号。
+        // 已绑定账号直接登录；未绑定时默认**绝不按邮箱合并已有账号**（防接管）。
+        // 仅当运维显式开启 OIDC_AUTO_LINK_VERIFIED_EMAIL=true 时，才把已验证邮箱匹配的既有账号自动绑定；
+        // 或当 OIDC_ALLOW_REGISTRATION=true 且全局允许注册、邮箱已验证且未被占用时创建全新账号。
         val linked = oidcAuthRepo.findIdentity(DEFAULT_OIDC_PROVIDER, identity.subject)
         var userId = linked?.userId
+        val verifiedEmail = identity.email?.takeIf { it.isNotBlank() }
+        if (userId == null && ServerConfig.oidcAutoLinkVerifiedEmail && verifiedEmail != null) {
+            val existing = oidcAuthRepo.findUserByVerifiedEmail(verifiedEmail)
+            if (existing != null) {
+                when (oidcAuthRepo.bindIdentity(DEFAULT_OIDC_PROVIDER, identity.subject, existing.id, verifiedEmail, clockMs())) {
+                    BindIdentityResult.Ok -> userId = existing.id
+                    else -> {
+                        call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败"))
+                        return@get
+                    }
+                }
+            }
+        }
         if (userId == null) {
-            val email = identity.email
             val canRegister = ServerConfig.oidcAllowRegistration &&
                 RuntimeConfigService.isRegistrationAllowed() &&
-                !email.isNullOrBlank() &&
-                !isRegistrationEmailDomainBlocked(email)
+                verifiedEmail != null &&
+                !isRegistrationEmailDomainBlocked(verifiedEmail)
             if (!canRegister) {
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
                 return@get
             }
-            val displayName = identity.name?.takeIf { it.isNotBlank() } ?: email!!.substringBefore('@')
+            val displayName = identity.name?.takeIf { it.isNotBlank() } ?: verifiedEmail!!.substringBefore('@')
             // 随机不可猜密码：账号只能经 OIDC 登录，或走找回密码后设置密码。
             val randomPassword = oidcGenerateState() + UUID.randomUUID().toString()
             val created = withContext(Dispatchers.IO) {
-                CredentialService().register(name = displayName, email = email!!, password = randomPassword)
+                CredentialService().register(name = displayName, email = verifiedEmail!!, password = randomPassword)
             }
             if (created == null) {
                 // 邮箱已存在：不自动合并，要求先用密码登录后在安全中心绑定。
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
                 return@get
             }
-            when (oidcAuthRepo.bindIdentity(DEFAULT_OIDC_PROVIDER, identity.subject, created.id, email, clockMs())) {
+            when (oidcAuthRepo.bindIdentity(DEFAULT_OIDC_PROVIDER, identity.subject, created.id, verifiedEmail, clockMs())) {
                 BindIdentityResult.Ok -> userId = created.id
                 else -> {
                     call.respond(HttpStatusCode.Forbidden, ErrorResponse("第三方登录失败"))
