@@ -408,7 +408,7 @@ class RouteRegistrySplitTest {
             "BotChatInviteLinkRoutes.kt",
             "BotChatInviteLinkExportRoutes.kt",
             "BotChatInviteLinkRevokeRoutes.kt",
-            "BotChatAvatarRoutes.kt",
+            "BotChatAvatarTable.kt",
             "BotMediaSendRoutes.kt",
             "BotMediaSendTable.kt",
             "BotMediaAudioDocRoutes.kt",
