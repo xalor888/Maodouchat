@@ -40,5 +40,6 @@ object UserEvents : Table("user_events") {
     init {
         index("idx_user_events_user_id_id", false, userId, id)
         index("idx_user_events_user_conversation_id", false, userId, conversationId, id)
+        index("idx_user_events_created_at", false, createdAt, id)
     }
 }

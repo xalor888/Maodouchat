@@ -382,5 +382,18 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 18
+            override val description = "Add created_at index on user_events for retention purge"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 v1 基线建表时已包含该索引（UserEvents.init），这里只给既有库补索引。
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_user_events_created_at " +
+                        "ON user_events (created_at, id)"
+                )
+            }
+        },
     )
 }
