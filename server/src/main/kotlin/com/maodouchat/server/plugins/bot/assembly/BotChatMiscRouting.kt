@@ -19,5 +19,14 @@ internal fun Route.configureBotChatMiscRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
     configureBotChatMiscQueryRoutes(conversationParticipantRepo, botSendRateLimiter)
-    configureBotChatMiscWriteRoutes(userRepo, serviceMessageRepo, starMessageRepo, conversationParticipantRepo, botSendRateLimiter, json, messagingV2Repository)
+    configureBotChatMiscWriteRoutes(serviceMessageRepo, starMessageRepo, conversationParticipantRepo, botSendRateLimiter)
+    configureBotMiscSendTableRoutes(
+        specs = BOT_MISC_SEND_TABLE.filter { it.kind in BOT_MISC_CHECKLIST_SEND_KINDS },
+        userRepo = userRepo,
+        serviceMessageRepo = serviceMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        json = json,
+        messagingV2Repository = messagingV2Repository,
+    )
 }

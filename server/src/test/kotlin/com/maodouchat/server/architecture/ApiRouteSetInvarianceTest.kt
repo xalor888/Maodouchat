@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 279 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 273 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -93,7 +93,9 @@ class ApiRouteSetInvarianceTest {
          * `post(spec.path)`；Batch 24 将 10 条剩余展示卡片路由 `sendQuoteCard`/`sendBanner`/
          * `sendJsonCard`/`sendTimeline`/`sendMetric`/`sendSteps`/`sendCompare`/
          * `sendMentionCard`/`sendNudgeCard`/`sendContactCard` 收敛至 `BOT_CARDS_SEND_TABLE` 的
-         * `post(spec.path)`，此处同步移除这 10 条字面量（运行时 582 基线不变）；
+         * `post(spec.path)`；Batch 25 将 6 条其余 service 消息发送路由 `sendCode`/`sendQuote`/
+         * `sendChecklist`/`sendLocation`/`sendVenue`/`sendContact` 收敛至 `BOT_MISC_SEND_TABLE` 的
+         * `post(spec.path)`，此处同步移除这 6 条字面量（运行时 582 基线不变）；
          * `POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及 `getMyStats`/
          * `listChatPolls`/`getChatHistory`/`health`/`getMe`/`getFile`/`getChatInviteLink`/
          * `unbanChatMember` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
@@ -272,14 +274,9 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/restrictChatMember",
             "POST /api/bot/revokeChatInviteLink",
             "POST /api/bot/sendChatAction",
-            "POST /api/bot/sendChecklist",
-            "POST /api/bot/sendCode",
-            "POST /api/bot/sendContact",
-            "POST /api/bot/sendLocation",
             "POST /api/bot/sendMessage",
             "POST /api/bot/sendPoll",
             "POST /api/bot/sendPollQuiz",
-            "POST /api/bot/sendQuote",
             "POST /api/bot/sendSecret2faGateHint",
             "POST /api/bot/sendSecretAutoDestroyHint",
             "POST /api/bot/sendSecretDeviceVerifyHint",
@@ -289,7 +286,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretScreenshotBurnHint",
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
-            "POST /api/bot/sendVenue",
             "POST /api/bot/setChatPermissions",
             "POST /api/bot/setChatPhoto",
             "POST /api/bot/setMessageReaction",

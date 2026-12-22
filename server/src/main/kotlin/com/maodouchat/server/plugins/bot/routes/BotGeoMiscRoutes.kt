@@ -20,10 +20,11 @@ internal fun Route.configureBotGeoMiscRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
     configureBotGeoMiscProfileRoutes(botSendRateLimiter = botSendRateLimiter)
-    configureBotGeoMiscContactRoutes(
+    configureBotMiscSendTableRoutes(
+        specs = BOT_MISC_SEND_TABLE.filter { it.kind in BOT_MISC_CONTACT_SEND_KINDS },
         userRepo = userRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
         serviceMessageRepo = serviceMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
         messagingV2Repository = messagingV2Repository,

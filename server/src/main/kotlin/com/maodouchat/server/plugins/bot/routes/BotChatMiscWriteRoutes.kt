@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
-import com.maodouchat.server.service.isMarkdownEnabled
 import com.maodouchat.server.service.isMessageStarringEnabled
 import io.ktor.http.*
 import io.ktor.server.application.call
@@ -10,15 +9,12 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 杂项写操作（clearCommands / starMessage / sendChecklist）。 */
+/** Bot 杂项写操作（clearCommands / starMessage；sendChecklist 已收敛至 `BOT_MISC_SEND_TABLE`）。 */
 internal fun Route.configureBotChatMiscWriteRoutes(
-    userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
     starMessageRepo: StarMessageRepository,
     conversationParticipantRepo: ConversationParticipantRepository,
     botSendRateLimiter: BoundedRateLimiter,
-    json: Json,
-    messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
 
     post("/api/bot/clearCommands") {
@@ -65,47 +61,6 @@ internal fun Route.configureBotChatMiscWriteRoutes(
 put("ok", true)
 put("messageId", messageId)
 put("starred", starred)
-        }
-    )
-    }
-
-    post("/api/bot/sendChecklist") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        if (!com.maodouchat.server.service.RuntimeConfigService.isMarkdownEnabled()) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("markdown disabled by admin"))
-        }
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val fields = when (val parsed = parseBotSendChecklistFields(obj)) {
-            is BotSendChecklistFieldsResult.Ok -> parsed.fields
-            BotSendChecklistFieldsResult.MissingRequired ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId/items required"))
-        }
-        val chatId = fields.chatId
-        val title = fields.title
-        val items = fields.items
-        if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
-        }
-        val content = buildBotChecklistContent(title, items)
-        val msgId = "bot_" + java.util.UUID.randomUUID().toString().replace("-", "").take(16)
-        val now = System.currentTimeMillis()
-        val ok = runCatchingBotPublish {
-            serviceMessageRepo.insert(msgId, chatId, bot.id, content, now, "MARKDOWN")
-        }.getOrDefault(false)
-        if (!ok) return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("send failed"))
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, null, "sendChecklist")
-        val botMessage = com.maodouchat.server.model.MessageResponse(
-            id = msgId, chatId = chatId, senderId = bot.id, content = content,
-            type = "MARKDOWN", timestamp = now, status = "SENT"
-        )
-        fanoutBotMessage(userRepo, conversationParticipantRepo, json, bot.id, chatId, botMessage, messagingV2Repository = messagingV2Repository)
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("messageId", msgId)
-put("type", "MARKDOWN")
-put("items", items.size)
         }
     )
     }

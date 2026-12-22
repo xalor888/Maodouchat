@@ -17,7 +17,8 @@ internal fun Route.configureBotReactionRoutes(
         botSendRateLimiter = botSendRateLimiter,
     )
 
-    configureBotMessageFormatRoutes(
+    configureBotMiscSendTableRoutes(
+        specs = BOT_MISC_SEND_TABLE.filter { it.kind in BOT_MISC_FORMAT_SEND_KINDS },
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,
