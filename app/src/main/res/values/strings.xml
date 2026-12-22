@@ -3252,6 +3252,11 @@
     <string name="plugin_import_failed_color">插件包含非法色值</string>
     <string name="plugin_import_failed_invalid">插件清单解析失败</string>
     <string name="plugin_import_failed_duplicate">插件已安装：%1$s</string>
+    <string name="plugin_import_failed_signature">插件签名校验失败，已拒绝导入</string>
+    <string name="plugin_import_failed_signature_key_mismatch">插件签名公钥与已信任记录不一致，已拒绝导入</string>
+    <string name="plugin_import_failed_signature_required">该插件已绑定签名公钥，拒绝降级为未签名版本</string>
+    <string name="plugin_signature_verified">已签名</string>
+    <string name="plugin_signature_unsigned">未签名</string>
     <!-- Bot Inline Query -->
     <string name="chat_inline_query_entry">Inline 机器人</string>
     <string name="chat_inline_query_title">Inline 机器人查询</string>

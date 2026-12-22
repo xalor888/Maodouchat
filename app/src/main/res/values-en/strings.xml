@@ -3294,6 +3294,11 @@
     <string name="plugin_import_failed_color">Plugin contains an invalid color value</string>
     <string name="plugin_import_failed_invalid">Failed to parse plugin manifest</string>
     <string name="plugin_import_failed_duplicate">Plugin is already installed: %1$s</string>
+    <string name="plugin_import_failed_signature">Plugin signature verification failed and import was rejected</string>
+    <string name="plugin_import_failed_signature_key_mismatch">Plugin signing key does not match the pinned key and import was rejected</string>
+    <string name="plugin_import_failed_signature_required">This plugin is pinned to a signing key and cannot be downgraded to unsigned</string>
+    <string name="plugin_signature_verified">Signed</string>
+    <string name="plugin_signature_unsigned">Unsigned</string>
     <!-- Bot Inline Query -->
     <string name="chat_inline_query_entry">Inline bot</string>
     <string name="chat_inline_query_title">Inline bot query</string>

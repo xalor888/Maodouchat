@@ -41,6 +41,8 @@ import com.maodouchat.plugin.PluginKind
 import com.maodouchat.plugin.PluginManifest
 import com.maodouchat.plugin.PluginManifestCodec
 import com.maodouchat.plugin.PluginRegistry
+import com.maodouchat.plugin.PluginSignatureVerifier
+import com.maodouchat.plugin.SignatureVerdict
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +53,7 @@ internal sealed interface PluginFeedback {
     data class Uninstalled(val name: String) : PluginFeedback
     data object ReadFailed : PluginFeedback
     data class DuplicateId(val id: String) : PluginFeedback
+    data class SignatureRejected(val reason: String) : PluginFeedback
     data class DecodeFailed(val error: PluginError) : PluginFeedback
 }
 
@@ -96,6 +99,8 @@ fun ThemePluginsSection(
                                         feedback = PluginFeedback.Installed(manifest.name)
                                     is PluginInstallResult.DuplicateId ->
                                         feedback = PluginFeedback.DuplicateId(result.id)
+                                    is PluginInstallResult.SignatureRejected ->
+                                        feedback = PluginFeedback.SignatureRejected(result.reason)
                                 }
                             }
                         }
@@ -112,12 +117,21 @@ fun ThemePluginsSection(
         is PluginFeedback.Uninstalled -> stringResource(R.string.plugin_uninstall_ok, currentFeedback.name)
         PluginFeedback.ReadFailed -> stringResource(R.string.plugin_import_failed_read)
         is PluginFeedback.DuplicateId -> stringResource(R.string.plugin_import_failed_duplicate, currentFeedback.id)
+        is PluginFeedback.SignatureRejected -> when (currentFeedback.reason) {
+            PluginSignatureVerifier.ERROR_KEY_MISMATCH ->
+                stringResource(R.string.plugin_import_failed_signature_key_mismatch)
+            PluginSignatureVerifier.ERROR_SIGNATURE_REQUIRED ->
+                stringResource(R.string.plugin_import_failed_signature_required)
+            else ->
+                stringResource(R.string.plugin_import_failed_signature)
+        }
         is PluginFeedback.DecodeFailed -> when (currentFeedback.error) {
             PluginError.TooLarge -> stringResource(R.string.plugin_import_failed_too_large)
             is PluginError.ForbiddenKey -> stringResource(R.string.plugin_import_failed_forbidden_key)
             is PluginError.UnsupportedFormat -> stringResource(R.string.plugin_import_failed_format)
             is PluginError.InvalidId -> stringResource(R.string.plugin_import_failed_id)
             is PluginError.InvalidColor -> stringResource(R.string.plugin_import_failed_color)
+            is PluginError.InvalidSignature -> stringResource(R.string.plugin_import_failed_signature)
             PluginError.Empty,
             PluginError.InvalidJson,
             is PluginError.InvalidField,
@@ -198,10 +212,16 @@ private fun InstalledPluginRow(
             PluginKind.DECLARATIVE_UI -> R.string.plugin_kind_ui
         },
     )
+    val isSigned = remember(manifest) {
+        manifest.signature != null && PluginSignatureVerifier.verify(manifest) is SignatureVerdict.Verified
+    }
+    val signatureLabel = stringResource(
+        if (isSigned) R.string.plugin_signature_verified else R.string.plugin_signature_unsigned,
+    )
     val metaText = if (manifest.author.isNotBlank()) {
-        stringResource(R.string.plugin_item_meta_with_author, manifest.version, manifest.author, kindLabel)
+        "${stringResource(R.string.plugin_item_meta_with_author, manifest.version, manifest.author, kindLabel)} · $signatureLabel"
     } else {
-        stringResource(R.string.plugin_item_meta, manifest.version, kindLabel)
+        "${stringResource(R.string.plugin_item_meta, manifest.version, kindLabel)} · $signatureLabel"
     }
 
     Row(

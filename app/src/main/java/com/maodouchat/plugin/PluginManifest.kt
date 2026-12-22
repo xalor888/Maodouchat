@@ -61,6 +61,19 @@ data class DecorationBadge(
 )
 
 /**
+ * 声明式插件清单的可选数字签名（ECDSA P-256 + SHA-256）。
+ *
+ * - [algo] 固定为 [PluginSignatureVerifier.ALGO_ECDSA_P256_SHA256]；
+ * - [publicKey] 为标准 Base64 编码的 X.509 SubjectPublicKeyInfo（P-256 公钥）；
+ * - [sig] 为标准 Base64 编码的 DER ECDSA 签名（8..80 字节）。
+ */
+data class PluginSignature(
+    val algo: String,
+    val publicKey: String,
+    val sig: String,
+)
+
+/**
  * 纯数据声明式插件清单（`maodou-plugin/1` JSON）。
  *
  * 安全边界：
@@ -68,6 +81,7 @@ data class DecorationBadge(
  * - 解析前校验体积上限（256KB UTF-8）和 JSON 嵌套深度（防栈溢出）。
  * - 递归扫描所有对象键，出现 `script`/`code`/`eval`/`wasm` 等禁止键直接拒绝（`PLUGIN_FORBIDDEN_KEY`）。
  * - 色值校验直接复用 [MaodouThemePackageCodec.parseStrictHexColor]（仅 `#RRGGBB` / `#AARRGGBB`）。
+ * - 可选 `signature` 字段用于 ECDSA P-256 签名校验与 TOFU 公钥固定。
  * - 未知字段一律忽略，保持前向兼容。
  */
 data class PluginManifest(
@@ -80,6 +94,7 @@ data class PluginManifest(
     val kind: PluginKind,
     val theme: PluginTheme? = null,
     val ui: PluginUiSpec? = null,
+    val signature: PluginSignature? = null,
 )
 
 sealed interface PluginError {
@@ -115,6 +130,10 @@ sealed interface PluginError {
 
     data class InvalidColor(val location: String, val raw: String) : PluginError {
         override val reason: String = "PLUGIN_INVALID_COLOR"
+    }
+
+    data class InvalidSignature(val detail: String) : PluginError {
+        override val reason: String = "PLUGIN_INVALID_SIGNATURE"
     }
 }
 
@@ -216,6 +235,16 @@ object PluginManifestCodec {
                     },
                 )
             }
+            manifest.signature?.let { sig ->
+                put(
+                    "signature",
+                    buildJsonObject {
+                        put("algo", sig.algo)
+                        put("publicKey", sig.publicKey)
+                        put("sig", sig.sig)
+                    },
+                )
+            }
         }
         return json.encodeToString(JsonObject.serializer(), root)
     }
@@ -285,6 +314,11 @@ object PluginManifestCodec {
             is UiParseResult.Err -> return PluginDecodeResult.Failure(result.error)
         }
 
+        val signature = when (val result = parseSignature(root["signature"])) {
+            is SignatureParseResult.Ok -> result.signature
+            is SignatureParseResult.Err -> return PluginDecodeResult.Failure(result.error)
+        }
+
         return PluginDecodeResult.Ok(
             PluginManifest(
                 format = FORMAT_V1,
@@ -296,6 +330,7 @@ object PluginManifestCodec {
                 kind = kind,
                 theme = theme,
                 ui = ui,
+                signature = signature,
             ),
         )
     }
@@ -492,6 +527,31 @@ object PluginManifestCodec {
         }
         val spec = PluginUiSpec(messageDecorations = rules)
         return UiParseResult.Ok(spec.takeIf { !it.isEmpty })
+    }
+
+    private sealed interface SignatureParseResult {
+        data class Ok(val signature: PluginSignature?) : SignatureParseResult
+        data class Err(val error: PluginError) : SignatureParseResult
+    }
+
+    private fun parseSignature(elem: JsonElement?): SignatureParseResult {
+        if (elem == null || elem is JsonNull) return SignatureParseResult.Ok(null)
+        if (elem !is JsonObject) {
+            return SignatureParseResult.Err(PluginError.InvalidSignature("signature must be an object"))
+        }
+        val algo = stringOrNull(elem["algo"])?.trim()
+            ?: return SignatureParseResult.Err(PluginError.InvalidSignature("missing algo"))
+        val publicKey = stringOrNull(elem["publicKey"])
+            ?: return SignatureParseResult.Err(PluginError.InvalidSignature("missing publicKey"))
+        val sig = stringOrNull(elem["sig"])
+            ?: return SignatureParseResult.Err(PluginError.InvalidSignature("missing sig"))
+
+        val candidate = PluginSignature(algo = algo, publicKey = publicKey, sig = sig)
+        val invalidReason = PluginSignatureVerifier.validateSignature(candidate)
+        if (invalidReason != null) {
+            return SignatureParseResult.Err(PluginError.InvalidSignature(invalidReason))
+        }
+        return SignatureParseResult.Ok(candidate)
     }
 
     private fun stringOrNull(elem: JsonElement?): String? =

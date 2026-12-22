@@ -31,9 +31,15 @@ sealed interface PluginInstallResult {
     data class Installed(
         val manifest: PluginManifest,
         val appliedSlotCount: Int,
+        val signatureVerdict: SignatureVerdict = SignatureVerdict.Unsigned,
     ) : PluginInstallResult
 
     data class DuplicateId(val id: String) : PluginInstallResult
+
+    data class SignatureRejected(
+        val id: String,
+        val reason: String,
+    ) : PluginInstallResult
 }
 
 /**
@@ -60,6 +66,9 @@ internal data class ThemeSlotSnapshot(
 class PluginRegistryStore(
     private val prefsName: String = PREFS_NAME,
     private val logger: (String) -> Unit = { msg -> runCatching { Log.w(TAG, msg) } },
+    private val trustStore: PluginSignatureTrustStore = PluginSignatureTrustStore(
+        prefsName = trustPrefsNameFor(prefsName),
+    ),
 ) {
     private val lock = Any()
     private val pluginsById = LinkedHashMap<String, PluginManifest>()
@@ -75,8 +84,48 @@ class PluginRegistryStore(
     }
 
     fun install(ctx: Context, manifest: PluginManifest): PluginInstallResult = synchronized(lock) {
+        val pinnedKey = trustStore.pinnedKey(ctx, manifest.id)
+        val effectiveVerdict = when (val verdict = PluginSignatureVerifier.verifyWithPin(manifest, pinnedKey)) {
+            SignatureVerdict.Unsigned -> {
+                if (pinnedKey != null) {
+                    return PluginInstallResult.SignatureRejected(
+                        id = manifest.id,
+                        reason = PluginSignatureVerifier.ERROR_SIGNATURE_REQUIRED,
+                    )
+                }
+                SignatureVerdict.Unsigned
+            }
+            is SignatureVerdict.Invalid -> {
+                return PluginInstallResult.SignatureRejected(
+                    id = manifest.id,
+                    reason = verdict.reason,
+                )
+            }
+            is SignatureVerdict.UnknownKey -> {
+                return PluginInstallResult.SignatureRejected(
+                    id = manifest.id,
+                    reason = PluginSignatureVerifier.ERROR_KEY_MISMATCH,
+                )
+            }
+            SignatureVerdict.Verified -> SignatureVerdict.Verified
+        }
+
         if (pluginsById.containsKey(manifest.id)) {
             return PluginInstallResult.DuplicateId(manifest.id)
+        }
+
+        if (effectiveVerdict == SignatureVerdict.Verified) {
+            val incomingKey = manifest.signature?.publicKey
+                ?: return PluginInstallResult.SignatureRejected(
+                    id = manifest.id,
+                    reason = PluginSignatureVerifier.ERROR_INVALID_KEY,
+                )
+            if (!trustStore.pin(ctx, manifest.id, incomingKey)) {
+                return PluginInstallResult.SignatureRejected(
+                    id = manifest.id,
+                    reason = PluginSignatureVerifier.ERROR_KEY_MISMATCH,
+                )
+            }
         }
 
         var appliedCount = 0
@@ -110,8 +159,20 @@ class PluginRegistryStore(
         pluginsById[manifest.id] = manifest
         persistLocked(ctx)
         _pluginsFlow.value = pluginsById.values.sortedBy { it.id }
-        PluginInstallResult.Installed(manifest = manifest, appliedSlotCount = appliedCount)
+        PluginInstallResult.Installed(
+            manifest = manifest,
+            appliedSlotCount = appliedCount,
+            signatureVerdict = effectiveVerdict,
+        )
     }
+
+    fun pinnedKey(ctx: Context, id: String): String? = trustStore.pinnedKey(ctx, id)
+
+    /**
+     * 显式重固定指定插件 ID 的签名公钥（API 预留；当前无 UI 入口）。
+     */
+    fun repin(ctx: Context, id: String, publicKeyBase64: String) =
+        trustStore.repin(ctx, id, publicKeyBase64)
 
     fun uninstall(ctx: Context, id: String): Boolean = synchronized(lock) {
         val removed = pluginsById.remove(id) ?: return false
@@ -242,6 +303,7 @@ class PluginRegistryStore(
                 remove(KEY_INSTALLED)
                 remove(KEY_THEME_SNAPSHOTS)
             }
+            trustStore.clear(ctx)
         }
     }
 
@@ -325,6 +387,13 @@ class PluginRegistryStore(
         internal const val KEY_THEME_SNAPSHOTS = "plugins.theme_snapshots"
         private const val TAG = "PluginRegistry"
         private val json = Json
+
+        internal fun trustPrefsNameFor(registryPrefsName: String): String =
+            if (registryPrefsName == PREFS_NAME) {
+                PluginSignatureTrustStore.PREFS_NAME
+            } else {
+                "${registryPrefsName}_trust"
+            }
     }
 }
 
@@ -343,6 +412,11 @@ object PluginRegistry {
     fun installedPlugins(): List<PluginManifest> = store.installedPlugins()
 
     fun install(ctx: Context, manifest: PluginManifest): PluginInstallResult = store.install(ctx, manifest)
+
+    fun pinnedKey(ctx: Context, id: String): String? = store.pinnedKey(ctx, id)
+
+    fun repin(ctx: Context, id: String, publicKeyBase64: String) =
+        store.repin(ctx, id, publicKeyBase64)
 
     fun uninstall(ctx: Context, id: String): Boolean = store.uninstall(ctx, id)
 
