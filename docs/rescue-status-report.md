@@ -57,7 +57,7 @@
 - **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
-- **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；进一步单二进制/SQLite 或 `lite` profile 未做。
+- **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；**`lite` 单容器档已落地**（`ebe74c2e0`：`SERVER_PROFILE=lite` + `LITE_EMBEDDED_H2=true` 显式 opt-in 放行嵌入式 H2 文件库，`deploy/docker-compose.lite.yml` 仅 1 个 server 容器、无 Caddy/PostgreSQL/Redis；实测 `/health/ready` 200、`/admin/*` 与 `/api/bot/*` 在 lite 档 404）。**仍未做**：真正单二进制（native image）打包、SQLite 方言支持（当前用 H2 文件库）、多节点/高可用。
 - ~~在线状态例外名单 Android 设置 UI~~：已落地（`45497226e`，隐私弹窗内二级弹窗，好友三态 默认/总是共享/永不共享）。
 - **「想曰」式水印消息加密**：图片/密聊整页 DWT+SVD 盲水印已有；**消息级双模水印协议 `mw/1` 已实现**（`2473547e3`：可逆载荷 + 不可见溯源标记、零宽字符承载、HMAC 认证、严格 base32、13 测试），已**迁到共享模块 `core/platform`**（`3595ea3a3`：server 经 `sourceSets` 复用同一份源码 + `typealias` 转发），**接入客户端发送链路**（`db0c9d88c`：网关带默认值的可选策略、仅出站 body 嵌水印而本地展示保持原文、Keystore 存本机密钥、失败不阻塞发送），并**提供用户可见开关**（`e98fb224f`：设置页通用区开关、默认关闭、按账号隔离、惰性建 Keystore 避免主线程 IO）。**仍未做**：接收侧徽标展示（`InboundTextWatermarkInspector` 已有 API 未接 UI）、跨设备/端到端密钥分发与真机一致性验证、Bot/系统消息链路、水印偏好在云端偏好同步中未携带。
 - **去中心化联邦 / 离线 STT / 群 Topics / Stories / SFU**：未做（P2）。
