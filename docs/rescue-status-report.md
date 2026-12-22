@@ -1,27 +1,31 @@
 # Maodouchat 拯救阶段状态报告
 
-> 更新时间：2026-12-21（独立复核整改 Round 1）。基线 `802e09dc0`；本轮整改提交 `d3f950517`（OIDC DNS/JWKS 冷却）、`290a62300`（Android 回调持久化），完整逐提交记录见 `docs/rescue-progress.md`。
+> 更新时间：2026-12-22（独立复核整改 Round 53，HEAD `1e047714c`）。基线 `802e09dc0`；逐提交记录见 `docs/rescue-progress.md`（本文件只保留「当前状态」口径，历史轮次不再重复）。
 > 本文只记录有代码/测试证据的结果；**不代表** Phase 2–4 已全部完成。
 
 ## 1. 代码规模（`.kt` / `.java`，排除 build/reference）
 
 | 范围 | 文件 | 行数 |
 |---|---:|---:|
-| 生产 | 3,530 | 287,888 |
-| 测试 | 1,931 | 293,652 |
-| 合计 | 5,461 | 581,540 |
+| 生产 | 3,536 | 298,081 |
+| 测试 | 2,006 | 309,126 |
+| 合计 | 5,542 | 607,207 |
+
+- 以上为 Round 53 实测（`os.walk` 统计 `.kt`/`.java`，排除 `build/`、`.git/`、`reference/`、`.gradle/`、`node_modules/`）。
 
 - 相对基线 `802e09dc0`：`3,334 files changed, +27,768 / -379,713`（净删约 35.2 万行，主要来自删除同义反复 FuzzTest、死代码与僵尸栈；新增代码集中在 OIDC、频道 @username/阅读数、presence-exceptions、主题包/预览等用户愿景功能）。
 - 截至 `3fcf98a35` 共 128 个提交（`802e09dc0..3fcf98a35`）；之后的复核整改提交见 `docs/rescue-progress.md`。
 
-## 2. 最新验证口径（2026-12-21）
+## 2. 最新验证口径（2026-12-22，Round 53）
 
-- server `../gradlew test`：**1003 tests / 0 failed**（16m46s，含 OIDC 迁移 v15/v16 与全链路/可选注册/自动关联、频道阅读数/迁移 v14、presence-exceptions/迁移 v13、频道 @username、审核总开关等新用例）。
-- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **22 suites / 60 tests / 0 failed / 0 skipped**（1m21s，含 v1→v16 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例）。
-- `:app:testDebugUnitTest`：**6195 tests / 0 failed / 1 skipped**（Round 53 全量复跑，含 OIDC Android 登录/解绑、presence-exceptions UI、频道阅读数 UI、主题预览等）。
-- `:domain:messaging:test`：**4132 tests / 0 failed**（Round 33 全量复跑）。
-- `:core:model:test`：**823 tests / 0 failed**（Round 36 全量复跑）。
-- `scripts/check-string-parity.py`：zh = en = 3035，parity OK（Round 50 OIDC 解绑 UI 后）。
+- server `../gradlew test`：**1172 tests / 0 failed / 0 skipped**（320 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
+- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **23 suites / 61 tests / 0 failed / 0 skipped**（Round 40 由我 `--rerun-tasks` 实测；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例）。
+- `:app:testDebugUnitTest`：**6285 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
+- `:core:test`：**1428 tests / 0 failed**（Round 34 后；`core:testing` ArchUnit 门禁并入后 1427，插件徽标批次 +1）。
+- `:domain:core:test`：**6931 tests / 0 failed**（Round 30 合并后实测）。
+- `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
+- `scripts/check-string-parity.py`：zh = en = **3055**，parity OK（Round 37 水印开关文案后未再变）。
+- `gradlew projects` 实测模块数：**4**（`:app` `:core` `:domain:core` `:feature:matrix`）。
 
 ## 3. 已落地的主要改动
 
@@ -65,7 +69,7 @@
 
 ### 4.2 核心蓝图 Phase 2–4 未完成
 
-- Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；**模块合并**已连续落地（core 6→3 `27f8bc355`、domain 5→1 `c0c5ea8fb`、core model+platform→1 `620dcf89a`、`:core:testing` 并入 `:core`），settings 由 12 模块降为 **4**（`:app` `:core` `:domain:core` `:feature:matrix`），**包名全部不变**；**Bot 路由表驱动**已落地五块（探针/旗标 `f20bfe718` 60 条、Hint Spec `808337ed0` 34 条、展示提示 `a03a218f3` 12 条、只读 GET 探针 `2135638b9` 12 条、消息发送变体 `1700cf812` 3 条；合并 39 个同构文件，-2510L，运行时 582 快照零变化）；**Admin 批量处置三条线全部表驱动**（设置 `5c5846155` 5 条、清除 `cef68976d` 8 条、定时 `0c3ded90e` 7 条；共删 9 个同构文件，audit/detail/副作用/响应键逐条不变，路由集合零变化）；**`plugins` 真实子包已落地**（`f850f2f87`，bot 227 + admin 86 = **313 个文件全部 R100 纯重命名**搬入 routes/parse/assembly/table/support，零内容/零 import/零 package 改动）；**WebRTCManager 三块拆分已落地**（`fcd7e07d8`，1189 → 395 行薄门面 + Media/Peer/GroupCall 三控制器，公开 API 零变化）；**手写 AppGraph / AccountSessionComponent 已落地**（`9a3051647`，`MaodouchatApp` 663 → 599 行，62 个公开成员签名零增删）；**ChatDetailViewModel 三 Store 拆分已落地**（`e4e60ddeb`，631 → 566 行，AI/已读/实时位置三块同包扩展属性，调用方零改动）。**仍未做**：Bot 其余非同构路由（媒体发送/成员处置/投票/消息卡片/群管理动作等）的表驱动、把物理子包进一步收敛为真实 Kotlin package 声明（需改 import）。
+- Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；**模块合并**已连续落地（core 6→3 `27f8bc355`、domain 5→1 `c0c5ea8fb`、core model+platform→1 `620dcf89a`、`:core:testing` 并入 `:core`），settings 由 12 模块降为 **4**（`:app` `:core` `:domain:core` `:feature:matrix`），**包名全部不变**；**Bot 路由表驱动**已落地 **17 张表 / 177 条路由**（批次 1–31：探针/旗标 60、Hint Spec 34、展示提示 12、只读 GET 探针 12→14、消息发送变体 3、简单发送 3、骰子 2、媒体发送 7、成员移除 2、群资料写 2、投票关闭 2、widgets/status 9、cards 10、其余 service 消息 6、成员升降权 2、转发/复制 2、置顶 3、群头像 2；另 `getFeatureMatrix` 61 开关 / `getPublicStatus` 62 开关并入既有 FLAG_PROJECTION 表；累计删 82 个同构/手写文件、约 -6500L，**运行时 582 条路由快照始终零变化**，源码字面量基线 331→260 同步维护）；**Admin 批量处置三条线全部表驱动**（设置 `5c5846155` 5 条、清除 `cef68976d` 8 条、定时 `0c3ded90e` 7 条；共删 9 个同构文件，audit/detail/副作用/响应键逐条不变，路由集合零变化）；**`plugins` 真实子包已落地**（`f850f2f87`，bot 227 + admin 86 = **313 个文件全部 R100 纯重命名**搬入 routes/parse/assembly/table/support，零内容/零 import/零 package 改动）；**WebRTCManager 三块拆分已落地**（`fcd7e07d8`，1189 → 395 行薄门面 + Media/Peer/GroupCall 三控制器，公开 API 零变化）；**手写 AppGraph / AccountSessionComponent 已落地**（`9a3051647`，`MaodouchatApp` 663 → 599 行，62 个公开成员签名零增删）；**ChatDetailViewModel 三 Store 拆分已落地**（`e4e60ddeb`，631 → 566 行，AI/已读/实时位置三块同包扩展属性，调用方零改动）。**仍未做**：Bot 其余非同构路由（restrict/unban/setChatPermissions/votePoll/星标/表情回应/命令管理/交互回调等约 47 条）的表驱动、把物理子包进一步收敛为真实 Kotlin package 声明（需改 import）。
 - Phase 4 统一事件流协议：**服务端**（`bd1be1a7b`，`user_events` 单份指针 + `user_sync_points` 水位 + `/api/v2/sync(/ack)`；`b07617aaa` 生产 `CONVERSATION`（18 个落库点，群哨兵 O(1)）与 `PRESENCE`（状态翻转 + 30s 节流）；`693600135` 生产 Bot/系统服务消息事件（私聊按已过滤可投递收件人、群写 1 条哨兵、重放幂等、EVENT 类变更不写指针)；`39502c0d2` 实时唤醒帧携带 per-user 最新 pts（失败降级不影响发送)；`02f01a3df` `user_events` 保留窗口清理作业（默认 30 天、分批删除、6 小时周期 + 租约)；`7f669f8e8` 群共享事件按入群时间截断（新成员看不到入群前指针、仍可见自己的入群事件)）、**客户端契约与协调器**（`a564f47f9`）、**客户端接线**（`10d94b665`，`user_events` 收敛 stage 失败隔离；MESSAGE/GROUP_MESSAGE 只唤醒既有 inbox 密文通道、不解密不写库；账号隔离游标 + `stop()` 清理）均已落地。**Phase 4 服务端/客户端协议内核已闭环**；仍未做：端到端实网联调（真机 + 真实 `/api/v2/sync`）。`user_events` 缺 `created_at` 索引的性能债**已清偿**（`5696fe646` 迁移 v18 补 `(created_at, id)` 索引，真实 PG16 实测保留窗口清理 `Seq Scan`→`Index Only Scan`、buffers 855→3、2.809ms→0.006ms）；存量 `chat_participants.joined_at` 默认值取表对象初始化时刻，历史行可能不准（仍未处理）。
 - `Maodouchat_Matrix` 分支收尾：**phase 1–2 已合入 main**（`0b9ee36a9` merge commit），**phase 3 内容亦已合入 main**（`1ffc99193`：跨时间线搜索、HTTP 回退历史分页、AI 动作、通知策略对齐、`MatrixHostSettings`、中英字符串各 125 条、`docs/matrix-phase3` 证据）。**逐文件校验**：分支相对 `742c70c2c` 的 phase-3 提交触及的全部文件，main 现已与分支逐字一致。`:feature:matrix` **81 tests / 0 fail**（1 opt-in skip：`MatrixLiveHomeserverTest` 需真实 homeserver）、`:app:testDebugUnitTest` **6285 / 0 fail / 1 skipped**、`:feature:matrix:compileDebugAndroidTestKotlin` 通过、字符串 parity 3055。**注意**：`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` 仍为 false（分支 261 commits behind，未做 git ancestry 合并，内容已等价）；真机端到端未验证。
 
