@@ -292,6 +292,12 @@ fun Application.configureRouting(
             conversationQueryRepo = services.conversationQueryRepo,
             json = json,
         )
+        // 用户侧 Bot Inline Query 路由：在 full 与 lite 档位下均注册，避免 lite 档缺失用户入口。
+        configureBotInlineQueryRoutes(
+            userRepo = userRepo,
+            conversationParticipantRepo = services.conversationParticipantRepo,
+            rateLimiter = limiters.botCreateRateLimiter,
+        )
         if (ServerConfig.isFullProfile) {
             configureBotUserRoutes(
                 userRepo = userRepo,

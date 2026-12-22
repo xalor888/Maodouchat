@@ -181,6 +181,7 @@ class RouteRegistrySplitTest {
             source("PollLegacyRouting.kt"),
             source("PollLegacyQueryRoutes.kt"),
             source("PollLegacyManageRoutes.kt"),
+            source("BotInlineQueryRoutes.kt"),
         )
 
         listOf(
@@ -197,6 +198,7 @@ class RouteRegistrySplitTest {
             "configureBotUserRoutes(",
             "configurePublicSiteRoutes()",
             "configurePollLegacyRoutes(",
+            "configureBotInlineQueryRoutes(",
         ).forEach { registration -> assertTrue(registration in registry, registration) }
         // 装配层必须继续把内层各族接上，防止端点在搬运中被静默丢掉。
         listOf(
@@ -256,6 +258,8 @@ class RouteRegistrySplitTest {
             "/api/moderator/reports/{reportId}/action",
             "/api/posts",
             "/api/chats/{chatId}/polls",
+            "/api/chats/{chatId}/inline-query",
+            "/api/chats/{chatId}/inline-query/{inlineQueryId}",
             "/api/files/post-image/{filename}",
         ).forEach { path ->
             val declaration = Regex("(?m)^\\s*(get|post|put|delete|patch)\\(\\\"${Regex.escape(path)}\\\"\\)")
@@ -371,6 +375,7 @@ class RouteRegistrySplitTest {
             "BotChatAdminQueryRoutes.kt",
             "BotCallbackRouting.kt",
             "BotCallbackWriteRoutes.kt",
+            "BotInlineQueryAnswerRoutes.kt",
             "BotCallbackQueryRoutes.kt",
             "BotPollRouting.kt",
             "BotPollSendRoutes.kt",

@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 257 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 260 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -112,7 +112,9 @@ class ApiRouteSetInvarianceTest {
          * `POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及 `getMyStats`/
          * `listChatPolls`/`getChatHistory`/`health`/`getMe`/`getFile`/`getChatInviteLink`/
          * `unbanChatMember` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
-         * `ApiRouteSurfaceSnapshot.kt` 582 基线全覆盖）。
+         * `ApiRouteSurfaceSnapshot.kt` 585 基线全覆盖；2026-12 新增 Bot Inline Query 三条端点：
+         * `POST /api/chats/{chatId}/inline-query`、`POST /api/bot/answerInlineQuery`、
+         * `GET /api/chats/{chatId}/inline-query/{inlineQueryId}`，源码字面量基线 257 → 260）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -189,6 +191,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/chats/{chatId}/chains",
             "GET /api/chats/{chatId}/checkins/me",
             "GET /api/chats/{chatId}/checkins/rank",
+            "GET /api/chats/{chatId}/inline-query/{inlineQueryId}",
             "GET /api/chats/{chatId}/invitations",
             "GET /api/chats/{chatId}/members",
             "GET /api/chats/{chatId}/pins",
@@ -263,6 +266,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/auth/totp/setup",
             "POST /api/bot/\${spec.path}",
             "POST /api/bot/answerCallbackQuery",
+            "POST /api/bot/answerInlineQuery",
             "POST /api/bot/deleteMessage",
             "POST /api/bot/deleteUpdates",
             "POST /api/bot/deleteWebhook",
@@ -310,6 +314,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/chats/{chatId}/chains",
             "POST /api/chats/{chatId}/checkins",
             "POST /api/chats/{chatId}/dissolve",
+            "POST /api/chats/{chatId}/inline-query",
             "POST /api/chats/{chatId}/invite-token",
             "POST /api/chats/{chatId}/members",
             "POST /api/chats/{chatId}/messages/{messageId}/pin",
