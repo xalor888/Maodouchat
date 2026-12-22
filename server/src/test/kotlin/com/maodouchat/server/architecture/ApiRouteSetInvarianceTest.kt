@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 302 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 300 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -84,7 +84,9 @@ class ApiRouteSetInvarianceTest {
          * `post(spec.path)`；Batch 19 将 7 条媒体发送路由 `sendSticker`/`sendPhoto`/`sendVideo`/
          * `sendAnimation`/`sendVoice`/`sendAudio`/`sendDocument` 收敛至 `BOT_MEDIA_SEND_TABLE` 的
          * `post(spec.path)`；Batch 20 将 2 条成员移除路由 `banChatMember`/`kickChatMember` 收敛至
-         * `BOT_MEMBER_REMOVE_TABLE` 的 `post(spec.path)`，此处同步移除这 2 条字面量；
+         * `BOT_MEMBER_REMOVE_TABLE` 的 `post(spec.path)`；Batch 21 将 2 条群资料写路由
+         * `setChatTitle`/`setChatDescription` 收敛至 `BOT_CHAT_PROFILE_WRITE_TABLE` 的
+         * `post(spec.path)`，此处同步移除这 2 条字面量；
          * `POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及 `getMyStats`/
          * `listChatPolls`/`getChatHistory`/`health`/`getMe`/`getFile`/`getChatInviteLink`/
          * `unbanChatMember` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
@@ -301,10 +303,8 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendTable",
             "POST /api/bot/sendTimeline",
             "POST /api/bot/sendVenue",
-            "POST /api/bot/setChatDescription",
             "POST /api/bot/setChatPermissions",
             "POST /api/bot/setChatPhoto",
-            "POST /api/bot/setChatTitle",
             "POST /api/bot/setMessageReaction",
             "POST /api/bot/setMyCommands",
             "POST /api/bot/setMyDescription",

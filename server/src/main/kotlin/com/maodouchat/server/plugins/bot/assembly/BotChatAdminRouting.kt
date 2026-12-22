@@ -12,7 +12,8 @@ internal fun Route.configureBotChatAdminRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotChatAdminWriteRoutes(
+    configureBotChatProfileWriteTableRoutes(
+        specs = BOT_CHAT_PROFILE_WRITE_TABLE,
         groupProfileRepo = groupProfileRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
