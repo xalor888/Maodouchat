@@ -8,7 +8,8 @@
 #   4) 跑真实 HTTP 断言（401、登录、409 DEVICE_NOT_READY、libsignal 首设备注册自确认、
 #      建会话与事件生产、全量拉取与 pts 严格递增、ack 推进、ack 单调防回退、
 #      无 since 续拉与增量验证、conversationId 过滤、跨用户/非群成员隔离、400 非法参数、
-#      真实 WebSocket 建连/断开与 PRESENCE 事件及 30s 节流/隔离验证）；
+#      真实 WebSocket 建连/断开与 PRESENCE 事件及 30s 节流/隔离验证、
+#      真实 Bot 创建/入群/发消息 -> GROUP_MESSAGE/MESSAGE 事件与隔离验证）；
 #   5) 无论成败清理本次服务端进程、临时目录，失败时输出服务端日志尾部与最后响应体。
 #
 # 依赖：bash、curl、python3（含 websockets）、java（使用服务端自带 libsignal-client，无新增依赖）。
@@ -138,6 +139,13 @@ assert_status() {
   local label="$2"
   if [[ "$LAST_STATUS" != "$expected" ]]; then
     fail "${label}: 期望 HTTP ${expected}，实际 HTTP ${LAST_STATUS}，body=${LAST_BODY}"
+  fi
+}
+
+assert_status_2xx() {
+  local label="$1"
+  if [[ ! "$LAST_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+    fail "${label}: 期望 HTTP 2xx，实际 HTTP ${LAST_STATUS}，body=${LAST_BODY}"
   fi
 }
 
@@ -647,5 +655,174 @@ if [[ "$U2_PRESENCE_COUNT" != "0" ]]; then
   fail "14d. u2 流中意外出现 PRESENCE 事件 (count=${U2_PRESENCE_COUNT}), body=${U2_PRESENCE_BODY_14D}"
 fi
 pass "14d. u2 流中 PRESENCE 事件计数为 0（用户级隔离通过）"
+
+# 15. 真实 Bot -> GROUP_MESSAGE / MESSAGE 事件端到端验证
+# 15a. u1 POST /api/bots 创建机器人并获取 botId 与一次性 token（tokenOnce）
+BOT_USERNAME="sync_e2e_bot_${PORT}"
+http_req POST "/api/bots" "$U1_TOKEN" "{\"name\":\"Sync E2E Bot\",\"username\":\"${BOT_USERNAME}\",\"description\":\"phase4 sync e2e bot\"}"
+assert_status_2xx "15a. u1 POST /api/bots 创建机器人"
+BOT_CREATE_INFO="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+bot_id = d.get("id", "")
+token = d.get("tokenOnce", "")
+prefix = d.get("tokenPrefix", "")
+username = d.get("username", "")
+assert bot_id, f"missing id: {d}"
+assert token, f"missing tokenOnce: {d}"
+redacted = {k: (f"<redacted len={len(v)}>" if k == "tokenOnce" and isinstance(v, str) else v) for k, v in d.items()}
+print(bot_id)
+print(token)
+print(prefix)
+print(username)
+print(json.dumps(redacted, ensure_ascii=False))
+')"
+BOT_ID="$(printf '%s\n' "$BOT_CREATE_INFO" | sed -n '1p')"
+BOT_TOKEN="$(printf '%s\n' "$BOT_CREATE_INFO" | sed -n '2p')"
+BOT_TOKEN_PREFIX="$(printf '%s\n' "$BOT_CREATE_INFO" | sed -n '3p')"
+BOT_ACTUAL_USERNAME="$(printf '%s\n' "$BOT_CREATE_INFO" | sed -n '4p')"
+BOT_CREATE_REDACTED="$(printf '%s\n' "$BOT_CREATE_INFO" | sed -n '5p')"
+echo "INFO: bot_created=${BOT_CREATE_REDACTED}"
+pass "15a. u1 POST /api/bots -> HTTP ${LAST_STATUS}, botId=${BOT_ID}, username=${BOT_ACTUAL_USERNAME}, tokenPrefix=${BOT_TOKEN_PREFIX}, tokenOnceLen=${#BOT_TOKEN}"
+
+# 15b. u1 POST /api/chats/${GRP1_ID}/bots 把 bot 拉进 grp1
+http_req POST "/api/chats/${GRP1_ID}/bots" "$U1_TOKEN" "{\"botId\":\"${BOT_ID}\"}"
+assert_status_2xx "15b. u1 POST /api/chats/${GRP1_ID}/bots 邀请机器人进群"
+BOT_ADD_BODY="$LAST_BODY"
+echo "INFO: bot_added_to_grp1=${BOT_ADD_BODY}"
+pass "15b. u1 POST /api/chats/${GRP1_ID}/bots -> HTTP ${LAST_STATUS}, body=${BOT_ADD_BODY}"
+
+# 记录发消息前 grp1 已有事件最大 pts（含此前 created/metadata_changed 及入群事件）
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U1_TOKEN"
+assert_status 200 "15c前置. u1 读取发消息前 grp1 事件水位"
+GRP1_BEFORE_BOT_BODY="$LAST_BODY"
+PREV_GRP1_MAX_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+pts_list = [e["pts"] for e in d.get("events", [])]
+print(max(pts_list) if pts_list else 0)
+')"
+echo "INFO: grp1_sync_before_bot_msg=${GRP1_BEFORE_BOT_BODY}"
+
+# 15c. 用 bot token（Authorization: Bearer <tokenOnce>）POST /api/bot/sendMessage 向 grp1 发文本
+http_req POST "/api/bot/sendMessage" "$BOT_TOKEN" "{\"chatId\":\"${GRP1_ID}\",\"text\":\"sync-e2e-group-msg-${PORT}\"}"
+assert_status_2xx "15c. bot POST /api/bot/sendMessage 向 grp1 发消息"
+BOT_GRP_SEND_BODY="$LAST_BODY"
+GRP_MSG_ID="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+mid = d.get("messageId", "")
+assert d.get("ok") is True and mid, f"unexpected sendMessage response: {d}"
+print(mid)
+')"
+echo "INFO: bot_grp_send=${BOT_GRP_SEND_BODY}"
+pass "15c. bot POST /api/bot/sendMessage (grp1) -> HTTP ${LAST_STATUS}, body=${BOT_GRP_SEND_BODY}"
+
+# 15d. u1 GET /api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID} 断言出现 GROUP_MESSAGE 且 pts 严格单调增加
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U1_TOKEN"
+assert_status 200 "15d. u1 GET /api/v2/sync (grp1)"
+GRP1_AFTER_BOT_BODY="$LAST_BODY"
+echo "INFO: grp1_sync_after_bot_msg=${GRP1_AFTER_BOT_BODY}"
+GRP_MSG_MATCH="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+grp1, msg_id, prev_max = sys.argv[2], sys.argv[3], int(sys.argv[4])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"pts not strictly ascending: {pts_list}"
+matches = [
+    e for e in events
+    if e.get("kind") == "GROUP_MESSAGE"
+    and e.get("conversationId") == grp1
+    and e.get("payloadRef") == msg_id
+]
+assert len(matches) == 1, f"expected 1 GROUP_MESSAGE for msg_id={msg_id}, got matches={matches}, events={events}"
+m = matches[0]
+m_pts = m["pts"]
+assert m_pts > prev_max, f"expected GROUP_MESSAGE pts ({m_pts}) > prev_grp1_max_pts ({prev_max})"
+print(m_pts)
+' "$GRP1_ID" "$GRP_MSG_ID" "$PREV_GRP1_MAX_PTS")"
+pass "15d. u1 sync(grp1) 出现 GROUP_MESSAGE (pts=${GRP_MSG_MATCH} > prev_max=${PREV_GRP1_MAX_PTS}, payloadRef=${GRP_MSG_ID})"
+
+# 15e. u3（非群成员）用同一 conversationId 拉取，断言看不到该 GROUP_MESSAGE（返回空且不含该 pts）
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U3_TOKEN"
+assert_status 200 "15e. u3 (非群成员) GET /api/v2/sync (grp1)"
+U3_GRP1_AFTER_BOT_BODY="$LAST_BODY"
+echo "INFO: u3_grp1_sync_after_bot_msg=${U3_GRP1_AFTER_BOT_BODY}"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+msg_id, msg_pts = sys.argv[2], int(sys.argv[3])
+events = d.get("events", [])
+leaked = [
+    e for e in events
+    if e.get("pts") == msg_pts or e.get("kind") == "GROUP_MESSAGE" or e.get("payloadRef") == msg_id
+]
+assert not leaked, f"non-member u3 saw GROUP_MESSAGE: leaked={leaked}, body={d}"
+assert events == [], f"non-member u3 leaked grp1 events: {d}"
+' "$GRP_MSG_ID" "$GRP_MSG_MATCH"
+pass "15e. 非群成员 u3 sync(grp1) 返回空，未泄露 GROUP_MESSAGE (pts=${GRP_MSG_MATCH}, payloadRef=${GRP_MSG_ID})"
+
+# 15f. 私聊路径：u1 通过 POST /api/bots/${BOT_ID}/dm 建立与 bot 的 1:1 会话，bot 发消息 -> u1 sync 出现 MESSAGE
+http_req POST "/api/bots/${BOT_ID}/dm" "$U1_TOKEN"
+assert_status_2xx "15f. u1 POST /api/bots/${BOT_ID}/dm 创建与 bot 的私聊"
+BOT_DM_CREATE_BODY="$LAST_BODY"
+BOT_DM_ID="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+cid = d.get("id", "")
+assert cid, f"missing dm chat id: {d}"
+print(cid)
+')"
+echo "INFO: bot_dm_created=${BOT_DM_CREATE_BODY}"
+
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${BOT_DM_ID}" "$U1_TOKEN"
+assert_status 200 "15f前置. u1 读取发消息前 bot DM 事件水位"
+DM_BEFORE_BOT_BODY="$LAST_BODY"
+PREV_DM_MAX_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+pts_list = [e["pts"] for e in d.get("events", [])]
+print(max(pts_list) if pts_list else 0)
+')"
+echo "INFO: dm_sync_before_bot_msg=${DM_BEFORE_BOT_BODY}"
+
+http_req POST "/api/bot/sendMessage" "$BOT_TOKEN" "{\"chatId\":\"${BOT_DM_ID}\",\"text\":\"sync-e2e-dm-msg-${PORT}\"}"
+assert_status_2xx "15f. bot POST /api/bot/sendMessage 向 DM 发消息"
+BOT_DM_SEND_BODY="$LAST_BODY"
+DM_MSG_ID="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+mid = d.get("messageId", "")
+assert d.get("ok") is True and mid, f"unexpected dm sendMessage response: {d}"
+print(mid)
+')"
+echo "INFO: bot_dm_send=${BOT_DM_SEND_BODY}"
+
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${BOT_DM_ID}" "$U1_TOKEN"
+assert_status 200 "15f. u1 GET /api/v2/sync (bot DM)"
+DM_AFTER_BOT_BODY="$LAST_BODY"
+echo "INFO: dm_sync_after_bot_msg=${DM_AFTER_BOT_BODY}"
+DM_MSG_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+dm_id, msg_id, prev_dm_max, grp_msg_pts = sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"pts not strictly ascending: {pts_list}"
+matches = [
+    e for e in events
+    if e.get("kind") == "MESSAGE"
+    and e.get("conversationId") == dm_id
+    and e.get("payloadRef") == msg_id
+]
+assert len(matches) == 1, f"expected 1 MESSAGE for msg_id={msg_id}, got matches={matches}, events={events}"
+m = matches[0]
+m_pts = m["pts"]
+assert m_pts > prev_dm_max, f"expected MESSAGE pts ({m_pts}) > prev_dm_max ({prev_dm_max})"
+assert m_pts > grp_msg_pts, f"expected MESSAGE pts ({m_pts}) > grp_msg_pts ({grp_msg_pts})"
+print(m_pts)
+' "$BOT_DM_ID" "$DM_MSG_ID" "$PREV_DM_MAX_PTS" "$GRP_MSG_MATCH")"
+pass "15f. u1 sync(bot_dm=${BOT_DM_ID}) 出现 MESSAGE (pts=${DM_MSG_PTS} > prev_dm_max=${PREV_DM_MAX_PTS} / grp_msg_pts=${GRP_MSG_MATCH}, payloadRef=${DM_MSG_ID})"
 
 echo "[sync-e2e] DONE: passed=${PASSED} failed=${FAILED}"
