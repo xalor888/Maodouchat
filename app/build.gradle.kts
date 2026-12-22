@@ -310,15 +310,15 @@ dependencies {
     implementation(project(":feature:matrix"))
 
     // Compose BOM
-    val composeBom = platform("androidx.compose:compose-bom:2026.05.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
 
     // Core
-    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("androidx.biometric:biometric:1.4.0")
-    implementation("androidx.fragment:fragment-ktx:1.9.1")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
 
     // Compose UI
     implementation("androidx.compose.ui:ui")
@@ -327,9 +327,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-util")
     implementation("androidx.compose.material3:material3")
     // Murexide liquid glass (AndroidLiquidGlass / Kyant backdrop + capsule shapes)
-    implementation("io.github.kyant0:backdrop:2.0.0")
+    implementation("io.github.kyant0:backdrop:2.0.2")
     implementation("io.github.kyant0:shapes:1.2.1")
-    implementation("io.github.feice11:mochi-compose:0.3.0")
+    implementation("io.github.feice11:mochi-compose:0.5.5")
     // material-icons-extended 已替换为本地图标副本 (ExtendedIcons.kt)，减少 ~1-2MB debug APK
     // 注：本地副本从未落地，缺失的扩展图标（EditNote/ContentCopy/ContactPage 等）导致编译失败；
     // 恢复 material-icons-extended（release 构建 R8 会裁掉未用图标，体积影响仅在 debug APK）。
@@ -362,7 +362,7 @@ dependencies {
     // 且代码中未使用任何 sqlite-ktx Kotlin 扩展函数
 
     // Signal Protocol (libsignal Android AAR includes JNI libraries)
-    implementation("org.signal:libsignal-android:0.41.0")
+    implementation("org.signal:libsignal-android:0.86.5")
 
     // WebRTC (Google's prebuilt) -- 原生库随 APK 按 ABI 过滤内置（release: arm64-v8a，debug: arm64-v8a/x86_64）
     implementation("io.getstream:stream-webrtc-android:1.3.10")
@@ -404,7 +404,7 @@ dependencies {
     testImplementation("org.json:json:20261213")
     // Compose UI 测试，12 个抽出的 dialog 此前零 UI 覆盖（只有编译 + JVM + 协议层 E2E）。
     // debugImplementation 里本来就有 ui-test-manifest，缺的就是这条。
-    val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.05.00")
+    val composeBomAndroidTest = platform("androidx.compose:compose-bom:2026.12.00")
     androidTestImplementation(composeBomAndroidTest)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
@@ -424,7 +424,7 @@ dependencies {
     // 提醒链路单测：Robolectric 下用 WorkManagerTestInitHelper 断言入队与 initialDelay。
     testImplementation("androidx.work:work-testing:2.12.0")
     // Compose UI 测试跑在 JVM 上需要的两件（此前只有 androidTest 有）
-    testImplementation(platform("androidx.compose:compose-bom:2026.05.00"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")
 }
@@ -432,7 +432,7 @@ dependencies {
 configurations.configureEach {
     resolutionStrategy {
         force(
-            "io.github.kyant0:backdrop:2.0.0",
+            "io.github.kyant0:backdrop:2.0.2",
             "io.github.kyant0:shapes:1.2.1",
         )
     }
