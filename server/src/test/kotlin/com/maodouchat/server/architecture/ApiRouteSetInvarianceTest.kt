@@ -118,7 +118,9 @@ class ApiRouteSetInvarianceTest {
          * `POST /api/chats/{chatId}/inline-query`、`POST /api/bot/answerInlineQuery`、
          * `GET /api/chats/{chatId}/inline-query/{inlineQueryId}`，源码字面量基线 257 → 260；
          * 2026-12 新增频道讨论群绑定三条端点：`PUT/GET/DELETE /api/channels/{chatId}/discussion-group`，
-         * 源码字面量基线 258 → 261，运行时快照 585 → 588）。
+         * 源码字面量基线 258 → 261，运行时快照 585 → 588；
+         * 2026-12 新增频道帖子评论两条端点：`POST/GET /api/channels/{channelId}/posts/{postId}/comments`，
+         * 源码字面量基线 261 → 263，运行时快照 588 → 590）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -187,6 +189,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bots",
             "GET /api/calls/ice-config",
             "GET /api/chains/{chainId}",
+            "GET /api/channels/{channelId}/posts/{postId}/comments",
             "GET /api/channels/{chatId}/discussion-group",
             "GET /api/channels/{chatId}/messages/{messageId}/views",
             "GET /api/chat-folders",
@@ -309,6 +312,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bots/{botId}/dm",
             "POST /api/bots/{botId}/token",
             "POST /api/chains/{chainId}/entries",
+            "POST /api/channels/{channelId}/posts/{postId}/comments",
             "POST /api/channels/{chatId}/messages/{messageId}/views",
             "POST /api/channels/{username}/join",
             "POST /api/chats",

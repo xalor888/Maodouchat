@@ -26,8 +26,8 @@ class UserSyncPointsMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS user_sync_points")
             TransactionManager.current().exec("DROP TABLE IF EXISTS user_events")
         }
-        assertEquals(listOf(17, 18, 19), runDatabaseMigrations(), "既有 v16 库应补跑 v17/v18/v19")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v17/v18/v19 迁移必须幂等")
+        assertEquals(listOf(17, 18, 19, 20), runDatabaseMigrations(), "既有 v16 库应补跑 v17/v18/v19/v20")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v17/v18/v19/v20 迁移必须幂等")
         verifyTablesAndConstraints()
     }
 
@@ -40,7 +40,7 @@ class UserSyncPointsMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS user_sync_points")
             TransactionManager.current().exec("DROP TABLE IF EXISTS user_events")
         }
-        assertEquals(listOf(17, 18, 19), runDatabaseMigrations())
+        assertEquals(listOf(17, 18, 19, 20), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 17 }.apply()
         }
@@ -50,9 +50,9 @@ class UserSyncPointsMigrationTest {
     @Test
     fun `a fresh database reaches v17 with user sync tables and indexes present`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..19).toList(), runDatabaseMigrations())
-        assertEquals(19, expectedMigrationVersion())
-        assertEquals(19, appliedMigrationVersion())
+        assertEquals((1..20).toList(), runDatabaseMigrations())
+        assertEquals(20, expectedMigrationVersion())
+        assertEquals(20, appliedMigrationVersion())
         transaction {
             assertTrue(tableExists("user_sync_points"))
             assertTrue(tableExists("user_events"))

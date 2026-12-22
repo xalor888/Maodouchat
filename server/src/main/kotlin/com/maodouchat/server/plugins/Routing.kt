@@ -183,6 +183,10 @@ fun Application.configureRouting(
                 userRepo = userRepo,
                 channelDiscussionRepo = services.channelDiscussionRepo,
             )
+            configureChannelPostCommentRoutes(
+                userRepo = userRepo,
+                channelPostCommentRepo = services.channelPostCommentRepo,
+            )
         }
         configureFriendRoutes(
             userRepository = userRepo,

@@ -1,0 +1,471 @@
+package com.maodouchat.server
+
+import com.maodouchat.server.config.ServerConfig
+import com.maodouchat.server.db.ChannelDiscussionLinks
+import com.maodouchat.server.db.ChannelPostComments
+import com.maodouchat.server.db.ChatParticipants
+import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.ServiceMessages
+import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
+import com.maodouchat.server.model.ChatType
+import com.maodouchat.server.plugins.configureAuthentication
+import com.maodouchat.server.plugins.configureRouting
+import com.maodouchat.server.plugins.configureSerialization
+import com.maodouchat.server.plugins.configureSockets
+import com.maodouchat.server.plugins.configureStatusPages
+import com.maodouchat.server.repository.PostRepository
+import com.maodouchat.server.repository.SignalingRepository
+import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.createDefaultUsers
+import com.maodouchat.server.service.AiGateway
+import com.maodouchat.server.service.CallInviteRateLimiter
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.application.Application
+import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.transactions.transaction
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ChannelPostCommentRouteTest {
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private val commentIdRegex = Regex("^cmt_[0-9a-f]{16}$")
+
+    private fun Application.moduleUnderTest() {
+        System.setProperty(
+            "DATABASE_URL",
+            "jdbc:h2:mem:channel-post-comment-${counter.incrementAndGet()};DB_CLOSE_DELAY=-1",
+        )
+        System.setProperty("DATABASE_DRIVER", "org.h2.Driver")
+        System.setProperty("JWT_SECRET", "test-secret-12345678901234567890")
+        System.setProperty("SEED_DEMO_USERS", "true")
+        System.setProperty("AUTH_RATE_LIMIT_PER_MINUTE", "1000")
+        Database.connect(ServerConfig.databaseUrl, driver = ServerConfig.databaseDriver)
+        initDatabase()
+        val userRepo = UserRepository()
+        val postRepo = PostRepository()
+        userRepo.createDefaultUsers()
+        configureAuthentication()
+        configureSerialization()
+        configureStatusPages()
+        val signalingRepo = SignalingRepository()
+        val callInviteRateLimiter = CallInviteRateLimiter()
+        configureSockets(userRepo, signalingRepo = signalingRepo, callInviteRateLimiter = callInviteRateLimiter)
+        configureRouting(
+            userRepo,
+            postRepo,
+            ChannelPostCommentTestAiGateway,
+            signalingRepo = signalingRepo,
+            callInviteRateLimiter = callInviteRateLimiter,
+        )
+    }
+
+    private suspend fun HttpClient.login(email: String): String =
+        (json.parseToJsonElement(
+            post("/api/auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"email":"$email","password":"password123"}""")
+            }.bodyAsText(),
+        ) as JsonObject)["token"]!!.jsonPrimitive.content
+
+    private fun parseJson(body: String): JsonObject = json.parseToJsonElement(body).jsonObject
+
+    private fun seedFixtures() {
+        val now = System.currentTimeMillis()
+        transaction {
+            // 频道 ch_bound：alice(u2)=OWNER，bob(u3)=MEMBER；已绑定讨论群 grp_disc
+            Chats.insert {
+                it[id] = "ch_bound"
+                it[isGroup] = true
+                it[chatType] = ChatType.CHANNEL
+                it[groupName] = "Bound Channel"
+            }
+            ChatParticipants.insert {
+                it[chatId] = "ch_bound"
+                it[userId] = "u2"
+                it[role] = "OWNER"
+                it[joinedAt] = now
+            }
+            ChatParticipants.insert {
+                it[chatId] = "ch_bound"
+                it[userId] = "u3"
+                it[role] = "MEMBER"
+                it[joinedAt] = now
+            }
+
+            // 讨论群 grp_disc：alice(u2)=OWNER，elena(u4)=MEMBER；bob(u3) 不是讨论群成员
+            Chats.insert {
+                it[id] = "grp_disc"
+                it[isGroup] = true
+                it[chatType] = ChatType.GROUP
+                it[groupName] = "Discussion Group"
+            }
+            ChatParticipants.insert {
+                it[chatId] = "grp_disc"
+                it[userId] = "u2"
+                it[role] = "OWNER"
+                it[joinedAt] = now
+            }
+            ChatParticipants.insert {
+                it[chatId] = "grp_disc"
+                it[userId] = "u4"
+                it[role] = "MEMBER"
+                it[joinedAt] = now
+            }
+            ChannelDiscussionLinks.insert {
+                it[channelId] = "ch_bound"
+                it[groupId] = "grp_disc"
+                it[boundBy] = "u2"
+                it[boundAt] = now
+            }
+
+            // 未绑定讨论群的频道 ch_unbound
+            Chats.insert {
+                it[id] = "ch_unbound"
+                it[isGroup] = true
+                it[chatType] = ChatType.CHANNEL
+                it[groupName] = "Unbound Channel"
+            }
+            ChatParticipants.insert {
+                it[chatId] = "ch_unbound"
+                it[userId] = "u2"
+                it[role] = "OWNER"
+                it[joinedAt] = now
+            }
+
+            // 另一个频道 ch_other：验证跨频道 postId 归属校验
+            Chats.insert {
+                it[id] = "ch_other"
+                it[isGroup] = true
+                it[chatType] = ChatType.CHANNEL
+                it[groupName] = "Other Channel"
+            }
+
+            // ch_bound 下的正常人类 E2EE 帖子（messaging_v2_messages）
+            MessagingV2Messages.insert {
+                it[id] = "post_1"
+                it[conversationId] = "ch_bound"
+                it[senderUserId] = "u2"
+                it[senderDeviceId] = 1
+                it[kind] = "E2EE"
+                it[recordClass] = MessagingV2RecordClass.MESSAGE
+                it[clientTimestamp] = now
+                it[serverTimestamp] = now
+                it[requestDigest] = "digest_post_1"
+            }
+            // ch_bound 下的已软删 bot 帖子（service_messages.deleted_at != null 且 V2 行仍在）
+            MessagingV2Messages.insert {
+                it[id] = "post_deleted_bot"
+                it[conversationId] = "ch_bound"
+                it[senderUserId] = "bot_news"
+                it[senderDeviceId] = 0
+                it[kind] = "SERVICE"
+                it[recordClass] = MessagingV2RecordClass.MESSAGE
+                it[clientTimestamp] = now
+                it[serverTimestamp] = now
+                it[requestDigest] = "digest_post_deleted"
+            }
+            ServiceMessages.insert {
+                it[id] = "post_deleted_bot"
+                it[chatId] = "ch_bound"
+                it[senderId] = "u2"
+                it[content] = ""
+                it[type] = "TEXT"
+                it[timestamp] = now
+                it[deletedAt] = now
+            }
+            // ch_other 下的帖子（用于验证跨频道 postId 返回 404）
+            MessagingV2Messages.insert {
+                it[id] = "post_other_channel"
+                it[conversationId] = "ch_other"
+                it[senderUserId] = "u2"
+                it[senderDeviceId] = 1
+                it[kind] = "E2EE"
+                it[recordClass] = MessagingV2RecordClass.MESSAGE
+                it[clientTimestamp] = now
+                it[serverTimestamp] = now
+                it[requestDigest] = "digest_post_other"
+            }
+            // ch_bound 下的 EVENT 记录（非可见帖子）
+            MessagingV2Messages.insert {
+                it[id] = "event_not_post"
+                it[conversationId] = "ch_bound"
+                it[senderUserId] = "bot_news"
+                it[senderDeviceId] = 0
+                it[kind] = "SERVICE"
+                it[recordClass] = MessagingV2RecordClass.EVENT
+                it[clientTimestamp] = now
+                it[serverTimestamp] = now
+                it[requestDigest] = "digest_event"
+            }
+        }
+    }
+
+    @Test
+    fun `discussion group member can post comment and read it back`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"  第一条评论  "}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val postBody = parseJson(postResp.bodyAsText())
+        assertTrue(postBody["ok"]!!.jsonPrimitive.boolean)
+        val commentId = postBody["commentId"]!!.jsonPrimitive.content
+        assertTrue(commentIdRegex.matches(commentId), "unexpected commentId: $commentId")
+        val createdAt = postBody["createdAt"]!!.jsonPrimitive.long
+        assertTrue(createdAt > 0L)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        val getBody = parseJson(getResp.bodyAsText())
+        assertFalse(getBody["hasMore"]!!.jsonPrimitive.boolean)
+        val comments = getBody["comments"]!!.jsonArray
+        assertEquals(1, comments.size)
+        val item = comments[0].jsonObject
+        assertEquals(commentId, item["id"]!!.jsonPrimitive.content)
+        assertEquals("u4", item["authorId"]!!.jsonPrimitive.content)
+        assertEquals("第一条评论", item["text"]!!.jsonPrimitive.content)
+        assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
+    }
+
+    @Test
+    fun `unbound channel returns 409 DISCUSSION_GROUP_NOT_BOUND`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val aliceToken = client.login("alice@example.com")
+
+        val postResp = client.post("/api/channels/ch_unbound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"hello"}""")
+        }
+        assertEquals(HttpStatusCode.Conflict, postResp.status)
+        assertEquals("DISCUSSION_GROUP_NOT_BOUND", parseJson(postResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val getResp = client.get("/api/channels/ch_unbound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.Conflict, getResp.status)
+        assertEquals("DISCUSSION_GROUP_NOT_BOUND", parseJson(getResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        // 频道不存在 / 非频道分别返回 404 / 400
+        val missingResp = client.get("/api/channels/ch_missing/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.NotFound, missingResp.status)
+        assertEquals("CHANNEL_NOT_FOUND", parseJson(missingResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val notChannelResp = client.post("/api/channels/grp_disc/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"hello"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, notChannelResp.status)
+        assertEquals("NOT_A_CHANNEL", parseJson(notChannelResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `post not belonging to channel or deleted returns 404 POST_NOT_FOUND`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val aliceToken = client.login("alice@example.com")
+
+        for (badPostId in listOf("post_missing", "post_other_channel", "post_deleted_bot", "event_not_post")) {
+            val postResp = client.post("/api/channels/ch_bound/posts/$badPostId/comments") {
+                header(HttpHeaders.Authorization, "Bearer $aliceToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"check"}""")
+            }
+            assertEquals(HttpStatusCode.NotFound, postResp.status, "POST expected 404 for $badPostId")
+            assertEquals("POST_NOT_FOUND", parseJson(postResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val getResp = client.get("/api/channels/ch_bound/posts/$badPostId/comments") {
+                header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            }
+            assertEquals(HttpStatusCode.NotFound, getResp.status, "GET expected 404 for $badPostId")
+            assertEquals("POST_NOT_FOUND", parseJson(getResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `non member of discussion group gets 403 DISCUSSION_GROUP_MEMBER_REQUIRED`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        // bob(u3) 是频道成员，但不是绑定讨论群 grp_disc 的成员
+        val bobToken = client.login("bob@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"try comment"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, postResp.status)
+        assertEquals("DISCUSSION_GROUP_MEMBER_REQUIRED", parseJson(postResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $bobToken")
+        }
+        assertEquals(HttpStatusCode.Forbidden, getResp.status)
+        assertEquals("DISCUSSION_GROUP_MEMBER_REQUIRED", parseJson(getResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `empty or oversized comment text returns 400 INVALID_COMMENT`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val aliceToken = client.login("alice@example.com")
+
+        val emptyResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"   \n\t  "}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, emptyResp.status)
+        assertEquals("INVALID_COMMENT", parseJson(emptyResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val tooLong = "a".repeat(2001)
+        val tooLongResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"$tooLong"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, tooLongResp.status)
+        assertEquals("INVALID_COMMENT", parseJson(tooLongResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `pagination with limit and before returns all comments without duplicates or gaps`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val aliceToken = client.login("alice@example.com")
+
+        val createdIds = mutableListOf<String>()
+        for (i in 1..3) {
+            val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $aliceToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"comment #$i"}""")
+            }
+            assertEquals(HttpStatusCode.Created, resp.status)
+            createdIds += parseJson(resp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+            delay(5L) // 确保三条评论的 createdAt 严格递增，便于仅用 before 游标翻页
+        }
+
+        // 注入一条软删评论，确认列表查询不会返回它
+        transaction {
+            val now = System.currentTimeMillis()
+            ChannelPostComments.insert {
+                it[id] = "cmt_000000000000dead"
+                it[channelId] = "ch_bound"
+                it[postId] = "post_1"
+                it[authorId] = "u2"
+                it[content] = "deleted"
+                it[createdAt] = now + 1000
+                it[deletedAt] = now + 1000
+            }
+        }
+
+        val page1Resp = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=2") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.OK, page1Resp.status)
+        val page1Body = parseJson(page1Resp.bodyAsText())
+        assertTrue(page1Body["hasMore"]!!.jsonPrimitive.boolean)
+        val page1 = page1Body["comments"]!!.jsonArray
+        assertEquals(2, page1.size)
+        val page1Ids = page1.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+        assertEquals(listOf(createdIds[2], createdIds[1]), page1Ids)
+
+        val beforeCursor = page1[1].jsonObject["createdAt"]!!.jsonPrimitive.long
+        val page2Resp = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=2&before=$beforeCursor") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.OK, page2Resp.status)
+        val page2Body = parseJson(page2Resp.bodyAsText())
+        assertFalse(page2Body["hasMore"]!!.jsonPrimitive.boolean)
+        val page2 = page2Body["comments"]!!.jsonArray
+        assertEquals(1, page2.size)
+        val page2Ids = page2.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+        assertEquals(listOf(createdIds[0]), page2Ids)
+
+        // 无重无漏
+        val combined = page1Ids + page2Ids
+        assertEquals(3, combined.toSet().size)
+        assertEquals(createdIds.reversed(), combined)
+    }
+
+    @Test
+    fun `posting comments is rate limited at 30 per minute per user`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        repeat(30) { idx ->
+            val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"rate-$idx"}""")
+            }
+            assertEquals(HttpStatusCode.Created, resp.status, "request #$idx should succeed")
+        }
+        val limited = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"rate-overflow"}""")
+        }
+        assertEquals(HttpStatusCode.TooManyRequests, limited.status)
+    }
+
+    private companion object {
+        val counter = AtomicInteger()
+    }
+}
+
+private object ChannelPostCommentTestAiGateway : AiGateway {
+    override val model: String = "test-model"
+}
