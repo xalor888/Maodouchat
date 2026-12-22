@@ -2,10 +2,12 @@ package com.maodouchat.feature.matrix.data
 
 import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixMessage
+import com.maodouchat.feature.matrix.domain.MatrixMessagePage
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
 import com.maodouchat.feature.matrix.domain.MatrixSession
 import com.maodouchat.feature.matrix.domain.normalizeHomeserverUrl
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -108,19 +110,44 @@ class HttpMatrixApi(
         )
     }
 
-    /** Reads the most recent messages of a room, newest first, then reverses to chronological order. */
+/** Reads the most recent messages of a room, newest first, then reverses to chronological order. */
     suspend fun fetchMessages(
         session: MatrixSession,
         roomId: String,
         limit: Int = 50,
-    ): List<MatrixMessage> = withContext(Dispatchers.IO) {
+): List<MatrixMessage> = fetchMessagesPage(session, roomId, from = null, limit = limit).messages
+
+/**
+ * One page of room history for the HTTP fallback.
+ *
+ * `dir=b` walks backwards from the newest event. Pass the previous page's
+ * `end` token as [from] to go further back; [MatrixMessagePage.nextFrom] is
+ * `null` once the server no longer returns an `end` token. Messages are
+ * returned in chronological order. A malformed body yields an empty final page
+ * instead of crashing the fallback.
+ */
+suspend fun fetchMessagesPage(
+    session: MatrixSession,
+    roomId: String,
+    from: String? = null,
+    limit: Int = 50,
+): MatrixMessagePage = withContext(Dispatchers.IO) {
         val encodedRoomId = encodePathSegment(roomId)
+    val query = buildString {
+        append("?dir=b&limit=").append(limit.coerceAtLeast(1))
+        if (!from.isNullOrBlank()) {
+            append("&from=").append(URLEncoder.encode(from, "UTF-8"))
+        }
+    }
         val response = get(
-            "${session.homeserverUrl}/_matrix/client/v3/rooms/$encodedRoomId/messages?dir=b&limit=$limit",
+        "${session.homeserverUrl}/_matrix/client/v3/rooms/$encodedRoomId/messages$query",
             session.accessToken,
         )
-        val chunk = JSONObject(response).optJSONArray("chunk") ?: return@withContext emptyList()
-        buildList {
+    val obj = runCatching { JSONObject(response) }.getOrNull()
+        ?: return@withContext MatrixMessagePage(emptyList(), null)
+    val chunk = obj.optJSONArray("chunk")
+        ?: return@withContext MatrixMessagePage(emptyList(), null)
+    val messages = buildList {
             for (i in 0 until chunk.length()) {
                 val event = chunk.optJSONObject(i) ?: continue
                 if (event.optString("type") != "m.room.message") continue
@@ -140,6 +167,10 @@ class HttpMatrixApi(
                 )
             }
         }.reversed()
+    MatrixMessagePage(
+        messages = messages,
+        nextFrom = obj.optString("end").takeIf(String::isNotBlank),
+    )
     }
 
     suspend fun logout(session: MatrixSession) {
@@ -159,6 +190,8 @@ class HttpMatrixApi(
             val room = joined.optJSONObject(roomId) ?: return@mapNotNull null
             val stateEvents = room.optJSONObject("state")?.optJSONArray("events")
             var name: String? = null
+            var canonicalAlias: String? = null
+            val alternativeAliases = mutableListOf<String>()
             var topic: String? = null
             var avatarUrl: String? = null
             var isEncrypted = false
@@ -177,6 +210,16 @@ class HttpMatrixApi(
             for (event in allEvents) {
                 when (event.optString("type")) {
                     "m.room.name" -> name = event.optJSONObject("content")?.optString("name")
+                    "m.room.canonical_alias" -> {
+                        val content = event.optJSONObject("content")
+                        canonicalAlias = content?.optString("alias")?.takeIf(String::isNotBlank)
+                        val aliases = content?.optJSONArray("alt_aliases")
+                        for (aliasIndex in 0 until (aliases?.length() ?: 0)) {
+                            aliases?.optString(aliasIndex)
+                                ?.takeIf(String::isNotBlank)
+                                ?.let(alternativeAliases::add)
+                        }
+                    }
                     "m.room.topic" -> topic = event.optJSONObject("content")?.optString("topic")
                     "m.room.avatar" -> avatarUrl = event.optJSONObject("content")?.optString("url")
                     "m.room.encryption" -> isEncrypted = true
@@ -198,6 +241,8 @@ class HttpMatrixApi(
             MatrixRoomSummary(
                 roomId = roomId,
                 name = name?.takeIf(String::isNotBlank) ?: roomId,
+                canonicalAlias = canonicalAlias,
+                alternativeAliases = alternativeAliases.distinct(),
                 topic = topic?.takeIf(String::isNotBlank),
                 avatarUrl = avatarUrl?.takeIf(String::isNotBlank),
                 lastMessage = lastBody,

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.maodouchat.feature.matrix.R
 import com.maodouchat.feature.matrix.data.MatrixVerificationState
 import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageKind
@@ -91,20 +93,30 @@ fun MatrixEntryScreen(
             isUploading = state.isUploading,
             isMuted = state.roomMuted,
             errorMessage = state.errorMessage,
+            draftInsert = state.draftInsert,
+            messageSearch = state.messageSearch,
+            highlightedEventId = state.highlightedEventId,
             loadThumbnail = viewModel::thumbnail,
             onBack = viewModel::closeRoom,
             onSend = viewModel::send,
             onAttach = { attachLauncher.launch("*/*") },
             onOpenImage = viewModel::openViewer,
             onToggleMute = viewModel::toggleMute,
+            onDraftInsertConsumed = viewModel::consumeDraftInsert,
+            onSearchMessages = viewModel::searchMessages,
+            onClearMessageSearch = viewModel::clearMessageSearch,
+            onFocusMessage = viewModel::focusMessage,
+            onSummarize = viewModel::summarizeRoom,
+            onTranslateMessage = viewModel::translateMessage,
+            onSuggestReplies = viewModel::suggestReplies,
         )
         else -> MatrixRoomListScreen(
             rooms = state.rooms,
             userId = session.userId,
             syncStatus = state.syncStatus,
             backendLabel = when (state.backend) {
-                MatrixSyncBackend.SDK -> "SDK"
-                MatrixSyncBackend.HTTP_FALLBACK -> "HTTP 降级"
+                MatrixSyncBackend.SDK -> stringResource(R.string.matrix_backend_sdk)
+                MatrixSyncBackend.HTTP_FALLBACK -> stringResource(R.string.matrix_backend_http)
             },
             isLoading = state.isLoading,
             onRefresh = viewModel::refresh,
@@ -134,6 +146,14 @@ fun MatrixEntryScreen(
         MatrixImageViewerDialog(viewer = viewer, onDismiss = viewModel::closeViewer)
     }
 
+    state.aiDialog?.let { dialog ->
+        MatrixAiDialogHost(
+            dialog = dialog,
+            onDismiss = viewModel::dismissAiDialog,
+            onUseSuggestion = viewModel::insertDraft,
+        )
+    }
+
     if (state.verification != MatrixVerificationState.Idle) {
         MatrixVerificationDialog(
             state = state.verification,
@@ -157,13 +177,13 @@ private fun MatrixCreateRoomDialog(
     var encrypted by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("新建加密房间") },
+        title = { Text(stringResource(R.string.matrix_create_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("房间名称") },
+                    label = { Text(stringResource(R.string.matrix_create_name)) },
                     singleLine = true,
                     shape = RoundedCornerShape(MatrixDesign.Radius.control),
                     modifier = Modifier.fillMaxWidth(),
@@ -171,8 +191,8 @@ private fun MatrixCreateRoomDialog(
                 OutlinedTextField(
                     value = invite,
                     onValueChange = { invite = it },
-                    label = { Text("邀请用户（可选）") },
-                    placeholder = { Text("@user:server") },
+                    label = { Text(stringResource(R.string.matrix_create_invite)) },
+                    placeholder = { Text(stringResource(R.string.matrix_create_invite_placeholder)) },
                     singleLine = true,
                     shape = RoundedCornerShape(MatrixDesign.Radius.control),
                     modifier = Modifier.fillMaxWidth(),
@@ -181,7 +201,7 @@ private fun MatrixCreateRoomDialog(
                     Checkbox(checked = encrypted, onCheckedChange = { encrypted = it })
                     Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("启用端到端加密（第二期固定开启）")
+                    Text(stringResource(R.string.matrix_create_encrypt))
                 }
                 if (!errorMessage.isNullOrBlank()) {
                     Text(errorMessage, color = MaterialTheme.colorScheme.error)
@@ -193,11 +213,17 @@ private fun MatrixCreateRoomDialog(
                 onClick = { onCreate(name.trim(), invite.trim().takeIf { it.isNotBlank() }) },
                 enabled = name.isNotBlank() && !isCreating && encrypted,
             ) {
-                Text(if (isCreating) "创建中…" else "创建")
+                Text(
+                    stringResource(
+                        if (isCreating) R.string.matrix_create_creating else R.string.matrix_create_action,
+                    ),
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.matrix_create_cancel))
+            }
         },
     )
 }
@@ -221,7 +247,7 @@ private fun MatrixImageViewerDialog(viewer: MatrixImageViewer, onDismiss: () -> 
                 )
             } else {
                 Text(
-                    text = "图片无法解码",
+                    text = stringResource(R.string.matrix_image_decode_failed),
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center),
                 )
@@ -230,7 +256,11 @@ private fun MatrixImageViewerDialog(viewer: MatrixImageViewer, onDismiss: () -> 
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
             ) {
-                Icon(Icons.Filled.Close, contentDescription = "关闭", tint = Color.White)
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.matrix_close),
+                    tint = Color.White,
+                )
             }
             Text(
                 text = viewer.fileName,
@@ -251,11 +281,11 @@ private fun MatrixVerificationDialog(
     onDismiss: () -> Unit,
 ) {
     val title = when (state) {
-        is MatrixVerificationState.Requested -> "设备验证请求"
-        is MatrixVerificationState.Compare -> "比对安全码"
-        MatrixVerificationState.Done -> "设备已验证"
-        is MatrixVerificationState.Failed -> "验证失败"
-        else -> "设备验证"
+        is MatrixVerificationState.Requested -> stringResource(R.string.matrix_verify_requested)
+        is MatrixVerificationState.Compare -> stringResource(R.string.matrix_verify_compare)
+        MatrixVerificationState.Done -> stringResource(R.string.matrix_verify_done)
+        is MatrixVerificationState.Failed -> stringResource(R.string.matrix_verify_failed)
+        else -> stringResource(R.string.matrix_verify_title)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -264,14 +294,20 @@ private fun MatrixVerificationDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (state) {
                     is MatrixVerificationState.Requested -> {
-                        Text("${state.senderId} 的设备「${state.deviceName ?: state.deviceId}」请求验证。")
-                        Text("接受后双方会显示相同的表情或数字，确认一致即可。")
+                        Text(
+                            stringResource(
+                                R.string.matrix_verify_requested_detail,
+                                state.senderId,
+                                state.deviceName ?: state.deviceId,
+                            ),
+                        )
+                        Text(stringResource(R.string.matrix_verify_requested_hint))
                     }
                     MatrixVerificationState.Accepted,
                     MatrixVerificationState.WaitingForSas,
-                    -> Text("等待另一台设备开始 SAS 比对…")
+                    -> Text(stringResource(R.string.matrix_verify_waiting))
                     is MatrixVerificationState.Compare -> {
-                        Text("请确认另一台设备显示相同顺序的安全码：")
+                        Text(stringResource(R.string.matrix_verify_compare_hint))
                         Text(
                             text = state.values.joinToString("  "),
                             style = MaterialTheme.typography.headlineSmall,
@@ -280,8 +316,8 @@ private fun MatrixVerificationDialog(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         )
                     }
-                    MatrixVerificationState.Done -> Text("该设备已通过交叉签名验证，同账号设备之间可以解密彼此的消息。")
-                    MatrixVerificationState.Cancelled -> Text("验证已取消。")
+                    MatrixVerificationState.Done -> Text(stringResource(R.string.matrix_verify_done_detail))
+                    MatrixVerificationState.Cancelled -> Text(stringResource(R.string.matrix_verify_cancelled))
                     is MatrixVerificationState.Failed -> Text(state.reason)
                     MatrixVerificationState.Idle -> Unit
                 }
@@ -289,15 +325,25 @@ private fun MatrixVerificationDialog(
         },
         confirmButton = {
             when (state) {
-                is MatrixVerificationState.Requested -> Button(onClick = onAccept) { Text("接受") }
-                is MatrixVerificationState.Compare -> Button(onClick = onApprove) { Text("一致，确认") }
-                MatrixVerificationState.Done -> TextButton(onClick = onDismiss) { Text("完成") }
-                else -> TextButton(onClick = onCancel) { Text("取消") }
+                is MatrixVerificationState.Requested -> Button(onClick = onAccept) {
+                    Text(stringResource(R.string.matrix_verify_accept))
+                }
+                is MatrixVerificationState.Compare -> Button(onClick = onApprove) {
+                    Text(stringResource(R.string.matrix_verify_confirm))
+                }
+                MatrixVerificationState.Done -> TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.matrix_verify_finish))
+                }
+                else -> TextButton(onClick = onCancel) {
+                    Text(stringResource(R.string.matrix_create_cancel))
+                }
             }
         },
         dismissButton = {
             if (state !is MatrixVerificationState.Done) {
-                OutlinedButton(onClick = onCancel) { Text("关闭") }
+                OutlinedButton(onClick = onCancel) {
+                    Text(stringResource(R.string.matrix_verify_close))
+                }
             }
         },
     )

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="matrix_login_subtitle">Sign in to any Matrix homeserver</string>
+    <string name="matrix_login_homeserver">Homeserver</string>
+    <string name="matrix_login_username">Username</string>
+    <string name="matrix_login_password">Password</string>
+    <string name="matrix_login_invalid_homeserver">Invalid homeserver URL</string>
+    <string name="matrix_login_action">Sign in</string>
+    <string name="matrix_login_phase_note">Phase 3: Rust SDK sync, end-to-end encryption, media, AI and local search.</string>
+
+    <string name="matrix_room_list_new_room">New encrypted room</string>
+    <string name="matrix_room_list_refresh">Refresh</string>
+    <string name="matrix_room_list_verify">Verify</string>
+    <string name="matrix_room_list_exit">Sign out</string>
+    <string name="matrix_room_list_empty">No Matrix rooms joined yet</string>
+    <string name="matrix_room_list_no_match">No matching rooms</string>
+    <string name="matrix_room_list_no_messages">No messages yet</string>
+    <string name="matrix_room_list_encrypted">Encrypted room</string>
+    <string name="matrix_room_search_hint">Search room name or alias</string>
+    <string name="matrix_room_search_clear">Clear search</string>
+    <string name="matrix_backend_sdk">SDK</string>
+    <string name="matrix_backend_http">HTTP fallback</string>
+    <string name="matrix_status_unsynced">Not synced</string>
+    <string name="matrix_status_sdk_syncing">SDK syncing</string>
+    <string name="matrix_status_offline">Offline, waiting to reconnect</string>
+    <string name="matrix_status_sync_error">Sync error</string>
+    <string name="matrix_status_preparing">SDK preparing</string>
+    <string name="matrix_status_http">HTTP fallback</string>
+    <string name="matrix_status_sync_failed">Sync failed</string>
+
+    <string name="matrix_room_back">Back</string>
+    <string name="matrix_room_muted">Muted</string>
+    <string name="matrix_room_mute">Mute</string>
+    <string name="matrix_room_search">Search messages</string>
+    <string name="matrix_room_search_close">Close search</string>
+    <string name="matrix_room_ai_summary">AI summary</string>
+    <string name="matrix_room_input_hint">Message</string>
+    <string name="matrix_room_send">Send</string>
+    <string name="matrix_room_empty_encrypted">No messages yet. This room uses end-to-end encryption.</string>
+    <string name="matrix_room_empty">No messages yet</string>
+    <string name="matrix_room_sending">Sending</string>
+    <string name="matrix_room_send_failed">Failed</string>
+    <string name="matrix_room_image">Image message</string>
+    <string name="matrix_room_encrypted_description">End-to-end encrypted</string>
+    <string name="matrix_room_search_idle_hint">Type to search this room, including history</string>
+    <string name="matrix_room_search_scanning_history">Searching history (page %1$d)</string>
+    <string name="matrix_room_search_empty">No matching messages</string>
+    <string name="matrix_room_search_failed">Search failed: %1$s</string>
+    <string name="matrix_room_search_retry">Retry</string>
+    <plurals name="matrix_room_search_result_count">
+        <item quantity="other">%1$d matching messages</item>
+    </plurals>
+
+    <string name="matrix_message_actions_title">Message actions</string>
+    <string name="matrix_ai_translate_zh">Translate to Chinese</string>
+    <string name="matrix_ai_translate_en">Translate to English</string>
+    <string name="matrix_ai_reply_suggestions">AI reply suggestions</string>
+    <string name="matrix_ai_summary_title">AI summary</string>
+    <string name="matrix_ai_translate_title">Translation</string>
+    <string name="matrix_ai_reply_title">Reply suggestions</string>
+    <string name="matrix_ai_loading">Requesting AI…</string>
+    <string name="matrix_ai_unavailable_provider">No AI model configured. Configure one in Settings first.</string>
+    <string name="matrix_ai_unavailable_consent">AI data processing consent is off. Enable it in Settings first.</string>
+    <string name="matrix_ai_unavailable">No AI gateway is available in this build.</string>
+    <string name="matrix_ai_empty">AI returned no content. Try again.</string>
+    <string name="matrix_ai_failed">AI request failed: %1$s</string>
+    <string name="matrix_ai_done">Done</string>
+    <string name="matrix_ai_translation_original">Original</string>
+    <string name="matrix_ai_summary_empty_room">There are no messages to summarize in this room.</string>
+
+    <string name="matrix_create_title">New encrypted room</string>
+    <string name="matrix_create_name">Room name</string>
+    <string name="matrix_create_invite">Invite user (optional)</string>
+    <string name="matrix_create_invite_placeholder">@user:server</string>
+    <string name="matrix_create_encrypt">Enable end-to-end encryption</string>
+    <string name="matrix_create_creating">Creating…</string>
+    <string name="matrix_create_action">Create</string>
+    <string name="matrix_create_cancel">Cancel</string>
+    <string name="matrix_image_decode_failed">Image could not be decoded</string>
+    <string name="matrix_close">Close</string>
+
+    <string name="matrix_verify_title">Device verification</string>
+    <string name="matrix_verify_requested">Verification request</string>
+    <string name="matrix_verify_requested_detail">%1$s requested verification for “%2$s”.</string>
+    <string name="matrix_verify_requested_hint">After accepting, both devices show the same emoji or numbers. Confirm they match.</string>
+    <string name="matrix_verify_waiting">Waiting for the other device to start SAS…</string>
+    <string name="matrix_verify_compare">Compare security code</string>
+    <string name="matrix_verify_compare_hint">Confirm the other device shows the same code in the same order:</string>
+    <string name="matrix_verify_done">Device verified</string>
+    <string name="matrix_verify_done_detail">This device is cross-signed; same-account devices can decrypt each other’s messages.</string>
+    <string name="matrix_verify_cancelled">Verification cancelled.</string>
+    <string name="matrix_verify_failed">Verification failed</string>
+    <string name="matrix_verify_accept">Accept</string>
+    <string name="matrix_verify_confirm">They match</string>
+    <string name="matrix_verify_close">Close</string>
+    <string name="matrix_verify_finish">Done</string>
+
+    <string name="matrix_error_load_messages">Failed to load messages</string>
+    <string name="matrix_error_image_download">Image download failed</string>
+    <string name="matrix_error_attachment_read">Attachment could not be read</string>
+    <string name="matrix_attachment_too_large">File is too large (%1$s); limit is %2$s</string>
+    <string name="matrix_attachment_empty">File is empty or unreadable</string>
+    <string name="matrix_attachment_unsupported_image">Unsupported image type: %1$s</string>
+    <string name="matrix_attachment_unknown_type">unknown</string>
+    <string name="matrix_error_create_requires_sdk">Encrypted room creation requires the SDK backend</string>
+    <string name="matrix_error_only_encrypted_rooms">Only encrypted rooms are created in this phase</string>
+    <string name="matrix_error_sync">Sync failed</string>
+    <string name="matrix_error_send">Send failed</string>
+    <string name="matrix_error_search">Search failed</string>
+    <string name="matrix_error_create_room">Failed to create encrypted room</string>
+
+    <string name="matrix_notification_sync_channel">Matrix background sync</string>
+    <string name="matrix_notification_sync_description">Keeps the Matrix end-to-end encrypted session online</string>
+    <string name="matrix_notification_sync_title">Matrix syncing</string>
+    <string name="matrix_notification_sync_text">The end-to-end encrypted session stays online in the background</string>
+    <plurals name="matrix_notification_new_messages">
+        <item quantity="other">%1$d new messages</item>
+    </plurals>
+    <string name="matrix_notification_preview_image">[Image]</string>
+    <string name="matrix_notification_preview_file">[File]</string>
+    <string name="matrix_notification_preview_encrypted">[Encrypted message]</string>
+    <string name="matrix_notification_preview_notice">[Notice]</string>
+    <string name="matrix_notification_preview_message">[Message]</string>
+    <string name="matrix_notification_muted_body">New message</string>
+</resources>

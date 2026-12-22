@@ -5,6 +5,7 @@ import com.maodouchat.feature.matrix.domain.MatrixAttachment
 import com.maodouchat.feature.matrix.domain.MatrixCreateRoomResult
 import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixMessage
+import com.maodouchat.feature.matrix.domain.MatrixMessagePage
 import com.maodouchat.feature.matrix.domain.MatrixRoomSummary
 import com.maodouchat.feature.matrix.domain.MatrixSdkResult
 import com.maodouchat.feature.matrix.domain.MatrixSession
@@ -67,6 +68,13 @@ class MatrixRepository(
 
     suspend fun httpMessages(session: MatrixSession, roomId: String): List<MatrixMessage> =
         api.fetchMessages(session, roomId)
+
+suspend fun httpMessagesPage(
+session: MatrixSession,
+roomId: String,
+from: String?,
+limit: Int = 50,
+): MatrixMessagePage = api.fetchMessagesPage(session, roomId, from, limit)
 
     /** SDK sends return null; HTTP fallback returns the created message so it can be appended. */
     suspend fun sendText(

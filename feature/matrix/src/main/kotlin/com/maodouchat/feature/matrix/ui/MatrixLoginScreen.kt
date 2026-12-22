@@ -33,9 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.maodouchat.feature.matrix.R
 import com.maodouchat.feature.matrix.domain.normalizeHomeserverUrl
 import com.maodouchat.feature.matrix.BuildConfig
 
@@ -54,6 +56,7 @@ fun MatrixLoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
+    val errorInvalidHomeserver = stringResource(R.string.matrix_login_invalid_homeserver)
 
     val normalized = normalizeHomeserverUrl(homeserver)
     val canSubmit = !isLoading && normalized != null && username.isNotBlank() && password.isNotBlank()
@@ -85,7 +88,7 @@ fun MatrixLoginScreen(
                 )
                 Spacer(modifier = Modifier.height(MatrixDesign.Spacing.sm))
                 Text(
-                    text = "登录任意 Matrix homeserver",
+                    text = stringResource(R.string.matrix_login_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -96,7 +99,7 @@ fun MatrixLoginScreen(
                     OutlinedTextField(
                         value = homeserver,
                         onValueChange = { homeserver = it; localError = null },
-                        label = { Text("Homeserver") },
+                        label = { Text(stringResource(R.string.matrix_login_homeserver)) },
                         placeholder = { Text("https://matrix.org") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -106,7 +109,7 @@ fun MatrixLoginScreen(
                     OutlinedTextField(
                         value = username,
                         onValueChange = { username = it; localError = null },
-                        label = { Text("用户名") },
+                        label = { Text(stringResource(R.string.matrix_login_username)) },
                         placeholder = { Text("@user:matrix.org") },
                         singleLine = true,
                         shape = RoundedCornerShape(MatrixDesign.Radius.control),
@@ -115,7 +118,7 @@ fun MatrixLoginScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it; localError = null },
-                        label = { Text("密码") },
+                        label = { Text(stringResource(R.string.matrix_login_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -129,7 +132,7 @@ fun MatrixLoginScreen(
                     onClick = {
                         val base = normalizeHomeserverUrl(homeserver)
                         if (base == null) {
-                            localError = "Homeserver 地址无效"
+                            localError = errorInvalidHomeserver
                         } else {
                             onLogin(base, username.trim(), password)
                         }
@@ -145,7 +148,11 @@ fun MatrixLoginScreen(
                             modifier = Modifier.size(MatrixDesign.Size.iconMedium),
                         )
                     } else {
-                        Text("登录", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            stringResource(R.string.matrix_login_action),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
                     }
                 }
 
@@ -162,7 +169,7 @@ fun MatrixLoginScreen(
                 }
                 Spacer(modifier = Modifier.height(MatrixDesign.Spacing.xl))
                 Text(
-                    text = "第二阶段：Rust SDK 同步、端到端加密、图片/文件与本地通知。",
+                    text = stringResource(R.string.matrix_login_phase_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,

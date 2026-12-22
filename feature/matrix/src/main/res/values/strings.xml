@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="matrix_login_subtitle">登录任意 Matrix homeserver</string>
+    <string name="matrix_login_homeserver">Homeserver</string>
+    <string name="matrix_login_username">用户名</string>
+    <string name="matrix_login_password">密码</string>
+    <string name="matrix_login_invalid_homeserver">Homeserver 地址无效</string>
+    <string name="matrix_login_action">登录</string>
+    <string name="matrix_login_phase_note">第三期：Rust SDK 同步、端到端加密、媒体、AI 与本地搜索。</string>
+
+    <string name="matrix_room_list_new_room">新建加密房间</string>
+    <string name="matrix_room_list_refresh">刷新</string>
+    <string name="matrix_room_list_verify">验证</string>
+    <string name="matrix_room_list_exit">退出</string>
+    <string name="matrix_room_list_empty">还没有加入任何 Matrix 房间</string>
+    <string name="matrix_room_list_no_match">没有找到匹配的房间</string>
+    <string name="matrix_room_list_no_messages">暂无消息</string>
+    <string name="matrix_room_list_encrypted">加密房间</string>
+    <string name="matrix_room_search_hint">搜索房间名称或别名</string>
+    <string name="matrix_room_search_clear">清除搜索</string>
+    <string name="matrix_backend_sdk">SDK</string>
+    <string name="matrix_backend_http">HTTP 降级</string>
+    <string name="matrix_status_unsynced">未同步</string>
+    <string name="matrix_status_sdk_syncing">SDK 同步中</string>
+    <string name="matrix_status_offline">离线，等待重连</string>
+    <string name="matrix_status_sync_error">同步错误</string>
+    <string name="matrix_status_preparing">SDK 准备中</string>
+    <string name="matrix_status_http">HTTP 降级</string>
+    <string name="matrix_status_sync_failed">同步失败</string>
+
+    <string name="matrix_room_back">返回</string>
+    <string name="matrix_room_muted">已免打扰</string>
+    <string name="matrix_room_mute">免打扰</string>
+    <string name="matrix_room_search">搜索消息</string>
+    <string name="matrix_room_search_close">关闭搜索</string>
+    <string name="matrix_room_ai_summary">AI 总结</string>
+    <string name="matrix_room_input_hint">输入消息</string>
+    <string name="matrix_room_send">发送</string>
+    <string name="matrix_room_empty_encrypted">还没有消息。这个房间已启用端到端加密。</string>
+    <string name="matrix_room_empty">还没有消息</string>
+    <string name="matrix_room_sending">发送中</string>
+    <string name="matrix_room_send_failed">发送失败</string>
+    <string name="matrix_room_image">图片消息</string>
+    <string name="matrix_room_encrypted_description">端到端加密</string>
+    <string name="matrix_room_search_idle_hint">输入关键字搜索本房间消息（含历史记录）</string>
+    <string name="matrix_room_search_scanning_history">正在回溯历史（已加载 %1$d 页）</string>
+    <string name="matrix_room_search_empty">没有找到匹配的消息</string>
+    <string name="matrix_room_search_failed">搜索失败：%1$s</string>
+    <string name="matrix_room_search_retry">重试</string>
+    <plurals name="matrix_room_search_result_count">
+        <item quantity="other">%1$d 条匹配消息</item>
+    </plurals>
+
+    <string name="matrix_message_actions_title">消息操作</string>
+    <string name="matrix_ai_translate_zh">翻译为中文</string>
+    <string name="matrix_ai_translate_en">Translate to English</string>
+    <string name="matrix_ai_reply_suggestions">AI 回复建议</string>
+    <string name="matrix_ai_summary_title">AI 总结</string>
+    <string name="matrix_ai_translate_title">翻译</string>
+    <string name="matrix_ai_reply_title">回复建议</string>
+    <string name="matrix_ai_loading">正在请求 AI…</string>
+    <string name="matrix_ai_unavailable_provider">还没有配置 AI 模型，请先在设置中完成模型配置。</string>
+    <string name="matrix_ai_unavailable_consent">尚未同意 AI 数据处理，请先在设置中开启 AI 隐私授权。</string>
+    <string name="matrix_ai_unavailable">当前环境没有可用的 AI 网关。</string>
+    <string name="matrix_ai_empty">AI 未返回内容，请重试。</string>
+    <string name="matrix_ai_failed">AI 请求失败：%1$s</string>
+    <string name="matrix_ai_done">完成</string>
+    <string name="matrix_ai_translation_original">原文</string>
+    <string name="matrix_ai_summary_empty_room">本房间还没有可总结的消息。</string>
+
+    <string name="matrix_create_title">新建加密房间</string>
+    <string name="matrix_create_name">房间名称</string>
+    <string name="matrix_create_invite">邀请用户（可选）</string>
+    <string name="matrix_create_invite_placeholder">@user:server</string>
+    <string name="matrix_create_encrypt">启用端到端加密</string>
+    <string name="matrix_create_creating">创建中…</string>
+    <string name="matrix_create_action">创建</string>
+    <string name="matrix_create_cancel">取消</string>
+    <string name="matrix_image_decode_failed">图片无法解码</string>
+    <string name="matrix_close">关闭</string>
+
+    <string name="matrix_verify_title">设备验证</string>
+    <string name="matrix_verify_requested">设备验证请求</string>
+    <string name="matrix_verify_requested_detail">%1$s 的设备「%2$s」请求验证。</string>
+    <string name="matrix_verify_requested_hint">接受后双方会显示相同的表情或数字，确认一致即可。</string>
+    <string name="matrix_verify_waiting">等待另一台设备开始 SAS 比对…</string>
+    <string name="matrix_verify_compare">比对安全码</string>
+    <string name="matrix_verify_compare_hint">请确认另一台设备显示相同顺序的安全码：</string>
+    <string name="matrix_verify_done">设备已验证</string>
+    <string name="matrix_verify_done_detail">该设备已通过交叉签名验证，同账号设备之间可以解密彼此的消息。</string>
+    <string name="matrix_verify_cancelled">验证已取消。</string>
+    <string name="matrix_verify_failed">验证失败</string>
+    <string name="matrix_verify_accept">接受</string>
+    <string name="matrix_verify_confirm">一致，确认</string>
+    <string name="matrix_verify_close">关闭</string>
+    <string name="matrix_verify_finish">完成</string>
+
+    <string name="matrix_error_load_messages">加载消息失败</string>
+    <string name="matrix_error_image_download">图片下载失败</string>
+    <string name="matrix_error_attachment_read">无法读取附件</string>
+    <string name="matrix_attachment_too_large">文件过大（%1$s），上限 %2$s</string>
+    <string name="matrix_attachment_empty">文件为空或无法读取</string>
+    <string name="matrix_attachment_unsupported_image">不支持的图片格式：%1$s</string>
+    <string name="matrix_attachment_unknown_type">未知</string>
+    <string name="matrix_error_create_requires_sdk">HTTP 降级模式不支持创建加密房间</string>
+    <string name="matrix_error_only_encrypted_rooms">本阶段只创建加密房间</string>
+    <string name="matrix_error_sync">同步失败</string>
+    <string name="matrix_error_send">发送失败</string>
+    <string name="matrix_error_search">搜索失败</string>
+    <string name="matrix_error_create_room">创建加密房间失败</string>
+
+    <string name="matrix_notification_sync_channel">Matrix 后台同步</string>
+    <string name="matrix_notification_sync_description">保持 Matrix 端到端加密会话在线</string>
+    <string name="matrix_notification_sync_title">Matrix 同步中</string>
+    <string name="matrix_notification_sync_text">端到端加密会话在后台保持在线</string>
+    <plurals name="matrix_notification_new_messages">
+        <item quantity="other">%1$d 条新消息</item>
+    </plurals>
+    <string name="matrix_notification_preview_image">[图片]</string>
+    <string name="matrix_notification_preview_file">[文件]</string>
+    <string name="matrix_notification_preview_encrypted">[加密消息]</string>
+    <string name="matrix_notification_preview_notice">[通知]</string>
+    <string name="matrix_notification_preview_message">[消息]</string>
+    <string name="matrix_notification_muted_body">新消息</string>
+</resources>

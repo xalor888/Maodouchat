@@ -5,8 +5,8 @@ import com.maodouchat.feature.matrix.domain.MatrixLoginResult
 import com.maodouchat.feature.matrix.domain.MatrixSession
 import com.maodouchat.feature.matrix.domain.normalizeHomeserverUrl
 import kotlinx.coroutines.test.runTest
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,8 +28,11 @@ class HttpMatrixApiTest {
 
     @After
     fun tearDown() {
-        server.shutdown()
+        server.close()
     }
+
+    private fun response(code: Int, body: String): MockResponse =
+        MockResponse.Builder().code(code).body(body).build()
 
     @Test
     fun `normalizes bare host and paths`() {
@@ -43,7 +46,8 @@ class HttpMatrixApiTest {
     @Test
     fun `login posts password flow and returns session`() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            response(
+                200,
                 """
                 {"access_token":"secret-token","user_id":"@alice:example.org",
                  "device_id":"DEVICE1","refresh_token":"refresh"}
@@ -57,8 +61,8 @@ class HttpMatrixApiTest {
         assertEquals("secret-token", session.accessToken)
         assertEquals("@alice:example.org", session.userId)
         val request = server.takeRequest()
-        assertEquals("/_matrix/client/v3/login", request.path)
-        val body = request.body.readUtf8()
+        assertEquals("/_matrix/client/v3/login", request.target)
+        val body = request.body!!.utf8()
         assertTrue(body.contains("\"type\":\"m.login.password\""))
         assertTrue(body.contains("\"user\":\"alice\""))
     }
@@ -66,7 +70,8 @@ class HttpMatrixApiTest {
     @Test
     fun `login surfaces server error`() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(403).setBody(
+            response(
+                403,
                 """{"errcode":"M_FORBIDDEN","error":"Invalid password"}""",
             ),
         )
@@ -79,7 +84,8 @@ class HttpMatrixApiTest {
     @Test
     fun `sync parses joined rooms state and timeline`() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            response(
+                200,
                 """
                 {
                   "next_batch": "s1",
@@ -118,21 +124,22 @@ class HttpMatrixApiTest {
 
     @Test
     fun `incremental sync carries since and auth header`() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"next_batch":"s2","rooms":{}}"""))
+        server.enqueue(response(200, """{"next_batch":"s2","rooms":{}}"""))
         val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
         val result = api.sync(session, since = "s1", timeoutMs = 30_000)
         assertEquals("s2", result.nextBatch)
         val request = server.takeRequest()
-        assertTrue(request.path!!.startsWith("/_matrix/client/v3/sync?"))
-        assertTrue(request.path!!.contains("since=s1"))
-        assertTrue(request.path!!.contains("timeout=30000"))
-        assertEquals("Bearer token", request.getHeader("Authorization"))
+        assertTrue(request.target.startsWith("/_matrix/client/v3/sync?"))
+        assertTrue(request.target.contains("since=s1"))
+        assertTrue(request.target.contains("timeout=30000"))
+        assertEquals("Bearer token", request.headers["Authorization"])
     }
 
     @Test
     fun `sync accepts initial room state delivered in timeline events`() = runTest {
         server.enqueue(
-            MockResponse().setResponseCode(200).setBody(
+            response(
+                200,
                 """
                 {
                   "next_batch": "s2",
@@ -158,7 +165,7 @@ class HttpMatrixApiTest {
 
     @Test
     fun `send text uses txn id path and returns event id`() = runTest {
-        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"event_id":"${'$'}event1"}"""))
+        server.enqueue(response(200, """{"event_id":"${'$'}event1"}"""))
         val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
         val message = api.sendTextMessage(session, "!room1:example.org", "hi", transactionId = "txn-1")
         assertEquals("\$event1", message.eventId)
@@ -166,10 +173,107 @@ class HttpMatrixApiTest {
         val request = server.takeRequest()
         assertEquals(
             "/_matrix/client/v3/rooms/%21room1%3Aexample.org/send/m.room.message/txn-1",
-            request.path,
+            request.target,
         )
-        val body = request.body.readUtf8()
+        val body = request.body!!.utf8()
         assertTrue(body.contains("\"msgtype\":\"m.text\""))
         assertTrue(body.contains("\"body\":\"hi\""))
+    }
+
+    @Test
+    fun `messages page parses chunk end token and from query`() = runTest {
+        server.enqueue(
+            response(
+                200,
+                """
+                {
+                  "chunk": [
+                    {"type":"m.room.message","event_id":"${'$'}new","room_id":"!room1:example.org",
+                     "sender":"@bob:example.org","origin_server_ts":2000,
+                     "content":{"msgtype":"m.text","body":"newer"}},
+                    {"type":"m.room.message","event_id":"${'$'}old","room_id":"!room1:example.org",
+                     "sender":"@alice:example.org","origin_server_ts":1000,
+                     "content":{"msgtype":"m.text","body":"older"}}
+                  ],
+                  "start": "s0",
+                  "end": "tok+1="
+                }
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@alice:example.org", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = "prev/token", limit = 25)
+
+        // Server order is newest-first; the page is returned chronologically.
+        assertEquals(listOf("\$old", "\$new"), page.messages.map { it.eventId })
+        assertEquals("older", page.messages.first().body)
+        assertEquals(true, page.messages.last().isOwn.not())
+        assertEquals("tok+1=", page.nextFrom)
+        assertTrue(page.hasMore)
+        val request = server.takeRequest()
+        assertTrue(request.target.startsWith("/_matrix/client/v3/rooms/%21room1%3Aexample.org/messages?"))
+        assertTrue(request.target.contains("dir=b"))
+        assertTrue(request.target.contains("limit=25"))
+        assertTrue(request.target.contains("from=prev%2Ftoken"))
+    }
+
+    @Test
+    fun `messages page without end is the last page`() = runTest {
+        server.enqueue(
+            response(
+                200,
+                """
+                {"chunk":[{"type":"m.room.message","event_id":"${'$'}only","sender":"@a:b",
+                  "origin_server_ts":1,"content":{"msgtype":"m.text","body":"only"}}]}
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = null)
+
+        assertEquals(listOf("\$only"), page.messages.map { it.eventId })
+        assertNull(page.nextFrom)
+        assertTrue(!page.hasMore)
+        val request = server.takeRequest()
+        assertTrue(request.target.contains("dir=b"))
+        assertTrue(!request.target.contains("from="))
+    }
+
+    @Test
+    fun `messages page skips non message events and blank bodies`() = runTest {
+        server.enqueue(
+            response(
+                200,
+                """
+                {"chunk":[
+                  {"type":"m.room.member","event_id":"${'$'}m","sender":"@a:b","content":{"membership":"join"}},
+                  {"type":"m.room.message","event_id":"${'$'}blank","sender":"@a:b",
+                   "origin_server_ts":1,"content":{"msgtype":"m.text","body":"  "}},
+                  {"type":"m.room.message","event_id":"${'$'}ok","sender":"@a:b",
+                   "origin_server_ts":2,"content":{"msgtype":"m.text","body":"kept"}}
+                ],"end":"n1"}
+                """.trimIndent(),
+            ),
+        )
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = null)
+
+        assertEquals(listOf("\$ok"), page.messages.map { it.eventId })
+        assertEquals("n1", page.nextFrom)
+    }
+
+    @Test
+    fun `malformed messages body yields an empty last page instead of crashing`() = runTest {
+        server.enqueue(response(200, "<html>not json</html>"))
+        val session = MatrixSession(server.url("/").toString().trimEnd('/'), "@a:b", "D", "token")
+
+        val page = api.fetchMessagesPage(session, "!room1:example.org", from = "n1")
+
+        assertTrue(page.messages.isEmpty())
+        assertNull(page.nextFrom)
+        assertTrue(!page.hasMore)
     }
 }

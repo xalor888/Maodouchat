@@ -1,0 +1,63 @@
+{
+  "branch": "Maodouchat_Matrix",
+  "device": {
+    "avd": "test",
+    "serial": "emulator-5556",
+    "android": 16,
+    "package": "com.maodouchat.matrix"
+  },
+  "homeserver": "http://127.0.0.1:18008",
+  "testAccount": "@p3_1797245859:mdmatrix.local",
+  "rooms": {
+    "alpha": "!sgTXRenoAOWXBWvu:mdmatrix.local",
+    "beta": "!h8RV05km3t39jOPy:mdmatrix.local"
+  },
+  "aliases": {
+    "alpha": "#alpha-p3:mdmatrix.local",
+    "beta": "#beta-p3:mdmatrix.local"
+  },
+  "search": {
+    "roomAliasQuery": "alpha-p3",
+    "roomTopicQuery": "topic text",
+    "messageQuery": "beta",
+    "emptyQuery": "zzzz",
+    "jumpHighlight": "event bubble bordered for 2.5s",
+    "placeholderExcluded": "undecryptable encrypted messages are not search hits",
+    "duplicateEventDeduped": "one hit per event id",
+    "history": "pages Timeline.paginateBackwards, 50 per page, max 30 pages, stops at 200 hits; newest first",
+    "historyHttpFallback": "HttpMatrixApi.fetchMessagesPage parses the /messages end token; MatrixHttpHistoryPager merges pages by event id and timestamp; malformed body is an empty last page",
+    "unicode": "NFKC + lowercase (full width latin, composed accents)",
+    "persistence": "no app message table; the SDK encrypted SQLite store is the history source, no Room migration",
+    "verifiedBy": "MatrixSearchPolicyTest + MatrixHistorySearchTest + MatrixHttpHistoryPagerTest + HttpMatrixApiTest (JVM)"
+  },
+  "notification": {
+    "channel": "messages_v4",
+    "source": "p3bob_1797247537",
+    "text": "bob background notification",
+    "title": "Beta Room",
+    "click": "opened Beta Room",
+    "appLockPreviewHidden": "body falls back to the muted label",
+    "serverSoundFlagSilenced": "RuntimeFlags.NOTIFICATION_SOUND=false makes the tray entry silent",
+    "globalSwitchDropsDelivery": "zero notifications posted",
+    "verifiedBy": "MatrixNotificationCenterTest (Robolectric, inspects the posted notification)"
+  },
+  "themeLanguage": {
+    "darkEnglish": "system dark + system English",
+    "lightChineseTeal": "theme_mode=light, accent_color=teal, language_mode=zh"
+  },
+  "ai": {
+    "availability": "MISSING_PROVIDER",
+    "verified": "summary/translate/reply entry points and explicit unavailable dialog",
+    "wiring": "AppMatrixAiService delegates summarize/translate/suggestReplies to LocalAiGateway; availability MISSING_PROVIDER/CONSENT_REQUIRED/READY covered by AppMatrixAiServiceTest",
+    "contextParity": "only TEXT/NOTICE bodies reach the model; media placeholders excluded",
+    "notVerified": "real model completion (no provider credentials/consent in isolated package)",
+    "notVerifiedKind": "环境阻塞"
+  },
+  "tests": {
+    "featureMatrix": "81 total, 80 passed, 1 skipped (opt-in live homeserver), 0 failed",
+    "appMatrix": "11 passed (AppMatrixAiServiceTest 5, MatrixNotificationCenterTest 4, MatrixHostSettingsTest 2)",
+    "appGates": "ClientArchitectureTest 27 + LintBaselineRatchetTest 2 passed",
+    "command": "JAVA_HOME=<JBR-21> ./gradlew :feature:matrix:testDebugUnitTest :app:testDebugUnitTest --max-workers=2 --offline",
+    "jdk": "JBR 21 (default JDK 27 breaks Robolectric 4.11.1 ASM)"
+  }
+}

@@ -1,9 +1,12 @@
 package com.maodouchat.feature.matrix.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +29,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,11 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.maodouchat.feature.matrix.R
 import com.maodouchat.feature.matrix.domain.MatrixAttachmentPolicy
 import com.maodouchat.feature.matrix.domain.MatrixMessage
 import com.maodouchat.feature.matrix.domain.MatrixMessageKind
@@ -73,67 +80,143 @@ fun MatrixRoomScreen(
     isUploading: Boolean,
     isMuted: Boolean,
     errorMessage: String?,
+    draftInsert: String?,
+    messageSearch: MatrixMessageSearchState,
+    highlightedEventId: String?,
     loadThumbnail: suspend (String) -> ByteArray?,
     onBack: () -> Unit,
     onSend: (String) -> Unit,
     onAttach: () -> Unit,
     onOpenImage: (MatrixMessage) -> Unit,
     onToggleMute: () -> Unit,
+    onDraftInsertConsumed: () -> Unit,
+    onSearchMessages: (String) -> Unit,
+    onClearMessageSearch: () -> Unit,
+    onFocusMessage: (String) -> Unit,
+    onSummarize: () -> Unit,
+    onTranslateMessage: (MatrixMessage, String) -> Unit,
+    onSuggestReplies: (MatrixMessage) -> Unit,
 ) {
     var draft by remember(room.roomId) { mutableStateOf("") }
+    var searchVisible by remember(room.roomId) { mutableStateOf(false) }
+    var searchQuery by remember(room.roomId) { mutableStateOf("") }
+    var actionMessage by remember(room.roomId) { mutableStateOf<MatrixMessage?>(null) }
     val listState = rememberLazyListState()
 
+    LaunchedEffect(draftInsert) {
+        draftInsert?.let {
+            draft = it
+            onDraftInsertConsumed()
+        }
+    }
+
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+        if (messages.isNotEmpty() && highlightedEventId == null) {
+            listState.scrollToItem(messages.lastIndex)
+        }
+    }
+
+    LaunchedEffect(highlightedEventId) {
+        val target = highlightedEventId ?: return@LaunchedEffect
+        val index = messages.indexOfFirst { it.eventId == target }
+        if (index >= 0) listState.animateScrollToItem(index)
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = room.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (room.isEncrypted) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = stringResource(R.string.matrix_room_encrypted_description),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
                             Text(
-                                text = room.name,
+                                text = if (room.isEncrypted) {
+                                    "${room.roomId} · ${stringResource(R.string.matrix_room_encrypted_description)}"
+                                } else {
+                                    room.roomId
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            if (room.isEncrypted) {
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = "端到端加密",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
                         }
-                        Text(
-                            text = if (room.isEncrypted) {
-                                "${room.roomId} · 端到端加密"
-                            } else {
-                                room.roomId
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.matrix_room_back),
+                            )
+                        }
+                    },
+                    actions = {
+                        TextButton(onClick = onSummarize) {
+                            Text(stringResource(R.string.matrix_room_ai_summary))
+                        }
+                        IconButton(
+                            onClick = {
+                                searchVisible = !searchVisible
+                                if (!searchVisible) {
+                                    searchQuery = ""
+                                    onClearMessageSearch()
+                                }
                             },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onToggleMute) {
-                        Text(if (isMuted) "已免打扰" else "免打扰")
-                    }
-                },
-            )
+                        ) {
+                            Icon(
+                                imageVector = if (searchVisible) Icons.Filled.Close else Icons.Filled.Search,
+                                contentDescription = stringResource(
+                                    if (searchVisible) {
+                                        R.string.matrix_room_search_close
+                                    } else {
+                                        R.string.matrix_room_search
+                                    },
+                                ),
+                            )
+                        }
+                        TextButton(onClick = onToggleMute) {
+                            Text(
+                                stringResource(
+                                    if (isMuted) R.string.matrix_room_muted else R.string.matrix_room_mute,
+                                ),
+                            )
+                        }
+                    },
+                )
+                if (searchVisible) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = {
+                            searchQuery = it
+                            onSearchMessages(it)
+                        },
+                        placeholder = { Text(stringResource(R.string.matrix_room_search)) },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        shape = RoundedCornerShape(MatrixDesign.Radius.control),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MatrixDesign.Spacing.md, vertical = MatrixDesign.Spacing.sm),
+                    )
+                }
+            }
         },
         bottomBar = {
             Column {
@@ -167,7 +250,7 @@ fun MatrixRoomScreen(
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
-                        placeholder = { Text("输入消息") },
+                        placeholder = { Text(stringResource(R.string.matrix_room_input_hint)) },
                         maxLines = 4,
                         shape = RoundedCornerShape(MatrixDesign.Radius.control),
                         keyboardOptions = KeyboardOptions(
@@ -200,7 +283,10 @@ fun MatrixRoomScreen(
                         if (isSending) {
                             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         } else {
-                            Icon(Icons.Filled.Send, contentDescription = "发送")
+                            Icon(
+                                Icons.Filled.Send,
+                                contentDescription = stringResource(R.string.matrix_room_send),
+                            )
                         }
                     }
                 }
@@ -208,16 +294,26 @@ fun MatrixRoomScreen(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when {
+            if (searchVisible) {
+                MatrixMessageSearchResults(
+                    state = messageSearch,
+                    onJumpToMessage = { eventId ->
+                        searchVisible = false
+                        searchQuery = ""
+                        onFocusMessage(eventId)
+                    },
+                    onRetry = onSearchMessages,
+                )
+            } else when {
                 isLoading && messages.isEmpty() -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 messages.isEmpty() -> {
                     Text(
                         text = if (room.isEncrypted) {
-                            "还没有消息。这个房间已启用端到端加密。"
+                            stringResource(R.string.matrix_room_empty_encrypted)
                         } else {
-                            "还没有消息"
+                            stringResource(R.string.matrix_room_empty)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
@@ -233,8 +329,10 @@ fun MatrixRoomScreen(
                         items(items = messages, key = { it.eventId }) { message ->
                             MatrixMessageBubble(
                                 message = message,
+                                highlighted = message.eventId == highlightedEventId,
                                 loadThumbnail = loadThumbnail,
                                 onOpenImage = { onOpenImage(message) },
+                                onLongPress = { actionMessage = message },
                             )
                         }
                     }
@@ -242,13 +340,25 @@ fun MatrixRoomScreen(
             }
         }
     }
+
+    actionMessage?.let { message ->
+        MatrixMessageActionDialog(
+            message = message,
+            onDismiss = { actionMessage = null },
+            onTranslate = onTranslateMessage,
+            onSuggestReplies = onSuggestReplies,
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MatrixMessageBubble(
     message: MatrixMessage,
+    highlighted: Boolean,
     loadThumbnail: suspend (String) -> ByteArray?,
     onOpenImage: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -262,13 +372,21 @@ private fun MatrixMessageBubble(
             )
         }
         Surface(
-            color = if (message.isOwn) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
+            color = when {
+                highlighted -> MaterialTheme.colorScheme.secondaryContainer
+                message.isOwn -> MaterialTheme.colorScheme.primaryContainer
+                else -> MaterialTheme.colorScheme.surfaceVariant
             },
             shape = RoundedCornerShape(MatrixDesign.Radius.card),
-            modifier = Modifier.fillMaxWidth(0.82f).padding(top = 1.dp),
+            border = if (highlighted) {
+                BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            } else {
+                null
+            },
+            modifier = Modifier
+                .fillMaxWidth(0.82f)
+                .padding(top = 1.dp)
+                .combinedClickable(onClick = {}, onLongClick = onLongPress),
         ) {
             Column(modifier = Modifier.padding(horizontal = MatrixDesign.Spacing.md, vertical = MatrixDesign.Spacing.sm)) {
                 when (message.kind) {
@@ -307,7 +425,13 @@ private fun MatrixMessageBubble(
                     if (message.sendState != MatrixMessage.SendState.SENT) {
                         Spacer(modifier = Modifier.width(MatrixDesign.Spacing.xs))
                         Text(
-                            text = if (message.sendState == MatrixMessage.SendState.SENDING) "发送中" else "发送失败",
+                            text = stringResource(
+                                if (message.sendState == MatrixMessage.SendState.SENDING) {
+                                    R.string.matrix_room_sending
+                                } else {
+                                    R.string.matrix_room_send_failed
+                                },
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (message.sendState == MatrixMessage.SendState.FAILED) {
                                 MaterialTheme.colorScheme.error
@@ -338,7 +462,7 @@ private fun MatrixImageContent(
     if (bitmap != null) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = message.fileName ?: "图片消息",
+            contentDescription = message.fileName ?: stringResource(R.string.matrix_room_image),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
