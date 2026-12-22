@@ -15,9 +15,9 @@ data class WatermarkInspection(
 )
 
 /**
- * 接收侧可选的 `mw/1` 文本水印检验器（供未来 UI 展示「此消息含可验证溯源水印」）。
+ * 接收侧 `mw/1` 文本水印检验器（由 `InboundWatermarkBadgeResolver` 与聊天气泡徽标调用，
+ * 展示「此消息含可验证溯源水印」）。
  *
- * 本轮仅提供 API 与单元测试，不接入 UI。
  * 跨设备验签前提：接收侧 [keyResolver] 必须能取回发送方载荷中 `kid` 对应的密钥；
  * 在未建立密钥分发机制前，对端发出的消息会因找不到 `kid` 而返回 `null`。
  */

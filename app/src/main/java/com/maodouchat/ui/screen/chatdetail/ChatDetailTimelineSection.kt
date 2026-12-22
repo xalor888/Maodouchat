@@ -34,13 +34,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.ChatItem
 import com.maodouchat.core.model.Message
@@ -99,6 +103,12 @@ internal fun BoxScope.ChatDetailTimelineSection(
     val latestItems = androidx.compose.runtime.rememberUpdatedState(reversedChatItems)
     val latestResolveSenderName = androidx.compose.runtime.rememberUpdatedState(resolveSenderName)
     val latestOnOpenProfile = androidx.compose.runtime.rememberUpdatedState(onOpenProfile)
+    val watermarkBadges by viewModel.watermarkBadges.collectAsStateWithLifecycle()
+    val watermarkBadgeUiMap = remember(watermarkBadges) {
+        if (watermarkBadges.isEmpty()) emptyMap()
+        else watermarkBadges.mapValues { (_, inspection) -> inspection.toWatermarkBadgeUi() }
+    }
+    var watermarkBadgeDetail by remember { mutableStateOf<WatermarkBadgeUi?>(null) }
     // 频道会话：仅在 LazyColumn 可见项集合或列表内容变化时触发上报（按 messageId 去重，避免每帧请求）。
     val currentChannelChatId = state.chat?.id?.takeIf { state.chat?.isChannel == true && it.isNotBlank() }
     androidx.compose.runtime.LaunchedEffect(currentChannelChatId, listState) {
@@ -194,6 +204,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
             onSendBotCallback = viewModel::sendBotCallback,
             onLoadReadReceipts = viewModel::loadReadReceipts,
             resolveSenderName = { msg, isOwn -> latestResolveSenderName.value(msg, isOwn) },
+            onWatermarkBadgeClick = { badge -> watermarkBadgeDetail = badge },
         )
     }
     // 双栏右栏可能窄于窗口：气泡最大宽取「父宽」而不是窗口宽（TG ChatMessageCell.java:7401）。
@@ -244,6 +255,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 messagesById = messagesById,
                 allItems = reversedChatItems,
                 motion = motion,
+                watermarkBadges = watermarkBadgeUiMap,
             ),
             selection = drafts.selection,
             callbacks = rowCallbacks,
@@ -328,6 +340,12 @@ internal fun BoxScope.ChatDetailTimelineSection(
             subtitle = stringResource(R.string.chat_detail_empty_subtitle).takeIf { it.isNotBlank() },
             type = EmptyStateType.CHAT_LIST,
             modifier = Modifier.align(Alignment.Center).fillMaxWidth()
+        )
+    }
+    watermarkBadgeDetail?.let { badge ->
+        ChatDetailWatermarkBadgeDialog(
+            badge = badge,
+            onDismiss = { watermarkBadgeDetail = null },
         )
     }
 }

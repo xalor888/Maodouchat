@@ -2673,6 +2673,12 @@
     <string name="watermark_forensic_pick">Select Image</string>
     <string name="watermark_forensic_result">Result</string>
     <string name="watermark_forensic_title">Watermark Forensics</string>
+    <string name="watermark_badge_label">Verified watermark</string>
+    <string name="watermark_badge_detail_title">Provenance watermark details</string>
+    <string name="watermark_badge_sender">Sender ID</string>
+    <string name="watermark_badge_timestamp">Timestamp</string>
+    <string name="watermark_badge_key_id">Key ID</string>
+    <string name="watermark_badge_honest_note">This device can only verify watermarks with known keys; unknown senders require key distribution first.</string>
     
     
     <string name="media_upload_disabled">Media upload is disabled by admin</string>

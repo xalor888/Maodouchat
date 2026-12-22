@@ -102,6 +102,8 @@ class ChatDetailViewModel(
 
     internal val _uiState = MutableStateFlow(ChatDetailUiState())
     val uiState: StateFlow<ChatDetailUiState> = _uiState.asStateFlow()
+    internal val _watermarkBadges = MutableStateFlow<Map<String, com.maodouchat.watermark.WatermarkInspection>>(emptyMap())
+    internal val watermarkBadges: StateFlow<Map<String, com.maodouchat.watermark.WatermarkInspection>> = _watermarkBadges.asStateFlow()
     /**
      * G328c 装配已搬到 [ChatDetailDeps]。注意：必须声明在 `_uiState` 之后：Deps 构造要读 `host._uiState`，
      * 声明顺序在前会读到 null → 真机打开任一聊天即崩（NPE: Parameter specified as non-null is null）。
@@ -182,6 +184,7 @@ class ChatDetailViewModel(
             observeLocalMessages()
             observeReplyCounts()
             observePluginBadges()
+            observeWatermarkBadges()
             observeAuthoritativeMessageMutations()
             realtimeController.start()
             observeMessageStatus()

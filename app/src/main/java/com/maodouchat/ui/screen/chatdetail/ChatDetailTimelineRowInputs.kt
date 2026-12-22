@@ -45,6 +45,8 @@ internal data class ChatDetailTimelineRowInputs(
     val channelViewCounts: Map<String, Long> = emptyMap(),
     /** 声明式插件消息装饰徽标：messageId → 有序徽标列表（无插件时为空）。 */
     val pluginBadges: Map<String, List<MessagePluginBadge>> = emptyMap(),
+    /** 可验证 `mw/1` 文本水印徽标：messageId → 验签元数据 UI 模型（无命中时为空）。 */
+    val watermarkBadges: Map<String, WatermarkBadgeUi> = emptyMap(),
     val waitingDeviceMessageIds: Set<String> = emptySet(),
     val transcribingVoiceMessageIds: Set<String> = emptySet(),
     val translatingMessageIds: Set<String> = emptySet(),
@@ -84,6 +86,7 @@ internal data class ChatDetailTimelineRowInputs(
             messagesById: Map<String, Message>,
             allItems: List<ChatItem>,
             motion: MotionSettings,
+            watermarkBadges: Map<String, WatermarkBadgeUi> = emptyMap(),
         ): ChatDetailTimelineRowInputs = ChatDetailTimelineRowInputs(
             currentUserId = state.currentUserId,
             chatId = state.chat?.id,
@@ -99,6 +102,7 @@ internal data class ChatDetailTimelineRowInputs(
             groupReadCounts = state.groupReadCounts,
             channelViewCounts = state.channelViewCounts,
             pluginBadges = state.pluginBadges,
+            watermarkBadges = watermarkBadges,
             waitingDeviceMessageIds = state.waitingDeviceMessageIds,
             transcribingVoiceMessageIds = state.transcribingVoiceMessageIds,
             translatingMessageIds = state.translatingMessageIds,

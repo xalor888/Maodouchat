@@ -41,4 +41,5 @@ internal class ChatDetailTimelineCallbacks(
     val onSendBotCallback: (String, String, String) -> Unit,
     val onLoadReadReceipts: (String) -> Unit,
     val resolveSenderName: (Message, Boolean) -> String?,
+    val onWatermarkBadgeClick: (WatermarkBadgeUi) -> Unit = {},
 )

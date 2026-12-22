@@ -318,6 +318,8 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                     callbacks.onLoadReadReceipts(msg.id)
                 }
             },
+            watermarkBadge = row.watermarkBadges[message.id],
+            onWatermarkBadgeClick = callbacks.onWatermarkBadgeClick,
             modifier = if (itemPlacementSpec != null) Modifier.animateItem(placementSpec = itemPlacementSpec) else Modifier
         )
         }

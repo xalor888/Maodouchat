@@ -76,7 +76,11 @@ internal fun ChatMessageRow(
     /** 点击消息发送者名称 → 打开其资料。 */
     onSenderClick: ((String) -> Unit)? = null,
     /** 点击已读状态图标（✓✓）→ 打开阅读详情。 */
-    onStatusClick: ((Message) -> Unit)? = null
+    onStatusClick: ((Message) -> Unit)? = null,
+    /** 后台验签通过的 `mw/1` 文本水印徽标（null 时不组合，零额外 scope）。 */
+    watermarkBadge: WatermarkBadgeUi? = null,
+    /** 点击溯源水印徽标打开详情对话框。 */
+    onWatermarkBadgeClick: ((WatermarkBadgeUi) -> Unit)? = null,
 ) {
     val message = state.message
     val motion = LocalMotionSettings.current
@@ -337,6 +341,13 @@ internal fun ChatMessageRow(
                                 pluginBadges.map(MessagePluginBadge::toPluginBadgeUi)
                             },
                             isOwn = isOwn,
+                        )
+                    }
+                    if (watermarkBadge != null) {
+                        ChatMessageRowWatermarkBadge(
+                            badge = watermarkBadge,
+                            isOwn = isOwn,
+                            onClick = { onWatermarkBadgeClick?.invoke(watermarkBadge) },
                         )
                     }
                 }
