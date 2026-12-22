@@ -3299,6 +3299,13 @@
     <string name="plugin_import_failed_signature_required">This plugin is pinned to a signing key and cannot be downgraded to unsigned</string>
     <string name="plugin_signature_verified">Signed</string>
     <string name="plugin_signature_unsigned">Unsigned</string>
+    <string name="plugin_signature_fingerprint">Fingerprint %1$s</string>
+    <string name="plugin_signature_fingerprint_unknown">Unknown</string>
+    <string name="plugin_repin_action">Trust new key…</string>
+    <string name="plugin_repin_dialog_title">Plugin signing key changed</string>
+    <string name="plugin_repin_dialog_message">This plugin\'s signing key does not match the previously trusted key.\n\nPrevious key fingerprint: %1$s\nNew key fingerprint: %2$s\n\nContinue only if you confirmed the publisher rotated their key; otherwise this may be a replacement attack.</string>
+    <string name="plugin_repin_confirm">Trust and retry</string>
+    <string name="plugin_repin_ok">Trusted new signing key: %1$s</string>
     <!-- Bot Inline Query -->
     <string name="chat_inline_query_entry">Inline bot</string>
     <string name="chat_inline_query_title">Inline bot query</string>

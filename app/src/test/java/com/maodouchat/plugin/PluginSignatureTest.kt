@@ -368,4 +368,88 @@ class PluginSignatureTest {
         reloadedTrust.clear(context)
         assertNull(reloadedTrust.pinnedKey(context, signed.id))
     }
+
+    @Test
+    fun `keyFingerprint matches SHA-256 prefix of SPKI DER, is stable, and differentiates keys`() {
+        val keyA = generateEcKeyPair()
+        val keyB = generateEcKeyPair()
+        val pubA = Base64.getEncoder().encodeToString(keyA.public.encoded)
+        val pubB = Base64.getEncoder().encodeToString(keyB.public.encoded)
+
+        val expectedA = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(keyA.public.encoded)
+            .take(8)
+            .joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+
+        val fpA1 = PluginSignatureVerifier.keyFingerprint(pubA)
+        val fpA2 = PluginSignatureVerifier.keyFingerprint(pubA)
+        val fpB = PluginSignatureVerifier.keyFingerprint(pubB)
+
+        assertNotNull(fpA1)
+        assertEquals(16, fpA1!!.length)
+        assertEquals(expectedA, fpA1)
+        assertEquals(fpA1, fpA2)
+        assertNotNull(fpB)
+        assertTrue(fpA1 != fpB)
+    }
+
+    @Test
+    fun `keyFingerprint returns null for empty, whitespace, or invalid base64`() {
+        val validPub = Base64.getEncoder().encodeToString(generateEcKeyPair().public.encoded)
+        assertNull(PluginSignatureVerifier.keyFingerprint(""))
+        assertNull(PluginSignatureVerifier.keyFingerprint("   "))
+        assertNull(PluginSignatureVerifier.keyFingerprint("!!!not-base64!!!"))
+        assertNull(PluginSignatureVerifier.keyFingerprint("not-valid-b64%%%"))
+        assertNull(PluginSignatureVerifier.keyFingerprint("$validPub\n"))
+        assertNull(PluginSignatureVerifier.keyFingerprint(" $validPub"))
+    }
+
+    @Test
+    fun `repin then install updates pinned key and rejects old key afterwards`() {
+        val keyA = generateEcKeyPair()
+        val keyB = generateEcKeyPair()
+        val signedA = signManifest(sampleManifest(version = "1.0.0"), keyA)
+        val signedB = signManifest(sampleManifest(version = "2.0.0"), keyB)
+        val pubA = requireNotNull(signedA.signature).publicKey
+        val pubB = requireNotNull(signedB.signature).publicKey
+
+        // 1) First signed install with keyA succeeds and pins keyA.
+        val firstInstall = registry.install(context, signedA)
+        assertTrue(firstInstall is PluginInstallResult.Installed)
+        assertEquals(pubA, registry.pinnedKey(context, signedA.id))
+
+        // 2) Uninstall and attempt install with keyB -> KEY_MISMATCH.
+        assertTrue(registry.uninstall(context, signedA.id))
+        val rejectedB = registry.install(context, signedB)
+        assertEquals(
+            PluginInstallResult.SignatureRejected(
+                id = signedB.id,
+                reason = PluginSignatureVerifier.ERROR_KEY_MISMATCH,
+            ),
+            rejectedB,
+        )
+        assertEquals(pubA, registry.pinnedKey(context, signedA.id))
+
+        // 3) Explicit repin to keyB then reinstall same manifest -> succeeds and updates pin to keyB.
+        registry.repin(context, signedB.id, pubB)
+        val reinstalledB = registry.install(context, signedB)
+        assertTrue(reinstalledB is PluginInstallResult.Installed)
+        assertEquals(
+            SignatureVerdict.Verified,
+            (reinstalledB as PluginInstallResult.Installed).signatureVerdict,
+        )
+        assertEquals(pubB, registry.pinnedKey(context, signedB.id))
+
+        // 4) Uninstall and try installing old keyA manifest again -> KEY_MISMATCH.
+        assertTrue(registry.uninstall(context, signedB.id))
+        val rejectedOldA = registry.install(context, signedA)
+        assertEquals(
+            PluginInstallResult.SignatureRejected(
+                id = signedA.id,
+                reason = PluginSignatureVerifier.ERROR_KEY_MISMATCH,
+            ),
+            rejectedOldA,
+        )
+        assertEquals(pubB, registry.pinnedKey(context, signedA.id))
+    }
 }

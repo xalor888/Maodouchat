@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import com.maodouchat.plugin.PluginManifestCodec
 import com.maodouchat.plugin.PluginRegistry
 import com.maodouchat.plugin.PluginSignatureVerifier
 import com.maodouchat.plugin.SignatureVerdict
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,11 +52,29 @@ import kotlinx.coroutines.withContext
 
 internal sealed interface PluginFeedback {
     data class Installed(val name: String) : PluginFeedback
+    data class RepinnedAndInstalled(val name: String, val fingerprint: String) : PluginFeedback
     data class Uninstalled(val name: String) : PluginFeedback
     data object ReadFailed : PluginFeedback
     data class DuplicateId(val id: String) : PluginFeedback
-    data class SignatureRejected(val reason: String) : PluginFeedback
+    data class SignatureRejected(
+        val reason: String,
+        val pluginId: String? = null,
+        val incomingPublicKey: String? = null,
+        val manifest: PluginManifest? = null,
+    ) : PluginFeedback
     data class DecodeFailed(val error: PluginError) : PluginFeedback
+}
+
+/**
+ * 仅当拒签原因为公钥不一致且具备插件 ID、待导入清单与可解析的新公钥时，才允许向用户展示「信任新公钥…」操作。
+ */
+internal fun canOfferRepin(feedback: PluginFeedback?): Boolean {
+    val rejected = feedback as? PluginFeedback.SignatureRejected ?: return false
+    val incomingKey = rejected.incomingPublicKey ?: return false
+    return rejected.reason == PluginSignatureVerifier.ERROR_KEY_MISMATCH &&
+        !rejected.pluginId.isNullOrBlank() &&
+        rejected.manifest != null &&
+        PluginSignatureVerifier.keyFingerprint(incomingKey) != null
 }
 
 /**
@@ -70,6 +90,7 @@ fun ThemePluginsSection(
     val plugins by PluginRegistry.pluginsFlow.collectAsState()
     val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<PluginFeedback?>(null) }
+    var pendingRepin by remember { mutableStateOf<PluginFeedback.SignatureRejected?>(null) }
 
     LaunchedEffect(Unit) {
         PluginRegistry.load(context)
@@ -100,7 +121,12 @@ fun ThemePluginsSection(
                                     is PluginInstallResult.DuplicateId ->
                                         feedback = PluginFeedback.DuplicateId(result.id)
                                     is PluginInstallResult.SignatureRejected ->
-                                        feedback = PluginFeedback.SignatureRejected(result.reason)
+                                        feedback = PluginFeedback.SignatureRejected(
+                                            reason = result.reason,
+                                            pluginId = result.id,
+                                            incomingPublicKey = manifest.signature?.publicKey,
+                                            manifest = manifest,
+                                        )
                                 }
                             }
                         }
@@ -111,36 +137,47 @@ fun ThemePluginsSection(
     }
 
     val currentFeedback = feedback
-    val toastMsg: String? = when (currentFeedback) {
-        null -> null
-        is PluginFeedback.Installed -> stringResource(R.string.plugin_import_ok, currentFeedback.name)
-        is PluginFeedback.Uninstalled -> stringResource(R.string.plugin_uninstall_ok, currentFeedback.name)
-        PluginFeedback.ReadFailed -> stringResource(R.string.plugin_import_failed_read)
-        is PluginFeedback.DuplicateId -> stringResource(R.string.plugin_import_failed_duplicate, currentFeedback.id)
-        is PluginFeedback.SignatureRejected -> when (currentFeedback.reason) {
-            PluginSignatureVerifier.ERROR_KEY_MISMATCH ->
-                stringResource(R.string.plugin_import_failed_signature_key_mismatch)
-            PluginSignatureVerifier.ERROR_SIGNATURE_REQUIRED ->
-                stringResource(R.string.plugin_import_failed_signature_required)
-            else ->
-                stringResource(R.string.plugin_import_failed_signature)
-        }
-        is PluginFeedback.DecodeFailed -> when (currentFeedback.error) {
-            PluginError.TooLarge -> stringResource(R.string.plugin_import_failed_too_large)
-            is PluginError.ForbiddenKey -> stringResource(R.string.plugin_import_failed_forbidden_key)
-            is PluginError.UnsupportedFormat -> stringResource(R.string.plugin_import_failed_format)
-            is PluginError.InvalidId -> stringResource(R.string.plugin_import_failed_id)
-            is PluginError.InvalidColor -> stringResource(R.string.plugin_import_failed_color)
-            is PluginError.InvalidSignature -> stringResource(R.string.plugin_import_failed_signature)
-            PluginError.Empty,
-            PluginError.InvalidJson,
-            is PluginError.InvalidField,
-            -> stringResource(R.string.plugin_import_failed_invalid)
+    val repinActionable = canOfferRepin(currentFeedback)
+    val toastMsg: String? = if (repinActionable) {
+        null
+    } else {
+        when (currentFeedback) {
+            null -> null
+            is PluginFeedback.Installed -> stringResource(R.string.plugin_import_ok, currentFeedback.name)
+            is PluginFeedback.RepinnedAndInstalled -> stringResource(R.string.plugin_repin_ok, currentFeedback.fingerprint)
+            is PluginFeedback.Uninstalled -> stringResource(R.string.plugin_uninstall_ok, currentFeedback.name)
+            PluginFeedback.ReadFailed -> stringResource(R.string.plugin_import_failed_read)
+            is PluginFeedback.DuplicateId -> stringResource(R.string.plugin_import_failed_duplicate, currentFeedback.id)
+            is PluginFeedback.SignatureRejected -> when (currentFeedback.reason) {
+                PluginSignatureVerifier.ERROR_KEY_MISMATCH ->
+                    stringResource(R.string.plugin_import_failed_signature_key_mismatch)
+                PluginSignatureVerifier.ERROR_SIGNATURE_REQUIRED ->
+                    stringResource(R.string.plugin_import_failed_signature_required)
+                else ->
+                    stringResource(R.string.plugin_import_failed_signature)
+            }
+            is PluginFeedback.DecodeFailed -> when (currentFeedback.error) {
+                PluginError.TooLarge -> stringResource(R.string.plugin_import_failed_too_large)
+                is PluginError.ForbiddenKey -> stringResource(R.string.plugin_import_failed_forbidden_key)
+                is PluginError.UnsupportedFormat -> stringResource(R.string.plugin_import_failed_format)
+                is PluginError.InvalidId -> stringResource(R.string.plugin_import_failed_id)
+                is PluginError.InvalidColor -> stringResource(R.string.plugin_import_failed_color)
+                is PluginError.InvalidSignature -> stringResource(R.string.plugin_import_failed_signature)
+                PluginError.Empty,
+                PluginError.InvalidJson,
+                is PluginError.InvalidField,
+                -> stringResource(R.string.plugin_import_failed_invalid)
+            }
         }
     }
-    LaunchedEffect(toastMsg) {
+    val toastDuration = if (currentFeedback is PluginFeedback.RepinnedAndInstalled) {
+        Toast.LENGTH_LONG
+    } else {
+        Toast.LENGTH_SHORT
+    }
+    LaunchedEffect(currentFeedback, toastMsg) {
         if (toastMsg != null) {
-            Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, toastMsg, toastDuration).show()
             feedback = null
         }
     }
@@ -173,6 +210,39 @@ fun ThemePluginsSection(
             }
         }
 
+        if (currentFeedback is PluginFeedback.SignatureRejected && repinActionable) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs),
+                shape = MaodouDesign.DesignShapes.card,
+                color = MaterialTheme.colorScheme.errorContainer,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                ) {
+                    Text(
+                        text = stringResource(R.string.plugin_import_failed_signature_key_mismatch),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { pendingRepin = currentFeedback }) {
+                        Text(
+                            text = stringResource(R.string.plugin_repin_action),
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
         if (plugins.isEmpty()) {
             Text(
                 text = stringResource(R.string.plugin_empty_hint),
@@ -199,6 +269,67 @@ fun ThemePluginsSection(
         }
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
     }
+
+    val repinTarget = pendingRepin
+    if (repinTarget != null) {
+        val pluginId = repinTarget.pluginId
+        val incomingKey = repinTarget.incomingPublicKey
+        val manifest = repinTarget.manifest
+        if (pluginId != null && incomingKey != null && manifest != null) {
+            val unknownLabel = stringResource(R.string.plugin_signature_fingerprint_unknown)
+            val oldPinnedKey = remember(repinTarget) { PluginRegistry.pinnedKey(context, pluginId) }
+            val oldFingerprint = remember(oldPinnedKey, unknownLabel) {
+                oldPinnedKey?.let(PluginSignatureVerifier::keyFingerprint) ?: unknownLabel
+            }
+            val newFingerprint = remember(incomingKey, unknownLabel) {
+                PluginSignatureVerifier.keyFingerprint(incomingKey) ?: unknownLabel
+            }
+            MaodouDialog(
+                onDismissRequest = { pendingRepin = null },
+                title = stringResource(R.string.plugin_repin_dialog_title),
+                message = stringResource(R.string.plugin_repin_dialog_message, oldFingerprint, newFingerprint),
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingRepin = null
+                            PluginRegistry.repin(context, pluginId, incomingKey)
+                            when (val retryResult = PluginRegistry.install(context, manifest)) {
+                                is PluginInstallResult.Installed -> {
+                                    feedback = PluginFeedback.RepinnedAndInstalled(
+                                        name = manifest.name,
+                                        fingerprint = newFingerprint,
+                                    )
+                                }
+                                is PluginInstallResult.DuplicateId -> {
+                                    feedback = PluginFeedback.DuplicateId(retryResult.id)
+                                }
+                                is PluginInstallResult.SignatureRejected -> {
+                                    feedback = PluginFeedback.SignatureRejected(
+                                        reason = retryResult.reason,
+                                        pluginId = retryResult.id,
+                                        incomingPublicKey = manifest.signature?.publicKey,
+                                        manifest = manifest,
+                                    )
+                                }
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.plugin_repin_confirm),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingRepin = null }) {
+                        Text(text = stringResource(R.string.common_cancel))
+                    }
+                },
+            )
+        } else {
+            pendingRepin = null
+        }
+    }
 }
 
 @Composable
@@ -215,9 +346,19 @@ private fun InstalledPluginRow(
     val isSigned = remember(manifest) {
         manifest.signature != null && PluginSignatureVerifier.verify(manifest) is SignatureVerdict.Verified
     }
-    val signatureLabel = stringResource(
-        if (isSigned) R.string.plugin_signature_verified else R.string.plugin_signature_unsigned,
-    )
+    val fingerprint = remember(manifest, isSigned) {
+        if (isSigned) {
+            manifest.signature?.publicKey?.let(PluginSignatureVerifier::keyFingerprint)
+        } else {
+            null
+        }
+    }
+    val signatureLabel = when {
+        isSigned && fingerprint != null ->
+            "${stringResource(R.string.plugin_signature_verified)} · ${stringResource(R.string.plugin_signature_fingerprint, fingerprint)}"
+        isSigned -> stringResource(R.string.plugin_signature_verified)
+        else -> stringResource(R.string.plugin_signature_unsigned)
+    }
     val metaText = if (manifest.author.isNotBlank()) {
         "${stringResource(R.string.plugin_item_meta_with_author, manifest.version, manifest.author, kindLabel)} · $signatureLabel"
     } else {
@@ -242,7 +383,7 @@ private fun InstalledPluginRow(
                 text = metaText,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

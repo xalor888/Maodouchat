@@ -39,6 +39,8 @@ object PluginSignatureVerifier {
     const val MIN_SIG_BYTES = 8
     const val MAX_SIG_BYTES = 80
     private const val MAX_SPKI_BYTES = 512
+    private const val FINGERPRINT_BYTES = 8
+    private val HEX_CHARS = "0123456789abcdef".toCharArray()
 
     const val ERROR_UNSUPPORTED_ALGO = "PLUGIN_SIGNATURE_UNSUPPORTED_ALGO"
     const val ERROR_INVALID_KEY = "PLUGIN_SIGNATURE_INVALID_KEY"
@@ -117,6 +119,24 @@ object PluginSignatureVerifier {
         val aBytes = decodeCanonicalBase64(aBase64) ?: return false
         val bBytes = decodeCanonicalBase64(bBase64) ?: return false
         return MessageDigest.isEqual(aBytes, bBytes)
+    }
+
+    /**
+     * 对 Base64 编码的 X.509 SPKI DER 公钥字节计算 SHA-256，返回 32 字节摘要（64 位小写 hex）的前 16 位小写 hex
+     * （例如 `a1b2c3d4e5f60718`）。非法、空串、含空白或非规范 Base64 输入返回 `null`。
+     *
+     * 指纹只用于人工核对，不是安全边界。
+     */
+    fun keyFingerprint(publicKeyBase64: String): String? {
+        val spkiBytes = decodeCanonicalBase64(publicKeyBase64) ?: return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(spkiBytes)
+        val chars = CharArray(FINGERPRINT_BYTES * 2)
+        for (i in 0 until FINGERPRINT_BYTES) {
+            val v = digest[i].toInt() and 0xFF
+            chars[i * 2] = HEX_CHARS[v ushr 4]
+            chars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
+        }
+        return String(chars)
     }
 
     /**
