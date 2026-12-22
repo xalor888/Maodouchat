@@ -30,6 +30,7 @@ internal class AppSendFacadeCache(
     @Volatile private var searchIndexer: MessageSearchRepository? = null
     @Volatile private var facadeWatermarkEnabled: Boolean = false
     @Volatile private var facadeWatermarkOwner: String = ""
+    @Volatile private var facadeWatermarkVersion: Int = -1
 
     private val indexer: MessageSearchRepository
         get() = searchIndexer ?: synchronized(this) {
@@ -39,20 +40,24 @@ internal class AppSendFacadeCache(
     val conversationCommandFacade: DefaultConversationCommandFacade
         get() {
             val watermarkEnabled = TextWatermarkPreferences.isEnabled(app)
+            val watermarkVersion = TextWatermarkPreferences.version
             val owner = currentUserId()
             val existing = facade
             if (existing != null &&
                 facadeWatermarkEnabled == watermarkEnabled &&
+                facadeWatermarkVersion == watermarkVersion &&
                 facadeWatermarkOwner == owner
             ) {
                 return existing
             }
             return synchronized(this) {
                 val enabledNow = TextWatermarkPreferences.isEnabled(app)
+                val versionNow = TextWatermarkPreferences.version
                 val ownerNow = currentUserId()
                 val cached = facade
                 if (cached != null &&
                     facadeWatermarkEnabled == enabledNow &&
+                    facadeWatermarkVersion == versionNow &&
                     facadeWatermarkOwner == ownerNow
                 ) {
                     return@synchronized cached
@@ -73,6 +78,7 @@ internal class AppSendFacadeCache(
                 ).also {
                     facade = it
                     facadeWatermarkEnabled = enabledNow
+                    facadeWatermarkVersion = versionNow
                     facadeWatermarkOwner = ownerNow
                     quickReply = null
                 }
@@ -94,6 +100,7 @@ internal class AppSendFacadeCache(
             facade = null
             facadeWatermarkEnabled = false
             facadeWatermarkOwner = ""
+            facadeWatermarkVersion = -1
             quickReply = null
             searchIndexer = null
         }

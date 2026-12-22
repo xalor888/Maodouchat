@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.ViewQuilt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +67,8 @@ fun GeneralSettingsScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     var showClearConfirm by remember { mutableStateOf(false) }
+    var showRotateWatermarkConfirm by remember { mutableStateOf(false) }
+    var showRevokeWatermarkConfirm by remember { mutableStateOf(false) }
     var enterToSend by remember { mutableStateOf(com.maodouchat.util.ComposerPreferences.enterToSend(context)) }
     var customWallpaperUri by remember {
         mutableStateOf(com.maodouchat.util.ChatAppearancePreferences.getCustomWallpaperUri(context))
@@ -180,6 +184,23 @@ fun GeneralSettingsScreen(
                     enabled = state.textWatermarkEnabled,
                     onEnabledChange = viewModel::setTextWatermarkEnabled,
                 )
+                MaodouListRow(
+                    title = stringResource(R.string.general_watermark_rotate_title),
+                    subtitle = state.watermarkKeyId?.let { kid ->
+                        stringResource(R.string.general_watermark_rotate_subtitle, kid)
+                    } ?: stringResource(R.string.general_watermark_rotate_subtitle_empty),
+                    leadingIcon = Icons.Outlined.Sync,
+                    enabled = !state.watermarkKeyBusy,
+                    onClick = { showRotateWatermarkConfirm = true },
+                )
+                MaodouListRow(
+                    title = stringResource(R.string.general_watermark_revoke_title),
+                    subtitle = stringResource(R.string.general_watermark_revoke_subtitle),
+                    leadingIcon = Icons.Outlined.Block,
+                    destructive = true,
+                    enabled = state.watermarkKeyId != null && !state.watermarkKeyBusy,
+                    onClick = { showRevokeWatermarkConfirm = true },
+                )
                 UnreadPrioritySwitchRow(
                     enabled = state.unreadPriorityEnabled,
                     onEnabledChange = viewModel::setUnreadPriorityEnabled,
@@ -246,6 +267,55 @@ fun GeneralSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            },
+        )
+    }
+
+    if (showRotateWatermarkConfirm) {
+        MaodouDialog(
+            onDismissRequest = { showRotateWatermarkConfirm = false },
+            title = stringResource(R.string.general_watermark_rotate_confirm_title),
+            message = stringResource(R.string.general_watermark_rotate_confirm_message),
+            confirmButton = {
+                TextButton(onClick = {
+                    showRotateWatermarkConfirm = false
+                    viewModel.rotateWatermarkKey()
+                }) {
+                    Text(
+                        stringResource(R.string.general_watermark_rotate_confirm_action),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRotateWatermarkConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
+                }
+            },
+        )
+    }
+
+    val activeWatermarkKeyId = state.watermarkKeyId
+    if (showRevokeWatermarkConfirm && activeWatermarkKeyId != null) {
+        MaodouDialog(
+            onDismissRequest = { showRevokeWatermarkConfirm = false },
+            title = stringResource(R.string.general_watermark_revoke_confirm_title),
+            message = stringResource(R.string.general_watermark_revoke_confirm_message, activeWatermarkKeyId),
+            confirmButton = {
+                TextButton(onClick = {
+                    showRevokeWatermarkConfirm = false
+                    viewModel.revokeActiveWatermarkKey()
+                }) {
+                    Text(
+                        stringResource(R.string.general_watermark_revoke_confirm_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRevokeWatermarkConfirm = false }) {
                     Text(stringResource(R.string.common_cancel), color = LocalChatPalette.current.textSecondary)
                 }
             },

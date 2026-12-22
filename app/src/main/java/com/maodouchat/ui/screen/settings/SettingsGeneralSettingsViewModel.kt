@@ -27,6 +27,8 @@ class GeneralSettingsViewModel(application: Application) : AndroidViewModel(appl
             languageMode = AppLocaleManager.getMode(application),
             linkPreviewEnabled = com.maodouchat.util.LinkPreviewPreferences.isEnabled(application),
             textWatermarkEnabled = com.maodouchat.util.TextWatermarkPreferences.isEnabled(application),
+            watermarkKeyId = com.maodouchat.util.TextWatermarkPreferences.getActiveKeyId(application)
+                .takeIf { it.isNotBlank() },
             unreadPriorityEnabled = com.maodouchat.util.UnreadPriorityPreferences.isEnabled(application),
             mediaAutoDownloadMode = com.maodouchat.util.MediaAutoDownloadPreferences.getMode(application),
             chatWallpaper = com.maodouchat.util.ChatAppearancePreferences.getWallpaper(application).id,
@@ -37,6 +39,7 @@ class GeneralSettingsViewModel(application: Application) : AndroidViewModel(appl
 
     init {
         refreshCacheSize()
+        refreshWatermarkKeyId()
         pullClientPrefsFromCloud()
     }
 

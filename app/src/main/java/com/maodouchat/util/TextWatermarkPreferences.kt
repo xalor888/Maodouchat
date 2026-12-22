@@ -49,6 +49,29 @@ object TextWatermarkPreferences {
     }
 
     /**
+     * 读取当前账号已持久化的公开 `keyId`；未登录或尚未生成时返回空串（不触发创建）。
+     */
+    internal fun getActiveKeyId(context: Context): String {
+        val userId = CurrentSession.ownerUserId().takeIf { it.isNotBlank() } ?: return ""
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(activeKeyIdKey(userId), null)?.takeIf { it.isNotBlank() }.orEmpty()
+    }
+
+    /**
+     * 同步更新当前账号的公开活跃 `keyId`（供密钥轮换/撤销后与 [WatermarkKeyStore] 对齐），
+     * 并递增 [version] 触发发送门面缓存重建。
+     */
+    internal fun setActiveKeyId(context: Context, keyId: String) {
+        val userId = CurrentSession.ownerUserId().takeIf { it.isNotBlank() } ?: return
+        if (keyId.isBlank()) return
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit {
+                putString(activeKeyIdKey(userId), keyId)
+            }
+        version++
+    }
+
+    /**
      * 获取或创建当前账号稳定的公开 `keyId`（格式 `w1-<8位小写十六进制>`）。
      *
      * 存放在普通 `SharedPreferences`，避免在主线程装配网关时触发 Android Keystore 同步 I/O；

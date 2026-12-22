@@ -12,6 +12,8 @@ data class GeneralSettingsUiState(
     val languageMode: String = AppLocaleManager.MODE_SYSTEM,
     val linkPreviewEnabled: Boolean = true,
     val textWatermarkEnabled: Boolean = false,
+    val watermarkKeyId: String? = null,
+    val watermarkKeyBusy: Boolean = false,
     val unreadPriorityEnabled: Boolean = true,
     val mediaAutoDownloadMode: String = com.maodouchat.util.MediaAutoDownloadPreferences.MODE_WIFI_ONLY,
     val chatWallpaper: String = ChatWallpaperPreset.DEFAULT.id,
