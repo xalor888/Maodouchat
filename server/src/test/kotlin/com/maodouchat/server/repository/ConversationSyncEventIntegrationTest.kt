@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteAll
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -69,6 +70,9 @@ class ConversationSyncEventIntegrationTest {
             groupName = "phase4-group",
             creatorId = "u1",
         )
+        // 建会话本身现在会写 1 条 payloadRef=created 事件（由 ConversationCreatedSyncEventTest 专门覆盖），
+        // 这里清空基线，保持本类「某次变更恰好产生几条事件」的断言强度。
+        transaction { UserEvents.deleteAll() }
 
         // 1. addMembers (u2, u3) -> 单条群哨兵 membership_changed
         assertEquals(
@@ -153,6 +157,9 @@ class ConversationSyncEventIntegrationTest {
             isGroup = false,
             creatorId = "u1",
         )
+        // 建会话本身现在会写 1 条 payloadRef=created 事件（由 ConversationCreatedSyncEventTest 专门覆盖），
+        // 这里清空基线，保持本类「某次变更恰好产生几条事件」的断言强度。
+        transaction { UserEvents.deleteAll() }
 
         // 个人置顶：仅写 u1 专属行，u2 不可见；重复同值不重复写
         assertEquals(
@@ -199,6 +206,9 @@ class ConversationSyncEventIntegrationTest {
             groupName = "join-cutoff-group",
             creatorId = "u1",
         )
+        // 建会话本身现在会写 1 条 payloadRef=created 事件（由 ConversationCreatedSyncEventTest 专门覆盖），
+        // 这里清空基线，保持本类「某次变更恰好产生几条事件」的断言强度。
+        transaction { UserEvents.deleteAll() }
         transaction {
             ChatParticipants.update({ (ChatParticipants.chatId eq group.id) and (ChatParticipants.userId eq "u1") }) {
                 it[joinedAt] = preJoinMs - 1_000L

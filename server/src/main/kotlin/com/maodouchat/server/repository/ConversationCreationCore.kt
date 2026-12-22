@@ -40,6 +40,15 @@ fun ConversationCreationRepository.create(
             isGroup && userId == (creatorId ?: uniqueParticipantIds.first())
         ) ROLE_OWNER else ROLE_MEMBER
     }
+    // Phase 4：新会话必须进统一事件流——群/频道写 1 条哨兵事件（O(1) 扇出），
+    // 私聊按参与者各写 1 条，否则离线成员在同步里学不到这个新会话。
+    recordConversationSyncEventInTx(
+        isGroup = isGroup,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.CREATED,
+        targetUserIds = uniqueParticipantIds,
+        nowMs = now,
+    )
     CreatedConversation(chatId)
 }
 

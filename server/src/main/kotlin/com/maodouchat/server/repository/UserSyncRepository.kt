@@ -49,11 +49,15 @@ object UserEventKind {
  * - [METADATA_CHANGED]：会话/群元数据变更（群改名、公告、人数上限、头像、禁言、头衔/群昵称、频道 @username、
  *   个人会话设置置顶/归档/免打扰/标未读、1:1 阅后即焚策略等）。
  * - [PRESENCE]：用户在线状态变更（`conversationId = null`，仅作轻量同步刷新指针，不承载 online 布尔值）。
+ * - [CREATED]：会话刚刚创建（新私聊/密聊写双方各 1 条专属事件，新群/频道写 1 条哨兵事件）。
+ *   此前创建会话不写事件，导致「A 新建与 B 的会话」时 B 的同步流永远学不到这个会话；
+ *   该常量补齐这条链路（`ConversationCreationService.create` / `createPairedConversationInTx`）。
  */
 object UserEventPayloadRef {
     const val MEMBERSHIP_CHANGED = "membership_changed"
     const val METADATA_CHANGED = "metadata_changed"
     const val PRESENCE = "presence"
+    const val CREATED = "created"
 }
 
 /** 共享群事件（[GROUP_SCOPED_EVENT_KINDS]）在 `user_events.user_id` 中使用的哨兵作用域标识。 */

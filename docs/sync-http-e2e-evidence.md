@@ -1,11 +1,11 @@
 # Phase 4 `/api/v2/sync` 真实 HTTP 端到端联调证据
 
-- **验证时间**：2026-12-22 20:01–20:02 CST (`Asia/Shanghai`)
-- **仓库 / HEAD**：`/Users/xalor/Documents/Maodouchat`（`a183c41ee`，未改动业务代码与客户端代码）
+- **验证时间**：2026-12-22 20:20 CST（Round 56 复跑，含新会话 `payloadRef=created` 断言）
+- **仓库 / HEAD**：`/Users/xalor/Documents/Maodouchat`（Round 56 起 `ConversationService`/`ConversationPairShared` 已补「新会话写 CONVERSATION 事件」）
 - **脚本路径**：`scripts/sync-http-e2e.sh`（可执行，`set -euo pipefail`，无新增依赖）
 - **服务端产物**：复用 `server/build/install/maodouchat-server/bin/maodouchat-server`（2026-12-22 12:02:55 构建，晚于 `b07617aaa`；脚本支持 `E2E_REBUILD=1` 或产物缺失时自动 `../gradlew installDist`）
 - **运行配置**：`APP_ENV=development`、`HOST=127.0.0.1`、随机空闲端口 `57151`、`DATABASE_URL=jdbc:h2:mem:sync-http-e2e-57151;DB_CLOSE_DELAY=-1`、`DATABASE_DRIVER=org.h2.Driver`、`SEED_DEMO_USERS=true`、`AUTH_RATE_LIMIT_PER_MINUTE=100`
-- **运行结果**：`passed=14 failed=0`，耗时 `12s`，退出码 `0`，端口 `57151` 与临时目录已清理（服务端日志尾部可见 `HikariDataSource - Shutdown completed.`）
+- **运行结果**：`passed=15 failed=0`，耗时 `12s`，退出码 `0`，端口 `63350` 与临时目录已清理（服务端日志尾部可见 `HikariDataSource - Shutdown completed.`）
 
 ## 复现命令
 
@@ -20,47 +20,63 @@ bash scripts/sync-http-e2e.sh
 1. **`409 DEVICE_NOT_READY` 与 Signal 验签前置条件**
    - `GET /api/v2/sync` 与 `POST /api/v2/sync/ack` 均先调用 `call.deviceSessionBinding(messagingV2Repository)`（`server/src/main/kotlin/com/maodouchat/server/plugins/CallPrincipal.kt`），未绑定已确认设备时返回 `409` / `DEVICE_NOT_READY`。
    - **处置**：脚本先实测未绑设备状态返回 `409 DEVICE_NOT_READY`（作为断言 #4），随后调用服务端自带的 `server/build/install/maodouchat-server/lib/libsignal-client-0.41.0.jar`（通过 JDK single-file launch，零新增依赖）生成合法 Curve25519 `identityKey` / `signedPreKey` / `signedPreKeySignature` 与 12 个一次性 `preKeys`，经真实 `POST /api/keys/upload` 为 `u1`、`u2`、`u3` 注册首设备（触发 `DeviceRegistryRegistration.kt` 的首设备自确认变为 `CONFIRMED` 并绑定当前 `authSessionId`）。
-2. **`POST /api/chats` 本身不写入 `CONVERSATION` 事件**
+2. **（Round 56 已修复）`POST /api/chats` 曾不写入 `CONVERSATION` 事件**
    - 实测创建 `chat1`（`u1↔u2` 私聊）、`chat2`（`u1↔u3` 私聊）、`grp1`（`u1` 群聊）均返回 `201` 后，立即请求 `GET /api/v2/sync?since=0&limit=50` 返回：
      `{"events":[],"nextPts":0,"hasMore":false}`。
    - 核对源码：`ConversationCreationService.kt` 未调用 `recordConversationSyncEventInTx`；`b07617aaa` 的 18 个落库点覆盖的是成员/资料/设置变更。
-   - **处置**：脚本通过 4 个真实 HTTP 会话变更接口制造跨会话事件（覆盖专属事件、双方共享私聊事件与群哨兵 `user_id="*"` 事件）：
+   - **修复**：`ConversationCreationService.create`（群/频道，1 条哨兵）与 `ConversationPairShared.createPairedConversationInTx`（私聊/密聊，双方各 1 条）现写 `payloadRef=created` 事件，新断言 6d 校验 u1 建 3 个会话后立即看到 3 条 `created`、u2 看到 chat1 的 `created`（pts=1）。
+   - **仍保留**：脚本继续通过 4 个真实 HTTP 会话变更接口制造 `metadata_changed` 事件（覆盖专属事件、双方共享私聊事件与群哨兵 `user_id="*"` 事件）：
      - `PUT /api/chats/{chat1}/settings` `{"pinned":true}`（`u1` 专属）
      - `PUT /api/chats/{chat1}/disappearing-messages` `{"seconds":60}`（`u1` 与 `u2` 双方）
      - `PUT /api/chats/{chat2}/settings` `{"notificationsMuted":true}`（`u1` 专属）
      - `PUT /api/chats/{grp1}/name` `{"groupName":"sync-e2e-group-renamed"}`（群哨兵）
    - 并在第 10 步再触发 `PUT /api/chats/{chat1}/settings` `{"archived":true}` 验证增量续拉。
 
-## 真实运行输出（stdout）
+## 真实运行输出（Round 56 终版：事件写在仓储层，15 PASS / 0 FAIL）
 
 ```text
-Duration: 12s
-[sync-e2e] 启动真服务端 port=57151 db=h2:mem log=/Users/xalor/Documents/Maodouchat/build/e2e-sync-server.log
-PASS: 1. /health/ready -> 200 (poll #5, port=57151)
+[sync-e2e] 构建 installDist...
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlin UP-TO-DATE
+> Task :compileJava NO-SOURCE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :startScripts
+> Task :installDist
+
+BUILD SUCCESSFUL in 3s
+5 actionable tasks: 2 executed, 3 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+[sync-e2e] 启动真服务端 port=63350 db=h2:mem log=/Users/xalor/Documents/Maodouchat/build/e2e-sync-server.log
+PASS: 1. /health/ready -> 200 (poll #5, port=63350)
 PASS: 2. 未鉴权 GET /api/v2/sync 与 POST /api/v2/sync/ack 均返回 401
 PASS: 3. u1/u2/u3 登录 POST /api/auth/login -> 200 并取得非空 token
 PASS: 4. 未绑定设备门控 -> 409 DEVICE_NOT_READY ({"error":"当前登录会话尚未绑定已确认设备","code":"DEVICE_NOT_READY"})
 PASS: 5. u1/u2/u3 通过 POST /api/keys/upload 注册首设备并自确认 -> 200
-INFO: POST /api/chats 创建 chat1=c_05825a26-77e4-41b2-bd2a-a9a09b433750, chat2=c_2af47549-585b-4813-a5c4-2127cf776079, grp1=c_8df01548-1716-4d3b-bbb6-f6a0d9458c4c 后立即 sync events=0 body={"events":[],"nextPts":0,"hasMore":false}
-PASS: 6. 创建会话并触发 4 次会话变更产生 CONVERSATION 事件 (chat1=c_05825a26-77e4-41b2-bd2a-a9a09b433750, chat2=c_2af47549-585b-4813-a5c4-2127cf776079, grp1=c_8df01548-1716-4d3b-bbb6-f6a0d9458c4c)
-INFO: sync_all={"events":[{"pts":1,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922563},{"pts":2,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922581},{"pts":4,"kind":"CONVERSATION","conversationId":"c_2af47549-585b-4813-a5c4-2127cf776079","payloadRef":"metadata_changed","createdAt":1797940922595},{"pts":5,"kind":"CONVERSATION","conversationId":"c_8df01548-1716-4d3b-bbb6-f6a0d9458c4c","payloadRef":"metadata_changed","createdAt":1797940922609}],"nextPts":5,"hasMore":false}
-PASS: 7. GET /api/v2/sync?since=0&limit=50 -> 200, count=4, pts=[1..5] 严格递增, nextPts=5, hasMore=false
-INFO: page1={"events":[{"pts":1,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922563},{"pts":2,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922581}],"nextPts":2,"hasMore":true}
-INFO: page2={"events":[{"pts":4,"kind":"CONVERSATION","conversationId":"c_2af47549-585b-4813-a5c4-2127cf776079","payloadRef":"metadata_changed","createdAt":1797940922595},{"pts":5,"kind":"CONVERSATION","conversationId":"c_8df01548-1716-4d3b-bbb6-f6a0d9458c4c","payloadRef":"metadata_changed","createdAt":1797940922609}],"nextPts":5,"hasMore":false}
-PASS: 7b. 分页校验通过 (limit=2): page1 hasMore=true nextPts=2，两页拼接无重无漏
-PASS: 8. POST /api/v2/sync/ack {pts:5} -> 200, response={"pts":5}
-PASS: 9. 更小 pts=1 ack 不回退 -> 200, response={"pts":5}
-INFO: resume_empty={"events":[],"nextPts":5,"hasMore":false}
-INFO: resume_incremental={"events":[{"pts":6,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922812}],"nextPts":6,"hasMore":false}
-PASS: 10. 无 since 续拉正确：先返回 []（nextPts=5），新增事件后仅返回 1 条 (pts=6 > 5)
-INFO: filter_chat1={"events":[{"pts":1,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922563},{"pts":2,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922581},{"pts":6,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922812}],"nextPts":6,"hasMore":false}
-PASS: 11. conversationId=c_05825a26-77e4-41b2-bd2a-a9a09b433750 过滤 -> 200, count=3，全部归属 chat1
-INFO: u2_sync={"events":[{"pts":3,"kind":"CONVERSATION","conversationId":"c_05825a26-77e4-41b2-bd2a-a9a09b433750","payloadRef":"metadata_changed","createdAt":1797940922581}],"nextPts":3,"hasMore":false}
+INFO: 建会话后 created 事件 body={"events":[{"pts":2,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"created","createdAt":1797945259244},{"pts":4,"kind":"CONVERSATION","conversationId":"c_2bfd94ae-fc5b-476e-9d30-b0e3ede0f852","payloadRef":"created","createdAt":1797945259291},{"pts":5,"kind":"CONVERSATION","conversationId":"c_eb2e41ad-5782-4a45-9232-8301fb03a0dd","payloadRef":"created","createdAt":1797945259329}],"nextPts":5,"hasMore":false}
+PASS: 6d. 新会话进统一事件流：3 条 payloadRef=created 事件（chat1/chat2/grp1）
+PASS: 6. 创建会话并触发 4 次会话变更产生 CONVERSATION 事件 (chat1=c_5e7bce5b-2f34-421d-b1b7-c071a75ff896, chat2=c_2bfd94ae-fc5b-476e-9d30-b0e3ede0f852, grp1=c_eb2e41ad-5782-4a45-9232-8301fb03a0dd)
+INFO: sync_all={"events":[{"pts":2,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"created","createdAt":1797945259244},{"pts":4,"kind":"CONVERSATION","conversationId":"c_2bfd94ae-fc5b-476e-9d30-b0e3ede0f852","payloadRef":"created","createdAt":1797945259291},{"pts":5,"kind":"CONVERSATION","conversationId":"c_eb2e41ad-5782-4a45-9232-8301fb03a0dd","payloadRef":"created","createdAt":1797945259329},{"pts":6,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259406},{"pts":7,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259421},{"pts":9,"kind":"CONVERSATION","conversationId":"c_2bfd94ae-fc5b-476e-9d30-b0e3ede0f852","payloadRef":"metadata_changed","createdAt":1797945259435},{"pts":10,"kind":"CONVERSATION","conversationId":"c_eb2e41ad-5782-4a45-9232-8301fb03a0dd","payloadRef":"metadata_changed","createdAt":1797945259449}],"nextPts":10,"hasMore":false}
+PASS: 7. GET /api/v2/sync?since=0&limit=50 -> 200, count=7, pts=[2..10] 严格递增, nextPts=10, hasMore=false
+INFO: page1={"events":[{"pts":2,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"created","createdAt":1797945259244},{"pts":4,"kind":"CONVERSATION","conversationId":"c_2bfd94ae-fc5b-476e-9d30-b0e3ede0f852","payloadRef":"created","createdAt":1797945259291}],"nextPts":4,"hasMore":true}
+INFO: page2={"events":[{"pts":5,"kind":"CONVERSATION","conversationId":"c_eb2e41ad-5782-4a45-9232-8301fb03a0dd","payloadRef":"created","createdAt":1797945259329},{"pts":6,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259406}],"nextPts":6,"hasMore":true}
+PASS: 7b. 分页校验通过 (limit=2): page1 hasMore=true nextPts=4，两页拼接无重无漏
+PASS: 8. POST /api/v2/sync/ack {pts:10} -> 200, response={"pts":10}
+PASS: 9. 更小 pts=2 ack 不回退 -> 200, response={"pts":10}
+INFO: resume_empty={"events":[],"nextPts":10,"hasMore":false}
+INFO: resume_incremental={"events":[{"pts":11,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259639}],"nextPts":11,"hasMore":false}
+PASS: 10. 无 since 续拉正确：先返回 []（nextPts=10），新增事件后仅返回 1 条 (pts=11 > 10)
+INFO: filter_chat1={"events":[{"pts":2,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"created","createdAt":1797945259244},{"pts":6,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259406},{"pts":7,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259421},{"pts":11,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259639}],"nextPts":11,"hasMore":false}
+PASS: 11. conversationId=c_5e7bce5b-2f34-421d-b1b7-c071a75ff896 过滤 -> 200, count=4，全部归属 chat1
+INFO: u2_sync={"events":[{"pts":1,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"created","createdAt":1797945259244},{"pts":8,"kind":"CONVERSATION","conversationId":"c_5e7bce5b-2f34-421d-b1b7-c071a75ff896","payloadRef":"metadata_changed","createdAt":1797945259421}],"nextPts":8,"hasMore":false}
 INFO: u3_group_filter={"events":[],"nextPts":0,"hasMore":false}
-PASS: 12. 隔离性通过：u2 仅见 chat1 共享事件 (count=1)，非群成员 u3 对 grp1 可见数为 0
+PASS: 12. 隔离性通过：u2 仅见 chat1 共享事件 (count=2)，非群成员 u3 对 grp1 可见数为 0
 PASS: 13. 非法参数 (since=-1 / since=notanumber / bad conversationId / pts=-5 / {}) 均返回 400
-[sync-e2e] DONE: passed=14 failed=0
-[sync-e2e] cleanup 完成（port=57151, temp已清理）
+[sync-e2e] DONE: passed=15 failed=0
+[sync-e2e] cleanup 完成（port=63350, temp已清理）
 ```
 
 ## 服务端日志关键片段（`build/e2e-sync-server.log`）

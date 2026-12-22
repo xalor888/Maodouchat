@@ -54,6 +54,14 @@ internal fun ConversationCreationRepository.createPairedConversationInTx(
             it[createdAt] = now
         }
     }
+    // Phase 4：新会话也要进统一事件流，否则对方（离线时）永远学不到这个会话。
+    recordConversationSyncEventInTx(
+        isGroup = false,
+        conversationId = chatId,
+        payloadRef = UserEventPayloadRef.CREATED,
+        targetUserIds = listOf(userId1, userId2),
+        nowMs = now,
+    )
     return CreatedConversation(chatId)
 }
 
