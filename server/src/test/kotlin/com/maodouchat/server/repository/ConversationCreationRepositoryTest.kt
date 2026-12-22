@@ -105,6 +105,7 @@ class ConversationCreationRepositoryTest {
             }
             listOf("u1", "u2").forEach { userId ->
                 ChatParticipants.insert {
+                    it[joinedAt] = System.currentTimeMillis()
                     it[chatId] = "legacy-direct"
                     it[ChatParticipants.userId] = userId
                     it[role] = "MEMBER"

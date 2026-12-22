@@ -107,6 +107,7 @@ class PostgresUnboundedInRegressionTest {
             }
             listOf(userId, otherUserId).forEach { id ->
                 ChatParticipants.insert {
+                    it[joinedAt] = System.currentTimeMillis()
                     it[ChatParticipants.chatId] = chatId
                     it[ChatParticipants.userId] = id
                 }
@@ -198,6 +199,7 @@ class PostgresUnboundedInRegressionTest {
                     it[groupName] = chatId
                 }
                 ChatParticipants.insert {
+                    it[joinedAt] = System.currentTimeMillis()
                     it[ChatParticipants.chatId] = chatId
                     it[ChatParticipants.userId] = userId
                 }
@@ -278,6 +280,7 @@ class PostgresUnboundedInRegressionTest {
                 it[chatType] = "GROUP"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[ChatParticipants.chatId] = chatId
                 it[ChatParticipants.userId] = userId
             }

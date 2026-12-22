@@ -98,11 +98,13 @@ class ChannelViewCountRouteTest {
                 it[groupName] = "News"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[chatId] = "ch_1"
                 it[userId] = "u2"
                 it[role] = "OWNER"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[chatId] = "ch_1"
                 it[userId] = "u3"
                 it[role] = "MEMBER"
@@ -127,6 +129,7 @@ class ChannelViewCountRouteTest {
                 it[groupName] = "Friends"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[chatId] = "grp_1"
                 it[userId] = "u2"
                 it[role] = "OWNER"

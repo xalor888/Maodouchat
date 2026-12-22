@@ -109,6 +109,7 @@ class PostgresConversationDeletionOrphanScanTest {
                 it[groupName] = "Orphan Scan"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[ChatParticipants.chatId] = chatId
                 it[userId] = "u_o1"
                 it[role] = "OWNER"

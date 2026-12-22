@@ -125,6 +125,7 @@ class PostgresLegacySchemaUpgradeTest {
                 it[groupName] = "Legacy Group"
             }
             ChatParticipants.insert {
+                it[joinedAt] = System.currentTimeMillis()
                 it[chatId] = "chat_legacy"
                 it[userId] = "u_old1"
                 it[role] = "OWNER"
@@ -364,6 +365,7 @@ class PostgresLegacySchemaUpgradeTest {
             }
             listOf("u_a", "u_b").forEach { id ->
                 ChatParticipants.insert {
+                    it[joinedAt] = System.currentTimeMillis()
                     it[chatId] = "c_direct"
                     it[userId] = id
                     it[role] = "MEMBER"

@@ -39,8 +39,18 @@ object ChatParticipants : Table("chat_participants") {
     val title = varchar("title", 50).nullable()
     /** 我在本群的昵称 */
     val groupNickname = varchar("group_nickname", 100).nullable()
-    /** 加入时间 */
-    val joinedAt = long("joined_at").default(System.currentTimeMillis())
+    /**
+     * 加入时间（毫秒）。
+     *
+     * **刻意不设默认值**：`.default(System.currentTimeMillis())` 只在表对象初始化时求值一次，
+     * 于是同进程内所有未显式赋值的插入都会拿到「进程启动时刻」这个陈旧时间戳；
+     * 而 Phase 4 群哨兵事件的可见性过滤依赖 `events.created_at >= chat_participants.joined_at`，
+     * 陈旧值会让后入群成员看到入群前的群事件（越权可见）。
+     * 去掉默认值后，任何遗漏 `joinedAt` 的插入都会立刻以 NOT NULL 约束失败（显式暴露 bug，
+     * 而不是静默写入一个陈旧时间戳）；生产代码的 7 处插入点与测试里的插入点均已显式赋值。
+     * 存量历史行保持原值不变（它们由显式写入的路径产生）。
+     */
+    val joinedAt = long("joined_at")
     /** 禁言截止时间；0 表示未禁言 */
     val mutedUntil = long("muted_until").default(0)
     override val primaryKey = PrimaryKey(chatId, userId)
