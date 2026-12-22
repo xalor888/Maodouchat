@@ -11,7 +11,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 群成员限制·踢出/解封（banChatMember / unbanChatMember；从 BotMemberRestrictRoutes 按域拆出）。 */
+/** Bot 群成员限制·解封（unbanChatMember；banChatMember 已收敛至 BOT_MEMBER_REMOVE_TABLE）。 */
 internal fun Route.configureBotMemberRestrictBanRoutes(
     groupMembershipService: GroupMembershipService,
     groupInvitationService: GroupInvitationService,
@@ -20,52 +20,6 @@ internal fun Route.configureBotMemberRestrictBanRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    post("/api/bot/banChatMember") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val chatId: String
-        val userId: String
-        when (val parsed = parseBotBanChatMemberFields(obj)) {
-            is BotBanChatMemberFieldsResult.Ok -> {
-                chatId = parsed.fields.chatId
-                userId = parsed.fields.userId
-            }
-            BotBanChatMemberFieldsResult.Invalid ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId/userId required"))
-        }
-        if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
-        }
-        val commit = groupMembershipService.removeMember(
-            chatId = chatId,
-            actorId = bot.id,
-            targetUserId = userId,
-            requireBotDeliverable = true
-        )
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, userId, "banChatMember")
-        if (commit.result != com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED) {
-            return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("ban failed: ${commit.result}"))
-        }
-        notifyGroupRevisionChangedWithData(
-            json = json,
-            chatId = chatId,
-            reason = "MEMBER_REMOVED",
-            actorId = bot.id,
-            targetUserId = userId,
-            memberRevision = commit.memberRevisionAfter ?: 0L,
-            recipientIds = commit.recipientsBefore,
-        )
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("userId", userId)
-put("removed", true)
-        }
-    )
-    }
-
-
     post("/api/bot/unbanChatMember") {
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
         val body = call.receiveBoundedTextOrEmpty()

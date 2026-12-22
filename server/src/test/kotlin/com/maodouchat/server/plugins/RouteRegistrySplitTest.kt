@@ -440,6 +440,7 @@ class RouteRegistrySplitTest {
             "BotGeoMiscPinRoutes.kt",
             "BotMessagingVariantsRouting.kt",
             "BotSendVariantTable.kt",
+            "BotMemberRemoveTable.kt",
             "BotMessagingMemberRoutes.kt",
             "BotMessagingCommandRoutes.kt",
             "BotPollEditRouting.kt",

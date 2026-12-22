@@ -9,7 +9,7 @@ import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 消息变体门面：发送变体 / 成员 / 命令 3 簇（零行为改动）。 */
+/** Bot 消息变体门面：发送变体 / 成员移除表 / 邀请链接 / 命令（零行为改动）。 */
 internal fun Route.configureBotMessagingVariantsRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -21,12 +21,18 @@ internal fun Route.configureBotMessagingVariantsRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
 
-    configureBotMessagingMemberRoutes(
+    configureBotMemberRemoveTableRoutes(
+        specs = BOT_MEMBER_REMOVE_TABLE,
         groupMembershipService = groupMembershipService,
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        json = json,
+    )
+
+    configureBotMessagingMemberRoutes(
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
-        json = json,
     )
 
     configureBotSendVariantTableRoutes(
