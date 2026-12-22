@@ -11,6 +11,8 @@ import com.maodouchat.messaging.v2.MessagingV2MessageGateway
 import com.maodouchat.messaging.v2.MessagingV2Outbox
 import com.maodouchat.quickreply.DefaultQuickReplyUseCase
 import com.maodouchat.security.DefaultSecretConversationController
+import com.maodouchat.util.TextWatermarkPreferences
+import com.maodouchat.watermark.TextWatermarkPolicyFactory
 
 /**
  * App 作用域发送门面缓存。主聊天、Agent、快捷回复共用同一实例，
@@ -26,6 +28,8 @@ internal class AppSendFacadeCache(
     @Volatile private var facade: DefaultConversationCommandFacade? = null
     @Volatile private var quickReply: QuickReplyUseCase? = null
     @Volatile private var searchIndexer: MessageSearchRepository? = null
+    @Volatile private var facadeWatermarkEnabled: Boolean = false
+    @Volatile private var facadeWatermarkOwner: String = ""
 
     private val indexer: MessageSearchRepository
         get() = searchIndexer ?: synchronized(this) {
@@ -33,8 +37,26 @@ internal class AppSendFacadeCache(
         }
 
     val conversationCommandFacade: DefaultConversationCommandFacade
-        get() = facade ?: synchronized(this) {
-            facade ?: run {
+        get() {
+            val watermarkEnabled = TextWatermarkPreferences.isEnabled(app)
+            val owner = currentUserId()
+            val existing = facade
+            if (existing != null &&
+                facadeWatermarkEnabled == watermarkEnabled &&
+                facadeWatermarkOwner == owner
+            ) {
+                return existing
+            }
+            return synchronized(this) {
+                val enabledNow = TextWatermarkPreferences.isEnabled(app)
+                val ownerNow = currentUserId()
+                val cached = facade
+                if (cached != null &&
+                    facadeWatermarkEnabled == enabledNow &&
+                    facadeWatermarkOwner == ownerNow
+                ) {
+                    return@synchronized cached
+                }
                 val database = databaseProvider()
                 DefaultConversationCommandFacade(
                     gateway = MessagingV2MessageGateway(
@@ -42,12 +64,18 @@ internal class AppSendFacadeCache(
                         messageStore = LocalMessageStore(database.messageDao(), database),
                         outbox = outboxProvider(),
                         indexMessage = { message -> indexer.indexMessage(message) },
+                        watermarkPolicy = TextWatermarkPolicyFactory.create(app),
                     ),
                     resolveChat = { chatId -> database.chatDao().getChatById(chatId)?.toDomain() },
                     getMessage = { messageId -> database.messageDao().getMessageById(messageId)?.toDomain() },
                     ownerUserId = currentUserId,
                     idempotencyStore = RoomSendIdempotencyStore(database.sendIdempotencyDao()),
-                ).also { facade = it }
+                ).also {
+                    facade = it
+                    facadeWatermarkEnabled = enabledNow
+                    facadeWatermarkOwner = ownerNow
+                    quickReply = null
+                }
             }
         }
 
@@ -64,6 +92,8 @@ internal class AppSendFacadeCache(
     fun clear() {
         synchronized(this) {
             facade = null
+            facadeWatermarkEnabled = false
+            facadeWatermarkOwner = ""
             quickReply = null
             searchIndexer = null
         }

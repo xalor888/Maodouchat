@@ -2372,6 +2372,8 @@
     <string name="general_cache_cleared">Cleared %1$s</string>
     <string name="general_link_preview_title">Link previews</string>
     <string name="general_link_preview_subtitle">Fetches link previews on this device without a third party. When off, no outbound requests.</string>
+    <string name="general_text_watermark_title">Message watermark</string>
+    <string name="general_text_watermark_subtitle">Outgoing text messages carry a verifiable provenance watermark (zero-width characters, can be stripped)</string>
     <string name="general_unread_priority_title">Unread first</string>
     <string name="general_enter_to_send_title">Enter to send</string>
     <string name="general_enter_to_send_subtitle">Send directly with Enter; disable to use Enter for a new line</string>

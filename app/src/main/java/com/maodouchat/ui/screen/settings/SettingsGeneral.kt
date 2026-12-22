@@ -176,6 +176,10 @@ fun GeneralSettingsScreen(
                     enabled = state.linkPreviewEnabled,
                     onEnabledChange = viewModel::setLinkPreviewEnabled,
                 )
+                TextWatermarkSwitchRow(
+                    enabled = state.textWatermarkEnabled,
+                    onEnabledChange = viewModel::setTextWatermarkEnabled,
+                )
                 UnreadPrioritySwitchRow(
                     enabled = state.unreadPriorityEnabled,
                     onEnabledChange = viewModel::setUnreadPriorityEnabled,

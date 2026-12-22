@@ -34,6 +34,20 @@ internal fun GeneralSettingsViewModel.setLinkPreviewEnabled(enabled: Boolean) {
     pushClientPrefs()
 }
 
+/**
+ * 切换出站文本消息溯源水印（`mw/1`）开关。
+ *
+ * 关闭时**不会**删除本机水印密钥（密钥与活跃 `keyId` 是本机长期身份，重新开启后可继续沿用同一 `keyId`）。
+ */
+internal fun GeneralSettingsViewModel.setTextWatermarkEnabled(enabled: Boolean) {
+    if (_uiState.value.textWatermarkEnabled == enabled) return
+    prefsRevision++
+    val context = getApplication<Application>()
+    com.maodouchat.util.TextWatermarkPreferences.setEnabled(context, enabled)
+    _uiState.update { it.copy(textWatermarkEnabled = enabled) }
+    pushClientPrefs()
+}
+
 internal fun GeneralSettingsViewModel.setUnreadPriorityEnabled(enabled: Boolean) {
     val context = getApplication<Application>()
     if (!RuntimeFlags.isEnabled(context, RuntimeFlags.UNREAD_PRIORITY)) {

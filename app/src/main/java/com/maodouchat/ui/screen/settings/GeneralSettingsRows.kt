@@ -75,6 +75,19 @@ internal fun LinkPreviewSwitchRow(
 }
 
 @Composable
+internal fun TextWatermarkSwitchRow(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    MaodouListSwitchRow(
+        title = stringResource(R.string.general_text_watermark_title),
+        subtitle = stringResource(R.string.general_text_watermark_subtitle),
+        checked = enabled,
+        onCheckedChange = onEnabledChange,
+    )
+}
+
+@Composable
 internal fun UnreadPrioritySwitchRow(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit

@@ -43,8 +43,16 @@ class ExploreImageViewerOffMainThreadTest {
         CurrentSession.override = null
     }
 
+    /**
+     * 判据必须是「当前线程是不是 Android 主线程」。
+     *
+     * 此前用 `Looper.myLooper() == Looper.getMainLooper()` 判定，在 Robolectric 的
+     * PAUSED looper 模式下**后台线程也可能持有主 Looper**，于是非主线程被误判为主线程
+     * （实测报出 `DefaultDispatcher-worker-12` 却判定为主线程），让本测试随机变红。
+     * 改用线程身份判定：主 Looper 绑定的线程就是主线程本身。
+     */
     private fun isMainThread(): Boolean =
-        android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        Thread.currentThread() === android.os.Looper.getMainLooper().thread
 
     private fun showGallery(
         download: suspend (String, String, File) -> Result<Unit>,

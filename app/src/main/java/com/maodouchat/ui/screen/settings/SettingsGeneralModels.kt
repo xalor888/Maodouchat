@@ -11,6 +11,7 @@ data class GeneralSettingsUiState(
     val accentColor: String = "none", // none / blue / green / purple / orange / pink / red / teal
     val languageMode: String = AppLocaleManager.MODE_SYSTEM,
     val linkPreviewEnabled: Boolean = true,
+    val textWatermarkEnabled: Boolean = false,
     val unreadPriorityEnabled: Boolean = true,
     val mediaAutoDownloadMode: String = com.maodouchat.util.MediaAutoDownloadPreferences.MODE_WIFI_ONLY,
     val chatWallpaper: String = ChatWallpaperPreset.DEFAULT.id,

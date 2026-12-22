@@ -2346,6 +2346,8 @@
     <string name="general_cache_cleared">已清除 %1$s</string>
     <string name="general_link_preview_title">链接预览</string>
     <string name="general_link_preview_subtitle">在本机抓取链接摘要，不交给第三方。关闭后不请求外网。</string>
+    <string name="general_text_watermark_title">消息溯源水印</string>
+    <string name="general_text_watermark_subtitle">发送的文本消息会附带可验证的溯源水印（零宽字符，可被裁剪）</string>
     <string name="general_unread_priority_title">未读优先</string>
     <string name="general_enter_to_send_title">回车发送</string>
     <string name="general_enter_to_send_subtitle">开启后按回车直接发送消息，关闭则回车换行</string>

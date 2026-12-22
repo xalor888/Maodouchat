@@ -26,6 +26,7 @@ class GeneralSettingsViewModel(application: Application) : AndroidViewModel(appl
             accentColor = com.maodouchat.util.ThemePreferences.getAccent(application),
             languageMode = AppLocaleManager.getMode(application),
             linkPreviewEnabled = com.maodouchat.util.LinkPreviewPreferences.isEnabled(application),
+            textWatermarkEnabled = com.maodouchat.util.TextWatermarkPreferences.isEnabled(application),
             unreadPriorityEnabled = com.maodouchat.util.UnreadPriorityPreferences.isEnabled(application),
             mediaAutoDownloadMode = com.maodouchat.util.MediaAutoDownloadPreferences.getMode(application),
             chatWallpaper = com.maodouchat.util.ChatAppearancePreferences.getWallpaper(application).id,

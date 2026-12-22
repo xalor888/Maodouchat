@@ -125,6 +125,7 @@ object ChatDetailDataAccess {
         messageStore = messageStore,
         outbox = outbox,
         indexMessage = indexMessage,
+        watermarkPolicy = com.maodouchat.watermark.TextWatermarkPolicyFactory.create(MaodouchatApp.instance),
     )
 
     fun attachmentTransferRepository(context: android.content.Context) =
