@@ -1,0 +1,107 @@
+# Maodouchat 极简单容器自托管部署（lite 档）
+#
+# 适用场景：个人或小团队内网/轻量 VPS 自托管。只启动 1 个 server 容器，
+# 无 Caddy、无 PostgreSQL、无 Redis，使用嵌入式 H2 文件库持久化。
+#
+# 重要限制（与 deploy/docker-compose.selfhost.yml 三容器档的取舍）：
+#   1. 嵌入式 H2 文件库仅支持单实例部署（严禁多节点/多副本共享同一库文件）。
+#   2. 并发写与崩溃恢复能力弱于 PostgreSQL；重要数据或高并发场景请改用
+#      deploy/docker-compose.selfhost.yml（Caddy + PostgreSQL 16 + Server）。
+#   3. SERVER_PROFILE=lite 会关闭主管理后台（/admin/*）、开发者平台
+#      （/api/developer/*、/api/developer-account/*）及机器人路由面
+#      （/api/bot/* 与 bot 用户路由），仅保留核心 IM/E2EE/频道/隐私/OIDC/附件等。
+#   4. 本文件直接映射 8080 端口（无内置 TLS）。公网部署建议自行置于
+#      TLS 反向代理（Caddy/Nginx/Cloudflare Tunnel）之后，并令 BASE_URL=https://...。
+#      注意：APP_ENV=production 时 ServerConfig.validate() 会强制校验 BASE_URL 必须以 https:// 开头。
+#
+# 使用方法见 docs/self-host-quickstart.md「极简单容器（lite）」一节。
+services:
+  server:
+    # 与 deploy/docker-compose.selfhost.yml 同款写法：直接运行 Release 预构建运行包（解压到 ./maodouchat-server）
+    image: eclipse-temurin:21-jre-jammy
+    restart: unless-stopped
+    working_dir: /app
+    command: ["./bin/maodouchat-server"]
+    ports:
+      # 直接暴露容器 8080 端口给宿主机；公网部署请置于 TLS 反代之后并收紧绑定地址
+      - "${PORT:-8080}:8080"
+    environment:
+      # 运行环境：默认 production（保留 JWT_SECRET、HTTPS BASE_URL、非演示数据等核心校验）
+      APP_ENV: ${APP_ENV:-production}
+      # 部署档位：lite 档关闭 Admin（/admin/*）、Developer（/api/developer*）与 Bot（/api/bot*）路由面
+      SERVER_PROFILE: lite
+      # 显式 opt-in 允许 lite 档在生产环境使用嵌入式 H2 文件库（默认 false，fail-closed）
+      LITE_EMBEDDED_H2: "true"
+      # 嵌入式 H2 文件库：MODE=PostgreSQL 兼容迁移中的 PostgreSQL 语法。
+      # 省略 DB_CLOSE_DELAY=-1：HikariCP 默认保持 minimumIdle=2，停服关闭连接池时让 H2 立即落盘关闭，
+      # 便于停服后安全备份 /data 卷（不同于 mem 库，file 库无需用 -1 维持库生命周期）。
+      DATABASE_URL: jdbc:h2:file:/data/maodouchat;MODE=PostgreSQL
+      DATABASE_DRIVER: org.h2.Driver
+      # 监听地址与容器内端口（与 ports 右侧 8080 对应）
+      HOST: 0.0.0.0
+      PORT: 8080
+      # 对外可访问地址（必填；APP_ENV=production 时必须以 https:// 开头）
+      BASE_URL: ${BASE_URL:?Set BASE_URL in .env}
+      # JWT 签名主密钥（必填；至少 32 位随机字符）
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # 附件与头像加密存储目录（挂载具名卷 lite_uploads，与 /data 数据库文件目录分离）
+      STORAGE_DIR: /app/uploads
+      # 禁止在自托管实例中灌入演示账号
+      SEED_DEMO_USERS: "false"
+      # 自托管宽松档：单容器无 SMTP / TURN 时默认开启，允许跳过 SMTP/TURN 强制校验
+      # （无 SMTP 时需 DEV_LOG_CODES=true 才能在日志看到验证码；无 TURN 时通话仅用 STUN）
+      RELAXED_VERIFICATION: ${RELAXED_VERIFICATION:-true}
+      # 无 SMTP 时是否将邮箱验证码打印到日志（按需设为 true）
+      DEV_LOG_CODES: ${DEV_LOG_CODES:-false}
+      # 是否允许新用户注册（邀请制小站可设为 false）
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      # 允许的 CORS 来源（逗号分隔；留空表示仅同源）
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # 单机首次注册用户自动成为管理员（引导完成后建议改回 false 并重启）
+      BOOTSTRAP_FIRST_USER_AS_ADMIN: ${BOOTSTRAP_FIRST_USER_AS_ADMIN:-true}
+      # 反向代理头信任：因默认直接暴露 8080，故默认 false；仅当 8080 仅限受信任反代访问时改为 true
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      # 限流参数（单进程内存限流）
+      GLOBAL_RATE_LIMIT_PER_MINUTE: ${GLOBAL_RATE_LIMIT_PER_MINUTE:-1200}
+      USER_RATE_LIMIT_PER_MINUTE: ${USER_RATE_LIMIT_PER_MINUTE:-4000}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+      AI_RATE_LIMIT_PER_MINUTE: ${AI_RATE_LIMIT_PER_MINUTE:-20}
+      # 附件与配额默认上限
+      MAX_ATTACHMENT_BYTES: ${MAX_ATTACHMENT_BYTES:-104857600}
+      USER_STORAGE_QUOTA_BYTES: ${USER_STORAGE_QUOTA_BYTES:-1073741824}
+      # 第三方服务器品牌信息（可选，App 连接后展示）
+      PUBLIC_SITE: ${PUBLIC_SITE:-true}
+      SERVER_NAME: ${SERVER_NAME:-}
+      SERVER_DESCRIPTION: ${SERVER_DESCRIPTION:-}
+      SERVER_ANNOUNCEMENT: ${SERVER_ANNOUNCEMENT:-}
+      SERVER_CONTACT_URL: ${SERVER_CONTACT_URL:-}
+      # 故意不设置 REDIS_URL：RealtimeBusFactory.create() 在 REDIS_URL 为空时返回 null，
+      # Application 自动保持单进程 LocalRealtimeBus，无需 Redis 容器。
+    volumes:
+      # Release 预构建运行包（与 selfhost 档一致）
+      - ./maodouchat-server:/app
+      # 具名卷：H2 文件库目录（maodouchat.mv.db 等）与加密附件目录分离存放，避免互相污染
+      - lite_data:/data
+      - lite_uploads:/app/uploads
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "4"
+    init: true
+    # 与 deploy/docker-compose.selfhost.yml 同款探针：复用 eclipse-temurin:21-jre-jammy 自带的 bash /dev/tcp，
+    # 不依赖镜像中未预装的 curl/wget。
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf \"GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3; IFS= read -r status <&3; [[ \"$$status\" == *\" 200 \"* ]]'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  lite_data:
+  lite_uploads:

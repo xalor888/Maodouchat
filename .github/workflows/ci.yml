@@ -516,6 +516,10 @@ jobs:
         # 部署时才暴露，CI 预先用示例变量验证（与主 compose 同等待遇）
         run: docker compose -f deploy/docker-compose.selfhost.yml --env-file .env.docker.example config
 
+      - name: Validate lite single-container Compose config
+        # 单容器 lite 档使用嵌入式 H2 文件库，同样用示例变量校验语法与必填变量占位符
+        run: docker compose -f deploy/docker-compose.lite.yml --env-file .env.docker.example config
+
       - name: Verify production network isolation
         run: |
           docker compose --env-file .env.docker.example config --format json > /tmp/maodouchat-compose.json

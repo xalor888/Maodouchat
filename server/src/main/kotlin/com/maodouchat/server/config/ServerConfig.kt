@@ -73,6 +73,34 @@ internal fun validateOidcConfig(
 }
 
 /**
+ * 生产环境数据库 URL 校验（纯函数，便于单测直接覆盖生产分支）。
+ *
+ * - `jdbc:h2:mem:` 任何档位都不允许。
+ * - `jdbc:h2:file:` 仅在 `SERVER_PROFILE=lite` 且显式设置 `LITE_EMBEDDED_H2=true` 时放行。
+ * - 其余（如 `jdbc:postgresql:`）放行。
+ *
+ * 返回 true 表示本次放行了 lite 嵌入式 H2 文件库（调用方应打印单实例限制 WARN 日志）。
+ */
+internal fun validateProductionDatabase(
+    serverProfile: String,
+    liteEmbeddedH2: Boolean,
+    databaseUrl: String,
+): Boolean {
+    val normalizedProfile = serverProfile.trim().lowercase()
+    val normalizedUrl = databaseUrl.trim().lowercase()
+    require(!normalizedUrl.startsWith("jdbc:h2:mem:")) {
+        "Production DATABASE_URL must be persistent; in-memory H2 is not allowed."
+    }
+    if (normalizedUrl.startsWith("jdbc:h2:file:")) {
+        require(normalizedProfile == "lite" && liteEmbeddedH2) {
+            "Production DATABASE_URL should use PostgreSQL, not file-based H2."
+        }
+        return true
+    }
+    return false
+}
+
+/**
  * 服务端运行配置。
  *
  * 生产环境请通过环境变量覆盖默认值，尤其是 JWT_SECRET、BASE_URL、DATABASE_URL。
@@ -215,6 +243,14 @@ object ServerConfig {
      */
     val serverProfile: String get() = env("SERVER_PROFILE", "full").trim().lowercase()
     val isFullProfile: Boolean get() = serverProfile == "full"
+
+    /**
+     * lite 档显式允许在生产环境使用嵌入式 H2 文件库（`jdbc:h2:file:...`）。
+     * 默认 false（fail-closed）；仅当 `SERVER_PROFILE=lite` 且本项为 true 时放行。
+     * 嵌入式 H2 仅支持单实例部署（不支持多节点/多副本共享同一库文件），
+     * 并发写与崩溃恢复能力弱于 PostgreSQL。
+     */
+    val liteEmbeddedH2: Boolean get() = env("LITE_EMBEDDED_H2", "false").toBooleanStrictOrNull() ?: false
 
     /**
      * 第三方部署可关闭官网首页（PUBLIC_SITE=false），“/” 改为展示极简服务器名片，
@@ -362,8 +398,17 @@ object ServerConfig {
         if (!isProduction) return
 
         require(baseUrl.startsWith("https://")) { "Production BASE_URL must use https://." }
-        require(!databaseUrl.startsWith("jdbc:h2:mem:")) { "Production DATABASE_URL must be persistent; in-memory H2 is not allowed." }
-        require(!databaseUrl.startsWith("jdbc:h2:file:")) { "Production DATABASE_URL should use PostgreSQL, not file-based H2." }
+        val usingLiteEmbeddedH2 = validateProductionDatabase(
+            serverProfile = serverProfile,
+            liteEmbeddedH2 = liteEmbeddedH2,
+            databaseUrl = databaseUrl,
+        )
+        if (usingLiteEmbeddedH2) {
+            logger.warn(
+                "LITE_EMBEDDED_H2=true: 嵌入式 H2 文件库仅支持单实例部署（不支持多节点/多副本共享同一库文件），" +
+                    "并发写与崩溃恢复能力弱于 PostgreSQL，仅适用于个人/小团队自托管。"
+            )
+        }
         require(!seedDemoUsers) { "Production must not seed demo users." }
         require(globalRateLimitPerMinute in 30..60_000) { "Production GLOBAL_RATE_LIMIT_PER_MINUTE must be between 30 and 60000." }
 

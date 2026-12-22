@@ -91,6 +91,58 @@ curl https://chat.example.com/health/ready
 下载新版运行包替换 `maodouchat-server/` 目录后 `docker compose up -d` 即可；
 数据库结构由服务端启动时自动迁移。升级前建议备份 PostgreSQL 数据卷与 uploads 目录。
 
+## 极简单容器（lite）
+
+除上述「Caddy + PostgreSQL + Server」三容器档外，仓库还提供单容器 `deploy/docker-compose.lite.yml`，
+无 Caddy、无 PostgreSQL、无 Redis，使用嵌入式 H2 文件库（`/data`）持久化，并默认保持单进程 `LocalRealtimeBus`。
+
+### 适用场景与取舍
+
+| 维度 | 极简单容器（`lite`） | 三容器标准档（`selfhost`） |
+| --- | --- | --- |
+| 容器数 | 1 个（仅 `server`） | 3 个（Caddy + PostgreSQL 16 + Server） |
+| 数据库 | 嵌入式 H2 文件库（需显式 `LITE_EMBEDDED_H2=true`） | PostgreSQL 16 |
+| 实时总线 | 单进程 `LocalRealtimeBus`（无 Redis） | 单进程 `LocalRealtimeBus`（主 `docker-compose.yml` 含 Redis） |
+| 路由面 | 关闭主管理后台（`/admin/*`）、开发者平台（`/api/developer*`）与 Bot 路由面（`/api/bot*`） | 完整功能与管理后台 |
+| TLS / 反代 | 仅暴露 8080，公网需自行前置 TLS 反代并设 `BASE_URL=https://…` | 内置 Caddy 自动签发 HTTPS |
+| 适用规模 | 个人/小团队、内网或轻量 VPS 单实例 | 正式自托管、需要管理后台或更高并发/可靠性 |
+
+**限制说明**：嵌入式 H2 仅支持**单实例部署**（严禁多节点/多副本共享同一库文件），并发写与崩溃恢复能力弱于 PostgreSQL；
+需要管理后台、Bot API 或多节点部署请使用 `deploy/docker-compose.selfhost.yml`（或主 `docker-compose.yml`）。
+
+### 启动步骤
+
+准备 `maodouchat-server/` 运行包（同上），将 `deploy/docker-compose.lite.yml` 放到同级目录，创建 `.env`：
+
+```ini
+BASE_URL=https://chat.example.com       # APP_ENV=production 时必须以 https:// 开头
+JWT_SECRET=<至少32位随机字符>
+PORT=8080                               # 可选，宿主机映射端口
+RELAXED_VERIFICATION=true               # 无 SMTP/TURN 时开启（默认已为 true）
+BOOTSTRAP_FIRST_USER_AS_ADMIN=true      # 首个注册用户自动成为管理员（引导后可改回 false）
+```
+
+启动并检查就绪探针：
+
+```bash
+docker compose -f docker-compose.lite.yml up -d
+docker compose -f docker-compose.lite.yml ps
+curl http://127.0.0.1:8080/health/ready
+```
+
+### 数据备份
+
+务必**停服后再备份**，避免拷贝正在写入的 H2 文件库导致损坏。备份 `lite_data`（H2 数据库目录 `/data`）与 `lite_uploads`（加密附件目录 `/app/uploads`）两个具名卷即可：
+
+```bash
+docker compose -f docker-compose.lite.yml stop
+docker run --rm -v "$(basename "$PWD")_lite_data:/data:ro" -v "$PWD:/backup" alpine \
+  tar -czf /backup/maodouchat-lite-data.tar.gz -C /data .
+docker run --rm -v "$(basename "$PWD")_lite_uploads:/uploads:ro" -v "$PWD:/backup" alpine \
+  tar -czf /backup/maodouchat-lite-uploads.tar.gz -C /uploads .
+docker compose -f docker-compose.lite.yml start
+```
+
 ## 不用 Docker 的裸机部署
 
 ```bash
