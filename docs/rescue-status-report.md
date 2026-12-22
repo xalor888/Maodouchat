@@ -20,11 +20,11 @@
 
 - server `../gradlew test`：**1172 tests / 0 failed / 0 skipped**（320 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
 - **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
-- `:app:testDebugUnitTest`：**6285 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
+- `:app:testDebugUnitTest`：**6293 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
 - `:core:test`：**1428 tests / 0 failed**（Round 34 后；`core:testing` ArchUnit 门禁并入后 1427，插件徽标批次 +1）。
 - `:domain:core:test`：**6931 tests / 0 failed**（Round 30 合并后实测）。
 - `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
-- `scripts/check-string-parity.py`：zh = en = **3055**，parity OK（Round 37 水印开关文案后未再变）。
+- `scripts/check-string-parity.py`：zh = en = **3072**，parity OK（Round 37 水印开关文案后未再变）。
 - `gradlew projects` 实测模块数：**4**（`:app` `:core` `:domain:core` `:feature:matrix`）。
 
 ## 3. 已落地的主要改动
@@ -59,6 +59,7 @@
 
 - **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地，并完成安全复核修复、字面量私网拦截 + DNS 解析结果拦截（JDK transport）、JWKS force 刷新 30s 冷却、TOTP fail-closed、**可选自动注册**与**可选已验证邮箱自动关联**、Android pendingAttempt 跨进程持久化（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da` / `8e4ba8df2` / `8b6329af8` / `e1a43e819` / `186530c9a` / `3fcf98a35` / `d3f950517` / `290a62300`）；自动关联默认关闭；真机浏览器→App 端到端仍未实测。
 - **Bot Inline Query**：**服务端最小实现已落地**（`ea208adf7`：用户发起 `POST /api/chats/{chatId}/inline-query` → bot `getUpdates` 消费 `inline_query` update → `POST /api/bot/answerInlineQuery` → 用户 `GET /api/chats/{chatId}/inline-query/{id}` 拉取 PENDING/READY；结果存有界内存注册表 TTL 120s/4096 条、无 DB 迁移；新增 13 条测试）。**仍未做**：客户端 inline 输入 UI、跨实例共享存储（现为单实例内存态）。
+- **Bot Inline Query（客户端）**：**已打通**（`6921dd9c9`：附件菜单入口 + 查询弹窗 + 300ms 防抖 + PENDING 轮询 10×300ms + 六态 + 重试，点击结果复用既有发送链路；新增 8 条测试、中英字符串各 +17）。**仍未做**：输入框内 `@bot query` 行内触发、offset 翻页、非文本结果、真机 UI 冒烟。
 - **Bot Mini App / WebApp / initData**：仍无实现。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
