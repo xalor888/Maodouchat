@@ -18,7 +18,7 @@
 
 ## 2. 最新验证口径（2026-12-22，Round 53）
 
-- server `../gradlew test`：**1172 tests / 0 failed / 0 skipped**（320 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
+- server `../gradlew test`：**1197 tests / 0 failed / 0 skipped**（325 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
 - **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
 - `:app:testDebugUnitTest`：**6293 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
 - `:core:test`：**1428 tests / 0 failed**（Round 34 后；`core:testing` ArchUnit 门禁并入后 1427，插件徽标批次 +1）。
@@ -81,6 +81,7 @@
 - 真实 PostgreSQL 16.16 上 `postgresIntegrationTest` 已跑通 **23 suites / 61 tests**（**含 v17 迁移矩阵复验**：空库→最新版本 17、旧库只补缺失版本、并发只记一次；另有升级数据保留/旧库升级/恢复升级）；**5000 人频道 `EXPLAIN (ANALYZE, BUFFERS)` 已验证**：点查路径命中 `pk_chat_participants`/`idx_chat_participants_user_id`（0.002–0.039ms、无 Seq Scan），并含对照组确保断言可失败）；**仍缺**：Redis 集成测试（本机无 redis-server/Docker）、真机 OIDC 浏览器→App 端到端、sync 端到端实网联调。
 - `presence_exceptions` 新增 DENY 未实时向被隐藏方广播撤回状态（下次查询/状态变更生效）。
 - 隐私 `showOnline=false` 为显式全局总闸，ALLOW 例外不能覆盖它；`onlineVisibility=nobody` 已与总闸解耦（`12c83a3aa`），`nobody + ALLOW` 可达。
+- ~~`chat_participants.joined_at` 陈旧默认值~~：已修复（`2e8066db1`，去默认值 + 契约测试；遗漏赋值会 NOT NULL 失败而不是写入进程启动时刻）。
 - 聊天详情离线首帧若已执行回执，同一轮 `loadChat` 远端返回更高 `memberRevision`/新边界时不重复发送（交由状态观察/下次打开）。
 - `secretSurfaceReadRateLimiter` 为进程级单例，测试同 JVM 复用 bot id 可能串台（与既有 hint 限流模式一致）。
 
