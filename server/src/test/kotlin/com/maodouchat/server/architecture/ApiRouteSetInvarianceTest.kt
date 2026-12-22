@@ -123,7 +123,10 @@ class ApiRouteSetInvarianceTest {
          * 源码字面量基线 261 → 263，运行时快照 588 → 590；
          * 2026-12 新增 Bot WebApp initData 两条端点：
          * `POST /api/bots/{botId}/webapp-session`、`POST /api/bot/verifyWebAppInitData`，
-         * 源码字面量基线 263 → 265，运行时快照 590 → 592）。
+         * 源码字面量基线 263 → 265，运行时快照 590 → 592；
+         * Batch 34 将 3 条 Bot 自述信息路由 `me`/`getMe`/`health` 收敛至
+         * `BOT_SELF_INFO_TABLE` 的 `get(spec.path)`，此处同步移除这 3 条字面量
+         * （265 → 262，运行时 592 基线不变））。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -173,17 +176,14 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/getCommandStats",
             "GET /api/bot/getFile",
             "GET /api/bot/getInviteLink",
-            "GET /api/bot/getMe",
             "GET /api/bot/getMyCommands",
             "GET /api/bot/getMyCommandsCount",
             "GET /api/bot/getMyStats",
             "GET /api/bot/getPoll",
             "GET /api/bot/getSecretSurfaceFlags",
             "GET /api/bot/getUpdates",
-            "GET /api/bot/health",
             "GET /api/bot/listCapabilities",
             "GET /api/bot/listChatPolls",
-            "GET /api/bot/me",
             "GET /api/bot/ndz",
             "GET /api/bot/shieldz",
             "GET /api/bot/simz",

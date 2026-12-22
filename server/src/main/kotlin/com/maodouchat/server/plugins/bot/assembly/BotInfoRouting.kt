@@ -3,7 +3,7 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import io.ktor.server.routing.Route
 
-/** Bot API 身份与信息探针（getMe / getWebhookInfo / webhookInfo / chats）。 */
+/** Bot API 身份与信息探针（me / getMe / health / getWebhookInfo / webhookInfo / chats）。 */
 internal fun Route.configureBotInfoRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     conversationParticipantRepo: ConversationParticipantRepository,
@@ -12,6 +12,9 @@ internal fun Route.configureBotInfoRoutes(
         specs = BOT_WEBHOOK_INFO_READ_PROBE_ROUTES,
         botRateLimiter = botSendRateLimiter,
     )
-    configureBotInfoProfileRoutes(botSendRateLimiter)
+    configureBotSelfInfoTableRoutes(
+        specs = BOT_SELF_INFO_TABLE,
+        botSendRateLimiter = botSendRateLimiter,
+    )
     configureBotInfoChatsRoutes(botSendRateLimiter, conversationParticipantRepo)
 }

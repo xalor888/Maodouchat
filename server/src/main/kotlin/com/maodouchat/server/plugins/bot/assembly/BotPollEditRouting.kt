@@ -13,11 +13,6 @@ internal fun Route.configureBotPollEditRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-
-    configureBotPollEditInfoRoutes(
-        botSendRateLimiter = botSendRateLimiter,
-    )
-
     configureBotPollEditOpsRoutes(
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
