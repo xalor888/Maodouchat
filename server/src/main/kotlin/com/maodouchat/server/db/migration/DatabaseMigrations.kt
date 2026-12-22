@@ -395,5 +395,25 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 19
+            override val description = "Add channel_discussion_links for channel-to-discussion-group binding"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 Exposed 建表（createSchemaTables），这里只补既有库。
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS channel_discussion_links (
+                        channel_id VARCHAR(50) NOT NULL,
+                        group_id VARCHAR(50) NOT NULL,
+                        bound_by VARCHAR(50) NOT NULL,
+                        bound_at BIGINT NOT NULL,
+                        CONSTRAINT pk_channel_discussion_links PRIMARY KEY (channel_id)
+                    )
+                    """.trimIndent()
+                )
+            }
+        },
     )
 }

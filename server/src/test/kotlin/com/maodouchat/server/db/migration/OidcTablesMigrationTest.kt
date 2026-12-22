@@ -28,8 +28,8 @@ class OidcTablesMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS oauth_identities")
             TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
         }
-        assertEquals(listOf(15, 16, 17, 18), runDatabaseMigrations(), "既有 v14 库应补跑 v15/v16/v17/v18")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v15/v16/v17/v18 迁移必须幂等")
+        assertEquals(listOf(15, 16, 17, 18, 19), runDatabaseMigrations(), "既有 v14 库应补跑 v15/v16/v17/v18/v19")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v15/v16/v17/v18/v19 迁移必须幂等")
         verifyTablesAndConstraints()
     }
 
@@ -43,7 +43,7 @@ class OidcTablesMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS oauth_identities")
             TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
         }
-        assertEquals(listOf(15, 16, 17, 18), runDatabaseMigrations())
+        assertEquals(listOf(15, 16, 17, 18, 19), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 15 }.apply()
             DatabaseMigrations.all.first { it.version == 16 }.apply()
@@ -59,17 +59,17 @@ class OidcTablesMigrationTest {
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS oidc_exchange_codes")
         }
-        assertEquals(listOf(16, 17, 18), runDatabaseMigrations(), "既有 v15 库应补跑 v16/v17/v18")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v16/v17/v18 迁移必须幂等")
+        assertEquals(listOf(16, 17, 18, 19), runDatabaseMigrations(), "既有 v15 库应补跑 v16/v17/v18/v19")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v16/v17/v18/v19 迁移必须幂等")
         verifyTablesAndConstraints()
     }
 
     @Test
     fun `a fresh database reaches v16 with oidc tables present`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..18).toList(), runDatabaseMigrations())
-        assertEquals(18, expectedMigrationVersion())
-        assertEquals(18, appliedMigrationVersion())
+        assertEquals((1..19).toList(), runDatabaseMigrations())
+        assertEquals(19, expectedMigrationVersion())
+        assertEquals(19, appliedMigrationVersion())
         transaction {
             assertTrue(tableExists("oidc_login_states"))
             assertTrue(tableExists("oauth_identities"))

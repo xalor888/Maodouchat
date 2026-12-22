@@ -93,7 +93,8 @@ class PostgresMigrationMatrixTest {
         // v16 新增 oidc_exchange_codes（OIDC 一次性回调换取短码）。
         // v17 新增 user_sync_points / user_events（Phase 4 统一事件流游标与事件日志）。
         // v18 新增 idx_user_events_created_at（user_events 过期清理索引）。
-        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18), runDatabaseMigrations())
+        // v19 新增 channel_discussion_links（频道讨论群绑定关系）。
+        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19), runDatabaseMigrations())
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
     }
 

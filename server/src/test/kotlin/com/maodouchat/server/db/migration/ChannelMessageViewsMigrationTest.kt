@@ -24,8 +24,8 @@ class ChannelMessageViewsMigrationTest {
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS channel_message_views")
         }
-        assertEquals(listOf(14, 15, 16, 17, 18), runDatabaseMigrations(), "既有 v13 库应补跑 v14/v15/v16/v17/v18")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v14/v15/v16/v17/v18 迁移必须幂等")
+        assertEquals(listOf(14, 15, 16, 17, 18, 19), runDatabaseMigrations(), "既有 v13 库应补跑 v14/v15/v16/v17/v18/v19")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v14/v15/v16/v17/v18/v19 迁移必须幂等")
         verifyTableAndConstraints()
     }
 
@@ -37,7 +37,7 @@ class ChannelMessageViewsMigrationTest {
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS channel_message_views")
         }
-        assertEquals(listOf(14, 15, 16, 17, 18), runDatabaseMigrations())
+        assertEquals(listOf(14, 15, 16, 17, 18, 19), runDatabaseMigrations())
         // 直接重跑 v14 apply() 验证 CREATE TABLE/INDEX IF NOT EXISTS 幂等。
         transaction {
             DatabaseMigrations.all.first { it.version == 14 }.apply()
@@ -48,9 +48,9 @@ class ChannelMessageViewsMigrationTest {
     @Test
     fun `a fresh database reaches v14 with channel_message_views present`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..18).toList(), runDatabaseMigrations())
-        assertEquals(18, expectedMigrationVersion())
-        assertEquals(18, appliedMigrationVersion())
+        assertEquals((1..19).toList(), runDatabaseMigrations())
+        assertEquals(19, expectedMigrationVersion())
+        assertEquals(19, appliedMigrationVersion())
         transaction {
             assertTrue(tableExists("channel_message_views"))
             assertTrue(indexExists("channel_message_views", "idx_channel_message_views_chat_message"))

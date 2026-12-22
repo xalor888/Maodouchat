@@ -116,12 +116,15 @@ class ApiRouteSetInvarianceTest {
          * `unbanChatMember` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
          * `ApiRouteSurfaceSnapshot.kt` 585 基线全覆盖；2026-12 新增 Bot Inline Query 三条端点：
          * `POST /api/chats/{chatId}/inline-query`、`POST /api/bot/answerInlineQuery`、
-         * `GET /api/chats/{chatId}/inline-query/{inlineQueryId}`，源码字面量基线 257 → 260）。
+         * `GET /api/chats/{chatId}/inline-query/{inlineQueryId}`，源码字面量基线 257 → 260；
+         * 2026-12 新增频道讨论群绑定三条端点：`PUT/GET/DELETE /api/channels/{chatId}/discussion-group`，
+         * 源码字面量基线 258 → 261，运行时快照 585 → 588）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
             "DELETE /api/attachments/{id}",
             "DELETE /api/bots/{botId}",
+            "DELETE /api/channels/{chatId}/discussion-group",
             "DELETE /api/chats/{chatId}/members/{memberId}",
             "DELETE /api/chats/{id}",
             "DELETE /api/friends/{friendId}",
@@ -184,6 +187,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bots",
             "GET /api/calls/ice-config",
             "GET /api/chains/{chainId}",
+            "GET /api/channels/{chatId}/discussion-group",
             "GET /api/channels/{chatId}/messages/{messageId}/views",
             "GET /api/chat-folders",
             "GET /api/chats",
@@ -354,6 +358,7 @@ class ApiRouteSetInvarianceTest {
             "PUT /api/attachment-uploads/{id}",
             "PUT /api/bots/{botId}/enabled",
             "PUT /api/bots/{botId}/webhook",
+            "PUT /api/channels/{chatId}/discussion-group",
             "PUT /api/chat-folders",
             "PUT /api/chats/{chatId}/announcement",
             "PUT /api/chats/{chatId}/disappearing-messages",

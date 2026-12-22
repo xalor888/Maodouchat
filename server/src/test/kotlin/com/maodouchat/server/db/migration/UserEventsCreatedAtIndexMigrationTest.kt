@@ -43,8 +43,8 @@ class UserEventsCreatedAtIndexMigrationTest {
                 "模拟既有 v17 库：升级前不应存在 idx_user_events_created_at",
             )
         }
-        assertEquals(listOf(18), runDatabaseMigrations(), "既有 v17 库应补跑 v18")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v18 迁移必须幂等")
+        assertEquals(listOf(18, 19), runDatabaseMigrations(), "既有 v17 库应补跑 v18/v19")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v18/v19 迁移必须幂等")
         // 直接重跑 v18 apply()，验证 CREATE INDEX IF NOT EXISTS 自身幂等。
         transaction {
             DatabaseMigrations.all.first { it.version == 18 }.apply()
@@ -59,9 +59,9 @@ class UserEventsCreatedAtIndexMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..18).toList(), runDatabaseMigrations())
-        assertEquals(18, expectedMigrationVersion())
-        assertEquals(18, appliedMigrationVersion())
+        assertEquals((1..19).toList(), runDatabaseMigrations())
+        assertEquals(19, expectedMigrationVersion())
+        assertEquals(19, appliedMigrationVersion())
         transaction {
             assertTrue(indexExists("user_events", "idx_user_events_created_at"))
             assertEquals(

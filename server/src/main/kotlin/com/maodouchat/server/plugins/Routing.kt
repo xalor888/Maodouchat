@@ -178,6 +178,12 @@ fun Application.configureRouting(
             userRepo = userRepo,
             channelViewRepo = services.channelViewRepo,
         )
+        if (ServerConfig.isFullProfile) {
+            configureChannelDiscussionRoutes(
+                userRepo = userRepo,
+                channelDiscussionRepo = services.channelDiscussionRepo,
+            )
+        }
         configureFriendRoutes(
             userRepository = userRepo,
             friendRepository = services.friendRepo,

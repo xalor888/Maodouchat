@@ -113,6 +113,8 @@ private fun createSchemaTablesUnlocked() {
             OidcLoginStates, OauthIdentities, OidcExchangeCodes,
             // Phase 4 统一事件流协议：per-device 同步游标与 O(1) 扇出用户事件日志。
             UserSyncPoints, UserEvents,
+            // 频道讨论群第一步：频道与讨论群绑定关系（不含帖子镜像与评论 API）。
+            ChannelDiscussionLinks,
     )
 }
 
