@@ -7,10 +7,11 @@
 #   3) 轮询 /health/ready 至 200；
 #   4) 跑真实 HTTP 断言（401、登录、409 DEVICE_NOT_READY、libsignal 首设备注册自确认、
 #      建会话与事件生产、全量拉取与 pts 严格递增、ack 推进、ack 单调防回退、
-#      无 since 续拉与增量验证、conversationId 过滤、跨用户/非群成员隔离、400 非法参数）；
+#      无 since 续拉与增量验证、conversationId 过滤、跨用户/非群成员隔离、400 非法参数、
+#      真实 WebSocket 建连/断开与 PRESENCE 事件及 30s 节流/隔离验证）；
 #   5) 无论成败清理本次服务端进程、临时目录，失败时输出服务端日志尾部与最后响应体。
 #
-# 依赖：bash、curl、python3、java（使用服务端自带 libsignal-client，无新增依赖）。
+# 依赖：bash、curl、python3（含 websockets）、java（使用服务端自带 libsignal-client，无新增依赖）。
 #
 # 用法：
 #   bash scripts/sync-http-e2e.sh
@@ -44,6 +45,7 @@ mkdir -p "$(dirname "$SERVER_LOG")"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/maodou-sync-e2e.XXXXXX")"
 
 SERVER_PID=""
+WS_PID=""
 LAST_METHOD=""
 LAST_URL=""
 LAST_STATUS=""
@@ -65,6 +67,9 @@ cleanup() {
       echo "---- 服务端日志尾部（诊断） ----" >&2
       tail -40 "$SERVER_LOG" >&2 || true
     fi
+  fi
+  if [[ -n "$WS_PID" ]]; then
+    kill "$WS_PID" 2>/dev/null || true
   fi
   if [[ -n "$SERVER_PID" ]]; then
     kill "$SERVER_PID" 2>/dev/null || true
@@ -484,5 +489,163 @@ assert_status 400 "13d. ack pts=-5"
 http_req POST "/api/v2/sync/ack" "$U1_TOKEN" '{}'
 assert_status 400 "13e. ack {}"
 pass "13. 非法参数 (since=-1 / since=notanumber / bad conversationId / pts=-5 / {}) 均返回 400"
+
+# 14. 真实 WebSocket -> PRESENCE 事件端到端验证（含 30s 节流与跨用户隔离）
+WS_URL="ws://127.0.0.1:${PORT}/ws"
+WS_READY_FILE="$TMP_DIR/ws_ready"
+WS_CLOSE_FILE="$TMP_DIR/ws_close"
+WS_ERR_FILE="$TMP_DIR/ws_err"
+
+# 14a. 使用 u1 token（Authorization: Bearer）连接 /ws 并确认握手成功
+WS_TOKEN="$U1_TOKEN" python3 - "$WS_URL" "$WS_READY_FILE" "$WS_CLOSE_FILE" "$WS_ERR_FILE" <<'PYWS' &
+import asyncio
+import os
+import sys
+import time
+from websockets.asyncio.client import connect
+
+ws_url, ready_file, close_file, err_file = sys.argv[1:5]
+token = os.environ["WS_TOKEN"]
+
+async def main() -> None:
+    try:
+        async with connect(
+            ws_url,
+            additional_headers={"Authorization": f"Bearer {token}"},
+            open_timeout=10,
+            close_timeout=5,
+        ) as ws:
+            # 短暂停留，确保服务端鉴权/注册未立刻以 1008 VIOLATED_POLICY 关闭连接
+            await asyncio.sleep(0.3)
+            if ws.state.name != "OPEN":
+                raise RuntimeError(
+                    f"ws closed right after handshake: state={ws.state.name} "
+                    f"code={ws.close_code} reason={ws.close_reason}"
+                )
+            with open(ready_file, "w", encoding="utf-8") as f:
+                f.write(f"{ws.state.name}\n")
+            deadline = time.monotonic() + 60.0
+            while time.monotonic() < deadline:
+                if os.path.exists(close_file):
+                    break
+                if ws.state.name != "OPEN":
+                    raise RuntimeError(
+                        f"ws disconnected unexpectedly: state={ws.state.name} "
+                        f"code={ws.close_code} reason={ws.close_reason}"
+                    )
+                await asyncio.sleep(0.1)
+    except Exception as exc:
+        with open(err_file, "w", encoding="utf-8") as f:
+            f.write(f"{type(exc).__name__}: {exc}\n")
+        sys.exit(1)
+
+asyncio.run(main())
+PYWS
+WS_PID=$!
+
+ws_handshake_ok=0
+for _ in $(seq 1 120); do
+  if [[ -f "$WS_READY_FILE" ]]; then
+    WS_READY_INFO="$(cat "$WS_READY_FILE")"
+    ws_handshake_ok=1
+    break
+  fi
+  if [[ -f "$WS_ERR_FILE" ]]; then
+    fail "14a. WS 连接 ${WS_URL} 失败: $(cat "$WS_ERR_FILE")"
+  fi
+  if ! kill -0 "$WS_PID" 2>/dev/null; then
+    fail "14a. WS 客户端进程提前退出（无 ready 文件，err=$(cat "$WS_ERR_FILE" 2>/dev/null || echo none)）"
+  fi
+  sleep 0.1
+done
+if [[ "$ws_handshake_ok" != "1" ]]; then
+  fail "14a. WS 连接 ${WS_URL} 握手超时（12s）"
+fi
+pass "14a. u1 WS 连接 ${WS_URL} 握手成功（Authorization: Bearer，state=${WS_READY_INFO}）"
+
+# 14b. 轮询 GET /api/v2/sync?since=0&limit=50，断言出现 PRESENCE 事件（总等待上限 <= 45s）
+PRESENCE_MAX_WAIT_SEC=40
+PRESENCE_START_TS="$(date +%s)"
+PRESENCE_FOUND=0
+PRESENCE_MATCH_INFO=""
+while true; do
+  http_req GET "/api/v2/sync?since=0&limit=50" "$U1_TOKEN"
+  assert_status 200 "14b. 轮询 u1 GET /api/v2/sync?since=0&limit=50"
+  PRESENCE_MATCH_INFO="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+matches = [
+    e for e in d.get("events", [])
+    if e.get("kind") == "PRESENCE"
+    and e.get("conversationId") is None
+    and e.get("payloadRef") == "presence"
+]
+if matches:
+    print(json.dumps({"count": len(matches), "pts": [m["pts"] for m in matches], "first": matches[0]}, ensure_ascii=False))
+')"
+  if [[ -n "$PRESENCE_MATCH_INFO" ]]; then
+    PRESENCE_FOUND=1
+    break
+  fi
+  NOW_TS="$(date +%s)"
+  if (( NOW_TS - PRESENCE_START_TS >= PRESENCE_MAX_WAIT_SEC )); then
+    break
+  fi
+  sleep 0.5
+done
+if [[ "$PRESENCE_FOUND" != "1" ]]; then
+  fail "14b. 在 ${PRESENCE_MAX_WAIT_SEC}s 内未观察到 u1 PRESENCE 事件 (kind=PRESENCE, conversationId=null, payloadRef=presence)，last_body=${LAST_BODY}"
+fi
+U1_PRESENCE_BODY_14B="$LAST_BODY"
+U1_PRESENCE_PTS="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["pts"][0])' "$PRESENCE_MATCH_INFO")"
+U1_PRESENCE_COUNT_14B="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["count"])' "$PRESENCE_MATCH_INFO")"
+echo "INFO: u1_presence_14b=${U1_PRESENCE_BODY_14B}"
+pass "14b. u1 sync 出现 PRESENCE 事件 (count=${U1_PRESENCE_COUNT_14B}, match=${PRESENCE_MATCH_INFO})"
+
+# 14c. 断开 WS（触发末连接断开 -> markOffline），立即再拉 sync，断言 30s 节流生效（不出现第二条 PRESENCE）
+touch "$WS_CLOSE_FILE"
+if ! wait "$WS_PID"; then
+  WS_ERR_TEXT="$(cat "$WS_ERR_FILE" 2>/dev/null || echo unknown)"
+  WS_PID=""
+  fail "14c. WS 断开阶段客户端异常退出: ${WS_ERR_TEXT}"
+fi
+WS_PID=""
+# 短暂等待服务端 finally -> PresenceService.markOffline 完成（相对 30s 节流窗仍属立即）
+sleep 0.5
+http_req GET "/api/v2/sync?since=0&limit=50" "$U1_TOKEN"
+assert_status 200 "14c. 断开 WS 后 u1 GET /api/v2/sync?since=0&limit=50"
+U1_PRESENCE_BODY_14C="$LAST_BODY"
+echo "INFO: u1_presence_after_close=${U1_PRESENCE_BODY_14C}"
+PRESENCE_14C_CHECK="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+expected_pts = int(sys.argv[2])
+presence = [e for e in d.get("events", []) if e.get("kind") == "PRESENCE"]
+pts_list = [e["pts"] for e in presence]
+if len(presence) != 1 or pts_list != [expected_pts]:
+    print(f"MISMATCH count={len(presence)} pts={pts_list}")
+else:
+    print(f"OK count=1 pts={pts_list}")
+' "$U1_PRESENCE_PTS")"
+if [[ "$PRESENCE_14C_CHECK" != OK* ]]; then
+  fail "14c. 断开 WS 后立即拉取出现非预期 PRESENCE 事件（30s 节流未生效）: ${PRESENCE_14C_CHECK}, body=${U1_PRESENCE_BODY_14C}"
+fi
+pass "14c. 断开 WS 后立即再拉 sync，未出现第二条 PRESENCE 事件（30s 节流生效，${PRESENCE_14C_CHECK}）"
+
+# 14d. 断言 u1 的 PRESENCE 事件不会出现在 u2 的流里
+http_req GET "/api/v2/sync?since=0&limit=50" "$U2_TOKEN"
+assert_status 200 "14d. u2 GET /api/v2/sync?since=0&limit=50"
+U2_PRESENCE_BODY_14D="$LAST_BODY"
+echo "INFO: u2_presence_check=${U2_PRESENCE_BODY_14D}"
+U2_PRESENCE_COUNT="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+presence = [e for e in d.get("events", []) if e.get("kind") == "PRESENCE"]
+print(len(presence))
+')"
+if [[ "$U2_PRESENCE_COUNT" != "0" ]]; then
+  fail "14d. u2 流中意外出现 PRESENCE 事件 (count=${U2_PRESENCE_COUNT}), body=${U2_PRESENCE_BODY_14D}"
+fi
+pass "14d. u2 流中 PRESENCE 事件计数为 0（用户级隔离通过）"
 
 echo "[sync-e2e] DONE: passed=${PASSED} failed=${FAILED}"
