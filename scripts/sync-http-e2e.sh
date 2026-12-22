@@ -12,7 +12,8 @@
 #      真实 Bot 创建/入群/发消息 -> GROUP_MESSAGE/MESSAGE 事件与隔离验证、
 #      真实 E2EE libsignal 加密 -> POST /api/v2/messages -> MESSAGE 事件/隔离/负向校验、
 #      接收侧 GET /api/v2/inbox 拉取 + libsignal 解密回环 + POST /api/v2/inbox/ack、
-#      群聊 SENDER_KEY + DATA -> GROUP_MESSAGE 哨兵/隔离/错误 groupRevision 拒绝）；
+#      群聊 SENDER_KEY + DATA -> GROUP_MESSAGE 哨兵/隔离/错误 groupRevision 拒绝、
+#      同账号多设备注册/签名确认与独立同步游标）；
 #   5) 无论成败清理本次服务端进程、临时目录，失败时输出服务端日志尾部与最后响应体。
 #
 # 依赖：bash、curl、python3（含 websockets）、java（使用服务端自带 libsignal-client，无新增依赖）。
@@ -455,6 +456,51 @@ public class GroupEncrypt {
 JAVA
 }
 
+# 使用已确认设备的 libsignal 身份私钥签发新设备确认证明（供步骤 19b 使用，契约见 DeviceRegistryConfirmation.kt）
+write_confirm_device_java() {
+  cat >"$TMP_DIR/ConfirmDeviceSign.java" <<'JAVA'
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import org.signal.libsignal.protocol.IdentityKeyPair;
+import org.signal.libsignal.protocol.ecc.Curve;
+
+public class ConfirmDeviceSign {
+    public static void main(String[] args) throws Exception {
+        Base64.Decoder dec = Base64.getDecoder();
+        Base64.Encoder enc = Base64.getEncoder();
+
+        List<String> approverLines = Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8);
+        IdentityKeyPair approverIk = new IdentityKeyPair(dec.decode(approverLines.get(1).trim()));
+
+        List<String> targetLines = Files.readAllLines(Path.of(args[1]), StandardCharsets.UTF_8);
+        IdentityKeyPair targetIk = new IdentityKeyPair(dec.decode(targetLines.get(1).trim()));
+        String targetIdentityKeyB64 = enc.encodeToString(targetIk.getPublicKey().serialize());
+
+        String userId = args[2];
+        int approverDeviceId = Integer.parseInt(args[3]);
+        int targetDeviceId = Integer.parseInt(args[4]);
+
+        String payload = "maodouchat-device-confirm:v1\n"
+            + userId + "\n"
+            + approverDeviceId + "\n"
+            + targetDeviceId + "\n"
+            + targetIdentityKeyB64;
+        byte[] sig = Curve.calculateSignature(
+            approverIk.getPrivateKey(),
+            payload.getBytes(StandardCharsets.UTF_8)
+        );
+        System.out.println(
+            "{\"approverDeviceId\":" + approverDeviceId +
+            ",\"signature\":\"" + enc.encodeToString(sig) + "\"}"
+        );
+    }
+}
+JAVA
+}
+
 if [[ "${E2E_REBUILD:-0}" == "1" || ! -x "$SERVER_BIN" ]]; then
   echo "[sync-e2e] 构建 installDist..."
   (cd "$ROOT/server" && ../gradlew installDist --no-daemon --console=plain)
@@ -547,10 +593,17 @@ write_keygen_java
 upload_device_keys() {
   local token="$1"
   local label="$2"
+  local device_id="${3:-1}"
+  local state_file="${4:-$TMP_DIR/${label}_identity.txt}"
+  local step_label="${5:-5. 上传密钥包并自确认首设备 (${label})}"
+  local device_name="sync-e2e-${label}"
+  if [[ "$device_id" -ne 1 ]]; then
+    device_name="sync-e2e-${label}-dev${device_id}"
+  fi
   local payload
-  payload="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/GenKeys.java" 1 "sync-e2e-${label}" "$TMP_DIR/${label}_identity.txt")"
+  payload="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/GenKeys.java" "$device_id" "$device_name" "$state_file")"
   http_req POST "/api/keys/upload" "$token" "$payload"
-  assert_status 200 "5. 上传密钥包并自确认首设备 (${label})"
+  assert_status 200 "$step_label"
 }
 
 upload_device_keys "$U1_TOKEN" "u1"
@@ -1669,5 +1722,129 @@ assert not any(e.get("payloadRef") == bad_id for e in events), f"rejected messag
 check_no_extra_gm "u1" "$U1_TOKEN" "$((PREV_U1_GRP1_GM_COUNT + 1))" "$U1_GRP1_SENTINEL_PTS"
 check_no_extra_gm "u2" "$U2_TOKEN" "$((PREV_U2_GRP1_GM_COUNT + 1))" "$U2_GRP1_SENTINEL_PTS"
 pass "18d. 错误 groupRevision=${WRONG_REV} (期望 ${GRP1_REV}) 被拒绝 -> HTTP ${NEG_REV_STATUS} (${NEG_REV_BODY})，且未产生新事件"
+
+# 19. 同账号多设备独立同步游标（device 1 与 device 2 各自维护 user_sync_points）
+# 19a. u1 再登录一次拿到新 token（新 authSession），断言成功且会话不同
+U1_DEV2_TOKEN="$(login_user "alex@example.com" "u1-dev2")"
+[[ "$U1_DEV2_TOKEN" != "$U1_TOKEN" ]] || fail "19a. u1 第二次登录返回了与 device 1 相同的 token"
+U1_SIDS="$(python3 - "$U1_TOKEN" "$U1_DEV2_TOKEN" <<'PY'
+import base64, json, sys
+def decode_sid(tok):
+    parts = tok.split(".")
+    assert len(parts) == 3, f"invalid jwt format"
+    p = parts[1] + "=" * (-len(parts[1]) % 4)
+    claims = json.loads(base64.urlsafe_b64decode(p.encode()).decode())
+    sid = claims.get("auth_session_id") or claims.get("sid") or claims.get("authSessionId") or ""
+    assert sid, f"missing session id claim in jwt: {claims}"
+    return sid
+s1, s2 = decode_sid(sys.argv[1]), decode_sid(sys.argv[2])
+assert s1 != s2, f"expected distinct authSessionIds, got {s1} == {s2}"
+print(f"{s1} {s2}")
+PY
+)"
+read -r U1_DEV1_SID U1_DEV2_SID <<<"$U1_SIDS"
+echo "INFO: u1_sessions dev1_sid=${U1_DEV1_SID} dev2_sid=${U1_DEV2_SID}"
+pass "19a. u1 再次登录 POST /api/auth/login -> 200，取得独立新会话 (dev1_sid=${U1_DEV1_SID}, dev2_sid=${U1_DEV2_SID})"
+
+# 19b. 用新会话为 u1 上传 deviceId=2 密钥（独立状态文件，不覆盖 device 1），并由 device 1 签名确认
+U1_DEV2_STATE="$TMP_DIR/u1_dev2_identity.txt"
+upload_device_keys "$U1_DEV2_TOKEN" "u1" 2 "$U1_DEV2_STATE" "19b. 上传 u1 deviceId=2 密钥包"
+UPLOAD_DEV2_STATUS="$LAST_STATUS"
+UPLOAD_DEV2_BODY="$LAST_BODY"
+
+# 确认前 device 2 仍为 PENDING，应被 DEVICE_NOT_READY 拦截
+http_req GET "/api/v2/sync" "$U1_DEV2_TOKEN"
+assert_status 409 "19b. 未确认 device 2 GET /api/v2/sync"
+DEV2_PENDING_CODE="$(json_py 'import json,sys; print(json.loads(sys.argv[1]).get("code",""))')"
+[[ "$DEV2_PENDING_CODE" == "DEVICE_NOT_READY" ]] || fail "19b. 未确认 device 2 期望 code=DEVICE_NOT_READY，实际 ${LAST_BODY}"
+DEV2_PENDING_BODY="$LAST_BODY"
+
+write_confirm_device_java
+CONFIRM_DEV2_REQ="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/ConfirmDeviceSign.java" \
+  "$TMP_DIR/u1_identity.txt" "$U1_DEV2_STATE" "u1" 1 2)"
+http_req POST "/api/keys/devices/2/confirm" "$U1_TOKEN" "$CONFIRM_DEV2_REQ"
+assert_status_2xx "19b. POST /api/keys/devices/2/confirm (approver=1)"
+CONFIRM_DEV2_STATUS="$LAST_STATUS"
+CONFIRM_DEV2_BODY="$LAST_BODY"
+echo "INFO: dev2_upload status=${UPLOAD_DEV2_STATUS} body=${UPLOAD_DEV2_BODY}; dev2_pending_sync=${DEV2_PENDING_BODY}; dev2_confirm status=${CONFIRM_DEV2_STATUS} body=${CONFIRM_DEV2_BODY}"
+pass "19b. u1 deviceId=2 上传密钥 (HTTP ${UPLOAD_DEV2_STATUS})、确认前 409 DEVICE_NOT_READY、经 device 1 签名 POST /api/keys/devices/2/confirm -> HTTP ${CONFIRM_DEV2_STATUS} (${CONFIRM_DEV2_BODY})"
+
+# 19c. device 1 ack 到 maxPts；device 2 ack 到较小水位（例如 2）
+http_req GET "/api/v2/sync?since=0&limit=100" "$U1_TOKEN"
+assert_status 200 "19c. u1 device 1 查询全量以确定 maxPts"
+U1_FULL_BEFORE_19="$LAST_BODY"
+U1_MAX_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+events = d.get("events", [])
+assert d.get("hasMore") is False, f"expected hasMore=false in full sync, got {d}"
+assert len(events) >= 3, f"expected >=3 events for u1, got {len(events)}"
+mx = int(d["nextPts"])
+assert mx > 2, f"expected maxPts > 2 for multi-device cursor test, got {mx}"
+assert any(e["pts"] > 2 for e in events), f"expected events with pts > 2, got {events}"
+print(mx)
+')"
+DEV2_ACK_LOW=2
+
+http_req POST "/api/v2/sync/ack" "$U1_TOKEN" "{\"pts\":${U1_MAX_PTS}}"
+assert_status 200 "19c. u1 device 1 ack maxPts=${U1_MAX_PTS}"
+DEV1_ACK_BODY="$LAST_BODY"
+DEV1_ACK_PTS="$(json_py 'import json,sys; print(json.loads(sys.argv[1])["pts"])')"
+[[ "$DEV1_ACK_PTS" == "$U1_MAX_PTS" ]] || fail "19c. device 1 ack 期望返回 pts=${U1_MAX_PTS}，实际 ${DEV1_ACK_BODY}"
+
+http_req POST "/api/v2/sync/ack" "$U1_DEV2_TOKEN" "{\"pts\":${DEV2_ACK_LOW}}"
+assert_status 200 "19c. u1 device 2 ack low=${DEV2_ACK_LOW}"
+DEV2_ACK_BODY="$LAST_BODY"
+DEV2_ACK_PTS="$(json_py 'import json,sys; print(json.loads(sys.argv[1])["pts"])')"
+[[ "$DEV2_ACK_PTS" == "$DEV2_ACK_LOW" ]] || fail "19c. device 2 ack 期望返回 pts=${DEV2_ACK_LOW}，实际 ${DEV2_ACK_BODY}"
+echo "INFO: multi_device_ack maxPts=${U1_MAX_PTS} dev1_ack=${DEV1_ACK_BODY} dev2_ack=${DEV2_ACK_BODY}"
+pass "19c. device 1 ack -> ${DEV1_ACK_BODY} (maxPts=${U1_MAX_PTS})，device 2 ack -> ${DEV2_ACK_BODY} (低水位=${DEV2_ACK_LOW})"
+
+# 19d. 不带 since 拉取：device 1 应为空且 nextPts==maxPts；device 2 应全部 pts > 2 且 nextPts==maxPts
+http_req GET "/api/v2/sync" "$U1_TOKEN"
+assert_status 200 "19d. u1 device 1 无 since GET /api/v2/sync"
+DEV1_NO_SINCE_BODY="$LAST_BODY"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+mx = int(sys.argv[2])
+assert d.get("nextPts") == mx, f"dev1 expected nextPts=={mx}, got {d}"
+assert d.get("events") == [], f"dev1 expected empty events, got {d}"
+assert d.get("hasMore") is False, f"dev1 expected hasMore=false, got {d}"
+' "$U1_MAX_PTS"
+
+http_req GET "/api/v2/sync" "$U1_DEV2_TOKEN"
+assert_status 200 "19d. u1 device 2 无 since GET /api/v2/sync"
+DEV2_NO_SINCE_BODY="$LAST_BODY"
+DEV2_COUNT="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+mx, low = int(sys.argv[2]), int(sys.argv[3])
+full = json.loads(sys.argv[4])
+events = d.get("events", [])
+expected = [e for e in full.get("events", []) if e["pts"] > low]
+assert len(events) > 0, f"dev2 expected non-empty events, got {d}"
+assert all(e["pts"] > low for e in events), f"dev2 returned event with pts <= {low}: {events}"
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"dev2 pts not strictly ascending: {pts_list}"
+assert d.get("nextPts") == mx, f"dev2 expected nextPts=={mx}, got {d}"
+assert d.get("hasMore") is False, f"dev2 expected hasMore=false, got {d}"
+exp_pts = [e["pts"] for e in expected]
+assert pts_list == exp_pts, f"dev2 pts mismatch: got={pts_list}, expected={exp_pts}"
+print(len(events))
+' "$U1_MAX_PTS" "$DEV2_ACK_LOW" "$U1_FULL_BEFORE_19")"
+echo "INFO: dev1_sync_no_since=${DEV1_NO_SINCE_BODY}"
+echo "INFO: dev2_sync_no_since_count=${DEV2_COUNT} nextPts=${U1_MAX_PTS} body=${DEV2_NO_SINCE_BODY}"
+pass "19d. 无 since 续拉验证独立水位：device 1 events=[] nextPts=${U1_MAX_PTS}；device 2 返回 ${DEV2_COUNT} 条且全部 pts>${DEV2_ACK_LOW}, nextPts=${U1_MAX_PTS}"
+
+# 19e. device 2 再 ack 更小值 -> 不回退，返回其当前水位
+DEV2_ACK_REGRESS="$((DEV2_ACK_LOW - 1))"
+http_req POST "/api/v2/sync/ack" "$U1_DEV2_TOKEN" "{\"pts\":${DEV2_ACK_REGRESS}}"
+assert_status 200 "19e. u1 device 2 ack 回退值=${DEV2_ACK_REGRESS}"
+DEV2_REGRESS_BODY="$LAST_BODY"
+DEV2_REGRESS_PTS="$(json_py 'import json,sys; print(json.loads(sys.argv[1])["pts"])')"
+[[ "$DEV2_REGRESS_PTS" == "$DEV2_ACK_LOW" ]] || fail "19e. device 2 ack 回退期望保持 ${DEV2_ACK_LOW}，实际 ${DEV2_REGRESS_BODY}"
+echo "INFO: dev2_ack_regress sent=${DEV2_ACK_REGRESS} resp=${DEV2_REGRESS_BODY}"
+pass "19e. device 2 ack 更小值 ${DEV2_ACK_REGRESS} 不回退 -> HTTP 200 (${DEV2_REGRESS_BODY})"
 
 echo "[sync-e2e] DONE: passed=${PASSED} failed=${FAILED}"
