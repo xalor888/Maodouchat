@@ -182,6 +182,7 @@ class RouteRegistrySplitTest {
             source("PollLegacyQueryRoutes.kt"),
             source("PollLegacyManageRoutes.kt"),
             source("BotInlineQueryRoutes.kt"),
+            source("BotWebAppSessionRoutes.kt"),
             source("ChannelDiscussionRoutes.kt"),
             source("ChannelPostCommentRoutes.kt"),
         )
@@ -201,6 +202,7 @@ class RouteRegistrySplitTest {
             "configurePublicSiteRoutes()",
             "configurePollLegacyRoutes(",
             "configureBotInlineQueryRoutes(",
+            "configureBotWebAppSessionRoutes(",
             "configureChannelDiscussionRoutes(",
             "configureChannelPostCommentRoutes(",
         ).forEach { registration -> assertTrue(registration in registry, registration) }
@@ -264,6 +266,7 @@ class RouteRegistrySplitTest {
             "/api/chats/{chatId}/polls",
             "/api/chats/{chatId}/inline-query",
             "/api/chats/{chatId}/inline-query/{inlineQueryId}",
+            "/api/bots/{botId}/webapp-session",
             "/api/channels/{chatId}/discussion-group",
             "/api/channels/{channelId}/posts/{postId}/comments",
             "/api/files/post-image/{filename}",
@@ -382,6 +385,7 @@ class RouteRegistrySplitTest {
             "BotCallbackRouting.kt",
             "BotCallbackWriteRoutes.kt",
             "BotInlineQueryAnswerRoutes.kt",
+            "BotWebAppVerifyRoutes.kt",
             "BotCallbackQueryRoutes.kt",
             "BotPollRouting.kt",
             "BotPollSendRoutes.kt",
