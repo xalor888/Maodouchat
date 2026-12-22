@@ -1,0 +1,86 @@
+# Maodouchat 复核整改验收矩阵（Round 68 快照）
+
+> 用途：把独立复核提出的**每条意见**映射到「当前状态 + 可复核证据 + 复核命令」，供验收者逐条核对。
+> 本文只记录**有代码或实跑输出支撑**的结论；未完成项显式标注「未完成」，不做模糊表述。
+> 数字快照：2026-12-23（HEAD `ae9abc0df`）。逐提交历史见 `docs/rescue-progress.md`，状态看板见 `docs/rescue-status-report.md`。
+
+## A. Phase 2 核心重构
+
+| 复核意见 | 当前状态 | 证据 / 复核命令 |
+|---|---|---|
+| 模块 12 个，目标 4 个 | **已达成：4 个** | `./gradlew -q projects` → `:app` `:core` `:domain:core` `:feature:matrix` |
+| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | **已收敛：bot 表驱动 **182 条**（`/api/bot/*` 180 + 用户侧交互 2）/ **19 张表**（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表）**，admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
+| admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
+| 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
+| `ChatDetailViewModel` 631 行 | **已拆：566 行 + AI/已读/位置三 Store** | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
+| `WebRTCManager` 1189 行 | **已拆：395 行 + Media/Peer/GroupCall 三控制器** | `fcd7e07d8`；`WebRTCManager*Controller` 文件 |
+| `MaodouchatApp` 663 行 | **已拆：599 行 + `di/AppGraph` + `di/AccountSessionComponent`** | `9a3051647` |
+| `plugins` 物理子包 | 已搬 `routes/parse/assembly/table/support`（bot 227 + admin 86 = 313 文件 R100 纯重命名）；**未做**：真实 Kotlin `package` 声明 | `f850f2f87` |
+
+## B. Phase 4 统一事件流
+
+| 复核意见 | 当前状态 | 证据 / 复核命令 |
+|---|---|---|
+| 无单同步游标 / 群密文单份+指针 | **已实现**：迁移 v17 `user_events`（id 即 pts）+ `user_sync_points`；群消息 O(1) 哨兵（`user_id="*"`）；`GET /api/v2/sync`、`POST /api/v2/sync/ack` | `bd1be1a7b`；`UserSyncRoutesTest`；真库 `PostgresUserSyncCursorConcurrencyTest` |
+| 生产事件覆盖 | CONVERSATION（含**新建会话** `payloadRef=created`）· PRESENCE（翻转 + 30s 节流）· MESSAGE/GROUP_MESSAGE | `b07617aaa`、`693600135`、`ad35db554` |
+| 保留窗口清理 | `purgeEventsOlderThan`（1..365 天、分批 1000/批、JobLease 6h）+ 迁移 v18 索引（真库 10 万行：Seq Scan→Index Only Scan，约 468×） | `02f01a3df`、`5696fe646` |
+| 群事件入群时间截断 | `EXISTS ... created_at >= joined_at`；且 **`joined_at` 陈旧默认值已移除**（遗漏赋值立刻 NOT NULL 失败） | `7f669f8e8`、`2e8066db1`、`ChatParticipantJoinedAtContractTest` |
+| 实网联调 | **`scripts/sync-http-e2e.sh`：25 断言全 PASS**（真服务端 + 真 HTTP + 真 WS：设备绑定 409、pts 递增、分页、ack 不回退、续拉、会话过滤、跨用户/群哨兵隔离、PRESENCE 与 30s 节流、Bot 群消息 `GROUP_MESSAGE` 与非成员隔离、Bot 私聊 `MESSAGE`、非法参数 400、清理无残留） | `bash scripts/sync-http-e2e.sh`；证据 `docs/sync-http-e2e-evidence.md` |
+| **未完成** | E2EE `POST /api/v2/messages` **密文信封**路径的实网端到端（当前 MESSAGE 事件由 Bot 服务消息路径覆盖）；同账号多设备独立游标/第二设备签名确认的实网验证 | — |
+
+## C. OIDC 硬防护
+
+| 复核意见 | 当前状态 | 证据 / 复核命令 |
+|---|---|---|
+| 只校验字面量 IP（DNS 可绕过） | **已修**：发请求前 `InetAddress.getAllByName` 解析，任一地址命中回环/私网/链路本地/未指定/组播/CGNAT/ULA 即拒 | `d3f950517`；`auth/OidcProviderClientTest` |
+| JWKS 强刷无冷却 | **已修**：`jwksForceRefreshCooldownMs` 默认 30s，冷却内 `force` 返回缓存 | `d3f950517`；`auth/OidcProviderClientTest` |
+| Android `pendingAttempt` 仅内存 | **已修**：持久化到 SharedPreferences（只存 baseUrl + startedAt），进程重建可恢复、一次性消费 | `290a62300` / `1f2eb9980`；`app/src/test/java/com/maodouchat/login/OidcCallbackBusPersistenceTest.kt` |
+| 真机浏览器→App E2E | **未完成**（本机无真机/模拟器） | — |
+
+## D. 生产数据库与关键链路验证
+
+| 复核意见 | 当前状态 | 证据 / 复核命令 |
+|---|---|---|
+| `test` 排除 postgres 标签、无 Postgres XML | **已有独立任务与实跑 XML**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed**（真实 PG 16.16 本机实例） | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest`；`server/build/test-results/postgresIntegrationTest/` |
+| v12–v18 迁移矩阵 | 覆盖（空库→最新、旧库只补缺失版本、并发只记一次、升级数据保留） | 同上 |
+| 5000 人频道 EXPLAIN | **已跑**：点查命中 `pk_chat_participants` / `idx_chat_participants_user_id`（0.002–0.0xx ms），含对照组 | `adbda91cc9`（Round 20 报告内表） |
+| Redis 集成 | **未完成**：本机无 `redis-server`、`docker info` 失败 | `which redis-server` / `docker info` 可复核 |
+
+## E. 用户愿景
+
+| 愿景项 | 状态 | 证据 |
+|---|---|---|
+| 通用插件体系（声明式） | **已落地**：`maodou-plugin/1` 纯数据清单（禁 script/code/eval/wasm/dex，深度≤32、≤256KB）、主题槽位快照回滚、装饰规则、SAF 导入；装饰徽标已渲染到气泡（后台增量缓存、组合期零重算） | `d3590c933`、`9e50194a0` |
+| 插件来源完整性 | **已落地**：可选 `signature`（ECDSA P-256）+ **TOFU 公钥固定**+「信任新公钥」确认弹窗 + 指纹展示；换 key/降级安装均拒绝 | `5a3ecc0f1`、`5ebd1d02f` |
+| 消息级「想曰」水印 | **端到端可用**：`mw/1` 可逆载荷 + HMAC；开关（默认关）；出站嵌水印/本地保持原文；**`kw/1` 跨设备密钥分发**（首次按 `(chatId,kid)` 注入一次）→ 接收侧剥离 + 对端命名空间 TOFU 存钥 → 气泡「可验证溯源水印」徽标 + 详情 | `2473547e3`、`db0c9d88c`、`e98fb224f`、`ac2aebc9c`、`570403ee9` |
+| Bot Inline Query | **服务端 + 客户端闭环**：用户发起/拉取 + bot `answerInlineQuery`（内存注册表 TTL 120s/4096）；附件菜单入口 + 查询弹窗（300ms 防抖、PENDING 轮询、六态、重试），点击结果复用既有发送链路 | `ea208adf7`、`6921dd9c9` |
+| 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
+| **未完成** | Bot **Mini App / WebApp / initData**、**频道讨论群评论区**、**ActivityPub / Matrix S2S 联邦**、**真正单二进制（native image）**、水印**密钥轮换/撤销与非对称签名**、插件 **WASM 沙箱** | — |
+
+## F. Maodouchat_Matrix 分支
+
+| 复核意见 | 当前状态 | 证据 |
+|---|---|---|
+| branch 6 ahead / 476 behind，未合入 | **内容已合入**：phase 1–2 merge commit `0b9ee36a9`；**phase 3 内容**逐文件对齐合入 `1ffc99193`（46 文件 +3454/−190） | `git log` / 逐文件比对记录见 `docs/rescue-progress.md` |
+| git ancestry | **仍未合并**（`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → false；分支 261 commits behind） | `git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?` |
+
+## G. 测试与门禁（本机实跑，可复核）
+
+| 范围 | 结果 | 复核命令 |
+|---|---|---|
+| server 全量 | **1202 tests / 0 failed / 0 skipped**（326 suites） | `cd server && ../gradlew test` |
+| 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
+| `:app:testDebugUnitTest` | **6324 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:core:test` | **1434 tests / 0 failed** | `./gradlew :core:test` |
+| `:domain:core:test` | **6931 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
+| 字符串 parity | zh = en = **3090** | `python3 scripts/check-string-parity.py` |
+| 路由集合不变量 | 运行时 **585**、源码字面量 **258**、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
+| Phase 4 实网 e2e | **25 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
+| lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
+
+## H. 已知不稳定与限制（诚实记录）
+
+- `PushKeepAliveServiceTest` 曾在一次全量运行中出现 1 条 MockK 顺序抖动失败，独立复跑与后续全量均通过（既有测试，与本轮改动无关）。
+- server 全量 stderr 偶见异步 Exposed 协程栈（`Please call Database.connect()…`），未导致任何测试失败。
+- 零宽字符水印不抗主动裁剪；群聊中 `kw/1` 对称密钥对所有成员可见（伪造水印的理论前提），若要不可抵赖需改非对称签名。
