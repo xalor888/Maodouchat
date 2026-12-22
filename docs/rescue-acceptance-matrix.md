@@ -9,7 +9,7 @@
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
 | 模块 12 个，目标 4 个 | **已达成：4 个** | `./gradlew -q projects` → `:app` `:core` `:domain:core` `:feature:matrix` |
-| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 182 条（`/api/bot/*` 180 + 用户侧交互 2）/ 19 张表（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表），admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
+| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **185 条**（`/api/bot/*` 183 + 用户侧交互 2）/ **20 张表**（批次 34：me/getMe/health）（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表），admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
 | admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
 | 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
 | `ChatDetailViewModel` 631 行 | **已拆：566 行 + AI/已读/位置三 Store** | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
@@ -71,7 +71,7 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1247 tests / 0 failed / 0 skipped**（334 suites） | `cd server && ../gradlew test` |
+| server 全量 | **1256 tests / 0 failed / 0 skipped**（336 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6333 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
@@ -79,7 +79,7 @@
 | `:domain:core:test` | **6931 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3105** | `python3 scripts/check-string-parity.py` |
-| 路由集合不变量 | `/api` 运行时 **592**、源码字面量 **265**、**非 `/api` 公开面 52 条**（新增门禁）、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
+| 路由集合不变量 | `/api` 运行时 **592**、源码字面量 **262**、**非 `/api` 公开面 52 条**（新增门禁）、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
 | Phase 4 实网 e2e | **47 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
 | lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
 | 自包含单产物（自带 JRE） | **已落地并实测**：`jpackageImage` → 236MB app-image；`scripts/smoke-app-image.sh` 四行 PASS | `cd server && ../gradlew jpackageImage`；`bash scripts/smoke-app-image.sh` |
