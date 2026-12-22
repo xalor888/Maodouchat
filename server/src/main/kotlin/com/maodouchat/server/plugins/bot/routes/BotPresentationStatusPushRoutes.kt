@@ -4,7 +4,7 @@ import com.maodouchat.server.repository.*
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.*
 
-/** Bot 状态推送路由：按域拆为进度、通知、分隔线 3 簇（零行为改动）。 */
+/** Bot 状态推送路由：收敛至 `BOT_WIDGETS_STATUS_SEND_TABLE` 驱动（零行为改动）。 */
 internal fun Route.configureBotPresentationStatusPushRoutes(
     userRepository: UserRepository,
     participantRepository: ConversationParticipantRepository,
@@ -12,23 +12,8 @@ internal fun Route.configureBotPresentationStatusPushRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotPresentationStatusPushProgressRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-
-    configureBotPresentationStatusPushNotifyRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-
-    configureBotPresentationStatusPushDividerRoutes(
+    configureBotWidgetsStatusSendTableRoutes(
+        specs = BOT_WIDGETS_STATUS_SEND_TABLE.filter { it.kind in BOT_STATUS_PUSH_SEND_KINDS },
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
