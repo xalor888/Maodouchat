@@ -8,7 +8,7 @@ import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 会话 ID/命令/星标/清单（自 BotCoreRouting.kt 拆分，B12）。 */
+/** Bot 会话 ID/星标/清单（自 BotCoreRouting.kt 拆分，B12；clearCommands 已收敛至 `BOT_COMMANDS_WRITE_TABLE`）。 */
 internal fun Route.configureBotChatMiscRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,

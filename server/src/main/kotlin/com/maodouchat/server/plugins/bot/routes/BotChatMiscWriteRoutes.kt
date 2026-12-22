@@ -9,27 +9,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 杂项写操作（clearCommands / starMessage；sendChecklist 已收敛至 `BOT_MISC_SEND_TABLE`）。 */
+/** Bot 杂项写操作（starMessage；clearCommands 已收敛至 `BOT_COMMANDS_WRITE_TABLE`，sendChecklist 已收敛至 `BOT_MISC_SEND_TABLE`）。 */
 internal fun Route.configureBotChatMiscWriteRoutes(
     serviceMessageRepo: ServiceMessageRepository,
     starMessageRepo: StarMessageRepository,
     conversationParticipantRepo: ConversationParticipantRepository,
     botSendRateLimiter: BoundedRateLimiter,
 ) {
-
-    post("/api/bot/clearCommands") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        val cleared = com.maodouchat.server.repository.BotRepository.setMyCommands(bot.id, emptyList())
-            ?: return@post call.respondBotUnavailable()
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, null, null, "clearCommands")
-        call.respond(
-            buildJsonObject {
-                put("ok", true)
-                putJsonElement("commands", cleared)
-                put("count", cleared.size)
-            }
-        )
-    }
 
     post("/api/bot/starMessage") {
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post

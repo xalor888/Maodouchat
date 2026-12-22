@@ -353,7 +353,7 @@ class RouteRegistrySplitTest {
             "BotInfoChatsRoutes.kt",
             "BotCommandRouting.kt",
             "BotCommandQueryRoutes.kt",
-            "BotCommandWriteRoutes.kt",
+            "BotCommandsWriteTable.kt",
             "BotChatActionRouting.kt",
             "BotChatActionWriteRoutes.kt",
             "BotChatActionSendRoutes.kt",
