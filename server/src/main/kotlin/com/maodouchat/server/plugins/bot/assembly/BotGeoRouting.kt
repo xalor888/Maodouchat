@@ -33,11 +33,11 @@ internal fun Route.configureBotGeoRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotGeoQueryRoutes(
+    configureBotChatQueryTableRoutes(
+        specs = BOT_CHAT_QUERY_TABLE.filter { it.command == "listChatPolls" || it.command == "getChatHistory" },
         conversationParticipantRepo = conversationParticipantRepo,
-        serviceMessageRepo = serviceMessageRepo,
         botSendRateLimiter = botSendRateLimiter,
-        json = json,
+        serviceMessageRepo = serviceMessageRepo,
     )
 
     configureBotGeoMiscRoutes(

@@ -20,7 +20,8 @@ internal fun Route.configureBotChatAdminRoutes(
         botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
-    configureBotChatAdminQueryRoutes(
+    configureBotChatQueryTableRoutes(
+        specs = BOT_CHAT_QUERY_TABLE.filter { it.command == "getChatAdministrators" },
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
     )

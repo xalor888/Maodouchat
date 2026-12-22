@@ -317,7 +317,7 @@ internal val BOT_WEBHOOK_INFO_READ_PROBE_ROUTES: List<BotReadProbeSpec> = listOf
  *
  * 未入表原因：
  * - `GET /api/bot/getMyStats`（BotPresentationWidgetsProbeRoutes.kt）：依赖 `participantRepository` 与 `BotRepository` 统计。
- * - `GET /api/bot/listChatPolls`、`GET /api/bot/getChatHistory`（BotGeoQueryRoutes.kt）：需 `chatId` 参数、成员校验、仓储查询及带 `chatId` 的命令日志。
+ * - `GET /api/bot/listChatPolls`、`GET /api/bot/getChatHistory`：已于 Batch 35 迁入 `BOT_CHAT_QUERY_TABLE`（`BotChatQueryTable.kt`），需 `chatId` 参数、成员校验、仓储查询及带 `chatId` 的命令日志。
  * - `GET /api/bot/health`、`GET /api/bot/getMe`：已于 Batch 34 迁入 `BOT_SELF_INFO_TABLE`（`BotSelfInfoTable.kt`），分别依赖 `countPendingUpdates`（且 `ok=bot.enabled`）与 `getMyCommands`（含嵌套 `commands` JSON）。
  * - `GET /api/bot/getWebhookInfo`、`GET /api/bot/webhookInfo`：单独列于 [BOT_WEBHOOK_INFO_READ_PROBE_ROUTES]，因依赖数据库 `countPendingUpdates`，不混入无 DB 的 12 条纯内存探针总表。
  */

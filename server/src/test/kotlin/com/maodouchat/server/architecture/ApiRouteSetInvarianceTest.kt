@@ -126,7 +126,10 @@ class ApiRouteSetInvarianceTest {
          * 源码字面量基线 263 → 265，运行时快照 590 → 592；
          * Batch 34 将 3 条 Bot 自述信息路由 `me`/`getMe`/`health` 收敛至
          * `BOT_SELF_INFO_TABLE` 的 `get(spec.path)`，此处同步移除这 3 条字面量
-         * （265 → 262，运行时 592 基线不变））。
+         * （265 → 262，运行时 592 基线不变）；
+         * Batch 35 将 5 条 Bot 只读会话查询路由 `getChatAdministrators`/`getChatPins`/
+         * `getChatHistory`/`listChatPolls`/`getChatMember` 收敛至 `BOT_CHAT_QUERY_TABLE`
+         * 的 `get(spec.path)`，此处同步移除这 5 条字面量（262 → 257，运行时 592 基线不变））。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -166,13 +169,9 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/dvz",
             "GET /api/bot/fwlz",
             "GET /api/bot/getChat",
-            "GET /api/bot/getChatAdministrators",
-            "GET /api/bot/getChatHistory",
             "GET /api/bot/getChatIds",
             "GET /api/bot/getChatInviteLink",
-            "GET /api/bot/getChatMember",
             "GET /api/bot/getChatMemberCount",
-            "GET /api/bot/getChatPins",
             "GET /api/bot/getCommandStats",
             "GET /api/bot/getFile",
             "GET /api/bot/getInviteLink",
@@ -183,7 +182,6 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/getSecretSurfaceFlags",
             "GET /api/bot/getUpdates",
             "GET /api/bot/listCapabilities",
-            "GET /api/bot/listChatPolls",
             "GET /api/bot/ndz",
             "GET /api/bot/shieldz",
             "GET /api/bot/simz",

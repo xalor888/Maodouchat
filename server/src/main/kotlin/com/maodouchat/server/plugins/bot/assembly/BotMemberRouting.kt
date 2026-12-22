@@ -16,7 +16,8 @@ internal fun Route.configureBotMemberRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotMemberQueryRoutes(
+    configureBotChatQueryTableRoutes(
+        specs = BOT_CHAT_QUERY_TABLE.filter { it.command == "getChatMember" },
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
     )

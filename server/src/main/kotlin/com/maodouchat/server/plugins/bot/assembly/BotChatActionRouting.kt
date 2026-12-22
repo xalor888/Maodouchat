@@ -16,5 +16,10 @@ internal fun Route.configureBotChatActionRoutes(
     json: Json,
 ) {
     configureBotChatActionWriteRoutes(userRepo, pinnedMessageRepo, conversationParticipantRepo, conversationQueryRepo, botSendRateLimiter, json)
-    configureBotChatActionQueryRoutes(conversationParticipantRepo, pinnedMessageRepo, botSendRateLimiter)
+    configureBotChatQueryTableRoutes(
+        specs = BOT_CHAT_QUERY_TABLE.filter { it.command == "getChatPins" },
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        pinnedMessageRepo = pinnedMessageRepo,
+    )
 }
