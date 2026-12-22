@@ -58,7 +58,8 @@
 ### 4.1 用户愿景未完成项
 
 - **第三方授权登录（OAuth2/OIDC）**：服务端闭环 + Android 登录入口 + 安全中心解绑 UI 已落地，并完成安全复核修复、字面量私网拦截 + DNS 解析结果拦截（JDK transport）、JWKS force 刷新 30s 冷却、TOTP fail-closed、**可选自动注册**与**可选已验证邮箱自动关联**、Android pendingAttempt 跨进程持久化（`1f2eb9980` / `80c699c02` / `858470c11` / `6ecc7db5d` / `6c7c9bfcb` / `ebe545506` / `ad5ace9da` / `8e4ba8df2` / `8b6329af8` / `e1a43e819` / `186530c9a` / `3fcf98a35` / `d3f950517` / `290a62300`）；自动关联默认关闭；真机浏览器→App 端到端仍未实测。
-- **Bot Inline Query / Mini App / WebApp**：无实现（能力清单已去掉虚报的 inline_query 等类型）。
+- **Bot Inline Query**：**服务端最小实现已落地**（`ea208adf7`：用户发起 `POST /api/chats/{chatId}/inline-query` → bot `getUpdates` 消费 `inline_query` update → `POST /api/bot/answerInlineQuery` → 用户 `GET /api/chats/{chatId}/inline-query/{id}` 拉取 PENDING/READY；结果存有界内存注册表 TTL 120s/4096 条、无 DB 迁移；新增 13 条测试）。**仍未做**：客户端 inline 输入 UI、跨实例共享存储（现为单实例内存态）。
+- **Bot Mini App / WebApp / initData**：仍无实现。
 - **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群评论区、@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
 - **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；**`lite` 单容器档已落地**（`ebe74c2e0`：`SERVER_PROFILE=lite` + `LITE_EMBEDDED_H2=true` 显式 opt-in 放行嵌入式 H2 文件库，`deploy/docker-compose.lite.yml` 仅 1 个 server 容器、无 Caddy/PostgreSQL/Redis；实测 `/health/ready` 200、`/admin/*` 与 `/api/bot/*` 在 lite 档 404）。**仍未做**：真正单二进制（native image）打包、SQLite 方言支持（当前用 H2 文件库）、多节点/高可用。
