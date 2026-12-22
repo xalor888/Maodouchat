@@ -112,7 +112,27 @@ internal fun ChatDetailLowerDialogHost(
             onEditDraft = { drafts.editDraft = it },
             onReplyTarget = { targets.replyTarget = it },
             onSelectedMessageIds = { drafts.selectedMessageIds = it },
+            onMessageForComments = { messageActions.messageForComments = it },
         )
+    }
+
+    messageActions.messageForComments?.let { commentMessage ->
+        val channelId = state.chat?.takeIf { it.isChannel }?.id.orEmpty()
+        if (channelId.isNotBlank() && commentMessage.id.isNotBlank()) {
+            val authorNamesById = state.chat?.participants
+                ?.associate { it.id to it.displayName }
+                .orEmpty()
+            ChannelCommentsSheet(
+                channelId = channelId,
+                postId = commentMessage.id,
+                currentUserId = state.currentUserId,
+                tokenProvider = { viewModel.token },
+                authorNamesById = authorNamesById,
+                onDismiss = { messageActions.messageForComments = null },
+            )
+        } else {
+            messageActions.messageForComments = null
+        }
     }
 
     messageActions.messageToInfo?.let { message ->

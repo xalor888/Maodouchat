@@ -3345,4 +3345,19 @@
     <string name="chat_inline_query_error_expired">Query expired. Please search again.</string>
     <string name="chat_inline_query_error_bad_request">Invalid query or query is too long</string>
     <string name="chat_inline_query_error_network">Network or server error. Please retry.</string>
+    <!-- Channel Post Comments -->
+    <string name="channel_comments_title">Comments</string>
+    <string name="channel_comments_empty">No comments yet</string>
+    <string name="channel_comments_input_hint">Write a comment…</string>
+    <string name="channel_comments_retry">Retry</string>
+    <string name="channel_comments_load_more">Load more comments</string>
+    <string name="channel_comments_error_invalid">Comment must be between 1 and %1$d characters</string>
+    <string name="channel_comments_error_empty">Comment cannot be empty</string>
+    <string name="channel_comments_error_too_long">Comment cannot exceed %1$d characters</string>
+    <string name="channel_comments_error_not_bound">This channel has no linked discussion group yet</string>
+    <string name="channel_comments_error_member_required">You are not a member of this channel\'s discussion group</string>
+    <string name="channel_comments_error_not_found">Post or channel not found</string>
+    <string name="channel_comments_error_not_channel">Comments are only available for channel posts</string>
+    <string name="channel_comments_error_rate_limited">Too many comments. Please try again later.</string>
+    <string name="channel_comments_error_network">Network or server error. Please retry.</string>
 </resources>

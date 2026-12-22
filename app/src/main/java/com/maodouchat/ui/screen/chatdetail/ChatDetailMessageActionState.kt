@@ -62,6 +62,9 @@ internal class ChatDetailMessageActionState {
     /** 已读回执面板（`ChatDetailReadReceiptsSheet`）。 */
     var messageForReadReceipts by mutableStateOf<Message?>(null)
 
+    /** 频道帖子评论面板（`ChannelCommentsSheet`）。 */
+    var messageForComments by mutableStateOf<Message?>(null)
+
     /** AI 图片分析模式选择。 */
     var messageToAnalyzeImage by mutableStateOf<Message?>(null)
 

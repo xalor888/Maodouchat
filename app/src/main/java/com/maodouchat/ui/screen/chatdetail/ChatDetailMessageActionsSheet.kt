@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.isMessageForwardable
+import com.maodouchat.domain.conversation.isMessageGestureEligible
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
@@ -57,6 +58,7 @@ internal fun ChatDetailMessageActionsSheet(
     onEditDraft: (String) -> Unit,
     onReplyTarget: (Message?) -> Unit,
     onSelectedMessageIds: (Set<String>) -> Unit,
+    onMessageForComments: ((Message?) -> Unit)? = null,
 ) {
         val isOwn = message.senderId == state.currentUserId
         val withinEditWindow = MessageEditWindowPolicy.withinWindow(System.currentTimeMillis(), message.timestamp)
@@ -93,6 +95,20 @@ internal fun ChatDetailMessageActionsSheet(
                         onViewReplies = { viewModel.openThread(message.id) },
                         onMessageToActions = onMessageToActions,
                     )
+                    if (
+                        state.chat?.isChannel == true &&
+                        message.id.isNotBlank() &&
+                        isMessageGestureEligible(message.type) &&
+                        onMessageForComments != null
+                    ) {
+                        MessageActionSheetItem(
+                            label = stringResource(R.string.channel_comments_title),
+                            onClick = {
+                                onMessageForComments(message)
+                                onMessageToActions(null)
+                            },
+                        )
+                    }
                     ChatDetailMessageCopyActions(
                         message = message,
                         state = state,

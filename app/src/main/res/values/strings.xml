@@ -3303,4 +3303,19 @@
     <string name="chat_inline_query_error_expired">查询已过期，请重新查询</string>
     <string name="chat_inline_query_error_bad_request">查询参数无效或超出长度限制</string>
     <string name="chat_inline_query_error_network">网络或服务异常，请重试</string>
+    <!-- Channel Post Comments -->
+    <string name="channel_comments_title">评论</string>
+    <string name="channel_comments_empty">暂无评论，来说点什么吧</string>
+    <string name="channel_comments_input_hint">写下你的评论…</string>
+    <string name="channel_comments_retry">重试</string>
+    <string name="channel_comments_load_more">加载更多评论</string>
+    <string name="channel_comments_error_invalid">评论内容无效，长度需在 1–%1$d 字符之间</string>
+    <string name="channel_comments_error_empty">评论内容不能为空</string>
+    <string name="channel_comments_error_too_long">评论长度不能超过 %1$d 个字符</string>
+    <string name="channel_comments_error_not_bound">该频道尚未绑定讨论群，暂不支持评论</string>
+    <string name="channel_comments_error_member_required">你不是该频道讨论群成员，加入后才能查看或发表评论</string>
+    <string name="channel_comments_error_not_found">帖子或频道不存在，可能已被删除</string>
+    <string name="channel_comments_error_not_channel">仅频道支持帖子评论</string>
+    <string name="channel_comments_error_rate_limited">评论过于频繁，请稍后再试</string>
+    <string name="channel_comments_error_network">网络或服务异常，请重试</string>
 </resources>
