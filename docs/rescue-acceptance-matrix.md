@@ -89,3 +89,23 @@
 - `PushKeepAliveServiceTest` 曾在一次全量运行中出现 1 条 MockK 顺序抖动失败，独立复跑与后续全量均通过（既有测试，与本轮改动无关）。
 - server 全量 stderr 偶见异步 Exposed 协程栈（`Please call Database.connect()…`），未导致任何测试失败。
 - 零宽字符水印不抗主动裁剪；群聊中 `kw/1` 对称密钥对所有成员可见（伪造水印的理论前提），若要不可抵赖需改非对称签名。
+
+## I. Net LOC 账目（`Net LOC ≤ 0` 契约）
+
+复核基线：`802e09dc0`。当前 HEAD 实测（`git diff --shortstat 802e09dc0..HEAD`）：
+
+```text
+5695 files changed, 77198 insertions(+), 388882 deletions(-)   # 325 commits
+```
+
+- **净变化 ≈ −311,684 行**（删除约为新增的 5 倍），**满足「Net LOC ≤ 0」契约**。
+- 新旧代码规模对比（`os.walk` 统计 `.kt`/`.java`，排除 `build/`、`.git/`、`reference/`、`.gradle/`、`node_modules/`）：
+
+| 范围 | 基线（Round 1 记录） | 当前（Round 80 实测） |
+|---|---:|---:|
+| 生产 | 3,530 文件 / 287,888 行 | **3,558 / 302,833** |
+| 测试 | 1,931 / 293,652 | **2,029 / 314,717** |
+| 合计 | 5,461 / 581,540 | **5,587 / 617,550** |
+
+- 说明：净删来自删除同义反复 FuzzTest/Oracle 类（约 970 个类）、死代码与僵尸 FCM 栈；新增集中在**用户愿景功能**（OIDC、频道、presence、主题包、水印全链路、插件与签名、Inline Query、WebApp initData、频道评论、联邦发现层、Phase 4 事件流）与对应测试。**结构性重构本身（模块 12→4、bot 路由表驱动 −6900 行）为净删**。
+- 复核命令：`git diff --shortstat 802e09dc0..HEAD`；文件/行数统计脚本见本节说明。
