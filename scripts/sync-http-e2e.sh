@@ -10,7 +10,9 @@
 #      无 since 续拉与增量验证、conversationId 过滤、跨用户/非群成员隔离、400 非法参数、
 #      真实 WebSocket 建连/断开与 PRESENCE 事件及 30s 节流/隔离验证、
 #      真实 Bot 创建/入群/发消息 -> GROUP_MESSAGE/MESSAGE 事件与隔离验证、
-#      真实 E2EE libsignal 加密 -> POST /api/v2/messages -> MESSAGE 事件/隔离/负向校验）；
+#      真实 E2EE libsignal 加密 -> POST /api/v2/messages -> MESSAGE 事件/隔离/负向校验、
+#      接收侧 GET /api/v2/inbox 拉取 + libsignal 解密回环 + POST /api/v2/inbox/ack、
+#      群聊 SENDER_KEY + DATA -> GROUP_MESSAGE 哨兵/隔离/错误 groupRevision 拒绝）；
 #   5) 无论成败清理本次服务端进程、临时目录，失败时输出服务端日志尾部与最后响应体。
 #
 # 依赖：bash、curl、python3（含 websockets）、java（使用服务端自带 libsignal-client，无新增依赖）。
@@ -169,6 +171,8 @@ import org.signal.libsignal.protocol.IdentityKey;
 import org.signal.libsignal.protocol.IdentityKeyPair;
 import org.signal.libsignal.protocol.ecc.Curve;
 import org.signal.libsignal.protocol.ecc.ECKeyPair;
+import org.signal.libsignal.protocol.state.PreKeyRecord;
+import org.signal.libsignal.protocol.state.SignedPreKeyRecord;
 
 public class GenKeys {
     public static void main(String[] args) throws Exception {
@@ -179,11 +183,12 @@ public class GenKeys {
         ECKeyPair spk = Curve.generateKeyPair();
         byte[] sig = Curve.calculateSignature(ik.getPrivateKey(), spk.getPublicKey().serialize());
         Base64.Encoder enc = Base64.getEncoder();
-        if (args.length >= 3 && !args[2].isEmpty()) {
-            IdentityKeyPair ikPair = new IdentityKeyPair(new IdentityKey(ik.getPublicKey()), ik.getPrivateKey());
-            String state = registrationId + "\n" + enc.encodeToString(ikPair.serialize()) + "\n";
-            Files.writeString(Path.of(args[2]), state, StandardCharsets.UTF_8);
-        }
+        StringBuilder state = new StringBuilder();
+        IdentityKeyPair ikPair = new IdentityKeyPair(new IdentityKey(ik.getPublicKey()), ik.getPrivateKey());
+        SignedPreKeyRecord spkRec = new SignedPreKeyRecord(1, System.currentTimeMillis(), spk, sig);
+        state.append(registrationId).append("\n");
+        state.append(enc.encodeToString(ikPair.serialize())).append("\n");
+        state.append(enc.encodeToString(spkRec.serialize())).append("\n");
         StringBuilder sb = new StringBuilder();
         sb.append("{");
         sb.append("\"registrationId\":").append(registrationId).append(",");
@@ -197,10 +202,15 @@ public class GenKeys {
         for (int i = 1; i <= 12; i++) {
             if (i > 1) sb.append(",");
             ECKeyPair pk = Curve.generateKeyPair();
+            PreKeyRecord pkRec = new PreKeyRecord(i, pk);
+            state.append(enc.encodeToString(pkRec.serialize())).append("\n");
             sb.append("{\"keyId\":").append(i).append(",\"publicKey\":\"")
               .append(enc.encodeToString(pk.getPublicKey().serialize())).append("\"}");
         }
         sb.append("]}");
+        if (args.length >= 3 && !args[2].isEmpty()) {
+            Files.writeString(Path.of(args[2]), state.toString(), StandardCharsets.UTF_8);
+        }
         System.out.println(sb.toString());
     }
 }
@@ -270,6 +280,176 @@ public class EncryptMsg {
         }
         byte[] serialized = ct.serialize();
         System.out.println("{\"ciphertextType\":\"" + ctType + "\",\"ciphertext\":\"" + enc.encodeToString(serialized) + "\",\"rawType\":" + ct.getType() + ",\"ciphertextBytes\":" + serialized.length + "}");
+    }
+}
+JAVA
+}
+
+# 使用 libsignal-client 用接收者私钥 + preKey/signedPreKey 解密一条消息（供步骤 17b 使用）
+write_decrypt_java() {
+  cat >"$TMP_DIR/DecryptMsg.java" <<'JAVA'
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import org.signal.libsignal.protocol.IdentityKeyPair;
+import org.signal.libsignal.protocol.SessionCipher;
+import org.signal.libsignal.protocol.SignalProtocolAddress;
+import org.signal.libsignal.protocol.message.PreKeySignalMessage;
+import org.signal.libsignal.protocol.message.SignalMessage;
+import org.signal.libsignal.protocol.state.PreKeyRecord;
+import org.signal.libsignal.protocol.state.SignedPreKeyRecord;
+import org.signal.libsignal.protocol.state.impl.InMemorySignalProtocolStore;
+
+public class DecryptMsg {
+    private static String jsonStr(String s) {
+        StringBuilder sb = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\\': sb.append("\\\\"); break;
+                case '"': sb.append("\\\""); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
+            }
+        }
+        sb.append("\"");
+        return sb.toString();
+    }
+
+    public static void main(String[] args) throws Exception {
+        Base64.Decoder dec = Base64.getDecoder();
+        List<String> lines = Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8);
+        int regId = Integer.parseInt(lines.get(0).trim());
+        IdentityKeyPair ikPair = new IdentityKeyPair(dec.decode(lines.get(1).trim()));
+        SignedPreKeyRecord spkRec = new SignedPreKeyRecord(dec.decode(lines.get(2).trim()));
+
+        InMemorySignalProtocolStore store = new InMemorySignalProtocolStore(ikPair, regId);
+        store.storeSignedPreKey(spkRec.getId(), spkRec);
+        for (int i = 3; i < lines.size(); i++) {
+            String l = lines.get(i).trim();
+            if (l.isEmpty()) continue;
+            PreKeyRecord pkRec = new PreKeyRecord(dec.decode(l));
+            store.storePreKey(pkRec.getId(), pkRec);
+        }
+
+        String senderUserId = args[1];
+        int senderDeviceId = Integer.parseInt(args[2]);
+        String ctType = args[3];
+        byte[] ctBytes = dec.decode(args[4]);
+
+        SignalProtocolAddress senderAddr = new SignalProtocolAddress(senderUserId, senderDeviceId);
+        SessionCipher cipher = new SessionCipher(store, senderAddr);
+        byte[] ptBytes;
+        String preKeyIdUsed = "null";
+        int signedPreKeyIdUsed = -1;
+        if ("PREKEY".equals(ctType)) {
+            PreKeySignalMessage msg = new PreKeySignalMessage(ctBytes);
+            preKeyIdUsed = msg.getPreKeyId().map(Object::toString).orElse("null");
+            signedPreKeyIdUsed = msg.getSignedPreKeyId();
+            ptBytes = cipher.decrypt(msg);
+        } else if ("SIGNAL".equals(ctType)) {
+            ptBytes = cipher.decrypt(new SignalMessage(ctBytes));
+        } else {
+            throw new IllegalArgumentException("Unsupported ciphertextType: " + ctType);
+        }
+        String plaintext = new String(ptBytes, StandardCharsets.UTF_8);
+        System.out.println("{\"plaintext\":" + jsonStr(plaintext) + ",\"plaintextBytes\":" + ptBytes.length + ",\"preKeyIdUsed\":" + preKeyIdUsed + ",\"signedPreKeyIdUsed\":" + signedPreKeyIdUsed + "}");
+    }
+}
+JAVA
+}
+
+# 使用 libsignal-client 生成真实 SenderKeyDistributionMessage（PREKEY 封装）与群数据密文（SENDER_KEY，供步骤 18a 使用）
+write_group_encrypt_java() {
+  cat >"$TMP_DIR/GroupEncrypt.java" <<'JAVA'
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+import org.signal.libsignal.protocol.IdentityKey;
+import org.signal.libsignal.protocol.IdentityKeyPair;
+import org.signal.libsignal.protocol.SessionBuilder;
+import org.signal.libsignal.protocol.SessionCipher;
+import org.signal.libsignal.protocol.SignalProtocolAddress;
+import org.signal.libsignal.protocol.ecc.Curve;
+import org.signal.libsignal.protocol.ecc.ECPublicKey;
+import org.signal.libsignal.protocol.groups.GroupCipher;
+import org.signal.libsignal.protocol.groups.GroupSessionBuilder;
+import org.signal.libsignal.protocol.message.CiphertextMessage;
+import org.signal.libsignal.protocol.message.SenderKeyDistributionMessage;
+import org.signal.libsignal.protocol.state.PreKeyBundle;
+import org.signal.libsignal.protocol.state.impl.InMemorySignalProtocolStore;
+
+public class GroupEncrypt {
+    public static void main(String[] args) throws Exception {
+        Base64.Decoder dec = Base64.getDecoder();
+        Base64.Encoder enc = Base64.getEncoder();
+
+        List<String> senderLines = Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8);
+        int senderRegId = Integer.parseInt(senderLines.get(0).trim());
+        IdentityKeyPair senderIkPair = new IdentityKeyPair(dec.decode(senderLines.get(1).trim()));
+        String senderUserId = args[1];
+        int senderDeviceId = Integer.parseInt(args[2]);
+
+        String recipientUserId = args[3];
+        int regId = Integer.parseInt(args[4]);
+        int deviceId = Integer.parseInt(args[5]);
+        IdentityKey identityKey = new IdentityKey(dec.decode(args[6]), 0);
+        int signedPreKeyId = Integer.parseInt(args[7]);
+        ECPublicKey signedPreKey = Curve.decodePoint(dec.decode(args[8]), 0);
+        byte[] signedPreKeySig = dec.decode(args[9]);
+        int preKeyId = PreKeyBundle.NULL_PRE_KEY_ID;
+        ECPublicKey preKey = null;
+        if (!args[10].isEmpty() && !"null".equals(args[10]) && !args[11].isEmpty() && !"null".equals(args[11])) {
+            preKeyId = Integer.parseInt(args[10]);
+            preKey = Curve.decodePoint(dec.decode(args[11]), 0);
+        }
+        String plaintext = args[12];
+
+        InMemorySignalProtocolStore store = new InMemorySignalProtocolStore(senderIkPair, senderRegId);
+        SignalProtocolAddress selfAddr = new SignalProtocolAddress(senderUserId, senderDeviceId);
+        SignalProtocolAddress recAddr = new SignalProtocolAddress(recipientUserId, deviceId);
+        UUID distributionId = UUID.randomUUID();
+
+        SenderKeyDistributionMessage skdm = new GroupSessionBuilder(store).create(selfAddr, distributionId);
+        byte[] skdmBytes = skdm.serialize();
+
+        PreKeyBundle bundle = new PreKeyBundle(
+            regId, deviceId, preKeyId, preKey,
+            signedPreKeyId, signedPreKey, signedPreKeySig, identityKey
+        );
+        new SessionBuilder(store, recAddr).process(bundle);
+        CiphertextMessage skdmCt = new SessionCipher(store, recAddr).encrypt(skdmBytes);
+        String skdmCtType = skdmCt.getType() == CiphertextMessage.PREKEY_TYPE ? "PREKEY" : "SIGNAL";
+        byte[] skdmCtBytes = skdmCt.serialize();
+
+        CiphertextMessage grpCt = new GroupCipher(store, selfAddr).encrypt(
+            distributionId, plaintext.getBytes(StandardCharsets.UTF_8)
+        );
+        byte[] grpCtBytes = grpCt.serialize();
+        if (grpCt.getType() != CiphertextMessage.SENDERKEY_TYPE) {
+            throw new IllegalStateException("Unexpected group ciphertext type: " + grpCt.getType());
+        }
+
+        System.out.println(
+            "{\"distributionId\":\"" + distributionId + "\"," +
+            "\"skdmRawBytes\":" + skdmBytes.length + "," +
+            "\"skdmCiphertextType\":\"" + skdmCtType + "\"," +
+            "\"skdmCiphertext\":\"" + enc.encodeToString(skdmCtBytes) + "\"," +
+            "\"skdmCiphertextBytes\":" + skdmCtBytes.length + "," +
+            "\"groupCiphertextType\":\"SENDER_KEY\"," +
+            "\"groupRawType\":" + grpCt.getType() + "," +
+            "\"groupCiphertext\":\"" + enc.encodeToString(grpCtBytes) + "\"," +
+            "\"groupCiphertextBytes\":" + grpCtBytes.length + "}"
+        );
     }
 }
 JAVA
@@ -1144,5 +1324,350 @@ assert not any(e.get("payloadRef") in bad_ids for e in events), f"rejected messa
 check_no_extra_msg "u1" "$U1_TOKEN" "$((PREV_U1_CHAT1_MSG_COUNT + 1))" "$U1_E2EE_PTS"
 check_no_extra_msg "u2" "$U2_TOKEN" "$((PREV_U2_CHAT1_MSG_COUNT + 1))" "$U2_E2EE_PTS"
 pass "16e. 负向发送均被 4xx 拒绝且未新增 MESSAGE (empty=${NEG_EMPTY_STATUS}, omit=${NEG_OMIT_STATUS}, non_member=${NEG_NONMEM_STATUS}; u1/u2 MESSAGE 计数均保持 $((PREV_U1_CHAT1_MSG_COUNT + 1)))"
+
+# 17. 接收侧解密回环（1:1）：u2 GET /api/v2/inbox -> libsignal 解密 -> POST /api/v2/inbox/ack
+# 17a. u2 拉取收件箱，断言能拿到步骤 16b 发出的 messageId 对应 envelope
+http_req GET "/api/v2/inbox?limit=100" "$U2_TOKEN"
+assert_status 200 "17a. u2 GET /api/v2/inbox"
+U2_INBOX_BODY="$LAST_BODY"
+ENV_FIELDS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+target_mid, target_cid = sys.argv[2], sys.argv[3]
+envs = d.get("envelopes", [])
+matches = [e for e in envs if e.get("messageId") == target_mid and e.get("conversationId") == target_cid]
+assert len(matches) == 1, f"expected 1 envelope for messageId={target_mid}, got matches={len(matches)}, envelopes={envs}"
+e = matches[0]
+assert e.get("senderUserId") == "u1" and e.get("senderDeviceId") == 1, f"unexpected sender: {e}"
+assert e.get("kind") == "DATA", f"unexpected kind: {e}"
+assert e.get("ciphertextType") in ("PREKEY", "SIGNAL"), f"unexpected ciphertextType: {e}"
+assert e.get("ciphertext"), f"empty ciphertext: {e}"
+print(e["envelopeId"])
+print(e["sequence"])
+print(e["ciphertextType"])
+print(e["ciphertext"])
+print(e["senderUserId"])
+print(e["senderDeviceId"])
+' "$E2EE_MSG_ID" "$CHAT1_ID")"
+U2_ENV_ID="$(printf '%s\n' "$ENV_FIELDS" | sed -n '1p')"
+U2_ENV_SEQ="$(printf '%s\n' "$ENV_FIELDS" | sed -n '2p')"
+U2_ENV_CT_TYPE="$(printf '%s\n' "$ENV_FIELDS" | sed -n '3p')"
+U2_ENV_CT_B64="$(printf '%s\n' "$ENV_FIELDS" | sed -n '4p')"
+U2_ENV_SENDER="$(printf '%s\n' "$ENV_FIELDS" | sed -n '5p')"
+U2_ENV_SENDER_DEV="$(printf '%s\n' "$ENV_FIELDS" | sed -n '6p')"
+echo "INFO: u2_inbox_envelope={\"envelopeId\":\"${U2_ENV_ID}\",\"sequence\":${U2_ENV_SEQ},\"messageId\":\"${E2EE_MSG_ID}\",\"ciphertextType\":\"${U2_ENV_CT_TYPE}\",\"senderUserId\":\"${U2_ENV_SENDER}\",\"senderDeviceId\":${U2_ENV_SENDER_DEV},\"ctB64Len\":${#U2_ENV_CT_B64}}"
+pass "17a. u2 GET /api/v2/inbox -> 200，拿到 envelope (envelopeId=${U2_ENV_ID}, messageId=${E2EE_MSG_ID}, ciphertextType=${U2_ENV_CT_TYPE}, sequence=${U2_ENV_SEQ})"
+
+# 17b. u2 用 libsignal（自身身份密钥 + signedPreKey + preKeys）解密 envelope，断言还原明文与 16a 原文完全一致
+write_decrypt_java
+U2_DEC_JSON="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/DecryptMsg.java" \
+  "$TMP_DIR/u2_identity.txt" "$U2_ENV_SENDER" "$U2_ENV_SENDER_DEV" "$U2_ENV_CT_TYPE" "$U2_ENV_CT_B64")"
+echo "INFO: u2_decrypted=${U2_DEC_JSON}"
+U2_DEC_PLAINTEXT="$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+expected = sys.argv[2]
+actual = d.get("plaintext", "")
+assert actual == expected, f"plaintext mismatch: expected={expected!r}, actual={actual!r}"
+print(actual)
+' "$U2_DEC_JSON" "$E2EE_PLAINTEXT")"
+pass "17b. u2 libsignal 解密成功，明文与 16a 原文一致 (plaintext=\"${U2_DEC_PLAINTEXT}\", bytes=${#U2_DEC_PLAINTEXT})"
+
+# 17c. u2 POST /api/v2/inbox/ack 确认消费，再次 GET /api/v2/inbox 断言该 envelope 不再返回
+http_req POST "/api/v2/inbox/ack" "$U2_TOKEN" "{\"envelopeIds\":[\"${U2_ENV_ID}\"]}"
+assert_status 200 "17c. u2 POST /api/v2/inbox/ack"
+U2_ACK_BODY="$LAST_BODY"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d.get("acknowledged") == 1, f"expected acknowledged=1, got {d}"
+'
+echo "INFO: u2_inbox_ack=${U2_ACK_BODY}"
+
+http_req GET "/api/v2/inbox?limit=100" "$U2_TOKEN"
+assert_status 200 "17c. ack 后 u2 复查 GET /api/v2/inbox"
+U2_INBOX_AFTER_ACK="$LAST_BODY"
+echo "INFO: u2_inbox_after_ack=${U2_INBOX_AFTER_ACK}"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+eid, mid = sys.argv[2], sys.argv[3]
+envs = d.get("envelopes", [])
+left = [e for e in envs if e.get("envelopeId") == eid or e.get("messageId") == mid]
+assert not left, f"envelope still returned after ack: {left}"
+' "$U2_ENV_ID" "$E2EE_MSG_ID"
+pass "17c. u2 POST /api/v2/inbox/ack -> 200 (${U2_ACK_BODY})，复查 inbox 不再返回 envelopeId=${U2_ENV_ID}"
+
+# 18. 群聊哨兵（GROUP_MESSAGE）：u2 入群 grp1 -> SENDER_KEY 控制消息 + 群 DATA 消息 -> 成员可见 / 非成员不可见 / 错误 groupRevision 拒绝
+# 18a前置. 查看 grp1 当前快照，邀请 u2 并由 u2 接受邀请入群
+http_req GET "/api/v2/conversations/${GRP1_ID}/snapshot" "$U1_TOKEN"
+assert_status 200 "18a前置. u1 读取 grp1 初始快照"
+GRP1_SNAP_BEFORE="$LAST_BODY"
+echo "INFO: grp1_snapshot_before_u2=${GRP1_SNAP_BEFORE}"
+
+http_req POST "/api/chats/${GRP1_ID}/members" "$U1_TOKEN" '{"participantIds":["u2"]}'
+assert_status_2xx "18a前置. u1 邀请 u2 加入 grp1"
+echo "INFO: grp1_invite_u2=${LAST_BODY}"
+
+http_req GET "/api/group-invitations" "$U2_TOKEN"
+assert_status 200 "18a前置. u2 获取群邀请列表"
+U2_INVITES_BODY="$LAST_BODY"
+GRP1_INVITE_ID="$(json_py '
+import json, sys
+items = json.loads(sys.argv[1])
+grp1 = sys.argv[2]
+matches = [x for x in items if x.get("chatId") == grp1 and x.get("status", "PENDING") == "PENDING"]
+assert len(matches) == 1, f"expected 1 pending invite for grp1={grp1}, got {items}"
+print(matches[0]["id"])
+' "$GRP1_ID")"
+
+http_req POST "/api/group-invitations/${GRP1_INVITE_ID}/accept" "$U2_TOKEN"
+assert_status 200 "18a前置. u2 接受 grp1 群邀请"
+echo "INFO: grp1_u2_accept=${LAST_BODY}"
+
+http_req GET "/api/v2/conversations/${GRP1_ID}/snapshot" "$U1_TOKEN"
+assert_status 200 "18a前置. u1 读取 u2 入群后 grp1 快照"
+GRP1_SNAP_AFTER="$LAST_BODY"
+echo "INFO: grp1_snapshot_after_u2=${GRP1_SNAP_AFTER}"
+GRP1_SNAP_PARSED="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d.get("isGroup") is True, f"expected isGroup=true: {d}"
+rev = d.get("memberRevision")
+assert isinstance(rev, int) and rev >= 1, f"invalid memberRevision: {d}"
+pids = d.get("participantUserIds", [])
+assert "u1" in pids and "u2" in pids, f"expected u1 and u2 in grp1: {pids}"
+targets = d.get("targets", [])
+assert any(t["userId"] == "u2" and t["deviceId"] == 1 for t in targets), f"expected u2:1 in targets: {targets}"
+print(rev)
+print(",".join(str(t["userId"]) + ":" + str(t["deviceId"]) for t in targets))
+')"
+GRP1_REV="$(printf '%s\n' "$GRP1_SNAP_PARSED" | sed -n '1p')"
+GRP1_TARGETS_STR="$(printf '%s\n' "$GRP1_SNAP_PARSED" | sed -n '2p')"
+
+# 记录发送前 u1 与 u2 在 grp1 的水位与 GROUP_MESSAGE 计数
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U1_TOKEN"
+assert_status 200 "18a前置. u1 读取发送前 grp1 事件水位"
+read -r PREV_U1_GRP1_MAX_PTS PREV_U1_GRP1_GM_COUNT <<<"$(json_py '
+import json, sys
+events = json.loads(sys.argv[1]).get("events", [])
+mx = max((e["pts"] for e in events), default=0)
+cnt = sum(1 for e in events if e.get("kind") == "GROUP_MESSAGE")
+print(mx, cnt)
+')"
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U2_TOKEN"
+assert_status 200 "18a前置. u2 读取发送前 grp1 事件水位"
+read -r PREV_U2_GRP1_MAX_PTS PREV_U2_GRP1_GM_COUNT <<<"$(json_py '
+import json, sys
+events = json.loads(sys.argv[1]).get("events", [])
+mx = max((e["pts"] for e in events), default=0)
+cnt = sum(1 for e in events if e.get("kind") == "GROUP_MESSAGE")
+print(mx, cnt)
+')"
+
+# 18a. u1 生成真实 libsignal SenderKeyDistributionMessage + GroupCipher 密文，先发 kind=SENDER_KEY，再发 kind=DATA
+http_req GET "/api/keys/u2/prekey-bundle" "$U1_TOKEN"
+assert_status 200 "18a. u1 GET /api/keys/u2/prekey-bundle (SenderKey 分发)"
+U2_BUNDLE2_FIELDS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+for k in ("registrationId", "deviceId", "identityKey", "signedPreKeyId", "signedPreKey", "signedPreKeySignature"):
+    assert d.get(k) not in (None, ""), f"missing bundle field {k}: {d}"
+print(d["registrationId"])
+print(d["deviceId"])
+print(d["identityKey"])
+print(d["signedPreKeyId"])
+print(d["signedPreKey"])
+print(d["signedPreKeySignature"])
+print("" if d.get("preKeyId") is None else d["preKeyId"])
+print("" if d.get("preKey") is None else d["preKey"])
+')"
+G_U2_REG_ID="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '1p')"
+G_U2_DEV_ID="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '2p')"
+G_U2_IK="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '3p')"
+G_U2_SPK_ID="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '4p')"
+G_U2_SPK="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '5p')"
+G_U2_SPK_SIG="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '6p')"
+G_U2_PREKEY_ID="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '7p')"
+G_U2_PREKEY="$(printf '%s\n' "$U2_BUNDLE2_FIELDS" | sed -n '8p')"
+
+write_group_encrypt_java
+GRP_E2EE_PLAINTEXT="sync-e2e-group-e2ee-msg-${PORT}"
+GRP_ENC_JSON="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/GroupEncrypt.java" \
+  "$TMP_DIR/u1_identity.txt" "u1" 1 \
+  "u2" "$G_U2_REG_ID" "$G_U2_DEV_ID" "$G_U2_IK" \
+  "$G_U2_SPK_ID" "$G_U2_SPK" "$G_U2_SPK_SIG" \
+  "$G_U2_PREKEY_ID" "$G_U2_PREKEY" \
+  "$GRP_E2EE_PLAINTEXT")"
+GRP_ENC_FIELDS="$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+print(d["distributionId"])
+print(d["skdmRawBytes"])
+print(d["skdmCiphertextType"])
+print(d["skdmCiphertextBytes"])
+print(d["skdmCiphertext"])
+print(d["groupCiphertextType"])
+print(d["groupRawType"])
+print(d["groupCiphertextBytes"])
+print(d["groupCiphertext"])
+' "$GRP_ENC_JSON")"
+GRP_DIST_ID="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '1p')"
+GRP_SKDM_RAW_BYTES="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '2p')"
+GRP_SKDM_CT_TYPE="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '3p')"
+GRP_SKDM_CT_BYTES="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '4p')"
+GRP_SKDM_CT_B64="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '5p')"
+GRP_DATA_CT_TYPE="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '6p')"
+GRP_DATA_RAW_TYPE="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '7p')"
+GRP_DATA_CT_BYTES="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '8p')"
+GRP_DATA_CT_B64="$(printf '%s\n' "$GRP_ENC_FIELDS" | sed -n '9p')"
+
+GRP_SK_MSG_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+GRP_SK_TS="$(python3 -c 'import time; print(int(time.time() * 1000))')"
+GRP_SK_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts, rev, dev_id, ct_type, ct_b64 = sys.argv[1:8]
+print(json.dumps({
+    "id": mid,
+    "conversationId": cid,
+    "kind": "SENDER_KEY",
+    "clientTimestamp": int(ts),
+    "groupRevision": int(rev),
+    "attachmentIds": [],
+    "envelopes": [{"recipientUserId": "u2", "recipientDeviceId": int(dev_id), "ciphertextType": ct_type, "ciphertext": ct_b64}],
+}))
+' "$GRP_SK_MSG_ID" "$GRP1_ID" "$GRP_SK_TS" "$GRP1_REV" "$G_U2_DEV_ID" "$GRP_SKDM_CT_TYPE" "$GRP_SKDM_CT_B64")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$GRP_SK_REQ"
+assert_status_2xx "18a. u1 POST /api/v2/messages (kind=SENDER_KEY)"
+GRP_SK_STATUS="$LAST_STATUS"
+GRP_SK_RESP="$LAST_BODY"
+echo "INFO: grp1_sender_key_send status=${GRP_SK_STATUS} body=${GRP_SK_RESP} distId=${GRP_DIST_ID} skdmRawBytes=${GRP_SKDM_RAW_BYTES} skdmCtType=${GRP_SKDM_CT_TYPE} skdmCtBytes=${GRP_SKDM_CT_BYTES}"
+
+GRP_DATA_MSG_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+GRP_DATA_TS="$((GRP_SK_TS + 1))"
+GRP_DATA_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts, rev, dev_id, ct_type, ct_b64 = sys.argv[1:8]
+print(json.dumps({
+    "id": mid,
+    "conversationId": cid,
+    "kind": "DATA",
+    "clientTimestamp": int(ts),
+    "groupRevision": int(rev),
+    "attachmentIds": [],
+    "envelopes": [{"recipientUserId": "u2", "recipientDeviceId": int(dev_id), "ciphertextType": ct_type, "ciphertext": ct_b64}],
+}))
+' "$GRP_DATA_MSG_ID" "$GRP1_ID" "$GRP_DATA_TS" "$GRP1_REV" "$G_U2_DEV_ID" "$GRP_DATA_CT_TYPE" "$GRP_DATA_CT_B64")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$GRP_DATA_REQ"
+assert_status_2xx "18a. u1 POST /api/v2/messages (kind=DATA, grp1)"
+GRP_DATA_STATUS="$LAST_STATUS"
+GRP_DATA_RESP="$LAST_BODY"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+assert d.get("messageId") == sys.argv[2], f"messageId mismatch: {d}"
+assert d.get("envelopeCount") == 1, f"expected envelopeCount=1: {d}"
+' "$GRP_DATA_MSG_ID"
+echo "INFO: grp1_data_send status=${GRP_DATA_STATUS} body=${GRP_DATA_RESP} ctType=${GRP_DATA_CT_TYPE} rawType=${GRP_DATA_RAW_TYPE} ctBytes=${GRP_DATA_CT_BYTES}"
+pass "18a. u1 在 grp1 (memberRevision=${GRP1_REV}, targets=${GRP1_TARGETS_STR}) 先发 SENDER_KEY (${GRP_SK_STATUS}, id=${GRP_SK_MSG_ID}) 再发 DATA (${GRP_DATA_STATUS}, id=${GRP_DATA_MSG_ID}, ctType=${GRP_DATA_CT_TYPE}, ${GRP_DATA_CT_BYTES}B)"
+
+# 18b. 断言成员 u1 与成员 u2 各自 GET /api/v2/sync?conversationId=grp1 都出现同一条 GROUP_MESSAGE 哨兵（同一 pts、payloadRef=messageId）
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U1_TOKEN"
+assert_status 200 "18b. u1 GET /api/v2/sync (grp1)"
+U1_GRP1_AFTER="$LAST_BODY"
+echo "INFO: u1_grp1_sync_after_e2ee=${U1_GRP1_AFTER}"
+U1_GRP1_SENTINEL_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+grp1, sk_id, data_id, prev_max = sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"u1 grp1 pts not strictly ascending: {pts_list}"
+assert not any(e.get("payloadRef") == sk_id for e in events), f"SENDER_KEY control message should not emit sync event: {events}"
+matches = [e for e in events if e.get("kind") == "GROUP_MESSAGE" and e.get("conversationId") == grp1 and e.get("payloadRef") == data_id]
+assert len(matches) == 1, f"u1 expected 1 GROUP_MESSAGE for {data_id}, got matches={matches}, events={events}"
+pts = matches[0]["pts"]
+assert pts > prev_max, f"u1 GROUP_MESSAGE pts ({pts}) <= prev_max ({prev_max})"
+print(pts)
+' "$GRP1_ID" "$GRP_SK_MSG_ID" "$GRP_DATA_MSG_ID" "$PREV_U1_GRP1_MAX_PTS")"
+
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U2_TOKEN"
+assert_status 200 "18b. u2 GET /api/v2/sync (grp1)"
+U2_GRP1_AFTER="$LAST_BODY"
+echo "INFO: u2_grp1_sync_after_e2ee=${U2_GRP1_AFTER}"
+U2_GRP1_SENTINEL_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+grp1, sk_id, data_id, u1_pts = sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"u2 grp1 pts not strictly ascending: {pts_list}"
+assert not any(e.get("payloadRef") == sk_id for e in events), f"SENDER_KEY control message leaked into u2 sync: {events}"
+matches = [e for e in events if e.get("kind") == "GROUP_MESSAGE" and e.get("conversationId") == grp1 and e.get("payloadRef") == data_id]
+assert len(matches) == 1, f"u2 expected 1 GROUP_MESSAGE for {data_id}, got matches={matches}, events={events}"
+pts = matches[0]["pts"]
+assert pts == u1_pts, f"expected shared sentinel pts=={u1_pts}, got {pts}"
+print(pts)
+' "$GRP1_ID" "$GRP_SK_MSG_ID" "$GRP_DATA_MSG_ID" "$U1_GRP1_SENTINEL_PTS")"
+pass "18b. 成员 u1 与 u2 在 sync(grp1) 看到同一条 GROUP_MESSAGE 哨兵 (pts=${U1_GRP1_SENTINEL_PTS}, payloadRef=${GRP_DATA_MSG_ID}，SENDER_KEY 未产生同步事件)"
+
+# 18c. 非成员 u3 同 conversationId -> 不得看到该事件
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$U3_TOKEN"
+assert_status 200 "18c. u3 (非群成员) GET /api/v2/sync (grp1)"
+U3_GRP1_AFTER_E2EE="$LAST_BODY"
+echo "INFO: u3_grp1_sync_after_e2ee=${U3_GRP1_AFTER_E2EE}"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+data_id, s_pts = sys.argv[2], int(sys.argv[3])
+events = d.get("events", [])
+assert not any(e.get("pts") == s_pts or e.get("payloadRef") == data_id or e.get("kind") == "GROUP_MESSAGE" for e in events), f"u3 leaked GROUP_MESSAGE: {events}"
+assert events == [], f"non-member u3 leaked grp1 events: {d}"
+' "$GRP_DATA_MSG_ID" "$U1_GRP1_SENTINEL_PTS"
+pass "18c. 非成员 u3 sync(grp1) 返回空，未泄露 GROUP_MESSAGE 哨兵 (pts=${U1_GRP1_SENTINEL_PTS}, payloadRef=${GRP_DATA_MSG_ID})"
+
+# 18d. 反例：groupRevision 用错值发送 -> 断言服务端拒绝且不产生新事件
+NEG_REV_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+WRONG_REV="$((GRP1_REV + 999))"
+NEG_REV_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts, rev, dev_id, ct_type, ct_b64 = sys.argv[1:8]
+print(json.dumps({
+    "id": mid,
+    "conversationId": cid,
+    "kind": "DATA",
+    "clientTimestamp": int(ts),
+    "groupRevision": int(rev),
+    "attachmentIds": [],
+    "envelopes": [{"recipientUserId": "u2", "recipientDeviceId": int(dev_id), "ciphertextType": ct_type, "ciphertext": ct_b64}],
+}))
+' "$NEG_REV_ID" "$GRP1_ID" "$((GRP_DATA_TS + 1))" "$WRONG_REV" "$G_U2_DEV_ID" "$GRP_DATA_CT_TYPE" "$GRP_DATA_CT_B64")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$NEG_REV_REQ"
+assert_status_4xx "18d. 错误 groupRevision 应被拒绝"
+NEG_REV_STATUS="$LAST_STATUS"
+NEG_REV_BODY="$LAST_BODY"
+echo "INFO: neg_wrong_group_revision status=${NEG_REV_STATUS} sentRev=${WRONG_REV} expectedRev=${GRP1_REV} body=${NEG_REV_BODY}"
+
+check_no_extra_gm() {
+  local label="$1"
+  local token="$2"
+  local expected_cnt="$3"
+  local expected_pts="$4"
+  http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${GRP1_ID}" "$token"
+  assert_status 200 "18d. ${label} 复查 sync(grp1)"
+  json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+exp_cnt, exp_pts, bad_id = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+events = d.get("events", [])
+gms = [e for e in events if e.get("kind") == "GROUP_MESSAGE"]
+assert len(gms) == exp_cnt, f"GROUP_MESSAGE count changed: expected={exp_cnt}, got={len(gms)}, events={events}"
+assert gms[-1]["pts"] == exp_pts, f"last GROUP_MESSAGE pts changed: expected={exp_pts}, got={gms[-1]}"
+assert not any(e.get("payloadRef") == bad_id for e in events), f"rejected messageId leaked: {events}"
+' "$expected_cnt" "$expected_pts" "$NEG_REV_ID"
+}
+check_no_extra_gm "u1" "$U1_TOKEN" "$((PREV_U1_GRP1_GM_COUNT + 1))" "$U1_GRP1_SENTINEL_PTS"
+check_no_extra_gm "u2" "$U2_TOKEN" "$((PREV_U2_GRP1_GM_COUNT + 1))" "$U2_GRP1_SENTINEL_PTS"
+pass "18d. 错误 groupRevision=${WRONG_REV} (期望 ${GRP1_REV}) 被拒绝 -> HTTP ${NEG_REV_STATUS} (${NEG_REV_BODY})，且未产生新事件"
 
 echo "[sync-e2e] DONE: passed=${PASSED} failed=${FAILED}"
