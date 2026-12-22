@@ -65,7 +65,7 @@ dependencies {
     implementation("com.auth0:java-jwt:4.6.2")
 
     // Verify device-approval signatures made by Signal identity keys.
-    implementation("org.signal:libsignal-client:0.41.0")
+    implementation("org.signal:libsignal-client:0.86.5")
 
     // BCrypt
     implementation("at.favre.lib:bcrypt:0.10.2")
@@ -77,10 +77,10 @@ dependencies {
     implementation("com.sun.mail:jakarta.mail:2.0.2")
 
     // Logging
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     // 跨节点实时 fanout（Redis pub/sub）。单机部署不配置 REDIS_URL 时不建立连接。
     // 6.x 与 Ktor 2.3.7 的 Netty 4.1 对齐；7.x 会把 Netty 拉到 4.2，风险更大。
