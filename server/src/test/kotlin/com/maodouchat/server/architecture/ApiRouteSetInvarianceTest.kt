@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 271 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 269 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -96,8 +96,9 @@ class ApiRouteSetInvarianceTest {
          * `post(spec.path)`；Batch 25 将 6 条其余 service 消息发送路由 `sendCode`/`sendQuote`/
          * `sendChecklist`/`sendLocation`/`sendVenue`/`sendContact` 收敛至 `BOT_MISC_SEND_TABLE` 的
          * `post(spec.path)`；Batch 26 将 2 条成员升降权路由 `promoteChatMember`/`demoteChatMember`
-         * 收敛至 `BOT_MEMBER_ROLE_TABLE` 的 `post(spec.path)`，此处同步移除这 2 条字面量
-         * （运行时 582 基线不变）；
+         * 收敛至 `BOT_MEMBER_ROLE_TABLE` 的 `post(spec.path)`；Batch 27 将 2 条消息复制/转发路由
+         * `copyMessage`/`forwardMessage` 收敛至 `BOT_FORWARD_COPY_TABLE` 的 `post(spec.path)`，
+         * 此处同步移除这 2 条字面量（运行时 582 基线不变）；
          * `POST /api/bot/sendSecretHint` 410 墓碑、`POST /api/bot/sendMessage` 及 `getMyStats`/
          * `listChatPolls`/`getChatHistory`/`health`/`getMe`/`getFile`/`getChatInviteLink`/
          * `unbanChatMember` 保留原字面量；真实运行时路由树仍由 `ServerAuthzSurfaceRouteTest` /
@@ -257,7 +258,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/\${spec.path}",
             "POST /api/bot/answerCallbackQuery",
             "POST /api/bot/clearCommands",
-            "POST /api/bot/copyMessage",
             "POST /api/bot/deleteChatPhoto",
             "POST /api/bot/deleteMessage",
             "POST /api/bot/deleteMyCommands",
@@ -267,7 +267,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/editMessage",
             "POST /api/bot/editMessageCaption",
             "POST /api/bot/exportChatInviteLink",
-            "POST /api/bot/forwardMessage",
             "POST /api/bot/leaveChat",
             "POST /api/bot/logEvent",
             "POST /api/bot/pinChatMessage",
