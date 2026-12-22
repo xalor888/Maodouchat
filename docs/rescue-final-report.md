@@ -1,0 +1,80 @@
+# Maodouchat 复核整改 · 最终验收报告（Round 86 全量复跑）
+
+> 本文件是**本轮全量复跑后**的验收快照：每条命令都是本轮实际执行、结果取自 `build/test-results/**` 的 JUnit XML 汇总（不是引用旧轮次数字）。
+> 逐条意见对账见 `docs/rescue-acceptance-matrix.md`；逐提交历史见 `docs/rescue-progress.md`；状态看板见 `docs/rescue-status-report.md`。
+> 快照时间：2026-12-23（HEAD `d9022548c`）。
+
+## 1. 复核的 7 条必需缺陷 — 逐条处置结论
+
+| # | 复核意见 | 结论 | 关键证据 |
+|---|---|---|---|
+| 1 | Phase 2 核心重构未完成（12 模块 / 手动串联 261 路由 / 无 SERVER_PROFILE / 三大文件 / 插件体系） | **已完成主体，剩余为非同构尾数** | 模块 **4**（`./gradlew -q projects`）；bot 表驱动 **197 条 / 23 张表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`（`bb49e5589`）；`ChatDetailViewModel` 631→566 + 三 Store；`WebRTCManager` 1189→395 + 三控制器；`MaodouchatApp` 663→599 + `AppGraph`/`AccountSessionComponent`；plugins 物理子包（313 文件 R100） |
+| 2 | Phase 4 统一事件流协议未实现 | **已完成并在实网验证** | 迁移 v17/v18：`user_events`（id 即 pts）+ `user_sync_points` + 保留窗口清理 + `(created_at,id)` 索引（真库 468×）；`GET /api/v2/sync`、`POST /api/v2/sync/ack`；**实网 e2e 47 断言全 PASS**（含 E2EE 双向解密、群哨兵 O(1) 扇出、多设备独立游标） |
+| 3 | 多项用户愿景缺失 | **大部分落地，少量明确未做** | 见 §4；插件（声明式 + ECDSA 签名 + TOFU + 重固定 UI）、水印（`mw/1` + `kw/1` 密钥分发 + 轮换/撤销 + 接收侧徽标）、Inline Query（服务端 + 客户端）、WebApp initData、频道评论（服务端 + 客户端）、联邦**发现层**、lite 单容器 + 自包含产物 |
+| 4 | Matrix 分支未收尾 | **内容已合入，git ancestry 未合并（如实标注）** | phase 1–2 merge `0b9ee36a9`；phase 3 内容 `1ffc99193`（逐文件对齐）；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **exit 1**（分支 261 commits behind） |
+| 5 | OIDC 只校验字面量 IP / JWKS 强刷无冷却 | **已修** | `JdkOidcHttpTransport` 发请求前 `InetAddress.getAllByName` 解析 + 任一地址命中回环/私网/链路本地/未指定/组播/CGNAT/ULA 即拒；`jwksForceRefreshCooldownMs` 默认 30s（`d3f950517`） |
+| 6 | Android OIDC 回调状态不可跨进程恢复 | **已修** | `OidcCallbackBus` 持久化（仅 baseUrl+startedAt，一次性消费）；`OidcCallbackBusPersistenceTest`（`290a62300` / `1f2eb9980`） |
+| 7 | 生产数据库与关键链路验证不足 | **已补** | 真实 PG 16.16：`postgresIntegrationTest` **24 suites / 66 tests / 0 fail**；真实 Redis 8.12.2：`redisIntegrationTest` **1 suite / 1 test / 0 fail**；CI 亦有 postgres/redis service |
+
+## 2. 本轮全量门禁（2026-12-23 复跑）
+
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| server 全量 | `cd server && ../gradlew test` | **339 suites / 1277 tests / 0 failed / 0 skipped**（20m9s） |
+| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail** |
+| 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
+| core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
+| domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail** |
+| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（需真实 homeserver 的 opt-in 用例） |
+| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6343 tests / 0 fail / 1 skip** |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3119 en=3119 only_zh=0 only_en=0` |
+| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **47 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
+| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **592**、源码字面量 **250**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
+
+## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
+
+- 第一次 server 全量是与 `redisIntegrationTest --rerun-tasks` **并发**跑的，导致 Gradle 覆盖测试类目录 → 大量 `ClassNotFoundException`、只跑完 1226 条、2 条失败。**单独重跑后 1277 条全绿**。结论：该失败是我的编排错误（同一项目并发 Gradle），不是代码回归。
+- `BotSelfInfo`（批次 34）落地时，子代理的测试只断言字段数量；我另写了 3 条**字段顺序契约测试**（期望顺序从 `HEAD` 源码顶层 `put` 逐字抽取），首次因把嵌套键也算进去而 FAIL，修正抽取口径后通过。
+
+## 4. 明确的未完成项（不掩饰）
+
+### 4.1 结构化重构尾数
+- Bot 仍有约 **27 条非同构路由**未表驱动（投票、星标、表情回应、编辑/删除、媒体行为、交互回调、webhook 管理等）。
+- `plugins` 子包仅为**目录**迁移，尚未改成真实 Kotlin `package` 声明（需批量改 import）。
+
+### 4.2 用户愿景未做
+| 项 | 状态 |
+|---|---|
+| 联邦 **S2S 投递** | 未做（仅发现层：WebFinger + AP actor + inbox 501；无 HTTP Signature 验签、Follow/Accept、outbox 集合、delivery/重试） |
+| Matrix S2S / 跨实例身份映射 | 未做 |
+| Mini App **客户端容器**（WebView/bridge/initData 注入） | 未做（服务端 initData 签发/校验已落地） |
+| 真单**文件**二进制 | 未做（jpackage app-image 是目录；**需 GraalVM native-image，本机未安装**） |
+| 水印**非对称签名** | 未做（当前是对称 HMAC；群内成员理论上可伪造，已写入 KDoc） |
+| 插件 **WASM 沙箱** | 未做（现为声明式纯数据清单 + 签名校验，不执行第三方代码） |
+| 频道评论 编辑/删除、@提及、角标、通知与实时刷新 | 未做 |
+| 讨论群**消息镜像** | 刻意未做（讨论群走客户端 E2EE，服务端不伪造群内密文） |
+
+### 4.3 验证缺口（受本机环境限制）
+- **真机 OIDC 浏览器→App E2E**：本机无模拟器/真机，仅有服务端闭环 + Android 侧单测。
+- **真机 UI 冒烟 / Android 真客户端联调**：同上。
+- 群接收侧多设备（每设备一份 SKDM）只验证了 2 台人类设备（u2/u3 各 1 台），未构造 ≥3 设备同群。
+
+## 5. 规模账目（Net LOC ≤ 0）
+
+`git diff --shortstat 802e09dc0..HEAD` → `5695 files changed, 77219 insertions(+), 388882 deletions(-)`，**净约 −311,663 行**；详见 `docs/rescue-acceptance-matrix.md` §I。
+
+## 6. 复核者可直接照抄的最小核对路径
+
+```bash
+cd /Users/xalor/Documents/Maodouchat
+./gradlew -q projects | grep Project        # 4 个模块
+cd server && ../gradlew test                # 1277 / 0 fail
+cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
+python3 scripts/check-string-parity.py      # 3119 = 3119
+bash scripts/sync-http-e2e.sh               # 47 PASS
+bash scripts/redis-integration.sh           # 1 PASS
+bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
+# PG：pg_ctl 起本地实例后
+cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
+```
