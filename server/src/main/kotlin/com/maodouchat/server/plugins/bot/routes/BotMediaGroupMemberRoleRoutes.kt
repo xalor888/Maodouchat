@@ -23,52 +23,6 @@ internal fun Route.configureBotMediaGroupMemberRoleRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
 
-post("/api/bot/demoteChatMember") {
-    val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-    val body = call.receiveBoundedTextOrEmpty()
-    val obj = call.requireJsonObjectOr400(body) ?: return@post
-    val chatId: String
-    val userId: String
-    when (val parsed = parseBotDemoteChatMemberFields(obj)) {
-        is BotDemoteChatMemberFieldsResult.Ok -> {
-            chatId = parsed.fields.chatId
-            userId = parsed.fields.userId
-        }
-        BotDemoteChatMemberFieldsResult.Invalid ->
-            return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("chatId/userId required"))
-    }
-    if (!conversationParticipantRepo.isParticipant(chatId, bot.id)) {
-        return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("bot not in chat"))
-    }
-    val commit = groupMembershipService.updateRole(
-        chatId = chatId,
-        ownerId = bot.id,
-        targetUserId = userId,
-        role = "MEMBER",
-        requireBotDeliverable = true
-    )
-    com.maodouchat.server.repository.BotRepository.logCommand(bot.id, chatId, userId, "demoteChatMember")
-    if (commit.result != com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED) {
-        return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("demote failed: ${commit.result}"))
-    }
-    notifyGroupRevisionChangedWithData(
-        json = json,
-        chatId = chatId,
-        reason = "MEMBER_ROLE_CHANGED",
-        actorId = bot.id,
-        targetUserId = userId,
-        memberRevision = commit.memberRevisionAfter ?: 0L,
-        recipientIds = commit.recipientsBefore,
-    )
-    call.respond(
-    buildJsonObject {
-put("ok", true)
-put("userId", userId)
-put("role", "MEMBER")
-    }
-)
-}
-
 post("/api/bot/setChatPermissions") {
     val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
     val body = call.receiveBoundedTextOrEmpty()

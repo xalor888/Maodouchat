@@ -366,7 +366,7 @@ class RouteRegistrySplitTest {
             "BotMemberRestrictRoutes.kt",
             "BotMemberRestrictMuteRoutes.kt",
             "BotMemberRestrictBanRoutes.kt",
-            "BotMemberPromoteRoutes.kt",
+            "BotMemberRoleTable.kt",
             "BotChatAdminRouting.kt",
             "BotChatProfileWriteTable.kt",
             "BotChatAdminQueryRoutes.kt",

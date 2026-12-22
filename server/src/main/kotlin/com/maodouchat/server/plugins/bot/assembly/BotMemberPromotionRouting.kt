@@ -25,10 +25,10 @@ internal fun Route.configureBotMemberPromotionRoutes(
         botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
-    configureBotMemberPromoteRoutes(
+    configureBotMemberRoleTableRoutes(
+        specs = BOT_MEMBER_ROLE_TABLE,
         groupMembershipService = groupMembershipService,
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
