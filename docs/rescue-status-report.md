@@ -20,11 +20,11 @@
 
 - server `../gradlew test`：**1197 tests / 0 failed / 0 skipped**（325 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
 - **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
-- `:app:testDebugUnitTest`：**6303 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
+- `:app:testDebugUnitTest`：**6308 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
 - `:core:test`：**1428 tests / 0 failed**（Round 34 后；`core:testing` ArchUnit 门禁并入后 1427，插件徽标批次 +1）。
 - `:domain:core:test`：**6931 tests / 0 failed**（Round 30 合并后实测）。
 - `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
-- `scripts/check-string-parity.py`：zh = en = **3077**，parity OK（Round 37 水印开关文案后未再变）。
+- `scripts/check-string-parity.py`：zh = en = **3084**，parity OK（Round 37 水印开关文案后未再变）。
 - `gradlew projects` 实测模块数：**4**（`:app` `:core` `:domain:core` `:feature:matrix`）。
 
 ## 3. 已落地的主要改动
@@ -67,7 +67,7 @@
 - ~~在线状态例外名单 Android 设置 UI~~：已落地（`45497226e`，隐私弹窗内二级弹窗，好友三态 默认/总是共享/永不共享）。
 - **「想曰」式水印消息加密**：图片/密聊整页 DWT+SVD 盲水印已有；**消息级双模水印协议 `mw/1` 已实现**（`2473547e3`：可逆载荷 + 不可见溯源标记、零宽字符承载、HMAC 认证、严格 base32、13 测试），已**迁到共享模块 `core/platform`**（`3595ea3a3`：server 经 `sourceSets` 复用同一份源码 + `typealias` 转发），**接入客户端发送链路**（`db0c9d88c`：网关带默认值的可选策略、仅出站 body 嵌水印而本地展示保持原文、Keystore 存本机密钥、失败不阻塞发送），并**提供用户可见开关**（`e98fb224f`：设置页通用区开关、默认关闭、按账号隔离、惰性建 Keystore 避免主线程 IO）。**仍未做**：接收侧徽标展示（`InboundTextWatermarkInspector` 已有 API 未接 UI）、跨设备/端到端密钥分发与真机一致性验证、Bot/系统消息链路、水印偏好在云端偏好同步中未携带。
 - **去中心化联邦 / 离线 STT / 群 Topics / Stories / SFU**：未做（P2）。
-- **通用插件体系**：已有**声明式**切片并接入**第一条生产链路**（`d3590c933` 纯数据清单 + 加载器 + 主题槽位快照回滚 + 装饰规则 API，显式禁止 script/code/eval/wasm/dex 键，不加载任何第三方原生代码；`9e50194a0` 装饰徽标已在聊天气泡下方渲染，ViewModel 后台增量缓存、组合期零匹配）。**签名校验已落地**（`5a3ecc0f1`：可选 `signature` 字段 + ECDSA P-256 验签 + TOFU 公钥固定；换 key / 降级为未签名均拒绝安装）；**仍未做**：UI 重固定入口与公钥指纹查看、非文本消息（图片/语音/文件等）的 `textContains` 匹配、引用块/会话列表/搜索结果等其它展示位的徽标、徽标点击交互、独立插件管理页、签名校验、远程商店、可扩展扩展点类型（WASM 沙箱仍待设计）。
+- **通用插件体系**：已有**声明式**切片并接入**第一条生产链路**（`d3590c933` 纯数据清单 + 加载器 + 主题槽位快照回滚 + 装饰规则 API，显式禁止 script/code/eval/wasm/dex 键，不加载任何第三方原生代码；`9e50194a0` 装饰徽标已在聊天气泡下方渲染，ViewModel 后台增量缓存、组合期零匹配）。**签名校验已落地**（`5a3ecc0f1`：可选 `signature` 字段 + ECDSA P-256 验签 + TOFU 公钥固定；换 key / 降级为未签名均拒绝安装）；**仍未做**：非文本消息（图片/语音/文件等）的 `textContains` 匹配、引用块/会话列表/搜索结果等其它展示位的徽标、徽标点击交互、独立插件管理页、签名校验、远程商店、可扩展扩展点类型（WASM 沙箱仍待设计）。
 
 ### 4.2 核心蓝图 Phase 2–4 未完成
 
