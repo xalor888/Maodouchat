@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.BotDto
 import com.maodouchat.server.repository.BotRepository
+import com.maodouchat.server.repository.countPendingUpdates
 import com.maodouchat.server.repository.logCommand
 import com.maodouchat.server.service.RuntimeConfigService
 import com.maodouchat.server.service.isAutoDownloadEnabled
@@ -63,6 +64,7 @@ private const val BOT_READ_PROBE_PREFIX = "/api/bot/"
 /** 单条只读 GET 探针响应字段：[name] 为 JSON 键名，[value] 依当前 bot 与时间戳动态求值。 */
 internal data class BotReadProbeField(
     val name: String,
+    val usesPendingUpdates: Boolean = false,
     val value: (bot: BotDto, serverTime: Long) -> Any?,
 )
 
@@ -90,6 +92,7 @@ private fun botIdField() = BotReadProbeField("botId") { bot, _ -> bot.id }
 private fun serverTimeField(name: String = "serverTime") = BotReadProbeField(name) { _, now -> now }
 private fun constField(name: String, constant: Any) = BotReadProbeField(name) { _, _ -> constant }
 private fun flagField(name: String, reader: () -> Any?) = BotReadProbeField(name) { _, _ -> reader() }
+private fun pendingUpdateCountField() = BotReadProbeField("pendingUpdateCount", usesPendingUpdates = true) { _, _ -> 0L }
 
 /** Bot 展示·健康探针（原 BotPresentationProbesHealthRoutes.kt，使用 botRateLimiter）。 */
 internal val BOT_HEALTH_READ_PROBE_ROUTES: List<BotReadProbeSpec> = listOf(
@@ -274,12 +277,49 @@ internal val BOT_MEDIA_PROFILE_READ_PROBE_ROUTES: List<BotReadProbeSpec> = listO
 )
 
 /**
+ * Bot Webhook 信息只读探针（使用 botSendRateLimiter；`pendingUpdateCount` 由 [configureBotReadProbeTableRoutes]
+ * 经挂起函数 [BotRepository.countPendingUpdates] 在 `logCommand` 前异步加载）。
+ *
+ * 来源文件（Batch 31 已删除）：
+ * - `GET /api/bot/getWebhookInfo`：原 `BotPollQuizInfoRoutes.kt`
+ * - `GET /api/bot/webhookInfo`：原 `BotInfoWebhookRoutes.kt`（无 `ok` 与 `botId` 字段）
+ */
+internal val BOT_WEBHOOK_INFO_READ_PROBE_ROUTES: List<BotReadProbeSpec> = listOf(
+    BotReadProbeSpec(
+        path = "/api/bot/getWebhookInfo",
+        command = "getWebhookInfo",
+        fields = listOf(
+            okField(),
+            botIdField(),
+            BotReadProbeField("url") { bot, _ -> bot.webhookUrl ?: "" },
+            constField("hasCustomCertificate", false),
+            pendingUpdateCountField(),
+            constField("maxConnections", 40),
+            BotReadProbeField("enabled") { bot, _ -> bot.enabled },
+        ),
+    ),
+    BotReadProbeSpec(
+        path = "/api/bot/webhookInfo",
+        command = "webhookInfo",
+        fields = listOf(
+            BotReadProbeField("url") { bot, _ -> bot.webhookUrl ?: "" },
+            constField("hasCustomCertificate", false),
+            pendingUpdateCountField(),
+            constField("signed", true),
+            constField("signatureHeader", "X-Maodouchat-Signature"),
+            constField("maxConnections", 40),
+        ),
+    ),
+)
+
+/**
  * 同构 Bot 只读 GET 探针总表（12 条）。
  *
  * 未入表原因：
  * - `GET /api/bot/getMyStats`（BotPresentationWidgetsProbeRoutes.kt）：依赖 `participantRepository` 与 `BotRepository` 统计。
  * - `GET /api/bot/listChatPolls`、`GET /api/bot/getChatHistory`（BotGeoQueryRoutes.kt）：需 `chatId` 参数、成员校验、仓储查询及带 `chatId` 的命令日志。
  * - `GET /api/bot/health`、`GET /api/bot/getMe`（BotPollEditInfoRoutes.kt）：分别依赖 `countPendingUpdates`（且 `ok=bot.enabled`）与 `getMyCommands`（含嵌套 `commands` JSON）。
+ * - `GET /api/bot/getWebhookInfo`、`GET /api/bot/webhookInfo`：单独列于 [BOT_WEBHOOK_INFO_READ_PROBE_ROUTES]，因依赖数据库 `countPendingUpdates`，不混入无 DB 的 12 条纯内存探针总表。
  */
 internal val BOT_READ_PROBE_TABLE: List<BotReadProbeSpec> =
     BOT_HEALTH_READ_PROBE_ROUTES +
@@ -292,9 +332,10 @@ internal fun buildBotReadProbePayload(
     spec: BotReadProbeSpec,
     bot: BotDto,
     serverTime: Long = System.currentTimeMillis(),
+    pendingUpdateCount: Long = 0L,
 ): JsonObject = buildJsonObject {
     spec.fields.forEach { field ->
-        when (val v = field.value(bot, serverTime)) {
+        when (val v = if (field.usesPendingUpdates) pendingUpdateCount else field.value(bot, serverTime)) {
             null -> put(field.name, JsonNull)
             is Boolean -> put(field.name, v)
             is Int -> put(field.name, v)
@@ -315,8 +356,13 @@ internal fun Route.configureBotReadProbeTableRoutes(
     specs.forEach { spec ->
         get(spec.path) {
             val bot = call.requireRateLimitedBot(botRateLimiter) ?: return@get
+            val pending = if (spec.fields.any { it.usesPendingUpdates }) {
+                BotRepository.countPendingUpdates(bot.id)
+            } else {
+                0L
+            }
             BotRepository.logCommand(bot.id, null, null, spec.command)
-            call.respond(buildBotReadProbePayload(spec, bot))
+            call.respond(buildBotReadProbePayload(spec, bot, pendingUpdateCount = pending))
         }
     }
 }

@@ -349,7 +349,6 @@ class RouteRegistrySplitTest {
             "BotCoreChatRoutes.kt",
             "BotPresentationRouting.kt",
             "BotInfoRouting.kt",
-            "BotInfoWebhookRoutes.kt",
             "BotInfoProfileRoutes.kt",
             "BotInfoChatsRoutes.kt",
             "BotCommandRouting.kt",
@@ -438,7 +437,6 @@ class RouteRegistrySplitTest {
             "BotChatMiscWriteRoutes.kt",
             "BotChatMiscQueryRoutes.kt",
             "BotPollQuizRouting.kt",
-            "BotPollQuizInfoRoutes.kt",
             "BotPollQuizSendRoutes.kt",
         )
     }

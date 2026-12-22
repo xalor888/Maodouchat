@@ -4,7 +4,7 @@ import com.maodouchat.server.repository.*
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot webhook 信息与投票测验/骰子（自 BotCoreRouting.kt 拆分，B12）。 */
+/** Bot 投票测验/骰子（自 BotCoreRouting.kt 拆分，B12；getWebhookInfo 已并入 BotReadProbeTable 并由 BotInfoRouting.kt 统一注册）。 */
 internal fun Route.configureBotPollQuizRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -13,10 +13,6 @@ internal fun Route.configureBotPollQuizRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-
-    configureBotPollQuizInfoRoutes(
-        botSendRateLimiter = botSendRateLimiter,
-    )
 
     configureBotPollQuizSendRoutes(
         userRepo = userRepo,
