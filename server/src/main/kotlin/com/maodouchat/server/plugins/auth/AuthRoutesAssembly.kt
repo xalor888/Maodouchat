@@ -32,6 +32,9 @@ internal fun Route.configureAuthRoutes(
     configurePublicChannelRoutes(
         rateLimiter = publicProfileRateLimiter,
     )
+    configureFederationDiscoveryRoutes(
+        rateLimiter = publicProfileRateLimiter,
+    )
     configureAuthAccountRoutes(
         userRepo = userRepo,
         authTokenRepo = authTokenRepo,

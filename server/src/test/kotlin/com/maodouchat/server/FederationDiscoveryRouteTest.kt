@@ -1,0 +1,265 @@
+package com.maodouchat.server
+
+import com.maodouchat.server.config.ServerConfig
+import com.maodouchat.server.db.Chats
+import com.maodouchat.server.model.ChatType
+import com.maodouchat.server.plugins.FederationActorKey
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
+
+    private fun seedChannel(
+        username: String,
+        name: String = "Maodou News",
+        description: String? = "Official announcements",
+        creatorId: String = "u1",
+    ): String {
+        val chatId = seedGroup(emptyList(), creatorId = creatorId, name = name, chatType = ChatType.CHANNEL)
+        transaction {
+            Chats.update({ Chats.id eq chatId }) {
+                it[channelUsername] = username
+                it[groupAnnouncement] = description
+            }
+        }
+        return chatId
+    }
+
+    private fun parseEd25519PublicKeyFromPem(pem: String) = KeyFactory.getInstance("Ed25519").generatePublic(
+        X509EncodedKeySpec(
+            Base64.getMimeDecoder().decode(
+                pem.lineSequence()
+                    .filterNot { it.startsWith("-----") }
+                    .joinToString(""),
+            ),
+        ),
+    )
+
+    private fun hexToBytes(hex: String): ByteArray = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    @Test
+    fun `webfinger returns jrd json for valid public channel and is case insensitive`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("maodou_news")
+
+        val base = ServerConfig.baseUrl.trimEnd('/')
+        val resp = client.get("/.well-known/webfinger?resource=ACCT:Maodou_News@Example.COM")
+        assertEquals(HttpStatusCode.OK, resp.status, resp.bodyAsText())
+        assertEquals(
+            "application/jrd+json",
+            resp.headers[HttpHeaders.ContentType]?.substringBefore(';')?.trim()?.lowercase(),
+        )
+
+        val root = bodyJson(resp.bodyAsText())
+        assertEquals("acct:maodou_news@example.com", root.string("subject"))
+        val links = root["links"]!!.jsonArray
+        assertEquals(1, links.size)
+        val self = links[0].jsonObject
+        assertEquals("self", self.string("rel"))
+        assertEquals("application/activity+json", self.string("type"))
+        assertEquals("$base/ap/channels/maodou_news", self.string("href"))
+    }
+
+    @Test
+    fun `webfinger returns 400 for missing prefix missing host or blank resource`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("maodou_news")
+
+        val invalidResources = listOf(
+            null,
+            "",
+            "   ",
+            "maodou_news@example.com",
+            "https://example.com/ap/channels/maodou_news",
+            "acct:maodou_news",
+            "acct:maodou_news@",
+            "acct:@example.com",
+            "acct:a@b@example.com",
+            "acct:ab@example.com",
+            "acct:maodou_news@example.com/path",
+        )
+        for (resource in invalidResources) {
+            val url = if (resource == null) {
+                "/.well-known/webfinger"
+            } else {
+                "/.well-known/webfinger?resource=${java.net.URLEncoder.encode(resource, Charsets.UTF_8)}"
+            }
+            val resp = client.get(url)
+            assertEquals(HttpStatusCode.BadRequest, resp.status, "resource=$resource body=${resp.bodyAsText()}")
+            assertEquals("invalid resource", bodyJson(resp.bodyAsText()).string("error"))
+        }
+    }
+
+    @Test
+    fun `webfinger returns 404 for unknown username or non channel group`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val groupId = seedGroup(listOf("u2"), name = "Private Group", chatType = ChatType.GROUP)
+        transaction {
+            Chats.update({ Chats.id eq groupId }) {
+                it[channelUsername] = "not_a_channel"
+            }
+        }
+
+        val unknownResp = client.get("/.well-known/webfinger?resource=acct:does_not_exist@example.com")
+        assertEquals(HttpStatusCode.NotFound, unknownResp.status, unknownResp.bodyAsText())
+        assertEquals("not found", bodyJson(unknownResp.bodyAsText()).string("error"))
+
+        val groupResp = client.get("/.well-known/webfinger?resource=acct:not_a_channel@example.com")
+        assertEquals(HttpStatusCode.NotFound, groupResp.status, groupResp.bodyAsText())
+        assertEquals("not found", bodyJson(groupResp.bodyAsText()).string("error"))
+    }
+
+    @Test
+    fun `webfinger enforces 60 per minute rate limit`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("wf_rate_ch")
+
+        repeat(60) { index ->
+            val resp = client.get("/.well-known/webfinger?resource=acct:wf_rate_ch@example.com")
+            assertEquals(HttpStatusCode.OK, resp.status, "第 ${index + 1} 次请求应放行")
+        }
+        val limited = client.get("/.well-known/webfinger?resource=acct:wf_rate_ch@example.com")
+        assertEquals(HttpStatusCode.TooManyRequests, limited.status, limited.bodyAsText())
+    }
+
+    @Test
+    fun `actor document returns activity json Group actor with nullable summary and valid endpoints`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("fed_news", name = "Fed News", description = "Public federation feed")
+        seedChannel("fed_empty_desc", name = "No Desc", description = null)
+
+        val base = ServerConfig.baseUrl.trimEnd('/')
+        val expectedBaseActor = "$base/ap/channels/fed_news"
+
+        val resp = client.get("/ap/channels/fed_news")
+        assertEquals(HttpStatusCode.OK, resp.status, resp.bodyAsText())
+        assertEquals(
+            "application/activity+json",
+            resp.headers[HttpHeaders.ContentType]?.substringBefore(';')?.trim()?.lowercase(),
+        )
+
+        val actor = bodyJson(resp.bodyAsText())
+        assertEquals(
+            listOf("https://www.w3.org/ns/activitystreams", "https://w3id.org/security/v1"),
+            actor["@context"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(expectedBaseActor, actor.string("id"))
+        assertEquals("Group", actor.string("type"))
+        assertEquals("fed_news", actor.string("preferredUsername"))
+        assertEquals("Fed News", actor.string("name"))
+        assertEquals("Public federation feed", actor.string("summary"))
+        assertEquals("$expectedBaseActor/inbox", actor.string("inbox"))
+        assertEquals("$expectedBaseActor/outbox", actor.string("outbox"))
+        assertEquals("$expectedBaseActor/followers", actor.string("followers"))
+
+        val publicKey = actor["publicKey"]!!.jsonObject
+        assertEquals("$expectedBaseActor#main-key", publicKey.string("id"))
+        assertEquals(expectedBaseActor, publicKey.string("owner"))
+        val pem = publicKey.string("publicKeyPem")!!
+        assertTrue(pem.startsWith("-----BEGIN PUBLIC KEY-----\n"), pem)
+        assertTrue(pem.endsWith("\n-----END PUBLIC KEY-----"), pem)
+
+        val nullSummaryResp = client.get("/ap/channels/fed_empty_desc")
+        assertEquals(HttpStatusCode.OK, nullSummaryResp.status, nullSummaryResp.bodyAsText())
+        assertEquals(JsonNull, bodyJson(nullSummaryResp.bodyAsText())["summary"])
+    }
+
+    @Test
+    fun `actor public key pem is deterministic for same secret and verifies signatures from derived private key`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("fed_key_ch")
+
+        val pem1 = bodyJson(client.get("/ap/channels/fed_key_ch").bodyAsText())["publicKey"]!!.jsonObject.string("publicKeyPem")!!
+        val pem2 = bodyJson(client.get("/ap/channels/fed_key_ch").bodyAsText())["publicKey"]!!.jsonObject.string("publicKeyPem")!!
+        assertEquals(pem1, pem2)
+
+        val otherPem = FederationActorKey.derivePublicKeyPem("different-jwt-secret-for-rotation-test-123456")
+        assertNotEquals(pem1, otherPem)
+
+        // Verify the PEM public key matches the Ed25519 private key derived from the same HKDF seed.
+        val derivedPair = FederationActorKey.deriveKeyPairFromSeed(FederationActorKey.deriveSeed(ServerConfig.jwtSecret))
+        val payload = "maodou-federation-signature-check".toByteArray(Charsets.UTF_8)
+        val sig = Signature.getInstance("Ed25519").run {
+            initSign(derivedPair.private)
+            update(payload)
+            sign()
+        }
+        val verified = Signature.getInstance("Ed25519").run {
+            initVerify(parseEd25519PublicKeyFromPem(pem1))
+            update(payload)
+            verify(sig)
+        }
+        assertTrue(verified, "PEM 公钥必须能验证由同一 HKDF 种子派生私钥生成的 Ed25519 签名")
+
+        // RFC 8032 §7.1 TEST 1 known-answer check for seed -> public key derivation.
+        val rfcSeed = hexToBytes("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        val rfcExpectedPub = hexToBytes("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+        val rfcActualSpki = FederationActorKey.deriveKeyPairFromSeed(rfcSeed).public.encoded
+        assertEquals(
+            rfcExpectedPub.toList(),
+            rfcActualSpki.takeLast(32),
+            "Ed25519 公钥派生必须符合 RFC 8032 §7.1 TEST 1 测试向量",
+        )
+    }
+
+    @Test
+    fun `actor document returns 404 for unknown channel or non channel group`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        val groupId = seedGroup(listOf("u2"), name = "Private Group", chatType = ChatType.GROUP)
+        transaction {
+            Chats.update({ Chats.id eq groupId }) {
+                it[channelUsername] = "not_a_channel_actor"
+            }
+        }
+
+        assertEquals(HttpStatusCode.NotFound, client.get("/ap/channels/does_not_exist").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/ap/channels/not_a_channel_actor").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/ap/channels/ab").status)
+    }
+
+    @Test
+    fun `inbox returns 501 FEDERATION_NOT_IMPLEMENTED for both known and unknown channels`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("fed_inbox_ch")
+
+        for (username in listOf("fed_inbox_ch", "does_not_exist")) {
+            val resp = client.post("/ap/channels/$username/inbox") {
+                contentType(ContentType("application", "activity+json"))
+                setBody("""{"type":"Follow"}""")
+            }
+            assertEquals(HttpStatusCode.NotImplemented, resp.status, "username=$username body=${resp.bodyAsText()}")
+            val body = bodyJson(resp.bodyAsText())
+            assertEquals("federation inbox not implemented", body.string("error"))
+            assertEquals("FEDERATION_NOT_IMPLEMENTED", body.string("code"))
+        }
+    }
+}

@@ -1,0 +1,143 @@
+package com.maodouchat.server.plugins
+
+import com.maodouchat.server.config.ServerConfig
+import com.maodouchat.server.model.ErrorResponse
+import com.maodouchat.server.service.ChannelSubscriptionService
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.call
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+private val JRD_CONTENT_TYPE = ContentType("application", "jrd+json")
+private val ACTIVITY_JSON_CONTENT_TYPE = ContentType("application", "activity+json")
+
+private data class AcctResource(val username: String, val host: String)
+
+private fun parseAcctResource(raw: String?): AcctResource? {
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    if (!trimmed.lowercase().startsWith("acct:")) return null
+    val account = trimmed.substring(5)
+    val atIndex = account.indexOf('@')
+    if (atIndex <= 0 || atIndex != account.lastIndexOf('@') || atIndex == account.lastIndex) {
+        return null
+    }
+    val username = account.substring(0, atIndex).trim().lowercase()
+    val host = account.substring(atIndex + 1).trim().lowercase()
+    if (username.isEmpty() || host.isEmpty()) return null
+    if (host.any { it.isWhitespace() || it == '/' || it == '?' || it == '#' || it == '@' }) {
+        return null
+    }
+    return AcctResource(username = username, host = host)
+}
+
+/**
+ * 轻量联邦发现层路由（仅只读发现，不做 S2S 投递）：
+ * 1. `GET /.well-known/webfinger?resource=acct:<username>@<host>`（`application/jrd+json`）
+ * 2. `GET /ap/channels/{username}`（ActivityPub `Group` actor，`application/activity+json`）
+ * 3. `POST /ap/channels/{username}/inbox`（固定返回 `501`，显式标出 S2S inbox 尚未实现）
+ *
+ * 公钥派生说明：actor 的 `publicKeyPem` 通过 [FederationActorKey] 从 [ServerConfig.jwtSecret]
+ * 经 `HKDF-SHA256(salt="maodou-federation", info="actor-ed25519-seed")` 派生而来，
+ * **派生而非独立轮换，轮换 JWT_SECRET 会改变 actor 公钥**。
+ *
+ * 隐私说明：`POST /ap/channels/{username}/inbox` 对存在和不存在的频道统一返回 `501`，
+ * 不通过 `404`/`501` 差异暴露频道是否存在。
+ */
+internal fun Route.configureFederationDiscoveryRoutes(
+    rateLimiter: BoundedRateLimiter,
+    channelSubscriptionService: ChannelSubscriptionService = ChannelSubscriptionService(),
+    baseUrlProvider: () -> String = { ServerConfig.baseUrl.trimEnd('/') },
+    secretProvider: () -> String = { ServerConfig.jwtSecret },
+) {
+    get("/.well-known/webfinger") {
+        if (!rateLimiter.acquire("webfinger:${call.remoteHost()}", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        val acct = parseAcctResource(call.request.queryParameters["resource"])
+        if (acct == null || !channelSubscriptionService.isValidUsername(acct.username)) {
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid resource"))
+            return@get
+        }
+        val channel = channelSubscriptionService.findPublicChannel(acct.username)
+        if (channel == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        val base = baseUrlProvider().trimEnd('/')
+        val payload = buildJsonObject {
+            put("subject", "acct:${channel.username}@${acct.host}")
+            put("links", buildJsonArray {
+                add(buildJsonObject {
+                    put("rel", "self")
+                    put("type", "application/activity+json")
+                    put("href", "$base/ap/channels/${channel.username}")
+                })
+            })
+        }
+        call.respondText(payload.toString(), JRD_CONTENT_TYPE, HttpStatusCode.OK)
+    }
+
+    get("/ap/channels/{username}") {
+        if (!rateLimiter.acquire("ap_actor:${call.remoteHost()}", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        val username = parseProfileUsername(call.parameters, "username")
+        if (!channelSubscriptionService.isValidUsername(username)) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        val channel = channelSubscriptionService.findPublicChannel(username)
+        if (channel == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        val base = baseUrlProvider().trimEnd('/')
+        val actorId = "$base/ap/channels/${channel.username}"
+        val publicKeyPem = FederationActorKey.derivePublicKeyPem(secretProvider())
+        val payload = buildJsonObject {
+            put("@context", buildJsonArray {
+                add("https://www.w3.org/ns/activitystreams")
+                add("https://w3id.org/security/v1")
+            })
+            put("id", actorId)
+            put("type", "Group")
+            put("preferredUsername", channel.username)
+            put("name", channel.name)
+            put("summary", channel.description)
+            put("inbox", "$actorId/inbox")
+            put("outbox", "$actorId/outbox")
+            put("followers", "$actorId/followers")
+            put("publicKey", buildJsonObject {
+                put("id", "$actorId#main-key")
+                put("owner", actorId)
+                put("publicKeyPem", publicKeyPem)
+            })
+        }
+        call.respondText(payload.toString(), ACTIVITY_JSON_CONTENT_TYPE, HttpStatusCode.OK)
+    }
+
+    post("/ap/channels/{username}/inbox") {
+        if (!rateLimiter.acquire("ap_inbox:${call.remoteHost()}", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@post
+        }
+        call.respond(
+            HttpStatusCode.NotImplemented,
+            ErrorResponse(
+                error = "federation inbox not implemented",
+                code = "FEDERATION_NOT_IMPLEMENTED",
+            ),
+        )
+    }
+}

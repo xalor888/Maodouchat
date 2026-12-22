@@ -185,6 +185,7 @@ class RouteRegistrySplitTest {
             source("BotWebAppSessionRoutes.kt"),
             source("ChannelDiscussionRoutes.kt"),
             source("ChannelPostCommentRoutes.kt"),
+            source("FederationDiscoveryRouting.kt"),
         )
 
         listOf(
@@ -233,6 +234,7 @@ class RouteRegistrySplitTest {
         listOf(
             "configurePublicUpdateRoutes(",
             "configurePublicProfileRoutes(",
+            "configureFederationDiscoveryRoutes(",
             "configureAuthAccountRoutes(",
             "configureAuthLoginRoutes(",
         ).forEach { registration -> assertTrue(registration in authRoutesAssembly, registration) }
@@ -269,6 +271,9 @@ class RouteRegistrySplitTest {
             "/api/bots/{botId}/webapp-session",
             "/api/channels/{chatId}/discussion-group",
             "/api/channels/{channelId}/posts/{postId}/comments",
+            "/.well-known/webfinger",
+            "/ap/channels/{username}",
+            "/ap/channels/{username}/inbox",
             "/api/files/post-image/{filename}",
         ).forEach { path ->
             val declaration = Regex("(?m)^\\s*(get|post|put|delete|patch)\\(\\\"${Regex.escape(path)}\\\"\\)")
