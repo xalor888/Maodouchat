@@ -237,3 +237,39 @@ tasks.register<Test>("redisIntegrationTest") {
     forkEvery = 0
     shouldRunAfter(tasks.named("test"))
 }
+
+/**
+ * 自包含单文件应用镜像（jpackage app-image）。
+ *
+ * 产物 `build/jpackage/maodouchat-server/` 内含**自带 JRE** 的可执行文件，无需目标机安装 JDK：
+ *   `build/jpackage/maodouchat-server/bin/maodouchat-server`
+ * 配合 `SERVER_PROFILE=lite` + `LITE_EMBEDDED_H2=true` 即单进程单目录自托管（无 Caddy/PG/Redis）。
+ *
+ * 与「真正单二进制」的差距：jpackage app-image 是一个目录（内含 launcher + runtime），
+ * 不是单文件；真正的单文件需要 GraalVM `native-image`（本机未安装，见 docs/rescue-acceptance-matrix.md）。
+ */
+val jpackageImage by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Builds a self-contained app image (bundled JRE) via jpackage."
+    dependsOn(tasks.named("installDist"))
+    val installDir = layout.buildDirectory.dir("install/maodouchat-server").get().asFile
+    val outDir = layout.buildDirectory.dir("jpackage").get().asFile
+    val javaHome = System.getProperty("java.home")
+    workingDir = projectDir
+    doFirst {
+        outDir.deleteRecursively()
+        outDir.mkdirs()
+    }
+    commandLine(
+        "$javaHome/bin/jpackage",
+        "--type", "app-image",
+        "--name", "maodouchat-server",
+        "--app-version", "1.0.0",
+        "--input", "$installDir/lib",
+        "--main-jar", "maodouchat-server.jar",
+        "--main-class", "com.maodouchat.server.ApplicationKt",
+        "--dest", outDir.absolutePath,
+        "--java-options", "-Xmx512m",
+        "--java-options", "-Dfile.encoding=UTF-8",
+    )
+}
