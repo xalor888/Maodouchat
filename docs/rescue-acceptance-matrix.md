@@ -57,7 +57,7 @@
 | 消息级「想曰」水印 | **端到端可用**：`mw/1` 可逆载荷 + HMAC；开关（默认关）；出站嵌水印/本地保持原文；**`kw/1` 跨设备密钥分发**（首次按 `(chatId,kid)` 注入一次）→ 接收侧剥离 + 对端命名空间 TOFU 存钥 → 气泡「可验证溯源水印」徽标 + 详情 | `2473547e3`、`db0c9d88c`、`e98fb224f`、`ac2aebc9c`、`570403ee9` |
 | Bot Inline Query | **服务端 + 客户端闭环**：用户发起/拉取 + bot `answerInlineQuery`（内存注册表 TTL 120s/4096）；附件菜单入口 + 查询弹窗（300ms 防抖、PENDING 轮询、六态、重试），点击结果复用既有发送链路 | `ea208adf7`、`6921dd9c9` |
 | 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
-| **未完成** | Bot **Mini App / WebApp / initData**、**频道讨论群评论区**、**ActivityPub / Matrix S2S 联邦**、**真正单二进制（native image）**、水印**非对称签名**（轮换/撤销已落地 `f5023c6f8`）、插件 **WASM 沙箱** | — |
+| **未完成** | Bot **Mini App / WebApp / initData**、**频道讨论群评论区（绑定已完成 `4d858e31b`，镜像/评论 API 未做）**、**ActivityPub / Matrix S2S 联邦**、**真正单二进制（native image）**、水印**非对称签名**（轮换/撤销已落地 `f5023c6f8`）、插件 **WASM 沙箱** | — |
 
 ## F. Maodouchat_Matrix 分支
 
@@ -70,7 +70,7 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1202 tests / 0 failed / 0 skipped**（326 suites） | `cd server && ../gradlew test` |
+| server 全量 | **1213 tests / 0 failed / 0 skipped**（328 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
 | `:app:testDebugUnitTest` | **6333 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1434 tests / 0 failed** | `./gradlew :core:test` |
