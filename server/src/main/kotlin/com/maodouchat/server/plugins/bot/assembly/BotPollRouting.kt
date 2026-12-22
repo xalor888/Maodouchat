@@ -36,4 +36,9 @@ internal fun Route.configureBotPollRoutes(
         botSendRateLimiter = botSendRateLimiter,
         conversationParticipantRepo = conversationParticipantRepo,
     )
+
+    configureBotPollCloseTableRoutes(
+        specs = BOT_POLL_CLOSE_TABLE,
+        botSendRateLimiter = botSendRateLimiter,
+    )
 }

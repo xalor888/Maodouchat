@@ -3,7 +3,6 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
-import com.maodouchat.server.repository.closePoll
 import com.maodouchat.server.service.isMessageEditEnabled
 import io.ktor.http.*
 import io.ktor.server.application.call
@@ -12,7 +11,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 投票/编辑域写操作端点（自 BotPollEditRouting.kt 拆分）。 */
+/** Bot 投票/编辑域写操作端点（editMessageCaption；stopPoll 已收敛至 BOT_POLL_CLOSE_TABLE）。 */
 internal fun Route.configureBotPollEditOpsRoutes(
     userRepo: UserRepository,
     serviceMessageRepo: ServiceMessageRepository,
@@ -21,34 +20,6 @@ internal fun Route.configureBotPollEditOpsRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-
-    post("/api/bot/stopPoll") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        if (!com.maodouchat.server.repository.BotRepository.isBotDeliverable(bot.id)) {
-            return@post call.respondBotUnavailable()
-        }
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val pollId = when (val parsed = parseBotStopPollFields(obj)) {
-            is BotStopPollFieldsResult.Ok -> parsed.fields.pollId
-            BotStopPollFieldsResult.Invalid ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("pollId required"))
-        }
-        val poll = com.maodouchat.server.repository.PollRepository.closePoll(
-            pollId = pollId,
-            userId = bot.id,
-            requireBotDeliverable = true
-        )
-            ?: return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("stop failed (creator only)"))
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, poll.chatId, pollId, "stopPoll")
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-putJsonElement("poll", poll)
-put("alias", "closePoll")
-        }
-    )
-    }
 
     post("/api/bot/editMessageCaption") {
         val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post

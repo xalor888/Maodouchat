@@ -2,7 +2,6 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
-import com.maodouchat.server.repository.closePoll
 import com.maodouchat.server.repository.getPoll
 import com.maodouchat.server.repository.vote
 import io.ktor.http.*
@@ -11,7 +10,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.*
 
-/** Bot 投票操作与查询：votePoll / closePoll / getPoll。 */
+/** Bot 投票操作与查询：votePoll / getPoll（closePoll 已收敛至 BOT_POLL_CLOSE_TABLE）。 */
 internal fun Route.configureBotPollVoteRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     conversationParticipantRepo: ConversationParticipantRepository,
@@ -40,33 +39,6 @@ internal fun Route.configureBotPollVoteRoutes(
         )
             ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("vote failed"))
         com.maodouchat.server.repository.BotRepository.logCommand(bot.id, poll.chatId, pollId, "votePoll")
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-putJsonElement("poll", poll)
-        }
-    )
-    }
-
-    post("/api/bot/closePoll") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        if (!com.maodouchat.server.repository.BotRepository.isBotDeliverable(bot.id)) {
-            return@post call.respondBotUnavailable()
-        }
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val pollId = when (val parsed = parseBotClosePollFields(obj)) {
-            is BotClosePollFieldsResult.Ok -> parsed.fields.pollId
-            BotClosePollFieldsResult.Invalid ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("pollId required"))
-        }
-        val poll = com.maodouchat.server.repository.PollRepository.closePoll(
-            pollId = pollId,
-            userId = bot.id,
-            requireBotDeliverable = true
-        )
-            ?: return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("close failed (creator only)"))
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, poll.chatId, pollId, "closePoll")
         call.respond(
         buildJsonObject {
 put("ok", true)
