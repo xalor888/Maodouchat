@@ -9,7 +9,8 @@
 #      建会话与事件生产、全量拉取与 pts 严格递增、ack 推进、ack 单调防回退、
 #      无 since 续拉与增量验证、conversationId 过滤、跨用户/非群成员隔离、400 非法参数、
 #      真实 WebSocket 建连/断开与 PRESENCE 事件及 30s 节流/隔离验证、
-#      真实 Bot 创建/入群/发消息 -> GROUP_MESSAGE/MESSAGE 事件与隔离验证）；
+#      真实 Bot 创建/入群/发消息 -> GROUP_MESSAGE/MESSAGE 事件与隔离验证、
+#      真实 E2EE libsignal 加密 -> POST /api/v2/messages -> MESSAGE 事件/隔离/负向校验）；
 #   5) 无论成败清理本次服务端进程、临时目录，失败时输出服务端日志尾部与最后响应体。
 #
 # 依赖：bash、curl、python3（含 websockets）、java（使用服务端自带 libsignal-client，无新增依赖）。
@@ -149,11 +150,23 @@ assert_status_2xx() {
   fi
 }
 
+assert_status_4xx() {
+  local label="$1"
+  if [[ ! "$LAST_STATUS" =~ ^4[0-9][0-9]$ ]]; then
+    fail "${label}: 期望 HTTP 4xx，实际 HTTP ${LAST_STATUS}，body=${LAST_BODY}"
+  fi
+}
+
 # 生成合法 Signal 密钥包 JSON（使用服务端自带 libsignal-client，零额外依赖）
 write_keygen_java() {
   cat >"$TMP_DIR/GenKeys.java" <<'JAVA'
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
 import java.util.concurrent.ThreadLocalRandom;
+import org.signal.libsignal.protocol.IdentityKey;
+import org.signal.libsignal.protocol.IdentityKeyPair;
 import org.signal.libsignal.protocol.ecc.Curve;
 import org.signal.libsignal.protocol.ecc.ECKeyPair;
 
@@ -166,6 +179,11 @@ public class GenKeys {
         ECKeyPair spk = Curve.generateKeyPair();
         byte[] sig = Curve.calculateSignature(ik.getPrivateKey(), spk.getPublicKey().serialize());
         Base64.Encoder enc = Base64.getEncoder();
+        if (args.length >= 3 && !args[2].isEmpty()) {
+            IdentityKeyPair ikPair = new IdentityKeyPair(new IdentityKey(ik.getPublicKey()), ik.getPrivateKey());
+            String state = registrationId + "\n" + enc.encodeToString(ikPair.serialize()) + "\n";
+            Files.writeString(Path.of(args[2]), state, StandardCharsets.UTF_8);
+        }
         StringBuilder sb = new StringBuilder();
         sb.append("{");
         sb.append("\"registrationId\":").append(registrationId).append(",");
@@ -184,6 +202,74 @@ public class GenKeys {
         }
         sb.append("]}");
         System.out.println(sb.toString());
+    }
+}
+JAVA
+}
+
+# 使用 libsignal-client 建立会话并加密一条文本（供步骤 16a 使用，零额外依赖）
+write_encrypt_java() {
+  cat >"$TMP_DIR/EncryptMsg.java" <<'JAVA'
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
+import org.signal.libsignal.protocol.IdentityKey;
+import org.signal.libsignal.protocol.IdentityKeyPair;
+import org.signal.libsignal.protocol.SessionBuilder;
+import org.signal.libsignal.protocol.SessionCipher;
+import org.signal.libsignal.protocol.SignalProtocolAddress;
+import org.signal.libsignal.protocol.ecc.Curve;
+import org.signal.libsignal.protocol.ecc.ECPublicKey;
+import org.signal.libsignal.protocol.message.CiphertextMessage;
+import org.signal.libsignal.protocol.state.PreKeyBundle;
+import org.signal.libsignal.protocol.state.impl.InMemorySignalProtocolStore;
+
+public class EncryptMsg {
+    public static void main(String[] args) throws Exception {
+        Base64.Decoder dec = Base64.getDecoder();
+        Base64.Encoder enc = Base64.getEncoder();
+
+        List<String> senderLines = Files.readAllLines(Path.of(args[0]), StandardCharsets.UTF_8);
+        int senderRegId = Integer.parseInt(senderLines.get(0).trim());
+        IdentityKeyPair senderIkPair = new IdentityKeyPair(dec.decode(senderLines.get(1).trim()));
+
+        String recipientUserId = args[1];
+        int regId = Integer.parseInt(args[2]);
+        int deviceId = Integer.parseInt(args[3]);
+        IdentityKey identityKey = new IdentityKey(dec.decode(args[4]), 0);
+        int signedPreKeyId = Integer.parseInt(args[5]);
+        ECPublicKey signedPreKey = Curve.decodePoint(dec.decode(args[6]), 0);
+        byte[] signedPreKeySig = dec.decode(args[7]);
+
+        int preKeyId = PreKeyBundle.NULL_PRE_KEY_ID;
+        ECPublicKey preKey = null;
+        if (!args[8].isEmpty() && !"null".equals(args[8]) && !args[9].isEmpty() && !"null".equals(args[9])) {
+            preKeyId = Integer.parseInt(args[8]);
+            preKey = Curve.decodePoint(dec.decode(args[9]), 0);
+        }
+        String plaintext = args[10];
+
+        InMemorySignalProtocolStore store = new InMemorySignalProtocolStore(senderIkPair, senderRegId);
+        SignalProtocolAddress address = new SignalProtocolAddress(recipientUserId, deviceId);
+        PreKeyBundle bundle = new PreKeyBundle(
+            regId, deviceId, preKeyId, preKey,
+            signedPreKeyId, signedPreKey, signedPreKeySig, identityKey
+        );
+        new SessionBuilder(store, address).process(bundle);
+        CiphertextMessage ct = new SessionCipher(store, address)
+            .encrypt(plaintext.getBytes(StandardCharsets.UTF_8));
+        String ctType;
+        if (ct.getType() == CiphertextMessage.PREKEY_TYPE) {
+            ctType = "PREKEY";
+        } else if (ct.getType() == CiphertextMessage.WHISPER_TYPE) {
+            ctType = "SIGNAL";
+        } else {
+            throw new IllegalStateException("Unexpected ciphertext type: " + ct.getType());
+        }
+        byte[] serialized = ct.serialize();
+        System.out.println("{\"ciphertextType\":\"" + ctType + "\",\"ciphertext\":\"" + enc.encodeToString(serialized) + "\",\"rawType\":" + ct.getType() + ",\"ciphertextBytes\":" + serialized.length + "}");
     }
 }
 JAVA
@@ -282,7 +368,7 @@ upload_device_keys() {
   local token="$1"
   local label="$2"
   local payload
-  payload="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/GenKeys.java" 1 "sync-e2e-${label}")"
+  payload="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/GenKeys.java" 1 "sync-e2e-${label}" "$TMP_DIR/${label}_identity.txt")"
   http_req POST "/api/keys/upload" "$token" "$payload"
   assert_status 200 "5. 上传密钥包并自确认首设备 (${label})"
 }
@@ -824,5 +910,239 @@ assert m_pts > grp_msg_pts, f"expected MESSAGE pts ({m_pts}) > grp_msg_pts ({grp
 print(m_pts)
 ' "$BOT_DM_ID" "$DM_MSG_ID" "$PREV_DM_MAX_PTS" "$GRP_MSG_MATCH")"
 pass "15f. u1 sync(bot_dm=${BOT_DM_ID}) 出现 MESSAGE (pts=${DM_MSG_PTS} > prev_dm_max=${PREV_DM_MAX_PTS} / grp_msg_pts=${GRP_MSG_MATCH}, payloadRef=${DM_MSG_ID})"
+
+# 16. 真实 E2EE libsignal 加密 -> POST /api/v2/messages -> MESSAGE 同步事件端到端验证
+# 记录发送前 u1 与 u2 在 chat1 的事件水位与 MESSAGE 计数
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$U1_TOKEN"
+assert_status 200 "16前置. u1 读取发送前 chat1 事件水位"
+U1_CHAT1_BEFORE_E2EE="$LAST_BODY"
+read -r PREV_U1_CHAT1_MAX_PTS PREV_U1_CHAT1_MSG_COUNT <<<"$(json_py '
+import json, sys
+events = json.loads(sys.argv[1]).get("events", [])
+max_pts = max((e["pts"] for e in events), default=0)
+msg_cnt = sum(1 for e in events if e.get("kind") == "MESSAGE")
+print(f"{max_pts} {msg_cnt}")
+')"
+
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$U2_TOKEN"
+assert_status 200 "16前置. u2 读取发送前 chat1 事件水位"
+U2_CHAT1_BEFORE_E2EE="$LAST_BODY"
+read -r PREV_U2_CHAT1_MAX_PTS PREV_U2_CHAT1_MSG_COUNT <<<"$(json_py '
+import json, sys
+events = json.loads(sys.argv[1]).get("events", [])
+max_pts = max((e["pts"] for e in events), default=0)
+msg_cnt = sum(1 for e in events if e.get("kind") == "MESSAGE")
+print(f"{max_pts} {msg_cnt}")
+')"
+echo "INFO: e2ee_before u1_max_pts=${PREV_U1_CHAT1_MAX_PTS} u1_msg_cnt=${PREV_U1_CHAT1_MSG_COUNT} u2_max_pts=${PREV_U2_CHAT1_MAX_PTS} u2_msg_cnt=${PREV_U2_CHAT1_MSG_COUNT}"
+
+# 16a. u1 拉取 u2 prekey-bundle 并用 libsignal 建立会话加密文本
+http_req GET "/api/keys/u2/prekey-bundle" "$U1_TOKEN"
+assert_status 200 "16a. u1 GET /api/keys/u2/prekey-bundle"
+U2_BUNDLE_BODY="$LAST_BODY"
+BUNDLE_FIELDS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+for k in ("registrationId", "deviceId", "identityKey", "signedPreKeyId", "signedPreKey", "signedPreKeySignature"):
+    assert d.get(k) not in (None, ""), f"missing bundle field {k}: {d}"
+print(d["registrationId"])
+print(d["deviceId"])
+print(d["identityKey"])
+print(d["signedPreKeyId"])
+print(d["signedPreKey"])
+print(d["signedPreKeySignature"])
+print("" if d.get("preKeyId") is None else d["preKeyId"])
+print("" if d.get("preKey") is None else d["preKey"])
+')"
+U2_REG_ID="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '1p')"
+U2_DEV_ID="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '2p')"
+U2_IK="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '3p')"
+U2_SPK_ID="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '4p')"
+U2_SPK="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '5p')"
+U2_SPK_SIG="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '6p')"
+U2_PREKEY_ID="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '7p')"
+U2_PREKEY="$(printf '%s\n' "$BUNDLE_FIELDS" | sed -n '8p')"
+echo "INFO: u2_prekey_bundle=${U2_BUNDLE_BODY}"
+
+write_encrypt_java
+E2EE_PLAINTEXT="sync-e2e-e2ee-msg-${PORT}"
+E2EE_CT_JSON="$(java --enable-native-access=ALL-UNNAMED -cp "$SERVER_LIB" "$TMP_DIR/EncryptMsg.java" \
+  "$TMP_DIR/u1_identity.txt" "u2" \
+  "$U2_REG_ID" "$U2_DEV_ID" "$U2_IK" \
+  "$U2_SPK_ID" "$U2_SPK" "$U2_SPK_SIG" \
+  "$U2_PREKEY_ID" "$U2_PREKEY" \
+  "$E2EE_PLAINTEXT")"
+E2EE_CT_PARSED="$(python3 -c '
+import base64, json, sys
+d = json.loads(sys.argv[1])
+ct_type = d["ciphertextType"]
+raw_type = d["rawType"]
+ct_bytes = d["ciphertextBytes"]
+ct_b64 = d["ciphertext"]
+assert ct_type in ("PREKEY", "SIGNAL"), f"unexpected ciphertextType: {d}"
+raw = base64.b64decode(ct_b64, validate=True)
+assert len(raw) == ct_bytes and len(raw) > 0, f"invalid ciphertext bytes: {d}"
+print(f"{ct_type} {raw_type} {ct_bytes} {ct_b64}")
+' "$E2EE_CT_JSON")"
+read -r E2EE_CT_TYPE E2EE_RAW_TYPE E2EE_CT_BYTES E2EE_CT_B64 <<<"$E2EE_CT_PARSED"
+echo "INFO: libsignal_encrypted={\"ciphertextType\":\"${E2EE_CT_TYPE}\",\"rawType\":${E2EE_RAW_TYPE},\"ciphertextBytes\":${E2EE_CT_BYTES},\"b64Len\":${#E2EE_CT_B64}}"
+pass "16a. u1 拉取 u2 prekey-bundle 并用 libsignal 加密成功 (deviceId=${U2_DEV_ID}, preKeyId=${U2_PREKEY_ID:-none}, ciphertextType=${E2EE_CT_TYPE}, rawType=${E2EE_RAW_TYPE}, ciphertextBytes=${E2EE_CT_BYTES})"
+
+# 16b. u1 POST /api/v2/messages 发送该密文信封（kind=DATA）
+E2EE_MSG_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+E2EE_CLIENT_TS="$(python3 -c 'import time; print(int(time.time() * 1000))')"
+E2EE_SEND_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts, dev_id, ct_type, ct_b64 = sys.argv[1:7]
+print(json.dumps({
+    "id": mid,
+    "conversationId": cid,
+    "kind": "DATA",
+    "clientTimestamp": int(ts),
+    "attachmentIds": [],
+    "envelopes": [{
+        "recipientUserId": "u2",
+        "recipientDeviceId": int(dev_id),
+        "ciphertextType": ct_type,
+        "ciphertext": ct_b64,
+    }],
+}))
+' "$E2EE_MSG_ID" "$CHAT1_ID" "$E2EE_CLIENT_TS" "$U2_DEV_ID" "$E2EE_CT_TYPE" "$E2EE_CT_B64")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$E2EE_SEND_REQ"
+assert_status_2xx "16b. u1 POST /api/v2/messages 发送 E2EE 信封"
+E2EE_SEND_RESP="$LAST_BODY"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+expected_id = sys.argv[2]
+assert d.get("messageId") == expected_id, f"messageId mismatch: expected={expected_id}, got={d}"
+assert d.get("envelopeCount") == 1, f"expected envelopeCount=1, got={d}"
+assert d.get("idempotentReplay") is False, f"expected idempotentReplay=false, got={d}"
+' "$E2EE_MSG_ID"
+echo "INFO: e2ee_send_resp=${E2EE_SEND_RESP}"
+pass "16b. u1 POST /api/v2/messages (kind=DATA, id=${E2EE_MSG_ID}) -> HTTP ${LAST_STATUS}, body=${E2EE_SEND_RESP}"
+
+# 16c. u1 与 u2 各自 GET /api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}
+#      断言双方均出现 kind=MESSAGE 且 payloadRef==messageId 的唯一事件
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$U1_TOKEN"
+assert_status 200 "16c. u1 GET /api/v2/sync (chat1)"
+U1_CHAT1_AFTER_E2EE="$LAST_BODY"
+echo "INFO: u1_chat1_sync_after_e2ee=${U1_CHAT1_AFTER_E2EE}"
+U1_E2EE_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+chat1, msg_id, prev_max = sys.argv[2], sys.argv[3], int(sys.argv[4])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"u1 pts not strictly ascending: {pts_list}"
+matches = [e for e in events if e.get("kind") == "MESSAGE" and e.get("conversationId") == chat1 and e.get("payloadRef") == msg_id]
+assert len(matches) == 1, f"u1 expected 1 MESSAGE for {msg_id}, got matches={matches}, events={events}"
+m_pts = matches[0]["pts"]
+assert m_pts > prev_max, f"u1 MESSAGE pts ({m_pts}) <= prev_max ({prev_max})"
+print(m_pts)
+' "$CHAT1_ID" "$E2EE_MSG_ID" "$PREV_U1_CHAT1_MAX_PTS")"
+
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$U2_TOKEN"
+assert_status 200 "16c. u2 GET /api/v2/sync (chat1)"
+U2_CHAT1_AFTER_E2EE="$LAST_BODY"
+echo "INFO: u2_chat1_sync_after_e2ee=${U2_CHAT1_AFTER_E2EE}"
+U2_E2EE_PTS="$(json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+chat1, msg_id, prev_max = sys.argv[2], sys.argv[3], int(sys.argv[4])
+events = d.get("events", [])
+pts_list = [e["pts"] for e in events]
+assert all(pts_list[i] < pts_list[i+1] for i in range(len(pts_list)-1)), f"u2 pts not strictly ascending: {pts_list}"
+matches = [e for e in events if e.get("kind") == "MESSAGE" and e.get("conversationId") == chat1 and e.get("payloadRef") == msg_id]
+assert len(matches) == 1, f"u2 expected 1 MESSAGE for {msg_id}, got matches={matches}, events={events}"
+m_pts = matches[0]["pts"]
+assert m_pts > prev_max, f"u2 MESSAGE pts ({m_pts}) <= prev_max ({prev_max})"
+print(m_pts)
+' "$CHAT1_ID" "$E2EE_MSG_ID" "$PREV_U2_CHAT1_MAX_PTS")"
+pass "16c. u1/u2 sync(chat1) 双方均出现唯一 MESSAGE (payloadRef=${E2EE_MSG_ID}, u1_pts=${U1_E2EE_PTS} > ${PREV_U1_CHAT1_MAX_PTS}, u2_pts=${U2_E2EE_PTS} > ${PREV_U2_CHAT1_MAX_PTS})"
+
+# 16d. u3（非成员）同 conversationId 拉取 -> 不得看到该事件
+http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$U3_TOKEN"
+assert_status 200 "16d. u3 (非成员) GET /api/v2/sync (chat1)"
+U3_CHAT1_AFTER_E2EE="$LAST_BODY"
+echo "INFO: u3_chat1_sync_after_e2ee=${U3_CHAT1_AFTER_E2EE}"
+json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+msg_id, u1_pts, u2_pts = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+events = d.get("events", [])
+leaked = [e for e in events if e.get("pts") in (u1_pts, u2_pts) or e.get("kind") == "MESSAGE" or e.get("payloadRef") == msg_id]
+assert not leaked, f"non-member u3 saw chat1 MESSAGE: leaked={leaked}, body={d}"
+assert events == [], f"non-member u3 leaked chat1 events: {d}"
+' "$E2EE_MSG_ID" "$U1_E2EE_PTS" "$U2_E2EE_PTS"
+pass "16d. 非成员 u3 sync(chat1) 返回空，未泄露 MESSAGE (u1_pts=${U1_E2EE_PTS}, u2_pts=${U2_E2EE_PTS}, payloadRef=${E2EE_MSG_ID})"
+
+# 16e. 负向验证：缺 envelopes（空数组 / 缺字段）与收件人非会话成员 -> 4xx，且不新增 MESSAGE 事件
+NEG_EMPTY_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+NEG_EMPTY_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts = sys.argv[1:4]
+print(json.dumps({"id": mid, "conversationId": cid, "kind": "DATA", "clientTimestamp": int(ts), "attachmentIds": [], "envelopes": []}))
+' "$NEG_EMPTY_ID" "$CHAT1_ID" "$((E2EE_CLIENT_TS + 1))")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$NEG_EMPTY_REQ"
+assert_status_4xx "16e-1. 空 envelopes=[] 应被拒绝"
+NEG_EMPTY_STATUS="$LAST_STATUS"
+NEG_EMPTY_BODY="$LAST_BODY"
+echo "INFO: neg_empty_envelopes status=${NEG_EMPTY_STATUS} body=${NEG_EMPTY_BODY}"
+
+NEG_OMIT_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+NEG_OMIT_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts = sys.argv[1:4]
+print(json.dumps({"id": mid, "conversationId": cid, "kind": "DATA", "clientTimestamp": int(ts), "attachmentIds": []}))
+' "$NEG_OMIT_ID" "$CHAT1_ID" "$((E2EE_CLIENT_TS + 2))")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$NEG_OMIT_REQ"
+assert_status_4xx "16e-2. 缺 envelopes 字段应被拒绝"
+NEG_OMIT_STATUS="$LAST_STATUS"
+NEG_OMIT_BODY="$LAST_BODY"
+echo "INFO: neg_omit_envelopes status=${NEG_OMIT_STATUS} body=${NEG_OMIT_BODY}"
+
+NEG_NONMEM_ID="msg_$(python3 -c 'import secrets; print(secrets.token_hex(8))')"
+NEG_NONMEM_REQ="$(python3 -c '
+import json, sys
+mid, cid, ts, ct_type, ct_b64 = sys.argv[1:6]
+print(json.dumps({
+    "id": mid,
+    "conversationId": cid,
+    "kind": "DATA",
+    "clientTimestamp": int(ts),
+    "attachmentIds": [],
+    "envelopes": [{"recipientUserId": "u3", "recipientDeviceId": 1, "ciphertextType": ct_type, "ciphertext": ct_b64}],
+}))
+' "$NEG_NONMEM_ID" "$CHAT1_ID" "$((E2EE_CLIENT_TS + 3))" "$E2EE_CT_TYPE" "$E2EE_CT_B64")"
+http_req POST "/api/v2/messages" "$U1_TOKEN" "$NEG_NONMEM_REQ"
+assert_status_4xx "16e-3. 信封收件人 u3 非 chat1 成员应被拒绝"
+NEG_NONMEM_STATUS="$LAST_STATUS"
+NEG_NONMEM_BODY="$LAST_BODY"
+echo "INFO: neg_non_member_envelope status=${NEG_NONMEM_STATUS} body=${NEG_NONMEM_BODY}"
+
+# 确认负向请求后 u1 与 u2 的 MESSAGE 事件计数未增加，且不含被拒绝的 messageId
+check_no_extra_msg() {
+  local label="$1"
+  local token="$2"
+  local expected_count="$3"
+  local expected_pts="$4"
+  http_req GET "/api/v2/sync?since=0&limit=100&conversationId=${CHAT1_ID}" "$token"
+  assert_status 200 "16e. ${label} 复查 sync(chat1)"
+  json_py '
+import json, sys
+d = json.loads(sys.argv[1])
+expected_cnt, expected_pts = int(sys.argv[2]), int(sys.argv[3])
+bad_ids = set(sys.argv[4:])
+events = d.get("events", [])
+msgs = [e for e in events if e.get("kind") == "MESSAGE"]
+assert len(msgs) == expected_cnt, f"MESSAGE count changed: expected={expected_cnt}, got={len(msgs)}, events={events}"
+assert msgs[-1]["pts"] == expected_pts, f"last MESSAGE pts changed: expected={expected_pts}, got={msgs[-1]}"
+assert not any(e.get("payloadRef") in bad_ids for e in events), f"rejected messageId leaked into sync: {events}"
+' "$expected_count" "$expected_pts" "$NEG_EMPTY_ID" "$NEG_OMIT_ID" "$NEG_NONMEM_ID"
+}
+check_no_extra_msg "u1" "$U1_TOKEN" "$((PREV_U1_CHAT1_MSG_COUNT + 1))" "$U1_E2EE_PTS"
+check_no_extra_msg "u2" "$U2_TOKEN" "$((PREV_U2_CHAT1_MSG_COUNT + 1))" "$U2_E2EE_PTS"
+pass "16e. 负向发送均被 4xx 拒绝且未新增 MESSAGE (empty=${NEG_EMPTY_STATUS}, omit=${NEG_OMIT_STATUS}, non_member=${NEG_NONMEM_STATUS}; u1/u2 MESSAGE 计数均保持 $((PREV_U1_CHAT1_MSG_COUNT + 1)))"
 
 echo "[sync-e2e] DONE: passed=${PASSED} failed=${FAILED}"
