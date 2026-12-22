@@ -2,14 +2,14 @@
 
 > 用途：把独立复核提出的**每条意见**映射到「当前状态 + 可复核证据 + 复核命令」，供验收者逐条核对。
 > 本文只记录**有代码或实跑输出支撑**的结论；未完成项显式标注「未完成」，不做模糊表述。
-> 数字快照：2026-12-23（HEAD `ae9abc0df`）。逐提交历史见 `docs/rescue-progress.md`，状态看板见 `docs/rescue-status-report.md`。
+> 数字快照：2026-12-23（HEAD `807a6d9d1`）。逐提交历史见 `docs/rescue-progress.md`，状态看板见 `docs/rescue-status-report.md`。
 
 ## A. Phase 2 核心重构
 
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
 | 模块 12 个，目标 4 个 | **已达成：4 个** | `./gradlew -q projects` → `:app` `:core` `:domain:core` `:feature:matrix` |
-| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | **已收敛：bot 表驱动 **182 条**（`/api/bot/*` 180 + 用户侧交互 2）/ **19 张表**（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表）**，admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
+| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 182 条（`/api/bot/*` 180 + 用户侧交互 2）/ 19 张表（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表），admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
 | admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
 | 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
 | `ChatDetailViewModel` 631 行 | **已拆：566 行 + AI/已读/位置三 Store** | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
