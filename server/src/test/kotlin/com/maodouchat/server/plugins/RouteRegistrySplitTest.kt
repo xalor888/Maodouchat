@@ -391,8 +391,6 @@ class RouteRegistrySplitTest {
             "BotWidgetsStatusSendTable.kt",
             "BotPresentationStatusRouting.kt",
             "BotPresentationStatusQueryRoutes.kt",
-            "BotPresentationStatusQueryStatusRoutes.kt",
-            "BotPresentationStatusQueryFeaturesRoutes.kt",
             "BotPresentationStatusPushRoutes.kt",
             "BotPresentationCardsRouting.kt",
             "BotPresentationCardsSimpleRoutes.kt",

@@ -11,6 +11,7 @@ import com.maodouchat.server.service.isCaptureAlertEnabled
 import com.maodouchat.server.service.isChatAnimationsEnabled
 import com.maodouchat.server.service.isChatArchiveEnabled
 import com.maodouchat.server.service.isChatDraftsEnabled
+import com.maodouchat.server.service.isChatFoldersEnabled
 import com.maodouchat.server.service.isChatFontScaleEnabled
 import com.maodouchat.server.service.isChatLockEnabled
 import com.maodouchat.server.service.isChatMuteEnabled
@@ -120,6 +121,7 @@ private val BOT_RUNTIME_FLAG_READERS: Map<String, () -> Boolean> = mapOf(
     "chatAnimationsEnabled" to { RuntimeConfigService.isChatAnimationsEnabled() },
     "chatArchiveEnabled" to { RuntimeConfigService.isChatArchiveEnabled() },
     "chatDraftsEnabled" to { RuntimeConfigService.isChatDraftsEnabled() },
+    "chatFoldersEnabled" to { RuntimeConfigService.isChatFoldersEnabled() },
     "chatFontScaleEnabled" to { RuntimeConfigService.isChatFontScaleEnabled() },
     "chatLockEnabled" to { RuntimeConfigService.isChatLockEnabled() },
     "chatMuteEnabled" to { RuntimeConfigService.isChatMuteEnabled() },

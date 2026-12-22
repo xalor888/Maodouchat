@@ -38,8 +38,8 @@ class BotRouteTableTest {
         assertEquals(19, BOT_HEALTHZ_PROBE_ROUTES.size)
         assertEquals(20, BOT_FLAG_PROBE_ROUTES.size)
         assertEquals(47, BOT_PROBE_ROUTES.size)
-        assertEquals(13, BOT_RUNTIME_FLAG_PROJECTION_ROUTES.size)
-        assertEquals(60, BOT_ROUTE_TABLE.size)
+        assertEquals(15, BOT_RUNTIME_FLAG_PROJECTION_ROUTES.size)
+        assertEquals(62, BOT_ROUTE_TABLE.size)
     }
 
     @Test
@@ -134,6 +134,8 @@ class BotRouteTableTest {
             "getPrivacySecureFlags" to 6,
             "getMediaSendFlags" to 6,
             "getMediaPrivacyFlags" to 8,
+            "getFeatureMatrix" to 63,
+            "getPublicStatus" to 64,
         )
         expectedProjectionSizes.forEach { (name, expectedSize) ->
             val spec = byPath[name] ?: error("Missing flag projection: $name")
@@ -209,7 +211,7 @@ class BotRouteTableTest {
         assertEquals(expectedLocation, location)
         assertEquals(expectedLocation.keys.toList(), location.keys.toList())
 
-        // Value-type sanity across all 60 entries
+        // Value-type sanity across all 62 entries
         BOT_ROUTE_TABLE.forEach { spec ->
             val payload = buildBotRoutePayload(spec, botId, now, stubReader)
             assertEquals(true, (payload["ok"] as JsonPrimitive).booleanOrNull, spec.path)

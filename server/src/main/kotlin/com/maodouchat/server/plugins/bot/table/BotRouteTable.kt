@@ -322,6 +322,21 @@ internal val BOT_RUNTIME_FLAG_PROJECTION_ROUTES: List<BotRouteSpec> = listOf(
             "screenSecureRuntimeEnabled", "secretChatEnabled",
         ),
     ),
+    // Migrated from BotPresentationStatusQueryFeaturesRoutes.kt (61 flags, exact legacy JSON key order preserved).
+    flagProjection(
+        "getFeatureMatrix",
+        BOT_CORE_FLAGS.drop(2) + listOf(
+            "chatArchiveEnabled", "nearbyEnabled", "postsEnabled",
+            "blockReportEnabled", "markdownEnabled", "groupPlayEnabled",
+        ),
+    ),
+    // Migrated from BotPresentationStatusQueryStatusRoutes.kt (62 flags, exact legacy JSON key order preserved).
+    flagProjection(
+        "getPublicStatus",
+        listOf("postsEnabled", "blockReportEnabled") + BOT_CORE_FLAGS + listOf(
+            "markdownEnabled", "friendRequestsEnabled", "chatFoldersEnabled",
+        ),
+    ),
 )
 
 internal val BOT_ROUTE_TABLE: List<BotRouteSpec> =
