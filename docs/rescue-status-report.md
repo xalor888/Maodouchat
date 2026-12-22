@@ -18,7 +18,7 @@
 
 ## 2. 最新验证口径（2026-12-22，Round 53）
 
-- server `../gradlew test`：**1213 tests / 0 failed / 0 skipped**（328 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
+- server `../gradlew test`：**1224 tests / 0 failed / 0 skipped**（330 suites；Round 52 全量，含 v18 迁移、Bot 路由表驱动 31 批、lite 部署档、OIDC、Phase 4 事件流等）。
 - **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
 - `:app:testDebugUnitTest`：**6333 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
 - `:core:test`：**1428 tests / 0 failed**（Round 34 后；`core:testing` ArchUnit 门禁并入后 1427，插件徽标批次 +1）。
@@ -61,7 +61,7 @@
 - **Bot Inline Query**：**服务端最小实现已落地**（`ea208adf7`：用户发起 `POST /api/chats/{chatId}/inline-query` → bot `getUpdates` 消费 `inline_query` update → `POST /api/bot/answerInlineQuery` → 用户 `GET /api/chats/{chatId}/inline-query/{id}` 拉取 PENDING/READY；结果存有界内存注册表 TTL 120s/4096 条、无 DB 迁移；新增 13 条测试）。**仍未做**：客户端 inline 输入 UI、跨实例共享存储（现为单实例内存态）。
 - **Bot Inline Query（客户端）**：**已打通**（`6921dd9c9`：附件菜单入口 + 查询弹窗 + 300ms 防抖 + PENDING 轮询 10×300ms + 六态 + 重试，点击结果复用既有发送链路；新增 8 条测试、中英字符串各 +17）。**仍未做**：输入框内 `@bot query` 行内触发、offset 翻页、非文本结果、真机 UI 冒烟。
 - **Bot Mini App / WebApp / initData**：仍无实现。
-- **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群**绑定已落地**（`4d858e31b`，迁移 v19 + 三路由）、**评论区镜像/发帖 API 仍待做**；@username 网页 HTML 预览仍待做。
+- **频道**：阅读数服务端 + 客户端数据层 + 气泡展示与可见上报已做（`7c36e5b97` / `155d942f2` / `b2c4eee1e`）；讨论群**绑定（v19）+ 评论 POST/GET（v20）均已落地**（`4d858e31b`、`849c211e2`）；**仍待做**：客户端 UI、评论通知/实时推送、讨论群消息镜像；@username 网页 HTML 预览仍待做。
 - **主题**：主题包与实时聊天预览已做（`e75fd82d5` / `b8fef9d4f`）；完整 `.attheme` 键覆盖率/外观偏好备份仍待做。
 - **单机超轻量部署**：`deploy/docker-compose.selfhost.yml` 已是 3 容器无 Redis；**`lite` 单容器档已落地**（`ebe74c2e0`：`SERVER_PROFILE=lite` + `LITE_EMBEDDED_H2=true` 显式 opt-in 放行嵌入式 H2 文件库，`deploy/docker-compose.lite.yml` 仅 1 个 server 容器、无 Caddy/PostgreSQL/Redis；实测 `/health/ready` 200、`/admin/*` 与 `/api/bot/*` 在 lite 档 404）。**仍未做**：真正单二进制（native image）打包、SQLite 方言支持（当前用 H2 文件库）、多节点/高可用。
 - ~~在线状态例外名单 Android 设置 UI~~：已落地（`45497226e`，隐私弹窗内二级弹窗，好友三态 默认/总是共享/永不共享）。
