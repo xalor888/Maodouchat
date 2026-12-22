@@ -29,15 +29,12 @@ internal fun Route.configureBotMediaGroupRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotMediaGroupMemberRoleRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
+    configureBotMemberModerationTableRoutes(
+        specs = BOT_MEMBER_MODERATION_TABLE.filter { it.command == "setChatPermissions" },
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
-        messagingV2Repository = messagingV2Repository,
+        groupModerationRepo = groupModerationRepo,
     )
 }

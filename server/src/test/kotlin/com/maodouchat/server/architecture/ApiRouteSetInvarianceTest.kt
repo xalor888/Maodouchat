@@ -129,7 +129,10 @@ class ApiRouteSetInvarianceTest {
          * （265 → 262，运行时 592 基线不变）；
          * Batch 35 将 5 条 Bot 只读会话查询路由 `getChatAdministrators`/`getChatPins`/
          * `getChatHistory`/`listChatPolls`/`getChatMember` 收敛至 `BOT_CHAT_QUERY_TABLE`
-         * 的 `get(spec.path)`，此处同步移除这 5 条字面量（262 → 257，运行时 592 基线不变））。
+         * 的 `get(spec.path)`，此处同步移除这 5 条字面量（262 → 257，运行时 592 基线不变）；
+         * Batch 36 将 3 条 Bot 成员处置路由 `restrictChatMember`/`unbanChatMember`/
+         * `setChatPermissions` 收敛至 `BOT_MEMBER_MODERATION_TABLE` 的 `post(spec.path)`，
+         * 此处同步移除这 3 条字面量（257 → 254，运行时 592 基线不变））。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -286,7 +289,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/exportChatInviteLink",
             "POST /api/bot/leaveChat",
             "POST /api/bot/logEvent",
-            "POST /api/bot/restrictChatMember",
             "POST /api/bot/revokeChatInviteLink",
             "POST /api/bot/sendChatAction",
             "POST /api/bot/sendMessage",
@@ -301,13 +303,11 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretScreenshotBurnHint",
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
-            "POST /api/bot/setChatPermissions",
             "POST /api/bot/setMessageReaction",
             "POST /api/bot/setMyDescription",
             "POST /api/bot/setMyName",
             "POST /api/bot/setWebhook",
             "POST /api/bot/starMessage",
-            "POST /api/bot/unbanChatMember",
             "POST /api/bot/verifyWebAppInitData",
             "POST /api/bot/votePoll",
             "POST /api/bots",
