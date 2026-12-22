@@ -443,6 +443,7 @@ class RouteRegistrySplitTest {
             "BotChatMiscQueryRoutes.kt",
             "BotPollQuizRouting.kt",
             "BotPollQuizSendRoutes.kt",
+            "BotUserInteractionTable.kt",
         )
     }
 }

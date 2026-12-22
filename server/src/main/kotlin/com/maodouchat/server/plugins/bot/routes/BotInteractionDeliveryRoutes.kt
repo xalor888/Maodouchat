@@ -16,7 +16,8 @@ internal fun Route.configureBotInteractionDeliveryRoutes(
     botCreateRateLimiter: BoundedRateLimiter,
     createChatRateLimiter: BoundedRateLimiter,
 ) {
-    configureBotInteractionInboxRoutes(
+    configureBotUserInteractionTableRoutes(
+        specs = BOT_USER_INTERACTION_TABLE,
         userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         botCreateRateLimiter = botCreateRateLimiter,
@@ -26,10 +27,5 @@ internal fun Route.configureBotInteractionDeliveryRoutes(
         conversationQueryRepo = conversationQueryRepo,
         commandService = commandService,
         createChatRateLimiter = createChatRateLimiter,
-    )
-    configureBotInteractionCallbackRoutes(
-        userRepo = userRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        botCreateRateLimiter = botCreateRateLimiter,
     )
 }
