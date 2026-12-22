@@ -58,7 +58,7 @@
 | 消息级「想曰」水印 | **端到端可用**：`mw/1` 可逆载荷 + HMAC；开关（默认关）；出站嵌水印/本地保持原文；**`kw/1` 跨设备密钥分发**（首次按 `(chatId,kid)` 注入一次）→ 接收侧剥离 + 对端命名空间 TOFU 存钥 → 气泡「可验证溯源水印」徽标 + 详情 | `2473547e3`、`db0c9d88c`、`e98fb224f`、`ac2aebc9c`、`570403ee9` |
 | Bot Inline Query | **服务端 + 客户端闭环**：用户发起/拉取 + bot `answerInlineQuery`（内存注册表 TTL 120s/4096）；附件菜单入口 + 查询弹窗（300ms 防抖、PENDING 轮询、六态、重试），点击结果复用既有发送链路 | `ea208adf7`、`6921dd9c9` |
 | 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
-| **未完成** | Bot Mini App 客户端容器（WebApp initData 服务端已落地 `ff8c8be31`）、**频道讨论群：绑定 + 评论 API 已落地**（`4d858e31b` 迁移 v19 绑定三路由；`849c211e2` 迁移 v20 评论 POST/GET，评论独立存储不经 E2EE 群链路）**，未做：客户端 UI、评论通知、讨论群消息镜像**、**ActivityPub / Matrix S2S 联邦**、真正单**文件**二进制（native-image；**自包含 app-image 已落地**，见 `docs/single-artifact.md`）、水印**非对称签名**（轮换/撤销已落地 `f5023c6f8`）、插件 **WASM 沙箱** | — |
+| **未完成** | Bot Mini App 客户端容器（WebApp initData 服务端已落地 `ff8c8be31`）、**频道讨论群：绑定 + 评论 API 已落地**（`4d858e31b` 迁移 v19 绑定三路由；`849c211e2` 迁移 v20 评论 POST/GET，评论独立存储不经 E2EE 群链路）**；客户端评论面板已落地**（`30abe41ce`：频道长按「评论」→ 列表/加载更多/发帖，含权限阻塞态）。**未做：评论编辑/删除、@提及、评论数角标、通知与实时刷新、讨论群消息镜像**、**ActivityPub / Matrix S2S 联邦**、真正单**文件**二进制（native-image；**自包含 app-image 已落地**，见 `docs/single-artifact.md`）、水印**非对称签名**（轮换/撤销已落地 `f5023c6f8`）、插件 **WASM 沙箱** | — |
 
 ## F. Maodouchat_Matrix 分支
 
@@ -74,11 +74,11 @@
 | server 全量 | **1256 tests / 0 failed / 0 skipped**（336 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6333 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:app:testDebugUnitTest` | **6343 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1434 tests / 0 failed** | `./gradlew :core:test` |
 | `:domain:core:test` | **6931 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
-| 字符串 parity | zh = en = **3105** | `python3 scripts/check-string-parity.py` |
+| 字符串 parity | zh = en = **3119** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **592**、源码字面量 **262**、**非 `/api` 公开面 52 条**（新增门禁）、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
 | Phase 4 实网 e2e | **47 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
 | lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
