@@ -6,7 +6,7 @@ import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 富卡片·数据：JSON 卡片/时间线/指标。 */
+/** Bot 富卡片·数据：收敛至 `BOT_CARDS_SEND_TABLE` 驱动（JSON 卡片/时间线/指标，零行为改动）。 */
 internal fun Route.configureBotPresentationCardsDataRoutes(
     userRepository: UserRepository,
     participantRepository: ConversationParticipantRepository,
@@ -14,21 +14,8 @@ internal fun Route.configureBotPresentationCardsDataRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotPresentationCardsJsonCardRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotPresentationCardsTimelineRoutes(
-        userRepository = userRepository,
-        participantRepository = participantRepository,
-        serviceMessageRepository = serviceMessageRepository,
-        botRateLimiter = botRateLimiter,
-        json = json,
-    )
-    configureBotPresentationCardsMetricRoutes(
+    configureBotCardsSendTableRoutes(
+        specs = BOT_CARDS_SEND_TABLE.filter { it.kind in BOT_CARDS_DATA_SEND_KINDS },
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
