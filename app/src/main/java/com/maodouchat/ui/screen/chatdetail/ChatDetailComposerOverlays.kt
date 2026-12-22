@@ -80,6 +80,7 @@ internal fun ChatDetailComposerOverlays(
     onDismissQuickPhrases: () -> Unit,
     onOpenContactCardPicker: () -> Unit,
     onDismissContactCardPicker: () -> Unit,
+    onOpenInlineBot: (() -> Unit)? = null,
     onOpenAiMenu: () -> Unit,
     onDismissAiMenu: () -> Unit,
     onOpenTranslationLanguages: () -> Unit,
@@ -174,6 +175,7 @@ ChatDetailAttachMenu(
     onOpenAiMenu = onOpenAiMenu,
     onOpenQuickPhrases = { onOpenQuickPhrases() },
     onOpenContactCardPicker = { onOpenContactCardPicker() },
+    onOpenInlineBot = onOpenInlineBot,
     onDismiss = onDismissAttachMenu,
 )
 

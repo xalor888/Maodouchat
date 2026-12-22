@@ -3252,4 +3252,22 @@
     <string name="plugin_import_failed_color">插件包含非法色值</string>
     <string name="plugin_import_failed_invalid">插件清单解析失败</string>
     <string name="plugin_import_failed_duplicate">插件已安装：%1$s</string>
+    <!-- Bot Inline Query -->
+    <string name="chat_inline_query_entry">Inline 机器人</string>
+    <string name="chat_inline_query_title">Inline 机器人查询</string>
+    <string name="chat_inline_query_bot_hint">输入 botId 或 @用户名</string>
+    <string name="chat_inline_query_hint">输入查询内容</string>
+    <string name="chat_inline_query_search">查询</string>
+    <string name="chat_inline_query_retry">重试</string>
+    <string name="chat_inline_query_idle_hint">选择当前会话机器人或输入 botId 开始查询</string>
+    <string name="chat_inline_query_loading">正在查询机器人…</string>
+    <string name="chat_inline_query_empty">未返回可用结果</string>
+    <string name="chat_inline_query_timeout">机器人未响应，请稍后重试</string>
+    <string name="chat_inline_query_error_forbidden">无权访问该聊天或查询</string>
+    <string name="chat_inline_query_error_bot_disabled">该机器人已禁用</string>
+    <string name="chat_inline_query_error_rate_limited">查询过于频繁，请稍后再试</string>
+    <string name="chat_inline_query_error_bot_not_found">未找到该机器人</string>
+    <string name="chat_inline_query_error_expired">查询已过期，请重新查询</string>
+    <string name="chat_inline_query_error_bad_request">查询参数无效或超出长度限制</string>
+    <string name="chat_inline_query_error_network">网络或服务异常，请重试</string>
 </resources>

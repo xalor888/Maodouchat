@@ -3294,4 +3294,22 @@
     <string name="plugin_import_failed_color">Plugin contains an invalid color value</string>
     <string name="plugin_import_failed_invalid">Failed to parse plugin manifest</string>
     <string name="plugin_import_failed_duplicate">Plugin is already installed: %1$s</string>
+    <!-- Bot Inline Query -->
+    <string name="chat_inline_query_entry">Inline bot</string>
+    <string name="chat_inline_query_title">Inline bot query</string>
+    <string name="chat_inline_query_bot_hint">Enter botId or @username</string>
+    <string name="chat_inline_query_hint">Enter query</string>
+    <string name="chat_inline_query_search">Search</string>
+    <string name="chat_inline_query_retry">Retry</string>
+    <string name="chat_inline_query_idle_hint">Pick a bot in this chat or enter a botId to query</string>
+    <string name="chat_inline_query_loading">Querying bot…</string>
+    <string name="chat_inline_query_empty">No results returned</string>
+    <string name="chat_inline_query_timeout">Bot did not respond. Please try again.</string>
+    <string name="chat_inline_query_error_forbidden">You do not have access to this chat or query</string>
+    <string name="chat_inline_query_error_bot_disabled">This bot is disabled</string>
+    <string name="chat_inline_query_error_rate_limited">Too many queries. Please try again later.</string>
+    <string name="chat_inline_query_error_bot_not_found">Bot not found</string>
+    <string name="chat_inline_query_error_expired">Query expired. Please search again.</string>
+    <string name="chat_inline_query_error_bad_request">Invalid query or query is too long</string>
+    <string name="chat_inline_query_error_network">Network or server error. Please retry.</string>
 </resources>

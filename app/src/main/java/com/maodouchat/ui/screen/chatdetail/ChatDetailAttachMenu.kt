@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.SentimentSatisfied
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Videocam
@@ -95,6 +96,7 @@ internal fun ChatDetailAttachMenu(
     onOpenAiMenu: () -> Unit,
     onOpenQuickPhrases: () -> Unit,
     onOpenContactCardPicker: () -> Unit,
+    onOpenInlineBot: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -260,6 +262,15 @@ AnimatedVisibility(
                     onClick = { dismissThen(onSendNudge) }
                 )
             }
+        }
+        // Inline Bot 入口直接挂在附件菜单末尾（保持 AttachMenuPolicy / 旧几何测试的既定列表不变）。
+        if (onOpenInlineBot != null && !isChannel) {
+            AttachMenuItem(
+                icon = Icons.Outlined.SmartToy,
+                label = stringResource(R.string.chat_inline_query_entry),
+                enabled = true,
+                onClick = { dismissThen(onOpenInlineBot) },
+            )
         }
     }
 }}

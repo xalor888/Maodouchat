@@ -5,6 +5,10 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.R
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +45,7 @@ internal fun ChatDetailComposerSection(
 ) {
     val context = LocalContext.current
     val secretActive = state.isSecretChat == true
+    var showInlineQueryDialog by rememberSaveable { mutableStateOf(false) }
     // 拍照入口（与既有 9 个 picker 分开，见 ChatDetailCameraPickers.kt）。
     val cameraPickers = rememberChatDetailCameraPickers(
         onCameraCaptured = { uri -> sendPending.onPicked(uri, isVideo = false) },
@@ -256,5 +261,18 @@ internal fun ChatDetailComposerSection(
         isSending = state.isSending,
         readOnly = state.chat?.isChannel == true && state.myMemberRole != "OWNER",
         botCommands = state.botCommands,
+        onOpenInlineBot = if (state.chat?.isChannel == true) null else ({ showInlineQueryDialog = true }),
     )
+    if (showInlineQueryDialog) {
+        InlineQueryDialog(
+            chatId = state.chat?.id ?: viewModel.activeChatId.ifBlank { viewModel.chatId },
+            tokenProvider = { viewModel.token },
+            botCommands = state.botCommands,
+            onSendText = { text ->
+                viewModel.sendMessage(replyTarget = targets.replyTarget, forceText = text)
+                targets.replyTarget = null
+            },
+            onDismiss = { showInlineQueryDialog = false },
+        )
+    }
 }
