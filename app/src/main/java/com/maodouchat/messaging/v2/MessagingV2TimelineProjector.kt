@@ -10,12 +10,22 @@ import com.maodouchat.crypto.SessionCipherOccupancy
 import com.maodouchat.data.local.entity.ChatEntity
 import com.maodouchat.data.local.entity.MessagingV2InboxEntity
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.watermark.TextWatermarkKeyDistribution
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.messaging.ATTRIBUTE_REQUESTED_SENDER
 import com.maodouchat.domain.messaging.TimelineProjectionRoute
 import com.maodouchat.domain.messaging.isOwnSenderKeyRequest
 
-/** Commits decrypted v2 content into the local timeline and applies encrypted domain events. */
+/**
+ * Commits decrypted v2 content into the local timeline and applies encrypted domain events.
+ *
+ * Security note for `kw/1` watermark key distribution:
+ * This projector is invoked exclusively with **decrypted E2EE** payloads from
+ * `SignalMessagingV2EnvelopeProcessor`. Only inside this post-decrypt boundary may `kw/1` frames
+ * be extracted and handed to [onPeerWatermarkKey]; every `kw/1` frame is stripped before storing
+ * or displaying message content while preserving `mw/1` frames for badge verification.
+ */
 internal class MessagingV2TimelineProjector(
     private val app: MaodouchatApp,
     private val messageStore: LocalMessageStore,
@@ -24,6 +34,7 @@ internal class MessagingV2TimelineProjector(
     private val sendDeliveryReceipt: suspend (MessagingV2InboxEntity) -> Unit,
     private val onAuthoritativeMutation: suspend (MessagingV2AuthoritativeMutation) -> Unit = {},
     private val onSenderKeyRequest: suspend (conversationId: String, epoch: Long, requesterUserId: String) -> Unit = { _, _, _ -> },
+    private val onPeerWatermarkKey: suspend (kid: String, key: ByteArray) -> Unit = { _, _ -> },
     private val clock: () -> Long = System::currentTimeMillis,
     private val receiptProjector: MessageReceiptProjector = MessageReceiptProjector(app, messageStore, clock),
     private val eventProjector: MessageEventProjector = MessageEventProjector(app, messageStore, ownerUserId, receiptProjector, onAuthoritativeMutation),
@@ -48,11 +59,23 @@ internal class MessagingV2TimelineProjector(
 
         val owner = ownerUserId()
         val payload = ContentPayloadCodec.decode(content)
+        val rawContent = MessageContentProjector.projectContent(payload)
+        val isWatermarkCandidate = payload.type == MessageType.TEXT || payload.type == MessageType.MARKDOWN
+        val peerWatermarkKey = if (isWatermarkCandidate) {
+            TextWatermarkKeyDistribution.extract(rawContent)
+        } else {
+            null
+        }
+        val cleanContent = if (isWatermarkCandidate) {
+            TextWatermarkKeyDistribution.strip(rawContent)
+        } else {
+            rawContent
+        }
         val projected = Message(
             id = envelope.messageId,
             chatId = envelope.conversationId,
             senderId = envelope.senderUserId,
-            content = MessageContentProjector.projectContent(payload),
+            content = cleanContent,
             type = payload.type,
             timestamp = envelope.clientTimestamp,
             status = TimelineProjectionRoute.projectedStatus(envelope.senderUserId, owner),
@@ -93,6 +116,9 @@ internal class MessagingV2TimelineProjector(
         }
         if (!inserted) return
 
+        if (peerWatermarkKey != null) {
+            runCatching { onPeerWatermarkKey(peerWatermarkKey.kid, peerWatermarkKey.key) }
+        }
         MaodouchatApp.emitChatListPreviewRefresh(envelope.conversationId)
         if (arrival.shouldAttemptNotification) notifier.notify(projected)
         if (arrival.shouldSendDeliveryReceipt) sendDeliveryReceipt(envelope)

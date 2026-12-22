@@ -18,8 +18,10 @@ data class WatermarkInspection(
  * 接收侧 `mw/1` 文本水印检验器（由 `InboundWatermarkBadgeResolver` 与聊天气泡徽标调用，
  * 展示「此消息含可验证溯源水印」）。
  *
- * 跨设备验签前提：接收侧 [keyResolver] 必须能取回发送方载荷中 `kid` 对应的密钥；
- * 在未建立密钥分发机制前，对端发出的消息会因找不到 `kid` 而返回 `null`。
+ * 跨设备验签前提：接收侧 [keyResolver] 需能取回发送方载荷中 `kid` 对应的密钥。
+ * 通过 [WatermarkKeyStore] 构造时，会先查本机命名空间、再查由已解密 E2EE 消息 `kw/1` 帧
+ * 写入的对端命名空间（对端 key 仅用于验签，绝不用于签发）。若尚未收到对应 `kid` 的密钥，
+ * 仍返回 `null`。
  */
 class InboundTextWatermarkInspector(
     private val keyResolver: (keyId: String) -> ByteArray?,

@@ -19,8 +19,9 @@ import com.maodouchat.watermark.OutboundTextWatermarkPolicy
  * still decide optimistic UI and error presentation, but do not reimplement persistence/enqueue
  * ordering. New callers use typed [DecodedContentPayload] and explicit [MessagingV2MessageGatewayOutcome].
  *
- * When [watermarkPolicy] is provided and enabled, the optional `mw/1` text watermark is applied
- * **only to the outbound outbox payload body**, never to the local [Message.content] written by
+ * When [watermarkPolicy] is provided and enabled, the optional `mw/1` text watermark (and, on the
+ * first message per `(chatId, kid)`, the `kw/1` key distribution frame) is applied **only to the
+ * outbound outbox payload body**, never to the local [Message.content] written by
  * [LocalMessageStore.insertMessage] or indexed by [indexMessage]. This keeps local display, copy,
  * edit, and FTS search free of zero-width characters while stamping outbound wire text.
  */
@@ -38,7 +39,7 @@ class MessagingV2MessageGateway(
     ): MessagingV2MessageGatewayOutcome {
         val normalized = ContentPayloadCodec.normalizeLocalMessage(message)
         val owner = outbox.currentOwnerUserId()
-        val outboundPayload = applyOutboundWatermark(normalized, payload, owner)
+        val (outboundPayload, markDistributed) = applyOutboundWatermark(normalized, payload, owner)
         val staged = database.withTransaction {
             if (database.messagingV2Dao().isMessageTerminal(owner, normalized.id)) {
                 false
@@ -54,6 +55,7 @@ class MessagingV2MessageGateway(
             }
         }
         if (!staged) return MessagingV2MessageGatewayOutcome.Rejected.TerminalTombstone(normalized.id)
+        markDistributed()
         runCatching { indexMessage(normalized) }
         outbox.wakeAfterCommit()
         return MessagingV2MessageGatewayOutcome.Staged(normalized)
@@ -66,7 +68,7 @@ class MessagingV2MessageGateway(
     ): MessagingV2MessageGatewayOutcome {
         val normalized = ContentPayloadCodec.normalizeLocalMessage(message)
         val owner = outbox.currentOwnerUserId()
-        val outboundPayload = applyOutboundWatermark(normalized, payload, owner)
+        val (outboundPayload, markDistributed) = applyOutboundWatermark(normalized, payload, owner)
         val staged = database.withTransaction {
             if (database.messagingV2Dao().isMessageTerminal(owner, normalized.id)) {
                 false
@@ -82,6 +84,7 @@ class MessagingV2MessageGateway(
             }
         }
         if (!staged) return MessagingV2MessageGatewayOutcome.Rejected.TerminalTombstone(normalized.id)
+        markDistributed()
         outbox.wakeAfterCommit()
         return MessagingV2MessageGatewayOutcome.Staged(normalized)
     }
@@ -90,11 +93,12 @@ class MessagingV2MessageGateway(
         normalized: Message,
         payload: DecodedContentPayload,
         owner: String,
-    ): DecodedContentPayload {
-        val policy = watermarkPolicy ?: return payload
+    ): Pair<DecodedContentPayload, () -> Unit> {
+        val policy = watermarkPolicy ?: return payload to {}
         val senderId = normalized.senderId.ifBlank { owner }
-        val embeddedBody = policy.embed(payload.body, payload.type, senderId)
-        return if (embeddedBody == payload.body) payload else payload.copy(body = embeddedBody)
+        val result = policy.embedDeferred(payload.body, payload.type, senderId, normalized.chatId)
+        val outbound = if (result.body == payload.body) payload else payload.copy(body = result.body)
+        return outbound to result.markDistributed
     }
 
     override suspend fun cancel(messageId: String): Boolean {

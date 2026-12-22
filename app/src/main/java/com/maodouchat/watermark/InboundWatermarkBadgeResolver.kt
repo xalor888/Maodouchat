@@ -2,6 +2,10 @@ package com.maodouchat.watermark
 
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * 接收侧 `mw/1` 文本水印徽标解析器（带线程安全内存缓存）。
@@ -97,5 +101,21 @@ class InboundWatermarkBadgeResolver(
         const val KEY_ID_SHORT_LENGTH: Int = 6
         private val EMPTY_ENTRY = CacheEntry(inspection = null, badge = null)
         private val HEX_CHARS = "0123456789abcdef".toCharArray()
+
+        private val _peerKeyUpdates = MutableSharedFlow<Unit>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+        /**
+         * 当新的对端水印密钥通过 `kw/1` 写入 [WatermarkKeyStore] 时发出信号，
+         * 供已订阅的解析器调用 [clear] 清空负缓存并重验既有消息。
+         */
+        val peerKeyUpdates: SharedFlow<Unit> = _peerKeyUpdates.asSharedFlow()
+
+        /** 通知所有活跃解析器：对端密钥库已有新增，需清空缓存并重算徽标。 */
+        fun notifyPeerKeyStored() {
+            _peerKeyUpdates.tryEmit(Unit)
+        }
     }
 }

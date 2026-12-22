@@ -15,6 +15,8 @@ import com.maodouchat.core.model.WebSocketEvent
 import com.maodouchat.security.SecureSessionManager
 import com.maodouchat.sync.AppSyncEventListener
 import com.maodouchat.sync.SharedPrefsSyncCursorStore
+import com.maodouchat.watermark.InboundWatermarkBadgeResolver
+import com.maodouchat.watermark.WatermarkKeyStore
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -68,6 +70,9 @@ class MessagingV2Runtime(
             ownerUserId = { tokenManager.getUserId().orEmpty() },
         )
     }
+    private val watermarkKeyStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        WatermarkKeyStore.create(app)
+    }
     private val timelineProjector by lazy {
         MessagingV2TimelineProjector(
             app = app,
@@ -85,6 +90,11 @@ class MessagingV2Runtime(
                 )
                 runCatching {
                     app.senderKeyRetryManager.ensureCoverageNow(conversationId, epoch).getOrThrow()
+                }
+            },
+            onPeerWatermarkKey = { kid, key ->
+                if (watermarkKeyStore.putPeerKey(kid, key)) {
+                    InboundWatermarkBadgeResolver.notifyPeerKeyStored()
                 }
             },
         )

@@ -29,17 +29,19 @@ object TextWatermarkPolicyFactory {
         isEnabled = TextWatermarkPreferences::isEnabled,
         keyIdProvider = TextWatermarkPreferences::getOrCreateActiveKeyId,
         keyStoreFactory = WatermarkKeyStore::create,
+        distributionStoreFactory = WatermarkKeyDistributionStore::create,
     )
 
     /**
-     * 可注入依赖的工厂重载，便于单测验证关闭返回 `null`、开启返回有效策略以及
-     * `keyStoreFactory` 的惰性创建行为。
+     * 可注入依赖的工厂重载，便于单测验证关闭返回 `null`、开启返回有效策略、
+     * `keyStoreFactory` / `distributionStoreFactory` 的惰性创建行为以及首次 `kw/1` 分发。
      */
     internal fun create(
         context: Context,
         isEnabled: (Context) -> Boolean,
         keyIdProvider: (Context) -> String,
         keyStoreFactory: (Context) -> WatermarkKeyStore,
+        distributionStoreFactory: (Context) -> WatermarkKeyDistributionStore = WatermarkKeyDistributionStore::create,
     ): OutboundTextWatermarkPolicy? {
         val appContext = context.applicationContext
         if (!isEnabled(appContext)) return null
@@ -47,12 +49,16 @@ object TextWatermarkPolicyFactory {
         val keyStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
             keyStoreFactory(appContext)
         }
+        val distributionStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+            distributionStoreFactory(appContext)
+        }
         return OutboundTextWatermarkPolicy(
             enabled = true,
             keyProvider = {
                 if (!isEnabled(appContext)) null else keyStore.getOrCreateKey(keyId)
             },
             keyId = keyId,
+            distributionStoreProvider = { distributionStore },
         )
     }
 }

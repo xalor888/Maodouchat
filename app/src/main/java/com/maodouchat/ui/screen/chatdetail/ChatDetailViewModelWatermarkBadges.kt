@@ -9,9 +9,12 @@ import com.maodouchat.watermark.InboundWatermarkBadgeResolver
 import com.maodouchat.watermark.WatermarkInspection
 import com.maodouchat.watermark.WatermarkKeyStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -62,9 +65,12 @@ internal fun computeWatermarkBadges(
 internal fun ChatDetailViewModel.observeWatermarkBadges() {
     val resolver = createInboundWatermarkBadgeResolver(getApplication<Application>())
     viewModelScope.launch {
-        uiState
-            .map { it.messages }
-            .distinctUntilChanged()
+        combine(
+            uiState.map { it.messages }.distinctUntilChanged(),
+            InboundWatermarkBadgeResolver.peerKeyUpdates
+                .onEach { resolver.clear() }
+                .onStart { emit(Unit) },
+        ) { messages, _ -> messages }
             .map { messages -> computeWatermarkBadges(messages, resolver) }
             .flowOn(Dispatchers.Default)
             .distinctUntilChanged()
