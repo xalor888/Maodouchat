@@ -8,7 +8,7 @@ import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 地理·杂项：资料名片/联系人卡片/取消置顶。 */
+/** Bot 地理·杂项：资料名片/联系人卡片（unpinChatMessage 已收敛至 BOT_PIN_TABLE）。 */
 internal fun Route.configureBotGeoMiscRoutes(
     userRepo: UserRepository,
     pinnedMessageRepo: PinnedMessageRepository,
@@ -28,13 +28,5 @@ internal fun Route.configureBotGeoMiscRoutes(
         botSendRateLimiter = botSendRateLimiter,
         json = json,
         messagingV2Repository = messagingV2Repository,
-    )
-    configureBotGeoMiscPinRoutes(
-        userRepo = userRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
-        pinnedMessageRepo = pinnedMessageRepo,
-        botSendRateLimiter = botSendRateLimiter,
-        json = json,
     )
 }

@@ -7,7 +7,7 @@ import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 聊天动作写操作（sendChatAction / pinChatMessage）。 */
+/** Bot 聊天动作写操作（sendChatAction / 消息置顶路由表）。 */
 internal fun Route.configureBotChatActionWriteRoutes(
     userRepo: UserRepository,
     pinnedMessageRepo: PinnedMessageRepository,
@@ -24,7 +24,8 @@ internal fun Route.configureBotChatActionWriteRoutes(
         botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
-    configureBotChatActionPinRoutes(
+    configureBotPinTableRoutes(
+        specs = BOT_PIN_TABLE,
         userRepo = userRepo,
         pinnedMessageRepo = pinnedMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,

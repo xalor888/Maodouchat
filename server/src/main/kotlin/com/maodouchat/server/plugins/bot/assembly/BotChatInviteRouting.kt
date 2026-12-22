@@ -5,7 +5,7 @@ import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 邀请链接/群头像/取消置顶（自 BotCoreRouting.kt 拆分，B12）。 */
+/** Bot 邀请链接/群头像（自 BotCoreRouting.kt 拆分，B12；unpinAllChatMessages 已收敛至 BOT_PIN_TABLE）。 */
 internal fun Route.configureBotChatInviteRoutes(
     userRepo: UserRepository,
     pinnedMessageRepo: PinnedMessageRepository,
@@ -18,15 +18,6 @@ internal fun Route.configureBotChatInviteRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotChatPinRoutes(
-        userRepo = userRepo,
-        pinnedMessageRepo = pinnedMessageRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
-        botSendRateLimiter = botSendRateLimiter,
-        json = json,
-    )
-
     configureBotPollRoutes(
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
