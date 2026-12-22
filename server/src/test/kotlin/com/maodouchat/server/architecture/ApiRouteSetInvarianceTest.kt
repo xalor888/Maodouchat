@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 258 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 250 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -132,7 +132,10 @@ class ApiRouteSetInvarianceTest {
          * 的 `get(spec.path)`，此处同步移除这 5 条字面量（262 → 257，运行时 592 基线不变）；
          * Batch 36 将 3 条 Bot 成员处置路由 `restrictChatMember`/`unbanChatMember`/
          * `setChatPermissions` 收敛至 `BOT_MEMBER_MODERATION_TABLE` 的 `post(spec.path)`，
-         * 此处同步移除这 3 条字面量（257 → 254，运行时 592 基线不变））。
+         * 此处同步移除这 3 条字面量（257 → 254，运行时 592 基线不变）；
+         * Batch 37 将 4 条 Bot 群邀请链接路由 `exportChatInviteLink`/`revokeChatInviteLink`/
+         * `getInviteLink`/`getChatInviteLink` 收敛至 `BOT_INVITE_LINK_TABLE` 的 `get/post(spec.path)`，
+         * 此处同步移除这 4 条字面量（254 → 250，运行时 592 基线不变））。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -173,11 +176,9 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/fwlz",
             "GET /api/bot/getChat",
             "GET /api/bot/getChatIds",
-            "GET /api/bot/getChatInviteLink",
             "GET /api/bot/getChatMemberCount",
             "GET /api/bot/getCommandStats",
             "GET /api/bot/getFile",
-            "GET /api/bot/getInviteLink",
             "GET /api/bot/getMyCommands",
             "GET /api/bot/getMyCommandsCount",
             "GET /api/bot/getMyStats",
@@ -286,10 +287,8 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/echo",
             "POST /api/bot/editMessage",
             "POST /api/bot/editMessageCaption",
-            "POST /api/bot/exportChatInviteLink",
             "POST /api/bot/leaveChat",
             "POST /api/bot/logEvent",
-            "POST /api/bot/revokeChatInviteLink",
             "POST /api/bot/sendChatAction",
             "POST /api/bot/sendMessage",
             "POST /api/bot/sendPoll",

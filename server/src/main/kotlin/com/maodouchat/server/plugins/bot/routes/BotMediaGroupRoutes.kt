@@ -17,16 +17,11 @@ internal fun Route.configureBotMediaGroupRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotMediaGroupInviteRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
+    configureBotInviteLinkTableRoutes(
+        specs = BOT_INVITE_LINK_TABLE.filter { it.command == "getInviteLink" },
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
-        json = json,
-        messagingV2Repository = messagingV2Repository,
+        conversationQueryRepo = conversationQueryRepo,
     )
 
     configureBotMemberModerationTableRoutes(

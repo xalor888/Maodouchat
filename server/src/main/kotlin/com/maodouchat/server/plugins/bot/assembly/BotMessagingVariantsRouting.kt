@@ -29,10 +29,11 @@ internal fun Route.configureBotMessagingVariantsRoutes(
         json = json,
     )
 
-    configureBotMessagingMemberRoutes(
+    configureBotInviteLinkTableRoutes(
+        specs = BOT_INVITE_LINK_TABLE.filter { it.command == "getChatInviteLink" },
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
+        conversationQueryRepo = conversationQueryRepo,
     )
 
     configureBotSendVariantTableRoutes(

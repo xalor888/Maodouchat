@@ -5,7 +5,7 @@ import com.maodouchat.server.service.GroupInvitationService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 群邀请链接（导出 / 撤销按域拆为独立簇，本函数只做委托）。 */
+/** Bot 群邀请链接（导出 / 撤销已收敛至 BOT_INVITE_LINK_TABLE，本函数只做委托）。 */
 internal fun Route.configureBotChatInviteLinkRoutes(
     groupInvitationService: GroupInvitationService,
     conversationParticipantRepo: ConversationParticipantRepository,
@@ -13,16 +13,14 @@ internal fun Route.configureBotChatInviteLinkRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotChatInviteLinkExportRoutes(
-        groupInvitationService = groupInvitationService,
+    configureBotInviteLinkTableRoutes(
+        specs = BOT_INVITE_LINK_TABLE.filter {
+            it.command == "exportChatInviteLink" || it.command == "revokeChatInviteLink"
+        },
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
-    )
-    configureBotChatInviteLinkRevokeRoutes(
         groupInvitationService = groupInvitationService,
-        conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
-        botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
 }
