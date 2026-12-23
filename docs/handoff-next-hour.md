@@ -27,7 +27,7 @@ bash scripts/verify-fast.sh
 
 ```bash
 # A. 只要服务端逻辑（约 20 分钟，本仓最慢的门禁）
-cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 358+35 suites / 1551 tests / 0 fail
+cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 359+35 suites / 1555 tests / 0 fail
 
 # B. 只要客户端（约 3 分钟）
 ./gradlew :app:testDebugUnitTest                        # 预期 550 suites / 6397 tests / 0 fail / 1 skip
