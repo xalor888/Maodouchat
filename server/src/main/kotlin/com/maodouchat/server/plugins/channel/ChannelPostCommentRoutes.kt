@@ -82,7 +82,9 @@ internal fun Route.configureChannelPostCommentRoutes(
                 is ChannelPostCommentCreateResult.Created -> {
                     // B7：给「读得到这条评论的管理者」（排除评论作者本人）写一条用户专属事件，
                     // 客户端可从统一的 /api/v2/sync 流里拿到并提示「有新评论」。
-                    // 通知失败不应影响评论本身（评论已落库），因此 best-effort 且吞掉异常。
+                    // 通知失败不应影响评论本身（评论已落库），因此 best-effort；
+                    // 但**失败要留痕**——否则"评论发出去了、管理员却永远收不到通知"会变成悬案
+                    // （与本会话联邦侧 `onFollowAccepted` 的同类修复）。
                     runCatching {
                         // **通知对象必须同时满足两个条件**：是评论的管理者（频道/讨论群 OWNER/ADMIN），
                         // 且**读得到这条评论**（讨论群成员，见 `validateAccessInTx`）。
@@ -127,6 +129,9 @@ internal fun Route.configureChannelPostCommentRoutes(
                                     payloadRef = result.commentId,
                                 )
                             }
+                    }.onFailure { error ->
+                        org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.ChannelComment")
+                            .warn("channel comment notifications failed for $channelId", error)
                     }
                     call.respond(
                     HttpStatusCode.Created,
