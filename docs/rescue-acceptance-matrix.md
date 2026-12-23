@@ -76,7 +76,7 @@
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6381 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1451 tests / 0 failed** | `./gradlew :core:test` |
-| `:domain:core:test` | **6931 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:domain:core:test` | **6939 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3181** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **594**、源码字面量 **241**、**非 `/api` 公开面 52 条**（新增门禁）、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
