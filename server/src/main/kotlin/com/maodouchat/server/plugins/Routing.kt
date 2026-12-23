@@ -112,6 +112,7 @@ fun Application.configureRouting(
         aiSummaryCleanupScope.cancel()
         BotWebhookService.shutdown(webhookLifecycleId)
         cacheService.shutdown(cacheLifecycleId)
+        shutdownFederationHttpClient()
     }
     val limiters = buildRateLimiterAssembly()
     // 1-on-1 聊天创建锁：防止同一对用户并发创建多个聊天
@@ -412,13 +413,34 @@ private const val FEDERATION_PUMP_INTERVAL_MS: Long = 30_000L
  * 联邦出站/取键用的 HTTP 客户端。**懒创建**：联邦关闭时永远不会被实例化，
  * 因此不改变既有的启动开销与线程数。
  */
-private val federationHttpClient: io.ktor.client.HttpClient by lazy {
-    io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
+private val federationClientLock = Any()
+private var federationHttpClientOrNull: io.ktor.client.HttpClient? = null
+
+/**
+ * 取联邦 HTTP 客户端（**按需创建、可重建**）。
+ *
+ * 为什么不用 `by lazy`：CIO 引擎会拉起自己的 selector/dispatcher 线程，
+ * 而 `ApplicationStopped` 里必须把它关掉（测试里每个 `testApplication` 都会跑一次，
+ * 不关就跨测试累积线程）。但 `lazy` 关掉后就再也不重建，第二次启动会拿到已关闭的实例、
+ * 所有请求都抛 `Client already closed`——**比线程泄漏更难查**。
+ * 所以用「可空 + 加锁重建」：关的时候置空，下次用到再建。
+ */
+private fun federationHttpClient(): io.ktor.client.HttpClient = synchronized(federationClientLock) {
+    federationHttpClientOrNull ?: io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
+        .also { federationHttpClientOrNull = it }
+}
+
+/** 关闭并按需清空；未创建过则什么都不做。 */
+private fun shutdownFederationHttpClient() {
+    synchronized(federationClientLock) {
+        federationHttpClientOrNull?.let { runCatching { it.close() } }
+        federationHttpClientOrNull = null
+    }
 }
 
 /** 取远端 actor 文档：返回 (状态码, body)。 */
 private suspend fun federationHttpGet(uri: String): Pair<Int, String> {
-    val response = federationHttpClient.get(uri)
+    val response = federationHttpClient().get(uri)
     return response.status.value to response.bodyAsText()
 }
 
@@ -427,7 +449,7 @@ private suspend fun federationHttpPost(
     uri: String,
     headers: Map<String, String>,
     body: ByteArray,
-): Int = federationHttpClient.post(uri) {
+): Int = federationHttpClient().post(uri) {
     headers.forEach { (name, value) -> header(name, value) }
     setBody(body)
 }.status.value
