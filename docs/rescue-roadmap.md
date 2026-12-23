@@ -218,3 +218,17 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 - 可见性 = `ChannelPostDiscussionMirrorPolicy.decide(mirrorEnabled = true, discussionGroupId = binding.groupId, postPreview = commentMessage.parsedContent(), senderIsChannelAdmin = true, translate = { … }) is Mirror`
   —— **手动路径把 `senderIsChannelAdmin` 传 true**：用户已主动点击，管理员门不适用于"分享"这一动作（该门是为自动镜像设计的防滥用条件）；
 - 文案用新增的 `channel_post_mirror_text`（占位符 `{preview}`），`translate = { key -> context.getString(R.string.channel_post_mirror_text) }`。
+
+**B1 最后一块的落地配方（Round 205 实地勘察）**：本仓迁移**不是 Flyway SQL**，而是 Kotlin + Exposed：
+
+- 位置：`server/src/main/kotlin/com/maodouchat/server/db/migration/DatabaseMigrations.kt`（总入口），
+  具体建表在各 `SchemaMigration*.kt`（例：`SchemaMigrationMessaging.kt` 的 `migrateMessagingV2RecordClasses()`）；
+- 因此「队列表」需要三步：
+  1. 在 `db/` 下加一个 Exposed `Table` 对象（列：`id`、`inbox_uri`、`activity_id`、`payload`、
+     `attempts`、`next_attempt_at`，并对 `(inbox_uri, activity_id)` 建**唯一索引**以保证幂等）；
+  2. 写 `migrateFederationDeliveryQueue()`（`SchemaUtils.create` + 唯一索引），在 `DatabaseMigrations` 顺序里调用；
+  3. 加一个 `DbActivityPubDeliveryQueue(queue: Database)` 实现 `ActivityPubDeliveryQueue`（四个方法均为一条 SQL），
+     并用既有的 `postgresIntegrationTest` 标签补一条真库用例（参照 `PostgresMigrationMatrixTest` 的写法）。
+- 写完后 `InMemoryActivityPubDeliveryQueue` 保留给测试，KDoc 已写明它「仅单实例可用」。
+
+**仍未做**：worker 的定时调度（`ActivityPubDeliveryWorker.runOnce()` 目前只能手动/测试调用）。
