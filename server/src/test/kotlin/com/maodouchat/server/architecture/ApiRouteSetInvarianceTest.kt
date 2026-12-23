@@ -322,6 +322,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bots/{botId}/webapp-session",
             "POST /api/chains/{chainId}/entries",
             "POST /api/channels/{channelId}/posts/{postId}/comments",
+            "POST /api/channels/{chatId}/federation-follow",
             "POST /api/channels/{chatId}/messages/{messageId}/views",
             "POST /api/channels/{username}/join",
             "POST /api/chats",

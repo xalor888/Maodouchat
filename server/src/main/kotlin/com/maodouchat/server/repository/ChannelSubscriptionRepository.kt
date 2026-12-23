@@ -88,6 +88,24 @@ class ChannelSubscriptionRepository(
             .any()
     }
 
+
+    /**
+     * 读取频道的 `@username`（频道联邦 actor 的路径段）。
+     *
+     * 只读、不加锁：调用方（频道侧联邦关注入口）需要的只是一个稳定标识，
+     * 并发改名最坏情况是拿到旧值——对端会把 Follow 发给旧 actor，可重试，不会造成一致性问题。
+     *
+     * @return `null` 表示该 id 不是 CHANNEL、或频道尚未设置 username。
+     */
+    suspend fun findChannelUsername(chatId: String): String? = serverTransaction {
+        Chats.select(Chats.channelUsername)
+            .where { (Chats.id eq chatId) and (Chats.chatType eq ChatType.CHANNEL) }
+            .limit(1)
+            .firstOrNull()
+            ?.get(Chats.channelUsername)
+            ?.let(::normalizeChannelUsername)
+    }
+
     /** 仅查询公开元数据，不触碰 lastMessage / participants / groupInviteToken。 */
     suspend fun findPublicChannel(username: String): PublicChannelMetadata? {
         val normalized = normalizeChannelUsername(username) ?: return null

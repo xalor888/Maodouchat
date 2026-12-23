@@ -276,6 +276,15 @@ fun Application.configureRouting(
             }
         }
 
+        // 频道侧主动联邦关注入口（B1 收尾）：把 followRemote 接出来，否则它没有生产调用方。
+        // 放在 federationService 创建之后；lite 档同样可用（联邦开关本身决定是否 503）。
+        configureChannelFederationRoutes(
+            userRepo = userRepo,
+            conversationParticipantRepo = services.conversationParticipantRepo,
+            channelSubscriptionRepo = services.channelSubscriptionRepo,
+            federationService = federationService,
+        )
+
         // Authentication and public identity routes.
         configureAuthRoutes(
             cacheService = cacheService,

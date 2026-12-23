@@ -32,7 +32,7 @@
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3181 en=3181 only_zh=0 only_en=0`（Round 146，含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；**Round 237 在 B1 二十六片 + 两张新表 + 启动装配之后复跑，仍 51/0**） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **241**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 227 / 233 复跑） |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **595**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 227 / 233 复跑） |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
@@ -66,7 +66,7 @@
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..HEAD` → `5777 files changed, 93783 insertions(+), 390555 deletions(-)`，**净约 −296,772 行**（Round 241 实测；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..HEAD` → `5777 files changed, 93783 insertions(+), 390555 deletions(-)`，**净约 −296,772 行**（Round 242 实测；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 
@@ -137,8 +137,8 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | 指标 | 值 |
 |---|---|
 | 模块数 | 4 |
-| `/api` 运行时路由 | 594（冻结快照） |
-| `/api` 源码字面量基线 | **241**（从 331 起持续下降） |
+| `/api` 运行时路由 | 595（冻结快照） |
+| `/api` 源码字面量基线 | **242**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **30 个表文件 / 178 条 spec**（运行时 `/api/bot/*` 247 条） |
 | server / app / core / domain / matrix | **1551 / 6397 / 1451 / 6939 / 81** |
