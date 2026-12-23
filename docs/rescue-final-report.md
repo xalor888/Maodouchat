@@ -20,7 +20,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **344 suites / 1323 tests / 0 failed / 0 skipped**（20m45s） |
+| server 全量 | `cd server && ../gradlew test` | **344 suites / 1324 tests / 0 failed / 0 skipped**（20m45s） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail**（Round 98） |
@@ -123,7 +123,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在 `cf8f89e66` 的代码树上（344 suites / 1323 tests / 0 fail）。
+- 最近一次**全量 server 测试**跑在 `cf8f89e66` 的代码树上（344 suites / 1324 tests / 0 fail）。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1434 / 6931 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
