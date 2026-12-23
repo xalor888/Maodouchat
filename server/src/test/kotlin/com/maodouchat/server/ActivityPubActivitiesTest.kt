@@ -1,0 +1,70 @@
+package com.maodouchat.server
+
+import com.maodouchat.server.plugins.ActivityPubActivities
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ActivityPubActivitiesTest {
+
+    private val base = "https://a.test"
+
+    @Test
+    fun `parses a well formed follow targeting this instance`() {
+        val follow = assertNotNull(
+            ActivityPubActivities.parseFollow(
+                """{"@context":"https://www.w3.org/ns/activitystreams","id":"https://b.test/f/1","type":"Follow","actor":"https://b.test/u/bob","object":"https://a.test/ap/channels/news"}""",
+                base,
+            ),
+        )
+        assertEquals("https://b.test/u/bob", follow.actorUri)
+        assertEquals("https://a.test/ap/channels/news", follow.objectUri)
+        assertEquals("https://b.test/f/1", follow.activityId)
+    }
+
+    @Test
+    fun `rejects wrong type non https actor and foreign object`() {
+        assertNull(ActivityPubActivities.parseFollow("""{"type":"Undo","actor":"https://b.test/u","object":"https://a.test/ap/channels/news"}""", base))
+        assertNull(ActivityPubActivities.parseFollow("""{"type":"Follow","actor":"http://b.test/u","object":"https://a.test/ap/channels/news"}""", base))
+        assertNull(ActivityPubActivities.parseFollow("""{"type":"Follow","actor":"/u/bob","object":"https://a.test/ap/channels/news"}""", base))
+        assertNull(
+            ActivityPubActivities.parseFollow("""{"type":"Follow","actor":"https://b.test/u","object":"https://other.test/ap/channels/news"}""", base),
+            "指向别的实例的 Follow 不该按本实例处理",
+        )
+    }
+
+    @Test
+    fun `rejects malformed json and missing fields`() {
+        assertNull(ActivityPubActivities.parseFollow("not json", base))
+        assertNull(ActivityPubActivities.parseFollow("""{"type":"Follow"}""", base))
+        assertNull(ActivityPubActivities.parseFollow("""{"actor":"https://b.test/u","object":"https://a.test/ap/channels/news"}""", base))
+        assertNull(ActivityPubActivities.parseFollow("""{"type":"Follow","actor":"https://b.test/u","object":"https://a.test/ap/channels/news"}""", ""))
+    }
+
+    @Test
+    fun `accept embeds the original follow and keeps a stable field order`() {
+        val follow = ActivityPubActivities.FollowActivity(
+            activityId = "https://b.test/f/1",
+            actorUri = "https://b.test/u/bob",
+            objectUri = "https://a.test/ap/channels/news",
+        )
+        val accept = ActivityPubActivities.buildAccept(follow, "https://a.test/ap/channels/news", "https://a.test/ap/accept/1")
+
+        assertEquals(
+            """{"@context":"https://www.w3.org/ns/activitystreams","id":"https://a.test/ap/accept/1","type":"Accept","actor":"https://a.test/ap/channels/news","object":{"id":"https://b.test/f/1","type":"Follow","actor":"https://b.test/u/bob","object":"https://a.test/ap/channels/news"}}""",
+            accept,
+        )
+    }
+
+    @Test
+    fun `https uri validation requires scheme and host`() {
+        assertTrue(ActivityPubActivities.isHttpsUri("https://a.test/x"))
+        assertFalse(ActivityPubActivities.isHttpsUri("http://a.test/x"))
+        assertFalse(ActivityPubActivities.isHttpsUri("https://"))
+        assertFalse(ActivityPubActivities.isHttpsUri("https://a.test/a b"))
+        assertFalse(ActivityPubActivities.isHttpsUri(null))
+    }
+}
