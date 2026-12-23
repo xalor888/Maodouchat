@@ -58,6 +58,11 @@ internal fun Route.configureFederationDiscoveryRoutes(
     channelSubscriptionService: ChannelSubscriptionService = ChannelSubscriptionService(),
     baseUrlProvider: () -> String = { ServerConfig.baseUrl.trimEnd('/') },
     secretProvider: () -> String = { ServerConfig.jwtSecret },
+    /**
+     * 入站联邦处理器（B1 第九片）。为 `null` 时 `inbox` 仍返回 **501**——
+     * 这是刻意的默认：没有取钥传输层时"假装接收"比"明确未实现"更糟。
+     */
+    inboxProcessor: ActivityPubInboxProcessor? = null,
 ) {
     get("/.well-known/webfinger") {
         if (!rateLimiter.acquire("webfinger:${call.remoteHost()}", maxPerMinute = 60)) {
@@ -199,12 +204,40 @@ internal fun Route.configureFederationDiscoveryRoutes(
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
             return@post
         }
-        call.respond(
-            HttpStatusCode.NotImplemented,
-            ErrorResponse(
-                error = "federation inbox not implemented",
-                code = "FEDERATION_NOT_IMPLEMENTED",
-            ),
+        // 未注入处理器时保持「诚实 501」：既不假装接收，也不暴露频道是否存在。
+        val processor = inboxProcessor
+        if (processor == null) {
+            call.respond(
+                HttpStatusCode.NotImplemented,
+                ErrorResponse(
+                    error = "federation inbox not implemented",
+                    code = "FEDERATION_NOT_IMPLEMENTED",
+                ),
+            )
+            return@post
+        }
+        val username = call.parameters["username"].orEmpty()
+        val body = call.receiveBoundedTextOrEmpty().toByteArray()
+        val headers = call.request.headers.entries()
+            .associate { (k, v) -> k.lowercase() to v.first() }
+        val outcome = processor.process(
+            method = call.request.local.method.value,
+            path = "/ap/channels/$username/inbox",
+            headers = headers,
+            body = body,
         )
+        when (outcome) {
+            is ActivityPubInboxProcessor.Outcome.Accepted -> call.respond(
+                HttpStatusCode.Accepted,
+                buildJsonObject {
+                    put("ok", true)
+                    put("type", if (outcome.follow != null) "Follow" else "Undo")
+                },
+            )
+            is ActivityPubInboxProcessor.Outcome.Rejected -> call.respond(
+                HttpStatusCode.Unauthorized,
+                ErrorResponse(error = "invalid federation request", code = outcome.reason.name),
+            )
+        }
     }
 }

@@ -302,4 +302,16 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
         assertTrue(body.contains("/ap/channels/followers_news/followers"), body)
     }
 
+
+    @Test
+    fun `inbox stays 501 when no processor is injected`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("inbox_news")
+
+        val resp = client.post("/ap/channels/inbox_news/inbox") {
+            setBody("""{"type":"Follow"}""")
+        }
+        assertEquals(HttpStatusCode.NotImplemented, resp.status)
+    }
 }
