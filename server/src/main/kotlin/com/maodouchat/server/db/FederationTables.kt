@@ -24,10 +24,16 @@ object FederationDeliveryQueue : Table("federation_delivery_queue") {
     val nextAttemptAt = long("next_attempt_at")
     val createdAt = long("created_at")
 
+    /**
+     * 幂等由**复合主键**保证，不再额外建唯一索引。
+     *
+     * 早期版本同时声明了 `PrimaryKey(inboxUri, activityId)` 与同名 `uniqueIndex(...)`：
+     * 在 H2 上 `createMissingTablesAndColumns` 会尝试再建一次同名约束并报
+     * `Constraint ... already exists`（全量测试实测），而主键本身已经提供唯一性——重复声明无收益。
+     */
     override val primaryKey = PrimaryKey(inboxUri, activityId)
 
     init {
-        uniqueIndex("uq_federation_delivery_inbox_activity", inboxUri, activityId)
         index("idx_federation_delivery_due", false, nextAttemptAt)
     }
 }
