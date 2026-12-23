@@ -250,4 +250,4 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 2. **HTTP 可注入**：项目用 **Ktor client**（`AiGatewayService.kt:117` 的 `HttpClient(CIO)` 即范例），因此
    `post` 可写成 `suspend (uri, headers, body) -> Int`，内部 `client.post(uri) { headers.forEach { ... }; setBody(body) }.status.value`。
 
-结论：最后 20 行接线**不再有未知**，只差一次编码 + 编译。
+结论：最后 20 行接线**不再有未知**，只差一次编码 + 编译。**代码已写成可照抄补丁**：`docs/b1-wiring-patch.md`（含三步验收，明确标注未应用）。
