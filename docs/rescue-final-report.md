@@ -62,7 +62,7 @@
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..HEAD` → `5695 files changed, 77219 insertions(+), 388882 deletions(-)`，**净约 −311,663 行**；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..HEAD` → `5777 files changed, 93783 insertions(+), 390555 deletions(-)`，**净约 −296,772 行**（Round 241 实测；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 

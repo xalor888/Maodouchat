@@ -102,7 +102,7 @@
 复核基线：`802e09dc0`。当前 HEAD 实测（`git diff --shortstat 802e09dc0..HEAD`）：
 
 ```text
-5695 files changed, 77198 insertions(+), 388882 deletions(-)   # 325 commits
+5777 files changed, 93783 insertions(+), 390555 deletions(-)   # Round 241 实测，净 −296,772
 ```
 
 - **净变化 ≈ −311,684 行**（删除约为新增的 5 倍），**满足「Net LOC ≤ 0」契约**。
