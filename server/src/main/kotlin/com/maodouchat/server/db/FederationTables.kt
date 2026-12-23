@@ -37,3 +37,23 @@ object FederationDeliveryQueue : Table("federation_delivery_queue") {
         index("idx_federation_delivery_due", false, nextAttemptAt)
     }
 }
+
+/**
+ * 联邦入站请求的**重放票据**（B1 第二十五片）。
+ *
+ * 为什么需要落库：进程内 `ActivityPubReplayGuard` 的 TTL 表**各实例独立**——
+ * 多节点部署时，同一个合法请求打到两个实例会各执行一次，重放防护等于减半。
+ * 落库后由主键 `guard_key` 提供跨实例唯一性。
+ *
+ * 清理：`accept()` 在每次调用时顺带删除过期行，不依赖维护循环（避免忘记登记）。
+ */
+object FederationReplayKeys : Table("federation_replay_keys") {
+    val guardKey = varchar("guard_key", 128)
+    val seenAt = long("seen_at")
+
+    override val primaryKey = PrimaryKey(guardKey)
+
+    init {
+        index("idx_federation_replay_seen", false, seenAt)
+    }
+}

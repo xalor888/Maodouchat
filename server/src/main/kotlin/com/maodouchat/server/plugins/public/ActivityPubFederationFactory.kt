@@ -52,7 +52,8 @@ internal object ActivityPubFederationFactory {
         val inbox = ActivityPubInboxProcessor(
             localBaseUrl = normalizedBase,
             resolveKey = keyResolver::resolve,
-            replayGuard = ActivityPubReplayGuard(clock = clock),
+            // 跨实例去重：用数据库票据（进程内实现在多节点下会各算一次，保护减半）
+            replayGuard = com.maodouchat.server.db.DbActivityPubReplayGuard(clock = clock),
             clock = clock,
         )
         return ActivityPubFederationService(

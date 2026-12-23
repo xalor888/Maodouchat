@@ -22,7 +22,7 @@ package com.maodouchat.server.plugins
 internal class ActivityPubInboxProcessor(
     private val localBaseUrl: String,
     private val resolveKey: suspend (keyId: String) -> Result<ActivityPubRemoteKeyResolver.ResolvedKey>,
-    private val replayGuard: ActivityPubReplayGuard = ActivityPubReplayGuard(),
+    private val replayGuard: ReplayGuard = ActivityPubReplayGuard(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val clockToleranceSeconds: Long = ActivityPubSignature.DEFAULT_CLOCK_TOLERANCE_SECONDS,
 ) {

@@ -100,6 +100,8 @@ private fun createSchemaTablesUnlocked() {
             UserTags, UserTagAssignments, SystemAnnouncements, AnnouncementAcks, AuditExportRecords,
             // B1 联邦出站投递队列（持久化；进程内实现仅用于测试）
             FederationDeliveryQueue,
+            // B1 联邦入站重放票据（跨实例去重；进程内实现仅用于单实例/测试）
+            FederationReplayKeys,
             RateLimitStatsSnapshots, DeviceEventSequences, DeviceEventConsistencyLog,
             // V2 messaging owns durable per-device delivery. WebSocket is notification only.
             MessagingV2Messages, MessagingV2Envelopes, ServiceMessages, ServiceMessageReactions,

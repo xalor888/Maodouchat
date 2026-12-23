@@ -17,11 +17,19 @@ package com.maodouchat.server.plugins
  * ## 线程安全
  * 所有公开方法 `@Synchronized`；调用发生在请求处理线程，不在协程调度器里跑长任务。
  */
+/**
+ * 重放票据的抽象：入站流水线只依赖它，因此进程内实现（本文件的 [ActivityPubReplayGuard]）
+ * 与数据库实现（`DbActivityPubReplayGuard`）可以互换，不必改流水线。
+ */
+interface ReplayGuard {
+    fun accept(guardKey: String): Boolean
+}
+
 class ActivityPubReplayGuard(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,
     private val ttlMs: Long = DEFAULT_TTL_MS,
     private val clock: () -> Long = System::currentTimeMillis,
-) {
+) : ReplayGuard {
     private val seen = object : LinkedHashMap<String, Long>(64, 0.75f, false) {}
 
     /**
@@ -31,7 +39,7 @@ class ActivityPubReplayGuard(
      *   空白键一律 `false`（调用方没给票据就不该放行）。
      */
     @Synchronized
-    fun accept(guardKey: String): Boolean {
+    override fun accept(guardKey: String): Boolean {
         if (guardKey.isBlank()) return false
         val now = clock()
         purgeExpired(now)
