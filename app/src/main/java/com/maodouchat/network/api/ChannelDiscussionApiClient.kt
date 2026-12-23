@@ -1,5 +1,7 @@
 package com.maodouchat.network.api
 
+import com.maodouchat.network.ApiConfig
+import com.maodouchat.network.ApiService
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -33,8 +35,11 @@ interface ChannelDiscussionApi {
  * 任何非 2xx、空 body、解析失败都返回 [Result.failure]，由调用方按「不显示分享入口」处理。
  */
 class HttpChannelDiscussionApiClient(
-    private val baseUrl: () -> String,
-    private val clientProvider: () -> okhttp3.OkHttpClient,
+    private val baseUrl: () -> String = { ApiConfig.BASE_URL },
+    /** 执行请求并返回响应体；**复用评论客户端的同一执行器**，不引入第二个 HTTP 入口。 */
+    private val execute: suspend (okhttp3.Request) -> Result<String> = { req ->
+        ApiService.executeForText(req, "channel_discussion")
+    },
 ) : ChannelDiscussionApi {
     override suspend fun getBinding(token: String, channelId: String): Result<ChannelDiscussionApi.Binding> {
         if (channelId.isBlank()) return Result.failure(IllegalArgumentException("blank channelId"))
@@ -47,13 +52,8 @@ class HttpChannelDiscussionApiClient(
                     .header("Authorization", "Bearer $token")
                     .get()
                     .build()
-                clientProvider().newCall(req).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        error("discussion binding http ${response.code}")
-                    }
-                    val body = response.body?.string().orEmpty()
-                    parseChannelDiscussionBinding(body) ?: error("discussion binding parse failed")
-                }
+                val body = execute(req).getOrThrow()
+                parseChannelDiscussionBinding(body) ?: error("discussion binding parse failed")
             }
         }
     }
