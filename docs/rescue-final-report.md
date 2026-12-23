@@ -30,7 +30,7 @@
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3129 en=3129 only_zh=0 only_en=0`（Round 98） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（Round 98 复跑） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **244**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿（Round 98） |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **244**、非 `/api` 公开面 **53**、注册表拆分 6/6 全绿（Round 98） |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
@@ -73,7 +73,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1314 / 0 fail
+cd server && ../gradlew test                # 1316 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3129 = 3129
 bash scripts/sync-http-e2e.sh               # 47 PASS
