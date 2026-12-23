@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| d32610122 | **全量确认 1564 / 0**（@提及限成员修复之后）——`test` **360 suites / 1412 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。较上轮 1563 增 1 条（新增的"mention notifies channel members only"）。五份文档的 server 数字同步为 **360/1412/1564**。这次顺序对了：**先跑全量、读到 XML、再改文档**（Round 260/266 两次犯过反序，已写入 §7.4 纪律）。 |
 | 0b85f57e9 | **修一个 B7 的真实缺陷：`@提及` 能给任意用户写同步事件**——原实现把「@username」解析成用户后**直接写 `CHANNEL_COMMENT` 事件**，不检查那个人是不是频道成员。后果有两个：① **通知骚扰**——任何能发评论的人在正文里写 10 个用户名，就能把事件塞进那些人的同步流（30 条/分 × 10 人 = 300 条/分）；② **信息泄露**——事件里带 `conversationId`（频道 id）与 `payloadRef`（评论 id），等于告诉不相干的人"这个频道存在这条评论"。修法：一次 `participantIds(channelId)` 查出成员集合再过滤（**不逐个 `isParticipant` 打 N 次库**），非成员不写事件。新增 1 条测试（同时 @ 成员与非成员，断言只有成员收到）。**这是"功能正确但边界没想清"的典型**：@提及当然该通知人，但不该通知**看不到这条评论的人**。`ChannelPostCommentRouteTest` 19/19 绿（4m03s）。 |
 | 6a3613f4c | **全量回归：1563 / 0**（补齐事件循环阻塞的另两处之后）——`test` **360 suites / 1411 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。改动把 `onFollowAccepted` 回调与 `followRemote` 都搬到了 `Dispatchers.IO`，涉及**两条新的线程切换路径**；定向测试只验证单请求，只有全量能确认没有别处依赖"这两个调用运行在原线程上"。数字未变，五份文档无需修改。 |
 | fb10a9484 | **事件循环阻塞的第二、三处（上轮只修了第一处）**——Round 268 我只把 `processor.process` 包进了 `Dispatchers.IO`，但同一条入站路径上还有两处**阻塞 JDBC**：① `onFollowAccepted` 回调最终走到 `acceptFollow` 里的 `queue.enqueue`（`DbActivityPubDeliveryQueue` 阻塞事务）；② 频道关注入口的 `service.followRemote` 内部既**出站取对端 actor 文档**（网络）又 `queue.enqueue`（阻塞 JDBC）。两处都已包进 `withContext(Dispatchers.IO)`。**教训**：修"事件循环阻塞"时不能只看最显眼的那一次调用——`withContext` 的边界要覆盖**整段会阻塞的工作**，而不是某一个函数。联邦测试四组全绿（3m57s）。 |
