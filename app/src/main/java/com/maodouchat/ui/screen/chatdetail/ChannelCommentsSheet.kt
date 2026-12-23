@@ -85,7 +85,20 @@ internal fun ChannelCommentsSheet(
      * `ChannelPostDiscussionMirrorPolicy`，这里只负责呈现与回调）。
      */
     onShareToDiscussionGroup: (() -> Unit)? = null,
+    /**
+     * 分享成功后的轻量提示（B8）。与 [onShareToDiscussionGroup] 配对使用；
+     * 真正“是否可分享”的判断在调用方用 domain 策略完成。
+     */
+    shareSucceeded: Boolean = false,
 ) {
+    val shareSentLabel = stringResource(R.string.channel_comments_share_sent)
+    val shareContext = androidx.compose.ui.platform.LocalContext.current
+    if (shareSucceeded) {
+        LaunchedEffect(Unit) {
+            // 轻量提示：不弹对话框、不阻塞面板，仅由调用方在成功时置 true 一次
+            android.widget.Toast.makeText(shareContext, shareSentLabel, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     val scope = rememberCoroutineScope()
     val controller = remember(channelId, postId, currentUserId, api) {
         ChannelCommentsController(
