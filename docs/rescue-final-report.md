@@ -46,7 +46,7 @@
 ## 4. 明确的未完成项（不掩饰）
 
 ### 4.1 结构化重构尾数
-- bot 路由：`bot/routes/` 下仍有 **46 个文件**为手写 `configureXxxRoutes(...)`；其中约 **27 条非同构路由**不适合表驱动（文件上传、回调、webhook 管理等各有独立语义）。
+- bot 路由：`bot/routes/` 下仍有 **46 个文件**为手写 `configureXxxRoutes(...)`，其中 **20 个只含 1 条** `/api/bot/*` 路由；这些多为非同构路由（文件上传、回调、webhook 管理等各有独立语义），继续表驱动边际收益很低。
 - 包声明：`bot/parse` 已是**真实 Kotlin package**（`com.maodouchat.server.plugins.bot.parse`）；`bot/table`、`bot/routes` 仍是**物理子目录 + 扁平 package**（`com.maodouchat.server.plugins`）。`bot/table` 的迁移按成本复盘**暂缓**（30 个文件对约 333 处外部引用、测试侧 385 处 import，迁移会让 4478 条测试 import 失效）。
 
 ### 4.2 用户愿景未做（Round 239 重写，此前版本已严重过期）
