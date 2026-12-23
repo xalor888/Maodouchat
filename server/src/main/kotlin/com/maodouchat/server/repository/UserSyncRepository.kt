@@ -53,7 +53,13 @@ object UserEventKind {
 /**
  * 统一用户事件 `payloadRef` 外部契约常量（Phase 4）。
  *
- * 客户端可通过 `payloadRef` 区分事件子类型；字符串为稳定契约，请勿随意改名：
+ * 客户端可通过 `payloadRef` 区分事件子类型；字符串为稳定契约，请勿随意改名。
+ *
+ * **实现现状（避免误读）**：这些字面量目前**只在服务端定义**，`core` 侧还没有对应常量，
+ * 客户端也尚未按 `payloadRef` 分支处理（`grep -r membership_changed app/src/main` 为空）。
+ * 也就是说本注释描述的是**协议能力**，不是"客户端已实现"。若要支持"成员变更提示"等 UI，
+ * 需要先在 `core` 增加对齐常量（可复用 `scripts/check-event-kind-alignment.py` 的校验思路）
+ * 再接客户端解析。
  * - [MEMBERSHIP_CHANGED]：群/频道成员变更（加入、移出、退群、角色变更、群主转让、加自有 Bot、邀请入群/订阅）。
  * - [METADATA_CHANGED]：会话/群元数据变更（群改名、公告、人数上限、头像、禁言、头衔/群昵称、频道 @username、
  *   个人会话设置置顶/归档/免打扰/标未读、1:1 阅后即焚策略等）。

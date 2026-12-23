@@ -137,3 +137,21 @@ git status --short                            # → 空（工作区干净）
 **结论**：`bot/table` 的 `package` 迁移**暂缓**，理由是可核实的成本数据——30 个文件换来 333 个 main 文件 + 385 处测试 import 的改动面，且测试侧需要**逐个按语义**核对（无法脚本化）。相比之下，同样的时间投入在 B1/B3/B5 这些用户可感知的愿景上收益更高。
 
 如果将来仍要做，建议路径：先给 `bot/table` 的符号做一次**人工清单**（155–182 个顶层符号，按"仅表内部使用 / 被 routes 使用 / 被测试使用"分类），只为"被外部使用"的那部分建 import 映射，测试侧按模块分批改并每批跑定向测试。
+
+### B7/B8 之间的已知缺口：`payloadRef` 子类型客户端未消费（Round 149 实测）
+
+服务端 `UserEventKind` 旁定义了一组 `payloadRef` 外部契约常量（`membership_changed` /
+`metadata_changed` / `presence`），KDoc 原写「客户端可通过 payloadRef 区分事件子类型」。实测：
+
+```bash
+grep -rn "membership_changed\|metadata_changed" app/src/main/java core --include='*.kt'
+# → 无任何命中
+```
+
+也就是说**这些子类型只在服务端存在**，`core` 没有对齐常量，客户端也没有按 `payloadRef` 分支处理。
+注释已改为明确区分「协议能力」与「客户端已实现」，避免下一位维护者误判。
+
+**要做的话分两步**（都不大）：
+1. 在 `core` 的 `SyncEventKind` 旁新增 `SyncPayloadRef` 常量对象，取值与服务端逐字一致；
+2. 把 `scripts/check-event-kind-alignment.py` 扩展成同时校验这两组常量（脚本已支持任意 object 对，扩一个 `(server UserPayloadRef, core SyncPayloadRef)` 即可）；
+3. 客户端在 `AppSyncEventListener` 里按 `payloadRef` 分支：成员变更→失效会话快照（与 `CONVERSATION` 同款轻量刷新）、`presence`→已有处理路径。
