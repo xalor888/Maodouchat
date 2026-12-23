@@ -22,15 +22,9 @@ internal fun Route.configureBotMediaProfileRoutes(
         botRateLimiter = botSendRateLimiter,
     )
 
-    configureBotMediaBehaviorRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
+    configureBotActionTableRoutes(
+        specs = BOT_ACTION_TABLE.filter { it.command == "logEvent" || it.command == "deleteUpdates" },
         botSendRateLimiter = botSendRateLimiter,
-        json = json,
-        messagingV2Repository = messagingV2Repository,
+        conversationParticipantRepo = conversationParticipantRepo,
     )
 }
