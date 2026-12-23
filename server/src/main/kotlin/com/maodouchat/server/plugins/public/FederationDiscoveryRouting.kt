@@ -244,7 +244,14 @@ internal fun Route.configureFederationDiscoveryRoutes(
                     HttpStatusCode.Accepted,
                     buildJsonObject {
                         put("ok", true)
-                        put("type", if (follow != null) "Follow" else "Undo")
+                        put(
+                            "type",
+                            when {
+                                follow != null -> "Follow"
+                                outcome.undo != null -> "Undo"
+                                else -> "Accept"
+                            },
+                        )
                     },
                 )
             }

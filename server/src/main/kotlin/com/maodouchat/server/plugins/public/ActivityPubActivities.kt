@@ -147,4 +147,42 @@ internal object ActivityPubActivities {
         val inbox = root.string("inbox") ?: return null
         return inbox.takeIf { isHttpsUri(it) }
     }
+
+    /** 已通过校验的入站 `Accept`（对端接受了**我们**发出的 Follow）。 */
+    data class AcceptActivity(
+        val activityId: String?,
+        val actorUri: String,
+        /** 被接受的 Follow 指向的 actor（应为本实例的某个频道 actor）。 */
+        val followObjectUri: String,
+    )
+
+    /**
+     * 解析并校验入站 `Accept`（B1 第二十三片）。
+     *
+     * 为什么需要它：我们会给对端回 `Accept`，对端也会在我们主动 Follow 时回 `Accept`。
+     * 若入站只认 Follow/Undo，对端回的 Accept 会被判成 `UNSUPPORTED_ACTIVITY` → 回 401 →
+     * **对方按策略重试到放弃**。所以「能收 Accept」是联邦互通的必要条件，不是可选项。
+     *
+     * @param localBaseUrl 本实例基址；`object.object` 必须落在它的 `/ap/channels/` 前缀下。
+     */
+    fun parseAccept(body: String, localBaseUrl: String): AcceptActivity? {
+        val obj = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+        val type = obj.string("type") ?: return null
+        if (!type.equals("Accept", ignoreCase = true)) return null
+        val actor = obj.string("actor") ?: return null
+        if (!isHttpsUri(actor)) return null
+        val base = localBaseUrl.trimEnd('/')
+        if (base.isEmpty()) return null
+        val inner = obj["object"] as? JsonObject ?: return null
+        val innerType = inner.string("type") ?: return null
+        if (!innerType.equals("Follow", ignoreCase = true)) return null
+        val target = inner.string("object") ?: return null
+        if (!isHttpsUri(target)) return null
+        if (!target.startsWith(base + CHANNEL_ACTOR_PREFIX)) return null
+        return AcceptActivity(
+            activityId = obj.string("id")?.takeIf { isHttpsUri(it) },
+            actorUri = actor,
+            followObjectUri = target,
+        )
+    }
 }

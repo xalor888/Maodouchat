@@ -44,6 +44,7 @@ internal class ActivityPubInboxProcessor(
         data class Accepted(
             val follow: ActivityPubActivities.FollowActivity? = null,
             val undo: ActivityPubActivities.UndoActivity? = null,
+            val accept: ActivityPubActivities.AcceptActivity? = null,
         ) : Outcome
 
         data class Rejected(val reason: RejectReason) : Outcome
@@ -95,6 +96,7 @@ internal class ActivityPubInboxProcessor(
         val payload = body.toString(Charsets.UTF_8)
         ActivityPubActivities.parseFollow(payload, localBaseUrl)?.let { return Outcome.Accepted(follow = it) }
         ActivityPubActivities.parseUndo(payload, localBaseUrl)?.let { return Outcome.Accepted(undo = it) }
+        ActivityPubActivities.parseAccept(payload, localBaseUrl)?.let { return Outcome.Accepted(accept = it) }
         return Outcome.Rejected(RejectReason.UNSUPPORTED_ACTIVITY)
     }
 

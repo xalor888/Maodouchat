@@ -118,4 +118,26 @@ class ActivityPubActivitiesTest {
         assertNull(ActivityPubActivities.parseActorInbox("""{"inbox":"http://b.test/inbox"}"""), "非 https 必须拒绝")
         assertNull(ActivityPubActivities.parseActorInbox("not json"))
     }
+
+    @Test
+    fun `parses incoming accept for our own channel actor`() {
+        val accept = assertNotNull(
+            ActivityPubActivities.parseAccept(
+                """{"type":"Accept","actor":"https://a.test/users/alice","object":{"type":"Follow","actor":"https://b.test/u/bob","object":"https://b.test/ap/channels/news"}}""",
+                "https://b.test",
+            ),
+        )
+        assertEquals("https://a.test/users/alice", accept.actorUri, "Accept 的 actor 是接受方（对端）")
+        assertEquals("https://b.test/ap/channels/news", accept.followObjectUri, "被接受的是指向本实例频道的 Follow")
+    }
+
+    @Test
+    fun `accept rejects wrong type foreign target and non follow object`() {
+        val localBase = "https://b.test"
+        assertNull(ActivityPubActivities.parseAccept("""{"type":"Follow","actor":"https://a.test/u/x","object":{"type":"Follow","object":"https://b.test/ap/channels/n"}}""", localBase))
+        assertNull(ActivityPubActivities.parseAccept("""{"type":"Accept","actor":"https://c.test/u/x","object":{"type":"Follow","object":"https://other.test/ap/channels/n"}}""", localBase), "指向别的实例的 Accept 不该处理")
+        assertNull(ActivityPubActivities.parseAccept("""{"type":"Accept","actor":"http://c.test/u/x","object":{"type":"Follow","object":"https://b.test/ap/channels/n"}}""", localBase), "http:// actor 必须拒绝")
+        assertNull(ActivityPubActivities.parseAccept("""{"type":"Accept","actor":"https://c.test/u/x","object":{"type":"Like","object":"https://b.test/ap/channels/n"}}""", localBase), "内层必须是 Follow")
+        assertNull(ActivityPubActivities.parseAccept("not json", localBase))
+    }
 }

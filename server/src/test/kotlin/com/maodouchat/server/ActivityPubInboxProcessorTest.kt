@@ -169,4 +169,21 @@ class ActivityPubInboxProcessorTest {
             ).reason,
         )
     }
+
+    @Test
+    fun `accepts an incoming Accept so peers do not retry forever`() = runBlocking {
+        val now = 1_700_000_000_000L
+        val acceptBody =
+            """{"type":"Accept","actor":"https://b.test/users/bob","object":{"type":"Follow","actor":"https://a.test/u/alice","object":"https://a.test/ap/channels/news"}}""".toByteArray()
+
+        val outcome = processor(now).process(
+            "POST",
+            "/ap/channels/news/inbox",
+            signedHeaders(acceptBody, now),
+            acceptBody,
+        )
+
+        val accepted = assertIs<ActivityPubInboxProcessor.Outcome.Accepted>(outcome)
+        assertEquals("https://a.test/ap/channels/news", assertNotNull(accepted.accept).followObjectUri)
+    }
 }
