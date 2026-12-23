@@ -244,9 +244,10 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 
 注意：`DbActivityPubDeliveryQueue` 每个方法各自开事务，因此**必须在 DB 初始化完成后**才允许 `pumpDeliveries()` 被调用。
 
-**接线前的两个未确认点（Round 213 记录）**：
-1. `FederationActorKey` 是否对外暴露**私钥**（签名需要 `PrivateKey`，目前 KDoc 只说明它派生密钥对并导出 SPKI 公钥）；
-2. 项目内 HTTP 客户端如何以 `suspend (uri, headers, body) -> Int` 的形式注入到 `ActivityPubHttpSender.post`
-   （现有客户端多为 Ktor client 或 OkHttp 封装，需要确认可复用的入口）。
+**接线前的两个未确认点——Round 214 已确认**：
+1. **私钥可得**：`FederationActorKey.deriveKeyPairFromSeed(seed: ByteArray): KeyPair`（`internal`，`FederationActorKey.kt:66`）返回标准 JDK Ed25519 `KeyPair`，`privateKey` 可直接传给 `ActivityPubOutboundSigner`；
+   种子由 `HKDF-SHA256(salt="maodou-federation", info="actor-ed25519-seed")` 从 `JWT_SECRET` 派生（同文件内已有实现）。
+2. **HTTP 可注入**：项目用 **Ktor client**（`AiGatewayService.kt:117` 的 `HttpClient(CIO)` 即范例），因此
+   `post` 可写成 `suspend (uri, headers, body) -> Int`，内部 `client.post(uri) { headers.forEach { ... }; setBody(body) }.status.value`。
 
-这两点确认后，最后 20 行接线即可一次完成。
+结论：最后 20 行接线**不再有未知**，只差一次编码 + 编译。
