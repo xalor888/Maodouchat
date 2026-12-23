@@ -32,7 +32,11 @@ cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 349+3
 # B. 只要客户端（约 3 分钟）
 ./gradlew :app:testDebugUnitTest                        # 预期 548 suites / 6387 tests / 0 fail / 1 skip
 
-# C. 只要协议闭环（约 1 分钟，最划算）
+# C. 真库（本机 PG16 常驻 5432；**不需要 docker**）
+cd server && POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" \
+  ../gradlew postgresIntegrationTest      # 预期 24 suites / 66 tests / 0 fail
+
+# D. 只要协议闭环（约 1 分钟，最划算）
 bash scripts/sync-http-e2e.sh                           # 预期 passed=51 failed=0
 ```
 
