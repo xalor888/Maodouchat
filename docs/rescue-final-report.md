@@ -20,7 +20,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **341 suites / 1303 tests / 0 failed / 0 skipped**（Round 92 后） |
+| server 全量 | `cd server && ../gradlew test` | **342 suites / 1307 tests / 0 failed / 0 skipped**（Round 94 后） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail** |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
@@ -52,7 +52,7 @@
 | 真单**文件**二进制 | 未做（jpackage app-image 是目录；**需 GraalVM native-image，本机未安装**） |
 | 水印**非对称签名** | 未做（当前是对称 HMAC；群内成员理论上可伪造，已写入 KDoc） |
 | 插件 **WASM 沙箱** | 未做（现为声明式纯数据清单 + 签名校验，不执行第三方代码） |
-| 频道评论 @提及、角标、通知与实时刷新、编辑时间落库、管理员删他人评论 UI | 未做（编辑/删除服务端 `23e41896e`、客户端 `ce5749e1a` 均已落地） |
+| 频道评论 @提及、角标、通知与实时刷新、管理员删他人评论 UI | 未做（编辑/删除服务端 `23e41896e`、客户端 `ce5749e1a`、编辑时间落库 `7a0b94fb5` 均已落地） |
 | 讨论群**消息镜像** | 刻意未做（讨论群走客户端 E2EE，服务端不伪造群内密文） |
 
 ### 4.3 验证缺口（受本机环境限制）
@@ -73,7 +73,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1303 / 0 fail
+cd server && ../gradlew test                # 1307 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3128 = 3128
 bash scripts/sync-http-e2e.sh               # 47 PASS
