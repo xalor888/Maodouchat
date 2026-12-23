@@ -27,6 +27,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.put
+import com.maodouchat.server.db.DbActivityPubDeliveryQueue
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 
 // attachmentChunkPathRegex 现居 RateLimitConfig.kt（internal，同包共享）。
 private val RoutingInstalledKey = AttributeKey<Unit>("MaodouchatRoutingInstalled")
@@ -258,6 +264,19 @@ fun Application.configureRouting(
             oidcStartRateLimiter = limiters.oidcStartRateLimiter,
             oidcCallbackRateLimiter = limiters.oidcCallbackRateLimiter,
             oidcExchangeRateLimiter = limiters.oidcExchangeRateLimiter,
+            // 联邦默认关闭：工厂在 enabled=false 时返回 null，inbox 继续返回 501。
+            federationService = if (ServerConfig.federationInboundEnabled) {
+                ActivityPubFederationFactory.build(
+                    enabled = true,
+                    actorSeed = FederationActorKey.deriveSeed(ServerConfig.jwtSecret),
+                    baseUrl = ServerConfig.baseUrl,
+                    queue = DbActivityPubDeliveryQueue(),
+                    httpGet = { uri -> federationHttpGet(uri) },
+                    httpPost = { uri, headers, body -> federationHttpPost(uri, headers, body) },
+                )
+            } else {
+                null
+            },
         )
 
         // 官网静态页面（无需认证）
@@ -358,3 +377,28 @@ fun Application.configureRouting(
         )
     }
 }
+
+/**
+ * 联邦出站/取键用的 HTTP 客户端。**懒创建**：联邦关闭时永远不会被实例化，
+ * 因此不改变既有的启动开销与线程数。
+ */
+private val federationHttpClient: io.ktor.client.HttpClient by lazy {
+    io.ktor.client.HttpClient(io.ktor.client.engine.cio.CIO)
+}
+
+/** 取远端 actor 文档：返回 (状态码, body)。 */
+private suspend fun federationHttpGet(uri: String): Pair<Int, String> {
+    val response = federationHttpClient.get(uri)
+    return response.status.value to response.bodyAsText()
+}
+
+/** 发送已签名请求：返回状态码。 */
+private suspend fun federationHttpPost(
+    uri: String,
+    headers: Map<String, String>,
+    body: ByteArray,
+): Int = federationHttpClient.post(uri) {
+    headers.forEach { (name, value) -> header(name, value) }
+    setBody(body)
+}.status.value
+
