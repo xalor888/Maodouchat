@@ -25,8 +25,13 @@ class ActivityPubHttpSender(
     private val dateHeader: () -> String,
     private val post: suspend (uri: String, headers: Map<String, String>, body: ByteArray) -> Int,
 ) {
-    /** 交给 [ActivityPubDeliveryWorker] 的 sender。 */
-    suspend fun sender(): suspend (ActivityPubDeliveryQueue.Pending) -> Boolean = { pending ->
+    /**
+     * 交给 [ActivityPubDeliveryWorker] 的 sender。
+     *
+     * 非 suspend：本方法只是**返回**一个 suspend lambda，自身不做挂起工作，
+     * 因此可以在普通装配代码里直接调用（早期写成 suspend 会导致装配处必须处于协程内）。
+     */
+    fun sender(): suspend (ActivityPubDeliveryQueue.Pending) -> Boolean = { pending ->
         deliver(pending)
     }
 
