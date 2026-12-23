@@ -7,6 +7,7 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.ServiceMessages
+import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatType
@@ -45,7 +46,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.update
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -912,6 +915,48 @@ class ChannelPostCommentRouteTest {
         assertEquals("RATE_LIMITED", parseJson(deleteLimited.bodyAsText())["code"]!!.jsonPrimitive.content)
     }
 
+
+    /**
+     * `@提及` 只通知**频道成员**（B7 收尾后的安全边界）。
+     *
+     * 没有这条限制时：任何能发评论的人在正文里写上 10 个用户名，就能把 `CHANNEL_COMMENT`
+     * 事件写进那些用户的同步流——既是通知骚扰（30 条/分 × 10 人），也泄露"某频道存在某条评论"。
+     *
+     * 本用例：作者 elena(u4) 同时 @ 频道成员 bob(u3) 与非成员 arthur(u6)，
+     * 断言**只有 bob 收到事件**。
+     */
+    @Test
+    fun `mention notifies channel members only`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+            transaction {
+                Users.update({ Users.id eq "u3" }) { it[username] = "bobsmith" }
+                Users.update({ Users.id eq "u6" }) { it[username] = "arthurmorgan" }
+            }
+        }
+        val elenaToken = client.login("elena@example.com")
+        val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"cc @bobsmith and @arthurmorgan"}""")
+        }
+        assertEquals(HttpStatusCode.Created, resp.status, resp.bodyAsText())
+        val commentId = parseJson(resp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val sync = com.maodouchat.server.repository.UserSyncRepository()
+        val bobEvents = sync.eventsSince("u3", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
+        assertTrue(
+            bobEvents.any { it.payloadRef == commentId },
+            "频道成员被 @ 时必须收到通知",
+        )
+        val arthurEvents = sync.eventsSince("u6", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
+        assertTrue(
+            arthurEvents.none { it.payloadRef == commentId },
+            "**非频道成员不得收到通知**——否则任何人都能把事件写进别人的同步流",
+        )
+    }
+
     private companion object {
         val counter = AtomicInteger()
     }
@@ -919,5 +964,6 @@ class ChannelPostCommentRouteTest {
 
 private object ChannelPostCommentTestAiGateway : AiGateway {
     override val model: String = "test-model"
+
 
 }

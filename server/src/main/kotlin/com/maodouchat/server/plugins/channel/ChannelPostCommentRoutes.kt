@@ -48,6 +48,8 @@ private data class CreateChannelPostCommentRequest(val text: String = "")
 internal fun Route.configureChannelPostCommentRoutes(
     userRepo: UserRepository,
     channelPostCommentRepo: ChannelPostCommentRepository,
+    /** 判定"被 @ 的人是否频道成员"——非成员不写通知事件（见下方注释）。 */
+    conversationParticipantRepo: com.maodouchat.server.repository.ConversationParticipantRepository,
     rateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
@@ -98,11 +100,16 @@ internal fun Route.configureChannelPostCommentRoutes(
                         // B7 @提及：把「@username」解析成用户后单独通知。
                         // - 作者本人不通知（自己提到自己没意义）；
                         // - 已作为管理员通知过的不重复写事件（避免同一人收两条）；
-                        // - 单个用户名解析失败/不存在直接跳过，绝不影响评论落库。
+                        // - 单个用户名解析失败/不存在直接跳过，绝不影响评论落库；
+                        // - **只通知频道成员**：否则任何人在评论里 @ 一批用户名，就能把事件写进
+                        //   那些用户的同步流——既是通知骚扰（30 条/分 × 10 人 = 300 条/分），
+                        //   也泄露了"某频道存在某条评论"（conversationId + payloadRef）。
+                        //   一次查出成员集合再过滤，避免逐个 `isParticipant` 打 N 次库。
                         val alreadyNotified = adminIds.toMutableSet().apply { add(userId) }
+                        val memberIds = conversationParticipantRepo.participantIds(channelId).toSet()
                         ChannelCommentMentions.parse(trimmed)
                             .mapNotNull { handle -> runCatching { userRepo.findByUsername(handle) }.getOrNull()?.id }
-                            .filter { it !in alreadyNotified }
+                            .filter { it !in alreadyNotified && it in memberIds }
                             .distinct()
                             .forEach { mentionedId ->
                                 alreadyNotified += mentionedId
