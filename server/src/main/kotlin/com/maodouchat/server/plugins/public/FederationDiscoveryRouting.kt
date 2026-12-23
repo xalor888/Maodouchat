@@ -227,12 +227,17 @@ internal fun Route.configureFederationDiscoveryRoutes(
         val body = call.receiveBoundedTextOrEmpty().toByteArray()
         val headers = call.request.headers.entries()
             .associate { (k, v) -> k.lowercase() to v.first() }
-        val outcome = processor.process(
-            method = call.request.local.method.value,
-            path = "/ap/channels/$username/inbox",
-            headers = headers,
-            body = body,
-        )
+        // **必须切到 IO 调度器**：入站流水线里的重放票据是 `DbActivityPubReplayGuard`
+        // （B1 第二十五片为跨实例去重换成落库实现），它的 `accept()` 里是**阻塞 JDBC 事务**。
+        // 直接在路由处理器里跑会占住事件循环线程——本仓有同类先例（`docs/server-event-loop-jdbc.md`）。
+        val outcome = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            processor.process(
+                method = call.request.local.method.value,
+                path = "/ap/channels/$username/inbox",
+                headers = headers,
+                body = body,
+            )
+        }
         when (outcome) {
             is ActivityPubInboxProcessor.Outcome.Accepted -> {
                 // 回执失败不影响入站结果：已经验签通过的 Follow 不该因为一次 enqueue 失败而重投。
