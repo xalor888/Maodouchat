@@ -65,7 +65,7 @@
 | 复核意见 | 当前状态 | 证据 |
 |---|---|---|
 | branch 6 ahead / 476 behind，未合入 | **内容已合入**：phase 1–2 merge commit `0b9ee36a9`；**phase 3 内容**逐文件对齐合入 `1ffc99193`（46 文件 +3454/−190） | `git log` / 逐文件比对记录见 `docs/rescue-progress.md` |
-| git ancestry | **仍未合并**（`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → false；分支 261 commits behind） | `git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?` |
+| git ancestry | **已闭合**（`3ff1aeca8`：真实 `--no-ff` 合并，冲突取我方版本后零内容差异；分支当时领先 16 提交/落后 368） | `git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?` → **0** |
 
 ## G. 测试与门禁（本机实跑，可复核）
 
