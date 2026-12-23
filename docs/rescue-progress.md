@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 21549babd | **全量确认 1565 / 0**（`canDelete` 与服务端同源修复之后）——`test` **360 suites / 1413 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。较上轮 1564 增 1 条（新增的 canDelete/delete 一致性用例）。五份文档同步为 **360/1413/1565**。 |
 | f6081c325 | **修一个"反向不一致"：`canDelete` 与服务端放行条件不同源**——Round 245 的 `canDelete` 只算「作者 ∪ **频道** OWNER/ADMIN」，而 `deleteComment` 放行的是「作者 ∪ 频道 OWNER/ADMIN ∪ **讨论群** OWNER/ADMIN」。结果是**讨论群管理员能删成功、界面却不显示删除按钮**——这比"显示可删但 403"更难发现，因为用户根本不会去点一个不存在的按钮。新增 `commentModeratorIds(channelId)`（一次查「频道 + 绑定讨论群」两个 scope 的管理员并集），`canDelete` 改用它，与服务端判定同源。新增 1 条测试：讨论群 OWNER 对**他人评论**须拿到 `canDelete=true`，作者本人亦然。20/20 绿（4m08s）。**教训**：把权限规则"放进响应"是对的，但**必须真的从判定那处推导**，否则响应本身成了第二份（错的）规则。 |
 | 183ecfa86 | **全量回归：1564 / 0**（@提及判据改为讨论群成员之后）——`test` **360 suites / 1412 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。这次必须跑全量：改动新增了一个仓储方法（`discussionGroupMemberIds`，走 `ChannelDiscussionLinks` + `ChatParticipants` 两次查询）并删掉了一个路由参数，属于**装配与数据访问**双改动。数字未变（替换了原有测试而非新增），五份文档无需修改。 |
 | ddd6b0d1c | **修正上一轮"@提及限成员"的判据：频道订阅者 → 讨论群成员**——Round 270 我用 `participantIds(channelId)`（频道订阅者）做过滤，但**评论的读权限是由 `validateAccessInTx` 定义的：必须是绑定讨论群的成员**。用订阅者会两头错：① 漏掉"在讨论群但没订阅频道"的合法读者（他们能看评论却收不到 @）；② 把评论 id 推给"订阅了频道但不在讨论群"的人（他们根本打不开这条评论，等于白泄露）。改为新增 `ChannelPostCommentRepository.discussionGroupMemberIds(channelId)`（先查绑定群再取群成员），删掉不再需要的 `conversationParticipantRepo` 参数。测试同步重写：elena(讨论群成员) @ sarah(讨论群成员) 与 bob(仅频道成员)——断言**只有 sarah 收到**。19/19 绿（4m06s）。 |
