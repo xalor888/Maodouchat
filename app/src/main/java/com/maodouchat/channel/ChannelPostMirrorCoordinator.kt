@@ -17,8 +17,10 @@ import com.maodouchat.domain.groups.ChannelPostDiscussionMirrorPolicy
  *
  * ## 待接线（诚实标注）
  *
- * 目前**尚未**从真实的频道发帖路径调用 [onPostPublished]——发帖成功回调与「镜像讨论群」开关
- * 设置项在后续批次接入，见 `docs/rescue-roadmap.md` 的 B8 条目。
+ * 目前**没有调用方**，而且这是**架构性**的而非"还没接"：客户端没有频道发帖界面——频道帖子由
+ * bot / 服务端以 service message 发布（`grep -rn "ChatType.CHANNEL" app/src/main/java` 无命中）。
+ * 可行的接法有两条（见 `docs/rescue-roadmap.md` B8）：① bot 在发帖后用自己的群通道镜像；
+ * ② 客户端在帖子详情提供「分享到讨论群」手动入口。**不要为了"接线"而虚构一个不存在的发帖回调。**
  */
 class ChannelPostMirrorCoordinator(
     private val mirrorEnabled: () -> Boolean,
