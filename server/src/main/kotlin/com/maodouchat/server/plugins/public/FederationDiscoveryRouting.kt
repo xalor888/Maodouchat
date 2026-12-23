@@ -15,6 +15,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 private val JRD_CONTENT_TYPE = ContentType("application", "jrd+json")
 private val ACTIVITY_JSON_CONTENT_TYPE = ContentType("application", "activity+json")
@@ -125,6 +126,40 @@ internal fun Route.configureFederationDiscoveryRoutes(
             })
         }
         call.respondText(payload.toString(), ACTIVITY_JSON_CONTENT_TYPE, HttpStatusCode.OK)
+    }
+
+    // ActivityPub 发现层的 outbox 集合：当前频道内容走 E2EE，服务端不含可公开投递的条目，
+    // 因此固定返回空的 OrderedCollection（totalItems=0）。这不是占位实现，而是**如实表达**：
+    // 联邦投递（delivery/Follow/签名）尚未实现，见 docs/rescue-roadmap.md B1。
+    get("/ap/channels/{username}/outbox") {
+        if (!rateLimiter.acquire("ap_outbox:${call.remoteHost()}", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        val username = parseProfileUsername(call.parameters, "username")
+        if (!channelSubscriptionService.isValidUsername(username)) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        if (channelSubscriptionService.findPublicChannel(username) == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        val base = baseUrlProvider().trimEnd('/')
+        val actorId = "$base/ap/channels/$username"
+        call.respondText(
+            text = buildJsonObject {
+                putJsonArray("@context") {
+                    add("https://www.w3.org/ns/activitystreams")
+                }
+                put("id", "$actorId/outbox")
+                put("type", "OrderedCollection")
+                put("totalItems", 0)
+                putJsonArray("orderedItems") { }
+            }.toString(),
+            contentType = ACTIVITY_JSON_CONTENT_TYPE,
+            status = HttpStatusCode.OK,
+        )
     }
 
     post("/ap/channels/{username}/inbox") {

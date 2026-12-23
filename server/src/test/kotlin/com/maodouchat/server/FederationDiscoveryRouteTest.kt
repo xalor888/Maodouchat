@@ -262,4 +262,31 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
             assertEquals("FEDERATION_NOT_IMPLEMENTED", body.string("code"))
         }
     }
+    @Test
+    fun `outbox returns empty ordered collection for a public channel`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("outbox_news")
+        val actorResp = client.get("/ap/channels/outbox_news")
+        val actorStatus = actorResp.status
+        actorResp.bodyAsText()
+        val response = client.get("/ap/channels/outbox_news/outbox")
+        val body = response.bodyAsText()
+        assertEquals(HttpStatusCode.OK, actorStatus, "actor status")
+        assertEquals(HttpStatusCode.OK, response.status, body)
+        assertTrue(body.contains("\"OrderedCollection\""), body)
+        assertTrue(body.contains("\"totalItems\":0"), body)
+        assertTrue(body.contains("/ap/channels/outbox_news/outbox"), body)
+    }
+
+    @Test
+    fun `outbox 404s for unknown channel`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("outbox_known2")
+        val response = client.get("/ap/channels/does_not_exist/outbox")
+        assertEquals(HttpStatusCode.NotFound, response.status)
+    }
+
+
 }
