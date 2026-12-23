@@ -157,3 +157,25 @@ grep -rn "membership_changed\|metadata_changed" app/src/main/java core --include
 1. ~~core 新增 `SyncPayloadRef` 常量对象~~ ✅
 2. ~~对齐门禁扩展到第二组~~ ✅
 3. 客户端在 `AppSyncEventListener` 里按 `payloadRef` 分支：成员变更→失效会话快照（与 `CONVERSATION` 同款轻量刷新）、`presence`→已有处理路径。
+
+### B8 接线受阻于架构（Round 169 实测）
+
+原本计划「在客户端频道发帖成功后调用 `ChannelPostMirrorCoordinator`」。实测：
+
+```bash
+grep -rn "ChatType.CHANNEL" app/src/main/java --include='*.kt'   # → 无命中
+grep -rn "fun sendChannelPost\|channelPost" app/src/main/java   # → 无命中
+ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
+# → ChannelCommentsController.kt / ChannelCommentsSheet.kt（只有「评论」UI）
+```
+
+**结论**：客户端没有「频道发帖」界面——频道帖子由 **bot / 服务端** 以 service message 发布（`ServiceMessages`），
+因此**不存在可挂接的客户端发帖成功点**。这就解释了为什么 B8 只剩"接线"却一直没接。
+
+**两条可行路径（都需重新定义需求）**：
+1. **bot 侧镜像**：bot 在向频道发帖后，用**自己的群消息通道**向绑定的讨论群发一条普通消息（bot 有该群的发送权限时可行）；
+   注意群是 E2EE，bot 若是群成员则走正常客户端加密路径，服务端不能代为加密。
+2. **客户端手动入口**：在帖子详情里加「分享到讨论群」，由**用户**触发、走正常群消息发送（不自动、不骚扰）。
+
+在此之前，`ChannelPostMirrorCoordinator`（决策层 + 执行层，共 12 条测试）保持"已就绪但无调用方"的状态，
+并在其 KDoc 中注明这一点——**不要**为了"接线"而虚构一个不存在的发帖回调。
