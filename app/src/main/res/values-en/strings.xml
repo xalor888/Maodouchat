@@ -3381,4 +3381,5 @@
     <string name="watermark_badge_signer_fingerprint">Signing key fingerprint</string>
     <string name="channel_comments_share_to_discussion">Share to discussion group</string>
     <string name="channel_comments_share_sent">Shared to discussion group</string>
+    <string name="channel_post_mirror_text">📣 New post: {preview}</string>
 </resources>

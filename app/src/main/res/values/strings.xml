@@ -3339,4 +3339,5 @@
     <string name="watermark_badge_signer_fingerprint">签名公钥指纹</string>
     <string name="channel_comments_share_to_discussion">分享到讨论群</string>
     <string name="channel_comments_share_sent">已分享到讨论群</string>
+    <string name="channel_post_mirror_text">📣 新帖：{preview}</string>
 </resources>

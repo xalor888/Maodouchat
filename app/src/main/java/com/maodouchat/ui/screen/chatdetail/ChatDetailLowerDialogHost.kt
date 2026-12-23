@@ -9,6 +9,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
@@ -122,6 +129,25 @@ internal fun ChatDetailLowerDialogHost(
             val authorNamesById = state.chat?.participants
                 ?.associate { it.id to it.displayName }
                 .orEmpty()
+            // B8：手动「分享到讨论群」。绑定由服务端查询（客户端无缓存），
+            // 可见性复用 domain 策略；用户主动点击，故 senderIsChannelAdmin 传 true
+            //（该门是为自动镜像设计的防滥用条件，不适用于手动分享）。
+            val shareContext = androidx.compose.ui.platform.LocalContext.current
+            val shareScope = rememberCoroutineScope()
+            val discussionApi = remember { com.maodouchat.network.api.HttpChannelDiscussionApiClient() }
+            var boundGroupId by remember(channelId) { mutableStateOf<String?>(null) }
+            var shareSucceeded by remember(channelId, commentMessage.id) { mutableStateOf(false) }
+            LaunchedEffect(channelId) {
+                boundGroupId = discussionApi.getBinding(viewModel.token, channelId).getOrNull()?.groupId
+            }
+            val mirrorText = shareContext.getString(R.string.channel_post_mirror_text)
+            val canShare = boundGroupId != null && com.maodouchat.domain.groups.ChannelPostDiscussionMirrorPolicy.decide(
+                mirrorEnabled = true,
+                discussionGroupId = boundGroupId,
+                postPreview = commentMessage.parsedContent(),
+                senderIsChannelAdmin = true,
+                translate = { mirrorText },
+            ) is com.maodouchat.domain.groups.ChannelPostDiscussionMirrorPolicy.Decision.Mirror
             ChannelCommentsSheet(
                 channelId = channelId,
                 postId = commentMessage.id,
@@ -129,6 +155,37 @@ internal fun ChatDetailLowerDialogHost(
                 tokenProvider = { viewModel.token },
                 authorNamesById = authorNamesById,
                 onDismiss = { messageActions.messageForComments = null },
+                onShareToDiscussionGroup = if (canShare) {
+                    {
+                        shareScope.launch {
+                            val coordinator = com.maodouchat.channel.ChannelPostMirrorCoordinator(
+                                mirrorEnabled = { true },
+                                discussionGroupId = boundGroupId,
+                                senderIsChannelAdmin = true,
+                                translate = { mirrorText },
+                                sendGroupMessage = { groupId: String, text: String ->
+                                    runCatching {
+                                        com.maodouchat.chatdetail.ChatDetailAccess.conversationCommandFacade().send(
+                                            com.maodouchat.domain.messaging.SendMessageCommand(
+                                                conversationId = groupId,
+                                                content = com.maodouchat.domain.messaging.ContentPayload.Text(text = text),
+                                                idempotencyKey = java.util.UUID.randomUUID().toString(),
+                                            ),
+                                        )
+                                    }.map { }
+                                },
+                            )
+                            val decision = coordinator.onPostPublished(commentMessage.parsedContent())
+                            if (decision is com.maodouchat.domain.groups.ChannelPostDiscussionMirrorPolicy.Decision.Mirror) {
+                                shareSucceeded = true
+                            }
+                        }
+                        Unit
+                    }
+                } else {
+                    null
+                },
+                shareSucceeded = shareSucceeded,
             )
         } else {
             messageActions.messageForComments = null
