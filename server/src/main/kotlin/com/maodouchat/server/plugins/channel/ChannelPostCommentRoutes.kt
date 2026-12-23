@@ -80,11 +80,18 @@ internal fun Route.configureChannelPostCommentRoutes(
 
             when (val result = channelPostCommentRepo.createComment(channelId, postId, userId, trimmed)) {
                 is ChannelPostCommentCreateResult.Created -> {
-                    // B7：给频道 OWNER/ADMIN（排除评论作者本人）写一条用户专属事件，
+                    // B7：给「读得到这条评论的管理者」（排除评论作者本人）写一条用户专属事件，
                     // 客户端可从统一的 /api/v2/sync 流里拿到并提示「有新评论」。
                     // 通知失败不应影响评论本身（评论已落库），因此 best-effort 且吞掉异常。
                     runCatching {
-                        val adminIds = channelPostCommentRepo.channelAdminUserIds(channelId)
+                        // **通知对象必须同时满足两个条件**：是评论的管理者（频道/讨论群 OWNER/ADMIN），
+                        // 且**读得到这条评论**（讨论群成员，见 `validateAccessInTx`）。
+                        // 早先只取频道管理员：一个不在讨论群里的频道 OWNER 会收到事件，
+                        // 却打不开这条评论——与 @提及侧修掉的是**同一类泄露**（事件带 conversationId + payloadRef）。
+                        val readerIds = channelPostCommentRepo.discussionGroupMemberIds(channelId)
+                        val adminIds = channelPostCommentRepo
+                            .commentModeratorIds(channelId)
+                            .filter { it in readerIds }
                         adminIds
                             .filter { it != userId }
                             .forEach { adminId ->
@@ -105,7 +112,8 @@ internal fun Route.configureChannelPostCommentRoutes(
                         //   判据用**讨论群成员**而不是频道订阅者：评论的读权限就定义在讨论群上
                         //   （`validateAccessInTx`），用订阅者会两头错——漏掉合法读者、又把 id 推给打不开的人。
                         val alreadyNotified = adminIds.toMutableSet().apply { add(userId) }
-                        val memberIds = channelPostCommentRepo.discussionGroupMemberIds(channelId)
+                        // 复用上面已查到的读者集合，避免同一次请求打两次同样的查询。
+                        val memberIds = readerIds
                         ChannelCommentMentions.parse(trimmed)
                             .mapNotNull { handle -> runCatching { userRepo.findByUsername(handle) }.getOrNull()?.id }
                             .filter { it !in alreadyNotified && it in memberIds }
