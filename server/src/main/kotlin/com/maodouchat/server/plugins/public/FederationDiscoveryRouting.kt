@@ -69,7 +69,7 @@ internal fun Route.configureFederationDiscoveryRoutes(
      * 为 `null` 时只回 202、不回 Accept——此时对方收不到 Accept，联邦关系不会建立；
      * 这是刻意的降级：没有取对方 inbox 的能力时，"假装接受了但发不出回执" 比 "什么都不做" 更难排查。
      */
-    onFollowAccepted: (suspend (follow: ActivityPubActivities.FollowActivity, username: String) -> Unit)? = null,
+    onFollowAccepted: (suspend (follow: ActivityPubActivities.FollowActivity, username: String, baseUrl: String) -> Unit)? = null,
 ) {
     get("/.well-known/webfinger") {
         if (!rateLimiter.acquire("webfinger:${call.remoteHost()}", maxPerMinute = 60)) {
@@ -238,7 +238,10 @@ internal fun Route.configureFederationDiscoveryRoutes(
                 // 回执失败不影响入站结果：已经验签通过的 Follow 不该因为一次 enqueue 失败而重投。
                 val follow = outcome.follow
                 if (follow != null && onFollowAccepted != null) {
-                    runCatching { onFollowAccepted.invoke(follow, username) }
+                    // 把**路由自己解析出的 base** 传给回调，而不是让回调去读 ServerConfig：
+                    // 测试里 baseUrlProvider 常被换成随机端口，读 ServerConfig 会生成
+                    // 指向错误主机的 actor URI（Accept 会投到不存在的地址）。
+                    runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
                 }
                 call.respond(
                     HttpStatusCode.Accepted,
