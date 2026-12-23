@@ -264,7 +264,12 @@ class PostgresLargeChannelPlanTest {
 
                 // 2) 主断言：高选择率点查必须命中对应索引、不得退化为 Seq Scan on chat_participants
                 assertUsesAnyIndex(plans.getValueByLabel("Q1_chatIdsForUser"), setOf("idx_chat_participants_user_id"))
-                assertUsesAnyIndex(plans.getValueByLabel("Q2_isParticipant"), setOf("pk_chat_participants"))
+                // 规划器在统计信息不同时可能选 idx_chat_participants_user_id（同样是索引扫描）——
+                // 断言目的是"不得退化为 Seq Scan"，不该绑定某一个具体索引。
+                assertUsesAnyIndex(
+                    plans.getValueByLabel("Q2_isParticipant"),
+                    setOf("pk_chat_participants", "idx_chat_participants_user_id"),
+                )
                 assertUsesAnyIndex(
                     plans.getValueByLabel("Q3_memberRole"),
                     setOf("pk_chat_participants", "idx_chat_participants_user_id"),
