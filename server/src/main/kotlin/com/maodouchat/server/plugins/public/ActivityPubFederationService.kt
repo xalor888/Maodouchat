@@ -14,6 +14,11 @@ internal class ActivityPubFederationService(
     private val queue: ActivityPubDeliveryQueue,
     private val deliveryWorker: ActivityPubDeliveryWorker,
     private val inboxProcessor: ActivityPubInboxProcessor?,
+    /**
+     * 解析远端 actor 的 `inbox` 地址（Accept 要投到对方的 inbox，而 Follow 里只有 actor URI）。
+     * 为 `null` 时表示**不自动回 Accept**——宁可什么都不做，也不要投到猜出来的地址。
+     */
+    private val actorInboxResolver: (suspend (actorUri: String) -> String?)? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** 入站处理器；为 null 时 inbox 路由保持 501（见 route 的 KDoc）。 */
@@ -33,4 +38,26 @@ internal class ActivityPubFederationService(
 
     /** 当前积压条数（监控用）。 */
     fun backlog(): Int = queue.size()
+
+    /**
+     * 接受一次 `Follow`：解析对方 inbox → 生成 `Accept` → 排进待发队列。
+     *
+     * @return `true` 表示已入队（随后由 [pumpDeliveries] 真正发出）；
+     *   `false` 表示**没有入队**（未配置解析器 / 解析失败 / 地址不合法），调用方据此只记日志、不改响应码。
+     */
+    suspend fun acceptFollow(
+        follow: ActivityPubActivities.FollowActivity,
+        channelActorUri: String,
+        acceptId: String,
+    ): Boolean {
+        val resolver = actorInboxResolver ?: return false
+        val inbox = resolver(follow.actorUri)?.takeIf { it.startsWith("https://") } ?: return false
+        val acceptJson = ActivityPubActivities.buildAccept(
+            follow = follow,
+            channelActorUri = channelActorUri,
+            acceptId = acceptId,
+        )
+        queue.enqueue(inboxUri = inbox, activityId = acceptId, payload = acceptJson, nowMs = clock())
+        return true
+    }
 }

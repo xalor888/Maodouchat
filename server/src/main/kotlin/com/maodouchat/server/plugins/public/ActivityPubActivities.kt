@@ -136,4 +136,15 @@ internal object ActivityPubActivities {
         if (!isHttpsUri(withoutFragment)) return null
         return withoutFragment
     }
+
+    /**
+     * 从远端 actor 文档里取它的 `inbox` 地址（回 `Accept` 要用）。
+     *
+     * 只接受 **https 绝对 URI**；`sharedInbox` 优先级低于个人 `inbox`——回执发给发起者本人更精确。
+     */
+    fun parseActorInbox(body: String): String? {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+        val inbox = root.string("inbox") ?: return null
+        return inbox.takeIf { isHttpsUri(it) }
+    }
 }

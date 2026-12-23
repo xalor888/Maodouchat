@@ -1,12 +1,15 @@
 package com.maodouchat.server
 
+import com.maodouchat.server.plugins.ActivityPubActivities
 import com.maodouchat.server.plugins.ActivityPubDeliveryWorker
 import com.maodouchat.server.plugins.ActivityPubFederationService
 import com.maodouchat.server.plugins.InMemoryActivityPubDeliveryQueue
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ActivityPubFederationServiceTest {
 
@@ -55,5 +58,43 @@ class ActivityPubFederationServiceTest {
     @Test
     fun `inbox is null by default so the route keeps returning 501`() {
         assertNull(service().inbox(), "未注入处理器时不得假装已实现 inbox")
+    }
+
+    @Test
+    fun `acceptFollow enqueues an Accept addressed to the remote inbox`() = runBlocking {
+        val queue = InMemoryActivityPubDeliveryQueue()
+        var inboxAskedFor: String? = null
+        val service = ActivityPubFederationService(
+            queue = queue,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queue, sender = { true }, clock = { 0L }, jitter = { 0.0 }),
+            inboxProcessor = null,
+            actorInboxResolver = { actorUri -> inboxAskedFor = actorUri; "https://b.test/users/bob/inbox" },
+            clock = { 0L },
+        )
+        val follow = ActivityPubActivities.FollowActivity(
+            activityId = "https://b.test/f/1",
+            actorUri = "https://b.test/users/bob",
+            objectUri = "https://a.test/ap/channels/news",
+        )
+
+        assertTrue(service.acceptFollow(follow, "https://a.test/ap/channels/news", "https://a.test/ap/accept/1"))
+        assertEquals("https://b.test/users/bob", inboxAskedFor)
+        assertEquals(1, service.backlog(), "Accept 应已入队")
+    }
+
+    @Test
+    fun `without a resolver acceptFollow does nothing instead of guessing an address`() = runBlocking {
+        val queue = InMemoryActivityPubDeliveryQueue()
+        val service = ActivityPubFederationService(
+            queue = queue,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queue, sender = { true }, clock = { 0L }, jitter = { 0.0 }),
+            inboxProcessor = null,
+            actorInboxResolver = null,
+            clock = { 0L },
+        )
+        val follow = ActivityPubActivities.FollowActivity("i", "https://b.test/users/bob", "https://a.test/ap/channels/news")
+
+        assertFalse(service.acceptFollow(follow, "https://a.test/ap/channels/news", "https://a.test/ap/accept/1"))
+        assertEquals(0, service.backlog(), "没有解析器时不得入队")
     }
 }

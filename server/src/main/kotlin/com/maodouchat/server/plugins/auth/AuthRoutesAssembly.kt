@@ -43,6 +43,15 @@ internal fun Route.configureAuthRoutes(
         rateLimiter = publicProfileRateLimiter,
         // 联邦关闭（默认）时 federationService 为 null → inbox 维持 501（见 route 的 KDoc）
         inboxProcessor = federationService?.inbox(),
+        onFollowAccepted = federationService?.let { service ->
+            { follow, username ->
+                service.acceptFollow(
+                    follow = follow,
+                    channelActorUri = "${com.maodouchat.server.config.ServerConfig.baseUrl.trimEnd('/')}/ap/channels/$username",
+                    acceptId = "${com.maodouchat.server.config.ServerConfig.baseUrl.trimEnd('/')}/ap/accept/${java.util.UUID.randomUUID()}",
+                )
+            }
+        },
     )
     configureAuthAccountRoutes(
         userRepo = userRepo,

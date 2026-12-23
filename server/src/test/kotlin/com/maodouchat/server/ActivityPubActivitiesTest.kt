@@ -107,4 +107,15 @@ class ActivityPubActivitiesTest {
         assertNull(ActivityPubActivities.actorUriFromKeyId("#main-key"))
         assertNull(ActivityPubActivities.actorUriFromKeyId(null))
     }
+
+    @Test
+    fun `parses remote actor inbox and rejects non https`() {
+        assertEquals(
+            "https://b.test/users/bob/inbox",
+            ActivityPubActivities.parseActorInbox("""{"id":"https://b.test/users/bob","inbox":"https://b.test/users/bob/inbox"}"""),
+        )
+        assertNull(ActivityPubActivities.parseActorInbox("""{"id":"https://b.test/users/bob"}"""), "缺 inbox 必须返回 null")
+        assertNull(ActivityPubActivities.parseActorInbox("""{"inbox":"http://b.test/inbox"}"""), "非 https 必须拒绝")
+        assertNull(ActivityPubActivities.parseActorInbox("not json"))
+    }
 }

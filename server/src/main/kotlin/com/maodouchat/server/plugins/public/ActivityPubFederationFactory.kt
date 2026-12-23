@@ -59,6 +59,10 @@ internal object ActivityPubFederationFactory {
             queue = queue,
             deliveryWorker = worker,
             inboxProcessor = inbox,
+            actorInboxResolver = { actorUri ->
+                httpGet(actorUri).takeIf { it.first in 200..299 }
+                    ?.let { (_, body) -> ActivityPubActivities.parseActorInbox(body) }
+            },
             clock = clock,
         )
     }
