@@ -81,10 +81,11 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1551 / 0 fail
+bash scripts/verify-fast.sh                 # 11 项结构性不变量 → 11 PASS / 0 FAIL
+cd server && ../gradlew test testSharedJvm  # 1551 / 0 fail（两桶：358+35 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
-bash scripts/sync-http-e2e.sh               # 47 PASS
+bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
 bash scripts/redis-integration.sh           # 1 PASS
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
 # PG：pg_ctl 起本地实例后
