@@ -28,7 +28,7 @@
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 98；skip 为需真实 homeserver 的 opt-in 用例） |
 | app | `./gradlew :app:testDebugUnitTest` | **548 suites / 6387 tests / 0 fail / 1 skip**（Round 151） |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3181 en=3181 only_zh=0 only_en=0`（Round 146，含 plurals） |
-| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；Round 98 首次全跑，Round 108 在含 AP outbox/followers 的当前 HEAD 复跑同为 51/0） |
+| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；Round 98 首次全跑，Round 108 复跑 51/0；Round 152 在引入 B5/B7/B8/payloadRef 的 HEAD **再次复跑，仍 51/0**） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（Round 98 复跑） |
 | 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **241**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 98） |
 
