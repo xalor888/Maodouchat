@@ -42,25 +42,23 @@
 ## 4. 明确的未完成项（不掩饰）
 
 ### 4.1 结构化重构尾数
-- Bot 仍有约 **27 条非同构路由**未表驱动（投票、星标、表情回应、编辑/删除、媒体行为、交互回调、webhook 管理等）。
-- `plugins` 子包仅为**目录**迁移，尚未改成真实 Kotlin `package` 声明（需批量改 import）。
+- bot 路由：`bot/routes/` 下仍有 **46 个文件**为手写 `configureXxxRoutes(...)`；其中约 **27 条非同构路由**不适合表驱动（文件上传、回调、webhook 管理等各有独立语义）。
+- 包声明：`bot/parse` 已是**真实 Kotlin package**（`com.maodouchat.server.plugins.bot.parse`）；`bot/table`、`bot/routes` 仍是**物理子目录 + 扁平 package**（`com.maodouchat.server.plugins`）。`bot/table` 的迁移按成本复盘**暂缓**（30 个文件对约 333 处外部引用、测试侧 385 处 import，迁移会让 4478 条测试 import 失效）。
 
-### 4.2 用户愿景未做
+### 4.2 用户愿景未做（Round 239 重写，此前版本已严重过期）
 | 项 | 状态 |
 |---|---|
-| 联邦 **S2S 投递** | 未做（仅发现层：WebFinger + AP actor + inbox 501；无 HTTP Signature 验签、Follow/Accept、outbox 集合、delivery/重试） |
-| Matrix S2S / 跨实例身份映射 | 未做 |
-| Mini App **客户端容器**（WebView/bridge/initData 注入） | 未做（服务端 initData 签发/校验已落地） |
-| 真单**文件**二进制 | 未做（jpackage app-image 是目录；**需 GraalVM native-image，本机未安装**） |
-| 水印**非对称签名** | 未做（当前是对称 HMAC；群内成员理论上可伪造，已写入 KDoc） |
-| 插件 **WASM 沙箱** | 未做（现为声明式纯数据清单 + 签名校验，不执行第三方代码） |
-| 频道评论 @提及、角标、通知与实时刷新、管理员删他人评论 UI | 未做（编辑/删除服务端 `23e41896e`、客户端 `ce5749e1a`、编辑时间落库 `7a0b94fb5` 均已落地） |
-| 讨论群**消息镜像** | 刻意未做（讨论群走客户端 E2EE，服务端不伪造群内密文） |
-
-### 4.3 验证缺口（受本机环境限制）
-- **真机 OIDC 浏览器→App E2E**：本机无模拟器/真机，仅有服务端闭环 + Android 侧单测。
-- **真机 UI 冒烟 / Android 真客户端联调**：同上。
-- 群接收侧多设备（每设备一份 SKDM）只验证了 2 台人类设备（u2/u3 各 1 台），未构造 ≥3 设备同群。
+| 联邦 **S2S 投递** | ✅ **已完成**（26 片：验签/Digest/时钟/重放（跨实例落库）/取钥/Follow·Accept·Undo 双向/队列+worker+HTTP/启动装配；含**双实例端到端回路测试**）。剩余：频道侧「关注对端」入口（`followRemote` 已实现但无调用方） |
+| 水印**非对称签名** | ✅ **已完成**（B5：ECDSA P-256 原语 → `sw/1` 帧 → 密钥存储 → 发送签名 → 接收三档校验 → 三档徽标 UI） |
+| 讨论群**消息镜像** | ✅ **已完成**（B8：改为客户端手动「分享到讨论群」，全链路接线） |
+| 频道评论**角标 / 通知 / 实时刷新** | ✅ **已完成**（服务端 `total` + `CHANNEL_COMMENT` 事件 + 面板静默刷新） |
+| 频道评论 **@提及** | ⬜ 未做 |
+| 管理员删除他人评论的 **UI 入口** | ⬜ 未做（服务端权限已支持） |
+| Matrix S2S / 跨实例身份映射 | ⬜ 未做 |
+| Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验已落地） |
+| 真单**文件**二进制 | ⬜ 未做（**需 GraalVM native-image，本机未安装**） |
+| 插件 **WASM 沙箱** | ⬜ 仅设计稿（`docs/plugin-wasm-sandbox-design.md`）；现为声明式纯数据清单 + 签名校验，不执行第三方代码 |
+| 真机 OIDC / UI 冒烟（C1/C2） | ⬜ 未做（**本机无模拟器/真机**） |
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
