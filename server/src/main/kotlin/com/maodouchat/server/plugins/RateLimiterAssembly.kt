@@ -12,6 +12,8 @@ internal class RateLimiterAssembly(
     val loginEmailRateLimiter: BoundedRateLimiter,
     val loginGate: LoginAttemptGate,
     val friendRequestRateLimiter: BoundedRateLimiter,
+    /** 频道侧联邦关注（每个请求会产生一次出站取钥 + 一条队列写入）。 */
+    val federationFollowRateLimiter: BoundedRateLimiter,
     val userSearchRateLimiter: BoundedRateLimiter,
     val publicProfileRateLimiter: BoundedRateLimiter,
     val nearbyUpdateRateLimiter: BoundedRateLimiter,
@@ -50,6 +52,7 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
     val loginGate = LoginAttemptGate()
     // 好友申请按发起用户限流：防止单用户向同/多目标狂发申请（通知轰炸/骚扰）
     val friendRequestRateLimiter = BoundedRateLimiter()
+    val federationFollowRateLimiter = BoundedRateLimiter()
     // 用户目录查询按用户限流：防止整库抓取/枚举（/api/users 空 q 返回全量、/api/users/search 可遍历）
     val userSearchRateLimiter = BoundedRateLimiter()
     // 全局消息搜索按用户限流：底层 LIKE 全表扫描成本高，10/min 防止搜索 DoS
@@ -96,6 +99,7 @@ internal fun buildRateLimiterAssembly(): RateLimiterAssembly {
         loginEmailRateLimiter = loginEmailRateLimiter,
         loginGate = loginGate,
         friendRequestRateLimiter = friendRequestRateLimiter,
+        federationFollowRateLimiter = federationFollowRateLimiter,
         userSearchRateLimiter = userSearchRateLimiter,
         publicProfileRateLimiter = publicProfileRateLimiter,
         nearbyUpdateRateLimiter = nearbyUpdateRateLimiter,

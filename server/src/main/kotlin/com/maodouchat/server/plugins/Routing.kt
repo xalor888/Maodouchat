@@ -296,6 +296,8 @@ fun Application.configureRouting(
             conversationParticipantRepo = services.conversationParticipantRepo,
             channelSubscriptionRepo = services.channelSubscriptionRepo,
             federationService = federationService,
+            // 独立配额：本端点每次会**发起出站请求**，与"写一条评论"的开销不同量级。
+            rateLimiter = limiters.federationFollowRateLimiter,
         )
 
         // Authentication and public identity routes.

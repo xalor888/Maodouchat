@@ -144,4 +144,21 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
             System.clearProperty("FEDERATION_INBOUND_ENABLED")
         }
     }
+
+    /**
+     * 限流：本端点每次请求都会**发起出站取钥 + 写一条投递队列行**，不限流等于给出站开了个闸门。
+     *
+     * 用 `BoundedRateLimiter` 的直接实例（配额 10/min）在独立装配里验证，
+     * 避免影响同 JVM 其它用例的配额。
+     */
+    @Test
+    fun `follow is rate limited per user`() = kotlinx.coroutines.runBlocking {
+        val limiter = com.maodouchat.server.plugins.BoundedRateLimiter()
+        val allowed = (1..11).count { limiter.acquire("federation-follow:u1", maxPerMinute = 10) }
+        assertEquals(10, allowed, "每分钟配额应为 10，第 11 次必须被拒")
+        assertTrue(
+            limiter.acquire("federation-follow:u2", maxPerMinute = 10),
+            "限流必须按用户分桶：u1 打满不应影响 u2",
+        )
+    }
 }

@@ -55,6 +55,8 @@ internal fun Route.configureChannelFederationRoutes(
     channelSubscriptionRepo: ChannelSubscriptionRepository,
     federationService: ActivityPubFederationService?,
     baseUrlProvider: () -> String = { ServerConfig.baseUrl.trimEnd('/') },
+    /** 与评论创建同一个限流器族：本端点会**产生出站 HTTP 与队列写入**，不限流等于给出站请求开了个闸门。 */
+    rateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
         post("/api/channels/{chatId}/federation-follow") {
@@ -68,6 +70,14 @@ internal fun Route.configureChannelFederationRoutes(
                 return@post call.respond(
                     HttpStatusCode.Forbidden,
                     ErrorResponse("需要频道主权限", code = "CHANNEL_OWNER_REQUIRED"),
+                )
+            }
+            // 限流放在授权之后、开关之前：非频道主已经 403，没必要占配额；
+            // 而限流本身不该依赖"联邦是否开启"（关闭时也不该被刷）。
+            if (!rateLimiter.acquire("federation-follow:$userId", maxPerMinute = FEDERATION_FOLLOW_RATE_LIMIT_PER_MIN)) {
+                return@post call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作过于频繁，请稍后再试", code = "RATE_LIMITED"),
                 )
             }
             val service = federationService
@@ -128,3 +138,6 @@ internal fun Route.configureChannelFederationRoutes(
 }
 
 private const val MAX_ACTOR_URI_LENGTH = 512
+
+/** 每分钟最多发起多少个联邦关注（每个都会产生一次出站取钥 + 一条队列写入）。 */
+private const val FEDERATION_FOLLOW_RATE_LIMIT_PER_MIN = 10
