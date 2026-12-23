@@ -20,7 +20,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **339 suites / 1277 tests / 0 failed / 0 skipped**（20m9s） |
+| server 全量 | `cd server && ../gradlew test` | **339 suites / 1287 tests / 0 failed / 0 skipped**（Round 87 后） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail** |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
@@ -52,7 +52,7 @@
 | 真单**文件**二进制 | 未做（jpackage app-image 是目录；**需 GraalVM native-image，本机未安装**） |
 | 水印**非对称签名** | 未做（当前是对称 HMAC；群内成员理论上可伪造，已写入 KDoc） |
 | 插件 **WASM 沙箱** | 未做（现为声明式纯数据清单 + 签名校验，不执行第三方代码） |
-| 频道评论 编辑/删除、@提及、角标、通知与实时刷新 | 未做 |
+| 频道评论 @提及、角标、通知与实时刷新、编辑时间落库 | 未做（编辑/删除本体已于 `23e41896e` 落地） |
 | 讨论群**消息镜像** | 刻意未做（讨论群走客户端 E2EE，服务端不伪造群内密文） |
 
 ### 4.3 验证缺口（受本机环境限制）
