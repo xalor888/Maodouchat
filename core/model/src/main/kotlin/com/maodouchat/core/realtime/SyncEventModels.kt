@@ -10,6 +10,14 @@ object SyncEventKind {
     const val GROUP_MESSAGE = "GROUP_MESSAGE"
     const val PRESENCE = "PRESENCE"
     const val CONVERSATION = "CONVERSATION"
+
+    /**
+     * 频道帖子收到新评论（B7）。
+     *
+     * 服务端只写给频道 OWNER/ADMIN（排除评论作者），`conversationId` = 频道 id、
+     * `payloadRef` = 评论 id。客户端据此在频道会话上提示「有新评论」。
+     */
+    const val CHANNEL_COMMENT = "CHANNEL_COMMENT"
 }
 
 /**

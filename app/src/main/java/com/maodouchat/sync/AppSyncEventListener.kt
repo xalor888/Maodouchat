@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
  * 严格保持既有消息投递语义：
  * - [SyncEventKind.MESSAGE] / [SyncEventKind.GROUP_MESSAGE] 的 `payloadRef` 只是 messageId 指针，
  *   此处不解密、不写库，仅触发既有的设备 inbox 收敛入口；
+ * - [SyncEventKind.CHANNEL_COMMENT] 只做轻量提示（频道有新评论），同样不解密、不写库；
  * - [SyncEventKind.PRESENCE] / [SyncEventKind.CONVERSATION] 仅记录日志或触发轻量内存刷新，
  *   不新增数据库写入；
  * - 吞掉可预期的 [Exception] 并记录日志，避免单次唤醒/刷新异常卡死游标推进；
@@ -21,6 +22,7 @@ internal class AppSyncEventListener(
     private val onWakeInbox: () -> Unit,
     private val onPresenceEvent: (SyncEvent) -> Unit = {},
     private val onConversationEvent: (SyncEvent) -> Unit = {},
+    private val onChannelCommentEvent: (SyncEvent) -> Unit = {},
     private val logDebug: (String) -> Unit = { message -> Log.d(TAG, message) },
     private val logWarn: (String, Throwable) -> Unit = { message, error -> Log.w(TAG, message, error) },
 ) : SyncEventListener {
@@ -41,6 +43,10 @@ internal class AppSyncEventListener(
                 SyncEventKind.CONVERSATION -> {
                     logDebug("sync event conversation pts=${event.pts} conversationId=${event.conversationId} ref=${event.payloadRef}")
                     onConversationEvent(event)
+                }
+                SyncEventKind.CHANNEL_COMMENT -> {
+                    logDebug("sync event channel comment pts=${event.pts} conversationId=${event.conversationId} ref=${event.payloadRef}")
+                    onChannelCommentEvent(event)
                 }
                 else -> {
                     logDebug("sync event ignored kind=${event.kind} pts=${event.pts}")

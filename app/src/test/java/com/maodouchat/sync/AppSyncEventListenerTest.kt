@@ -163,4 +163,21 @@ class AppSyncEventListenerTest {
 
         listener.onEvent(event(1L, SyncEventKind.GROUP_MESSAGE))
     }
+    @Test
+    fun `channel comment event triggers its own callback and never wakes inbox`() = runTest {
+        val inbox = mutableListOf<Long>()
+        val comments = mutableListOf<SyncEvent>()
+        val listener = AppSyncEventListener(
+            onWakeInbox = { inbox += 1L },
+            onChannelCommentEvent = { comments += it },
+            logDebug = {},
+            logWarn = { _, _ -> },
+        )
+
+        listener.onEvent(event(21L, SyncEventKind.CHANNEL_COMMENT))
+
+        assertEquals(listOf(21L), comments.map { it.pts })
+        assertTrue("频道评论事件不应触发 inbox 唤醒", inbox.isEmpty())
+    }
+
 }

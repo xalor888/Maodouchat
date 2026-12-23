@@ -390,6 +390,13 @@ class MessagingV2Runtime(
                         snapshotCache.invalidate(ownerUserId, conversationId)
                     }
                 },
+                // 频道新评论：与 CONVERSATION 同样的轻量刷新（让频道会话的角标/预览能重算），
+                // 不解密、不写库——评论正文仍由频道评论 API 拉取。
+                onChannelCommentEvent = { event ->
+                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
+                        snapshotCache.invalidate(ownerUserId, conversationId)
+                    }
+                },
             ),
         ).also {
             syncCoordinatorOwner = ownerUserId
