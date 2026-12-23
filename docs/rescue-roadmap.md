@@ -32,7 +32,7 @@
 |---|---|---|---|---|
 | C1 | **真机 OIDC 浏览器→App E2E** | M | 本机无模拟器/真机 | 服务端闭环 + Android 侧单测已覆盖；可在有设备的环境按 `docs/sync-http-e2e-evidence.md` 模式补脚本 |
 | C2 | **真机 UI 冒烟** | M | 同上 | Robolectric 单测已覆盖主要交互；可补 Compose UI 测试（`createComposeRule`） |
-| C3 | 群内 **≥3 设备同群**、每设备独立 SKDM | S | e2e 现为 2 台人类设备 | 扩 `scripts/sync-http-e2e.sh` 步骤 21 |
+| ~~C3~~ | **已完成**（`b5dcd0cf1`：e2e 21a–21d，同账号双设备各自独立 SKDM 并共享同一哨兵，51 断言） | — | — | 已满足 |
 
 ## D. 建议的推进顺序（按「价值 / 风险」）
 
