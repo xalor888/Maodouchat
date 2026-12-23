@@ -1,5 +1,7 @@
 package com.maodouchat.server.plugins
 
+import com.maodouchat.server.plugins.ActivityPubFederationService
+
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.CacheService
 import com.maodouchat.server.service.LoginAttemptGate
@@ -22,6 +24,11 @@ internal fun Route.configureAuthRoutes(
     oidcStartRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     oidcCallbackRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     oidcExchangeRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    /**
+     * 联邦门面（B1）。默认 `null` 时 `inbox` 维持 **501** —— 这是刻意的安全默认，
+     * 也让所有既有 route 测试无需改动。装配在应用启动处用 `ActivityPubFederationFactory.build(...)`。
+     */
+    federationService: ActivityPubFederationService? = null,
 ) {
     configurePublicUpdateRoutes(cacheService)
     configurePublicProfileRoutes(
@@ -34,6 +41,8 @@ internal fun Route.configureAuthRoutes(
     )
     configureFederationDiscoveryRoutes(
         rateLimiter = publicProfileRateLimiter,
+        // 联邦关闭（默认）时 federationService 为 null → inbox 维持 501（见 route 的 KDoc）
+        inboxProcessor = federationService?.inbox(),
     )
     configureAuthAccountRoutes(
         userRepo = userRepo,
