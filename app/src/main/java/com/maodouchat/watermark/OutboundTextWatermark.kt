@@ -135,8 +135,11 @@ class OutboundTextWatermarkPolicy(
             if (signature != null) {
                 val fingerprint = WatermarkSignature.keyFingerprint(signingKey.publicKeyDer)
                 val distributionKey = fingerprint?.let { "sig-$it" }
-                val needsPublicKey = targetChat != null && store != null && distributionKey != null &&
-                    !store.isDistributed(targetChat, distributionKey)
+                // fail-safe：**无法记账时就带上公钥**。若没有 store（或没有 chatId）却省掉公钥，
+                // 接收方永远拿不到验签材料，所有签名都会降级为 INVALID——那比帧大一点更糟。
+                val needsPublicKey = distributionKey != null && (
+                    store == null || targetChat == null || !store.isDistributed(targetChat, distributionKey)
+                    )
                 val swFrame = TextWatermarkSignedFrame.encode(
                     kid = keyId,
                     signature = signature,
@@ -144,8 +147,8 @@ class OutboundTextWatermarkPolicy(
                 )
                 if (swFrame != null) {
                     current += swFrame
-                    if (needsPublicKey && store != null && distributionKey != null) {
-                        marks += { store.markDistributed(targetChat!!, distributionKey) }
+                    if (needsPublicKey && store != null && targetChat != null && distributionKey != null) {
+                        marks += { store.markDistributed(targetChat, distributionKey) }
                     }
                 }
             }
