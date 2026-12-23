@@ -162,6 +162,38 @@ internal fun Route.configureFederationDiscoveryRoutes(
         )
     }
 
+    // followers 集合：与 outbox 同理，联邦投递（Follow/Accept）未实现前没有任何跟随者，
+    // 因此如实返回空 OrderedCollection，而不是伪造计数。
+    get("/ap/channels/{username}/followers") {
+        if (!rateLimiter.acquire("ap_followers:${call.remoteHost()}", maxPerMinute = 60)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        val username = parseProfileUsername(call.parameters, "username")
+        if (!channelSubscriptionService.isValidUsername(username)) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        if (channelSubscriptionService.findPublicChannel(username) == null) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
+        val base = baseUrlProvider().trimEnd('/')
+        call.respondText(
+            text = buildJsonObject {
+                putJsonArray("@context") {
+                    add("https://www.w3.org/ns/activitystreams")
+                }
+                put("id", "$base/ap/channels/$username/followers")
+                put("type", "OrderedCollection")
+                put("totalItems", 0)
+                putJsonArray("orderedItems") { }
+            }.toString(),
+            contentType = ACTIVITY_JSON_CONTENT_TYPE,
+            status = HttpStatusCode.OK,
+        )
+    }
+
     post("/ap/channels/{username}/inbox") {
         if (!rateLimiter.acquire("ap_inbox:${call.remoteHost()}", maxPerMinute = 60)) {
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))

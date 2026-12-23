@@ -289,4 +289,17 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
     }
 
 
+    @Test
+    fun `followers collection is empty for a public channel`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("followers_news")
+        val resp = client.get("/ap/channels/followers_news/followers")
+        val body = resp.bodyAsText()
+        assertEquals(HttpStatusCode.OK, resp.status, body)
+        assertTrue(body.contains("\"OrderedCollection\""), body)
+        assertTrue(body.contains("\"totalItems\":0"), body)
+        assertTrue(body.contains("/ap/channels/followers_news/followers"), body)
+    }
+
 }

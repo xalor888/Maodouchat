@@ -110,6 +110,7 @@ class NonApiSurfaceRouteInvarianceTest : ServerAuthzMatrixSupport() {
             "GET /terms.html",
             "GET /u/{username}",
             "POST /ap/channels/{username}/inbox",
+            "GET /ap/channels/{username}/followers",
             "GET /ap/channels/{username}/outbox",
         )
     }
