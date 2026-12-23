@@ -83,4 +83,57 @@ internal object ActivityPubActivities {
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+
+    /** 已通过校验的 `Undo`（目前只支持撤销 `Follow`）。 */
+    data class UndoActivity(
+        val activityId: String?,
+        val actorUri: String,
+        /** 被撤销的 Follow 的 `object`（即本实例频道 actor）。 */
+        val followObjectUri: String,
+    )
+
+    /**
+     * 解析并校验入站 `Undo`。`object` 既可以是**内嵌对象**（推荐、也最常见），
+     * 也可以是一个 https URI 字符串（此时只校验 URI 形态与归属，不回溯原活动）。
+     */
+    fun parseUndo(body: String, localBaseUrl: String): UndoActivity? {
+        val obj = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+        val type = obj.string("type") ?: return null
+        if (!type.equals("Undo", ignoreCase = true)) return null
+        val actor = obj.string("actor") ?: return null
+        if (!isHttpsUri(actor)) return null
+        val base = localBaseUrl.trimEnd('/')
+        if (base.isEmpty()) return null
+        val rawObject = obj["object"]
+        val target: String? = when (rawObject) {
+            is JsonObject -> {
+                val innerType = rawObject.string("type")
+                if (innerType == null || !innerType.equals("Follow", ignoreCase = true)) return null
+                rawObject.string("object")
+            }
+            is kotlinx.serialization.json.JsonPrimitive -> rawObject.contentOrNull
+            else -> null
+        }
+        if (target == null || !isHttpsUri(target)) return null
+        if (!target.startsWith(base + CHANNEL_ACTOR_PREFIX)) return null
+        return UndoActivity(
+            activityId = obj.string("id")?.takeIf { isHttpsUri(it) },
+            actorUri = actor,
+            followObjectUri = target,
+        )
+    }
+
+    /**
+     * 从 `Signature` 头的 `keyId` 推导 actor URI（B1 最后一片的前置）。
+     *
+     * 常见形态是 `https://host/users/x#main-key` 或 `https://host/ap/channels/x#main-key`：
+     * 取 `#` 之前的部分。要求 https 绝对 URI；**不校验 host 是否与 actor 一致**——那属于
+     * 取钥后的校验，见 roadmap。
+     */
+    fun actorUriFromKeyId(keyId: String?): String? {
+        if (keyId.isNullOrBlank()) return null
+        val withoutFragment = keyId.substringBefore('#')
+        if (!isHttpsUri(withoutFragment)) return null
+        return withoutFragment
+    }
 }

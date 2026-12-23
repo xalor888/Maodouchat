@@ -67,4 +67,44 @@ class ActivityPubActivitiesTest {
         assertFalse(ActivityPubActivities.isHttpsUri("https://a.test/a b"))
         assertFalse(ActivityPubActivities.isHttpsUri(null))
     }
+
+    @Test
+    fun `parses undo wrapping an inline follow`() {
+        val undo = assertNotNull(
+            ActivityPubActivities.parseUndo(
+                """{"type":"Undo","actor":"https://b.test/u/bob","object":{"type":"Follow","actor":"https://b.test/u/bob","object":"https://a.test/ap/channels/news"}}""",
+                base,
+            ),
+        )
+        assertEquals("https://b.test/u/bob", undo.actorUri)
+        assertEquals("https://a.test/ap/channels/news", undo.followObjectUri)
+    }
+
+    @Test
+    fun `undo rejects non follow inner type foreign target and malformed bodies`() {
+        assertNull(
+            ActivityPubActivities.parseUndo(
+                """{"type":"Undo","actor":"https://b.test/u/bob","object":{"type":"Like","object":"https://a.test/ap/channels/news"}}""",
+                base,
+            ),
+            "只支持撤销 Follow",
+        )
+        assertNull(
+            ActivityPubActivities.parseUndo(
+                """{"type":"Undo","actor":"https://b.test/u/bob","object":{"type":"Follow","object":"https://other.test/ap/channels/news"}}""",
+                base,
+            ),
+        )
+        assertNull(ActivityPubActivities.parseUndo("""{"type":"Undo","object":{"type":"Follow","object":"https://a.test/ap/channels/news"}}""", base))
+        assertNull(ActivityPubActivities.parseUndo("not json", base))
+    }
+
+    @Test
+    fun `key id maps to actor uri without fragment`() {
+        assertEquals("https://b.test/users/bob", ActivityPubActivities.actorUriFromKeyId("https://b.test/users/bob#main-key"))
+        assertEquals("https://b.test/ap/channels/x", ActivityPubActivities.actorUriFromKeyId("https://b.test/ap/channels/x"))
+        assertNull(ActivityPubActivities.actorUriFromKeyId("http://b.test/u#k"))
+        assertNull(ActivityPubActivities.actorUriFromKeyId("#main-key"))
+        assertNull(ActivityPubActivities.actorUriFromKeyId(null))
+    }
 }
