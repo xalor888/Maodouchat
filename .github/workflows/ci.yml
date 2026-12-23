@@ -518,6 +518,11 @@ jobs:
       - name: Verify zh/en string name parity
         run: python3 scripts/check-string-parity.py
 
+      # 统一事件类型常量在服务端 `UserEventKind` 与 core `SyncEventKind` 各声明一次；
+      # 两侧漂移会让事件在客户端被当未知 kind 静默丢弃，而单测跨不到模块边界。
+      - name: Verify sync event kind constants stay aligned
+        run: python3 scripts/check-event-kind-alignment.py
+
   docker-config:
     name: Docker Compose Config
     runs-on: ubuntu-latest

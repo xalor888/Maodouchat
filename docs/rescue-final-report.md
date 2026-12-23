@@ -103,7 +103,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 7.3 文档数字必须以「最近一次实跑 XML」为准
 - **规则**：`docs/rescue-status-report.md`、`docs/rescue-acceptance-matrix.md`、`docs/rescue-final-report.md` 三处的同一指标必须一致；更新测试数时**三处同改**。
-- **自查命令**：`python3 scripts/check-doc-consistency.py`（Round 101 落地，已接入 CI 的 `docs-consistency` job）：逐行带标签抽取九类指标要求四份文档同值，并校验关键章节存在；首次运行即抓出 `:core:test` 的 1428 漂移与旧 e2e 断言数混排。
+- **自查命令**：`python3 scripts/check-doc-consistency.py`（另 `python3 scripts/check-event-kind-alignment.py` 校验服务端 `UserEventKind` 与 core `SyncEventKind` 逐字对齐）（Round 101 落地，已接入 CI 的 `docs-consistency` job）：逐行带标签抽取九类指标要求四份文档同值，并校验关键章节存在；首次运行即抓出 `:core:test` 的 1428 漂移与旧 e2e 断言数混排。
 
 ## 8. Round 100 里程碑状态摘要
 
