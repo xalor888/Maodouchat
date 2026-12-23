@@ -20,7 +20,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **343 suites / 1314 tests / 0 failed / 0 skipped**（20m42s） |
+| server 全量 | `cd server && ../gradlew test` | **343 suites / 1316 tests / 0 failed / 0 skipped**（20m45s） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail**（Round 98） |
@@ -119,7 +119,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在 `c2212946b`（343 suites / 1314 tests / 0 fail）。
+- 最近一次**全量 server 测试**跑在 `e380272cc` 之前的代码树上（343 suites / 1316 tests / 0 fail）。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1434 / 6931 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
@@ -131,7 +131,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | `/api` 运行时路由 | 594（冻结快照） |
 | `/api` 源码字面量基线 | 244（从 331 起持续下降） |
 | 非 `/api` 公开面 | 52（独立冻结门禁） |
-| server / app / core / domain / matrix | 1314 / 6354 / 1434 / 6931 / 81 |
+| server / app / core / domain / matrix | 1316 / 6354 / 1434 / 6931 / 81 |
 | 实网 e2e | 51 断言 |
 | 字符串 parity | 3129 = 3129 |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |
