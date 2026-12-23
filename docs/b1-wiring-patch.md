@@ -26,6 +26,9 @@ configureFederationDiscoveryRoutes(
 
 ## 2. 构造门面（放在应用装配处，DB 初始化之后）
 
+> **提示**：Round 219 已把这一节的组装逻辑实现为 `ActivityPubFederationFactory.build(...)`（含开关、种子长度与 baseUrl 校验，关闭时返回 `null`）。
+> 接线时只需调用它并把结果传给第 1 节的 `inboxProcessor`，无需手抄下面这段。
+
 ```kotlin
 // 只有显式开启才装配：默认关闭，501 是刻意的安全默认（见 ServerConfig.federationInboundEnabled）
 val federationService: ActivityPubFederationService? =
