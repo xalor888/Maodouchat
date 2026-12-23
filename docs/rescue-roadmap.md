@@ -186,6 +186,7 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 3. 手动入口可以**复用已有的一切**：`ChannelPostDiscussionMirrorPolicy`（决策+文案，已 8 条测试）+ `ChannelPostMirrorCoordinator`（执行+吞异常，已 4 条测试）+ 现有群消息发送通道，**无需新协议、无新表、无迁移**。
 
 **实现大纲（下一步就按这个做，约半小时）**：
+0. **前置（Round 183 实测发现）**：客户端**没有**「频道→讨论群绑定」的 API client，需先新增一个调 `GET /api/channels/{chatId}/discussion-group`（服务端已有，`ChannelDiscussionRoutes.kt:76`）的客户端并解析绑定；
 1. 在 `ChannelCommentsSheet.kt` **标题行（128–150 行）右侧**加「分享到讨论群」图标按钮（样式照抄同文件 356 行的 `IconButton`）；**注意该 sheet 目前不持有帖子正文**，需由调用方传入 `postPreview` 与 `discussionGroupId` 两个新参数（仅当 `ChannelPostDiscussionMirrorPolicy.decide(...)` 返回 `Mirror` 时可见，即：频道已绑定讨论群 + 有正文预览）；
 2. 点击 → 调 `ChannelPostMirrorCoordinator.onPostPublished(preview)`；
 3. 设置项**不需要**（手动入口本身就是"用户已同意"），因此也**不会**出现"开关无效"的假象；
