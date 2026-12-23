@@ -77,7 +77,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1323 / 0 fail
+cd server && ../gradlew test                # 1324 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3129 = 3129
 bash scripts/sync-http-e2e.sh               # 47 PASS
@@ -135,7 +135,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | `/api` 运行时路由 | 594（冻结快照） |
 | `/api` 源码字面量基线 | 244（从 331 起持续下降） |
 | 非 `/api` 公开面 | 52（独立冻结门禁） |
-| server / app / core / domain / matrix | 1323 / 6354 / 1434 / 6931 / 81 |
+| server / app / core / domain / matrix | 1324 / 6354 / 1434 / 6931 / 81 |
 | 实网 e2e | 51 断言 |
 | 字符串 parity | 3129 = 3129 |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |
