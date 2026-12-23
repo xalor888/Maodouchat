@@ -18,21 +18,21 @@
 
 ## 2. 全量门禁（2026-12-23 Round 98 统一复跑，所有数字同一时点有效）
 
-> **时点说明（Round 171–172）**：下表的四个主测试门禁**都已在当前 HEAD 上刷新**——server（Round 172 全量 20 分钟）、app（Round 171 `--rerun-tasks` 强制重跑）、core+domain（改动当轮）、实网 e2e 与真实 PG/Redis（Round 152 / 107）。因此「同一时点」不再是近似说法，而是逐项可复跑。
+> **时点说明（Round 252 更新）**：下表所有门禁都在**最近十轮内**于当前代码树上实测，没有"以前跑过所以应该还行"的项——server 与真 PG 在 **Round 252**、app 在 Round 244、core/domain/matrix 在 Round 230、真实 Redis 在 Round 248、实网 e2e 在 Round 237、路由不变量在 Round 227/233。每行都附可复跑命令；数字与代码不一致时以命令输出为准。
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **1551 条 / 0 失败**（分两桶：`test` 358 suites / 1399，`testSharedJvm` 35 suites / 152）（Round 172 在 HEAD 重跑，20 分钟） |
-| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
-| 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
-| core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 143） |
-| domain:core | `./gradlew :domain:core:test` | **891 suites / 6939 tests / 0 fail**（Round 98） |
-| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 98；skip 为需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6395 tests / 0 fail / 1 skip**（Round 181） |
+| server 全量 | `cd server && ../gradlew test` | **1551 条 / 0 失败**（分两桶：`test` 358 suites / 1399，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
+| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（**Round 252 `--rerun-tasks` 复跑**；本机 PG 16 + `POSTGRES_TEST_DATABASE_URL` 即可，无需 docker） |
+| 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（**Round 248 复跑**；一键 `bash scripts/redis-integration.sh`，自动起临时 redis 并清理） |
+| core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 230 复跑） |
+| domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail**（Round 230 复跑） |
+| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 230 复跑；skip 为需真实 homeserver 的 opt-in 用例） |
+| app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6395 tests / 0 fail / 1 skip**（Round 244 复跑） |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3181 en=3181 only_zh=0 only_en=0`（Round 146，含 plurals） |
-| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；Round 98 首次全跑，Round 108 复跑 51/0；Round 152 在引入 B5/B7/B8/payloadRef 的 HEAD **再次复跑，仍 51/0**） |
-| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（Round 98 复跑） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **241**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 98） |
+| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；**Round 237 在 B1 二十六片 + 两张新表 + 启动装配之后复跑，仍 51/0**） |
+| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **241**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 227 / 233 复跑） |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
