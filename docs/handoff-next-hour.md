@@ -30,7 +30,7 @@ bash scripts/verify-fast.sh
 cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 349+35 suites / 1551 tests / 0 fail
 
 # B. 只要客户端（约 3 分钟）
-./gradlew :app:testDebugUnitTest                        # 预期 548 suites / 6387 tests / 0 fail / 1 skip
+./gradlew :app:testDebugUnitTest                        # 预期 550 suites / 6395 tests / 0 fail / 1 skip
 
 # C. 真库（本机 PG16 常驻 5432；**不需要 docker**）
 cd server && POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" \
