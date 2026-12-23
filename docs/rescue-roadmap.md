@@ -20,7 +20,7 @@
 | B2 | Matrix S2S / 跨实例身份映射 | L | 无任何代码；需先定身份映射模型 | 至少设计文档 + 一个可跑的桥接 PoC |
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |
-| B5 | 水印**非对称签名**，解决「群内成员可伪造」 | **原语已完成（`00759dd42`）**，帧与接入待做 | 已落地 `core` 的 `WatermarkSignature`（ECDSA P-256、fail-closed、7 条测试）。**待做**：`kp/1` 公钥分发帧、`sg/1` 分离签名帧（编解码+剥离）、发送侧首次分发与签名、接收侧验签与徽标降级策略 | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
+| B5 | 水印**非对称签名**，解决「群内成员可伪造」 | **原语已完成（`00759dd42`）**，帧与接入待做 | 已落地 `core` 的 `WatermarkSignature`（ECDSA P-256、fail-closed、7 条测试）。**待做**：发送侧「何时带公钥 + 取私钥签名」、接收侧验签与徽标降级策略（帧已就绪：`sw/1` 见 `89311d531`，公钥可选随帧携带，无需独立 `kp/1` 通道） | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
 | B6 | 插件 **WASM 沙箱** | L | 现为纯声明式清单 + ECDSA 签名 + TOFU；沙箱需 wasm 运行时与能力白名单 | 沙箱内插件只能调用白名单 import；越权被拒并被记录 |
 | B7 | 频道评论 **@提及 / 评论数角标 / 通知 / 实时刷新** | M | 评论 CRUD 已完整（服务端 + 客户端）；缺通知与计数 | 角标显示正确计数；新评论触发通知；WebSocket 推送刷新 |
 | B8 | 讨论群**消息镜像** | M | 刻意未做：讨论群走客户端 E2EE，服务端不伪造群内密文；需要客户端在发送时附带镜像语义 | 频道发帖后讨论群出现指向帖子的消息；非成员不可见 |
