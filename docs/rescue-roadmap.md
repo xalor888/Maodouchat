@@ -49,24 +49,25 @@
 2. **全量测试由 lead / 主执行者单独跑**，子代理只做改码 + 定向测试；报告数字必须能追到 XML。
 3. **三份文档同一指标必须同改**，以最近一次实跑 XML 为准；自查 `grep -c "<旧数字>" docs/*.md` 归零。
 
-## F. 交接时的工程状态（Round 102 快照）
+## F. 交接时的工程状态（Round 254 快照）
 
 一次性核对命令（均在本机实跑通过）：
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
 python3 scripts/check-string-parity.py       # zh=3181 en=3181 → parity OK
+bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1551 / app 6395 / core 1451 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3129 / 自包含产物 4 行 PASS / 路由不变量 594·244·52。
-- **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（52 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
+- **全量门禁数字**：server 1551 / app 6395 / core 1451 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3181 / 自包含产物 4 行 PASS / 路由不变量 594·241·54。
+- **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做
 
-- 实测范围：`bot/table/` **29 个文件**要改 `package`，而**64 个文件**引用这些符号；一次改动会横跨 import 面，编译/测试反馈循环每次 1–2 分钟，且容易把「目录即包」的既有约定与 Gradle/ArchUnit 门禁同时打破。
+- 实测范围：`bot/table/` **30 个文件**要改 `package`，而**333 处外部引用 + 385 处测试 import**；一次改动会横跨 import 面，编译/测试反馈循环每次 1–2 分钟，且容易把「目录即包」的既有约定与 Gradle/ArchUnit 门禁同时打破。
 - **建议做法**：按子包分批（先 `table`，再 `parse`），每批只改一个目录 + 用 `compileKotlin`/`compileTestKotlin` + `:server:test` 定向门禁（`ServerArchitectureTest`、`ApiRouteSetInvarianceTest`）验证，再推进下一批。不要一次性全仓改。
 
 ## G. 下一批的现成配方（A1 批次 41 建议）
