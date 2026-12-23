@@ -75,10 +75,13 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
             contentType(ContentType.Application.Json)
             setBody("""{"actorUri":"https://b.test/users/bob"}""")
         }
-        // 联邦默认关闭 → 503 才是正确结果；关键是**不能是 202**（否则意味着关着也入队了）
-        assertTrue(
-            resp.status == HttpStatusCode.ServiceUnavailable || resp.status == HttpStatusCode.Conflict,
-            "联邦关闭时应 503（或先因缺 username 返回 409），实际 ${resp.status}：${resp.bodyAsText()}",
+        // 精确断言 503：校验顺序是「授权 → 功能开关 → 载荷 → username」，
+        // 所以联邦关闭时该端点对**任何**合法频道主都返回 503，409 只在联邦开启后可达。
+        // 用精确值而非"或"：后者会掩盖顺序被改坏（例如把 username 检查挪到开关之前）。
+        assertEquals(
+            HttpStatusCode.ServiceUnavailable,
+            resp.status,
+            "联邦关闭时应 503，实际 ${resp.status}：${resp.bodyAsText()}",
         )
     }
 
@@ -93,10 +96,52 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
             contentType(ContentType.Application.Json)
             setBody("""{"actorUri":"http://insecure.test/u/bob"}""")
         }
-        // 联邦关闭时先撞 503；开启时才是 400。两者都不能是 202/500
-        assertTrue(
-            resp.status == HttpStatusCode.ServiceUnavailable || resp.status == HttpStatusCode.BadRequest,
-            "非 https 必须拒绝，实际 ${resp.status}：${resp.bodyAsText()}",
+        // 同上：开关在最前，所以默认配置下先撞 503；400 只在联邦开启后可达。
+        assertEquals(
+            HttpStatusCode.ServiceUnavailable,
+            resp.status,
+            "联邦关闭时应 503（不得是 202，否则意味着关着也入队），实际 ${resp.status}：${resp.bodyAsText()}",
         )
+    }
+
+    /**
+     * 联邦**开启**时的两条前置拒绝路径（400 非 https / 409 缺 username）。
+     *
+     * 这两条只能在开关打开时覆盖：开关在它们之前，关闭态一律 503。
+     * 用系统属性临时开启（`ServerConfig.env` 支持系统属性回退），测完在 finally 里清掉——
+     * 否则同 JVM 里后续测试会意外进入联邦装配。
+     *
+     * 两条路径都在 `followRemote` 之前返回，因此**不会发起任何网络请求**。
+     */
+    @Test
+    fun `with federation on, invalid uri is 400 and missing username is 409`() = testApplication {
+        System.setProperty("FEDERATION_INBOUND_ENABLED", "true")
+        try {
+            application { moduleUnderTest() }
+            startApplication()
+            val withUsername = seedChannel("u1", "fednews")
+            val withoutUsername = seedChannel("u1", username = null)
+            val token = client.login("alex@example.com")
+
+            val badUri = client.post("/api/channels/$withUsername/federation-follow") {
+                header(HttpHeaders.Authorization, bearer(token))
+                contentType(ContentType.Application.Json)
+                setBody("""{"actorUri":"http://insecure.test/u/bob"}""")
+            }
+            assertEquals(HttpStatusCode.BadRequest, badUri.status, "非 https 必须 400：${badUri.bodyAsText()}")
+
+            val noUsername = client.post("/api/channels/$withoutUsername/federation-follow") {
+                header(HttpHeaders.Authorization, bearer(token))
+                contentType(ContentType.Application.Json)
+                setBody("""{"actorUri":"https://b.test/users/bob"}""")
+            }
+            assertEquals(
+                HttpStatusCode.Conflict,
+                noUsername.status,
+                "缺 @username 必须 409（不猜 actor URI）：${noUsername.bodyAsText()}",
+            )
+        } finally {
+            System.clearProperty("FEDERATION_INBOUND_ENABLED")
+        }
     }
 }
