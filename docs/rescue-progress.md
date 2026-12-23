@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| b94f127c4 | **全量回归：1562 / 0**（路由层 SSRF 校验 + 顺序修正之后）——`test` **360 suites / 1410 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。这次必须跑全量：改动落在**启动路径**（路由多了一次 DNS 校验）与**调度器**（`withContext(Dispatchers.IO)`），单测只看得到被直接调用的那条路径。数字未变，五份文档无需修改。 |
 | 1417afc53 | **联邦关注入口：把 SSRF 策略提到路由层，并修正一处顺序错误**——① 原先只在传输层拦（`federationHttpGet`），拦下来变成"解析失败 → 502"，**与"对端宕机"无法区分**；现在路由层先给出独立错误码 `ACTOR_URI_BLOCKED`，运维一眼看出是策略拒绝而非网络问题。② 首次实现把目标校验放在 `@username` 之前，实测报的是"目标不被允许：host unresolved"而不是"缺 username"——**本地一次查表就能否掉的事，不该先去解析外部域名**，否则排查方向完全错。已改为「鉴权 → 开关 → 载荷 → `@username` → 目标策略 → 入队」，并把顺序理由写进 KDoc。③ 校验里的 `InetAddress.getAllByName` 是**阻塞调用**，加 `withContext(Dispatchers.IO)` 避免占住事件循环（本仓有 `server-event-loop-jdbc.md` 的先例）。5 条 route 测试全绿。 |
 | 59ef57d6b | **投递"放弃"不再静默**——`pumpDeliveries` 循环里只记了"本轮抛异常"，但**单条活动连续失败 10 次被放弃**（`Result.givenUp`）从未被记录。后果具体：联邦关注会停在"本端以为关注了、对端没收到"，而日志里除了重试没有别的线索。改为 `onSuccess { if (givenUp > 0) warn(...) }`——**只对"放弃"告警、不对每次重试告警**（否则日志被正常的指数退避淹掉）。本会话第三次同类修复：不是逻辑错，是"出问题时没有线索"。 |
 | 17ddc375f | **把联邦里唯一一处"全静默"的失败改成留痕**——`onFollowAccepted` 的调用被裸 `runCatching` 包着，失败时**什么都不记**。"回执失败不影响入站结果"这个判断本身是对的（Follow 已验签通过，不该因一次 enqueue 失败而重投），但**静默吞掉**会让"对端永远收不到 Accept、而本端日志一切正常"变成一条查不出来的悬案。改为 `runCatching{...}.onFailure{ warn(...) }`：行为不变、可观测性补上。`FederationDiscoveryRouteTest` 绿（3m38s）。**这是本会话反复出现的同一类问题**：不是逻辑错，是"出问题时没有任何线索"。 |
