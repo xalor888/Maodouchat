@@ -26,7 +26,7 @@
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6343 tests / 0 fail / 1 skip** |
+| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6351 tests / 0 fail / 1 skip**（Round 88 后） |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3119 en=3119 only_zh=0 only_en=0` |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **47 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
@@ -52,7 +52,7 @@
 | 真单**文件**二进制 | 未做（jpackage app-image 是目录；**需 GraalVM native-image，本机未安装**） |
 | 水印**非对称签名** | 未做（当前是对称 HMAC；群内成员理论上可伪造，已写入 KDoc） |
 | 插件 **WASM 沙箱** | 未做（现为声明式纯数据清单 + 签名校验，不执行第三方代码） |
-| 频道评论 @提及、角标、通知与实时刷新、编辑时间落库 | 未做（编辑/删除本体已于 `23e41896e` 落地） |
+| 频道评论 @提及、角标、通知与实时刷新、编辑时间落库、管理员删他人评论 UI | 未做（编辑/删除服务端 `23e41896e`、客户端 `ce5749e1a` 均已落地） |
 | 讨论群**消息镜像** | 刻意未做（讨论群走客户端 E2EE，服务端不伪造群内密文） |
 
 ### 4.3 验证缺口（受本机环境限制）
