@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""验收文档一致性检查（Python 版，逐行精确匹配）。
+
+背景（docs/rescue-final-report.md §7.3）：复核意见点名过「文档口径冲突」，
+人工同步数字极易漂移（Round 89 抓到过 3119/592/250/1277 的残留）。
+
+规则：每个指标在每份文档里用**带标签的正则**抽取（避免误抓别的指标），
+然后要求「所有被抽到的值只有一个」。任何冲突 → 退出码 1。
+
+用法：python3 scripts/check-doc-consistency.py
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = {
+    "final": ROOT / "docs/rescue-final-report.md",
+    "status": ROOT / "docs/rescue-status-report.md",
+    "matrix": ROOT / "docs/rescue-acceptance-matrix.md",
+    "roadmap": ROOT / "docs/rescue-roadmap.md",
+}
+
+# 指标 → [(标签正则, 数值正则在标签行内的位置)]，标签用来锁定「这是哪个指标」
+METRICS: dict[str, list[tuple[str, str]]] = {
+    "server tests": [
+        (r"server 全量", r"(\d{3,5}) tests"),
+        (r"gradlew test`", r"\*\*(\d{3,5}) tests"),
+    ],
+    "app tests": [
+        (r":app:testDebugUnitTest", r"(\d{4}) tests"),
+        (r"\| app \|", r"(\d{4}) tests"),
+    ],
+    "core tests": [
+        (r"\| core \|", r"(\d{3,5}) tests"),
+        (r"(?<!domain):core:test`", r"\*\*(\d{3,5}) tests"),
+    ],
+    "domain tests": [
+        (r"\| domain:core \|", r"(\d{3,5}) tests"),
+        (r":domain:core:test`", r"\*\*(\d{3,5}) tests"),
+    ],
+    "matrix tests": [
+        (r"\| feature:matrix \||:feature:matrix:test`", r"(\d{2,4}) tests"),
+    ],
+    "string parity": [
+        (r"字符串 parity|check-string-parity", r"zh ?= ?en ?= ?\*{0,2}(\d{4})"),
+        (r"字符串 parity|check-string-parity", r"zh=(\d{4}) en=\d{4}"),
+    ],
+    "api runtime routes": [
+        (r"路由不变量|运行时 \*\*\d+\*\*|运行时 /api", r"运行时 \*\*(\d{3})\*\*"),
+    ],
+    "api literal baseline": [
+        (r"路由不变量|源码字面量", r"源码字面量 \*\*(\d{3})\*\*"),
+    ],
+    "non-api surface": [
+        (r"非 /api|公开面", r"公开面 \*\*(\d{2})\*\*"),
+    ],
+    "e2e assertions": [
+        (r"sync-http-e2e|Phase 4 实网 e2e|实网 e2e", r"(\d{2}) 断言"),
+    ],
+}
+
+REQUIRED_SECTIONS = [
+    ("final", "## 2."),
+    ("final", "## 7."),
+    ("final", "## 8."),
+    ("matrix", "## A."),
+    ("matrix", "## I."),
+    ("roadmap", "## A."),
+]
+
+
+def main() -> int:
+    failures: list[str] = []
+
+    for name, path in DOCS.items():
+        if not path.exists():
+            failures.append(f"缺少文档 {path.relative_to(ROOT)}")
+    if failures:
+        for f in failures:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    texts = {name: path.read_text(encoding="utf-8").splitlines() for name, path in DOCS.items()}
+
+    for metric, rules in METRICS.items():
+        found: dict[str, set[str]] = {}
+        for name, lines in texts.items():
+            values: set[str] = set()
+            for line in lines:
+                # 跳过「历史/当时」语境行与「组合行」（同一行含多个指标值），它们本就允许出现旧值
+                if any(marker in line for marker in ("当时", "历史", "此前", "曾 ", "baseline")):
+                    continue
+                if len(re.findall(r"\*\*\d+ (?:tests|断言)", line)) > 1:
+                    continue
+                for label_re, value_re in rules:
+                    if re.search(label_re, line):
+                        m = re.search(value_re, line)
+                        if m:
+                            values.add(m.group(1))
+            if values:
+                found[name] = values
+        if not found:
+            print(f"SKIP: {metric}（文档未记录）")
+            continue
+        all_values = set().union(*found.values())
+        if len(all_values) == 1:
+            print(f"PASS: {metric} 一致：{sorted(all_values)[0]}")
+        else:
+            detail = "; ".join(f"{k}={sorted(v)}" for k, v in sorted(found.items()))
+            failures.append(f"{metric} 取值冲突：{sorted(all_values)}（{detail}）")
+
+    for doc, marker in REQUIRED_SECTIONS:
+        body = "\n".join(texts[doc])
+        if re.search(r"^" + re.escape(marker), body, re.MULTILINE):
+            print(f"PASS: {DOCS[doc].name} 含章节 {marker}")
+        else:
+            failures.append(f"{DOCS[doc].name} 缺少章节 {marker}")
+
+    if failures:
+        for f in failures:
+            print(f"FAIL: {f}", file=sys.stderr)
+        print("[doc-consistency] 有未通过项", file=sys.stderr)
+        return 1
+    print("[doc-consistency] 全部通过")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

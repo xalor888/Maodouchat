@@ -9,7 +9,7 @@
 | # | 复核意见 | 结论 | 关键证据 |
 |---|---|---|---|
 | 1 | Phase 2 核心重构未完成（12 模块 / 手动串联 261 路由 / 无 SERVER_PROFILE / 三大文件 / 插件体系） | **已完成主体，剩余为非同构尾数** | 模块 **4**（`./gradlew -q projects`）；bot 表驱动 **197 条 / 23 张表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`（`bb49e5589`）；`ChatDetailViewModel` 631→566 + 三 Store；`WebRTCManager` 1189→395 + 三控制器；`MaodouchatApp` 663→599 + `AppGraph`/`AccountSessionComponent`；plugins 物理子包（313 文件 R100） |
-| 2 | Phase 4 统一事件流协议未实现 | **已完成并在实网验证** | 迁移 v17/v18：`user_events`（id 即 pts）+ `user_sync_points` + 保留窗口清理 + `(created_at,id)` 索引（真库 468×）；`GET /api/v2/sync`、`POST /api/v2/sync/ack`；**实网 e2e 47 断言全 PASS**（含 E2EE 双向解密、群哨兵 O(1) 扇出、多设备独立游标） |
+| 2 | Phase 4 统一事件流协议未实现 | **已完成并在实网验证** | 迁移 v17/v18：`user_events`（id 即 pts）+ `user_sync_points` + 保留窗口清理 + `(created_at,id)` 索引（真库 468×）；`GET /api/v2/sync`、`POST /api/v2/sync/ack`；历史 **47 断言**（当时；现总 **51 断言**）（含 E2EE 双向解密、群哨兵 O(1) 扇出、多设备独立游标） |
 | 3 | 多项用户愿景缺失 | **大部分落地，少量明确未做** | 见 §4；插件（声明式 + ECDSA 签名 + TOFU + 重固定 UI）、水印（`mw/1` + `kw/1` 密钥分发 + 轮换/撤销 + 接收侧徽标）、Inline Query（服务端 + 客户端）、WebApp initData、频道评论（服务端 + 客户端）、联邦**发现层**、lite 单容器 + 自包含产物 |
 | 4 | Matrix 分支未收尾 | **已完成：真实 merge 收尾，ancestry 已闭合** | `3ff1aeca8`：`git merge --no-ff origin/Maodouchat_Matrix`（分支领先 16 提交、落后 368），3 处冲突取我方已合并模块版本后**合并树与 main 零差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **exit 0** |
 | 5 | OIDC 只校验字面量 IP / JWKS 强刷无冷却 | **已修** | `JdkOidcHttpTransport` 发请求前 `InetAddress.getAllByName` 解析 + 任一地址命中回环/私网/链路本地/未指定/组播/CGNAT/ULA 即拒；`jwksForceRefreshCooldownMs` 默认 30s（`d3f950517`） |
@@ -99,7 +99,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 7.3 文档数字必须以「最近一次实跑 XML」为准
 - **规则**：`docs/rescue-status-report.md`、`docs/rescue-acceptance-matrix.md`、`docs/rescue-final-report.md` 三处的同一指标必须一致；更新测试数时**三处同改**。
-- **自查命令**：`grep -c "<旧数字>" docs/*.md`，为 0 才算清理干净（Round 89 即用此法发现并修正 3119/592/250/1277 的残留）。
+- **自查命令**：`python3 scripts/check-doc-consistency.py`（Round 101 落地，已接入 CI 的 `docs-consistency` job）：逐行带标签抽取九类指标要求四份文档同值，并校验关键章节存在；首次运行即抓出 `:core:test` 的 1428 漂移与旧 e2e 断言数混排。
 
 ## 8. Round 100 里程碑状态摘要
 

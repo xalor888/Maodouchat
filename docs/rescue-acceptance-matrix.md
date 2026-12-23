@@ -25,11 +25,11 @@
 | 生产事件覆盖 | CONVERSATION（含**新建会话** `payloadRef=created`）· PRESENCE（翻转 + 30s 节流）· MESSAGE/GROUP_MESSAGE | `b07617aaa`、`693600135`、`ad35db554` |
 | 保留窗口清理 | `purgeEventsOlderThan`（1..365 天、分批 1000/批、JobLease 6h）+ 迁移 v18 索引（真库 10 万行：Seq Scan→Index Only Scan，约 468×） | `02f01a3df`、`5696fe646` |
 | 群事件入群时间截断 | `EXISTS ... created_at >= joined_at`；且 **`joined_at` 陈旧默认值已移除**（遗漏赋值立刻 NOT NULL 失败） | `7f669f8e8`、`2e8066db1`、`ChatParticipantJoinedAtContractTest` |
-| 实网联调 | **`scripts/sync-http-e2e.sh`：25 断言全 PASS**（真服务端 + 真 HTTP + 真 WS：设备绑定 409、pts 递增、分页、ack 不回退、续拉、会话过滤、跨用户/群哨兵隔离、PRESENCE 与 30s 节流、Bot 群消息 `GROUP_MESSAGE` 与非成员隔离、Bot 私聊 `MESSAGE`、非法参数 400、清理无残留） | `bash scripts/sync-http-e2e.sh`；证据 `docs/sync-http-e2e-evidence.md` |
-| E2EE 密文信封路径 | **已完成**（`b5b1ac53a`）：libsignal 真加密 → `POST /api/v2/messages` 202 → u1/u2 双方 `MESSAGE` 事件、非成员不可见、三类负向 4xx 且不写事件；**30 断言全 PASS**（后续 `29d414415` 扩展到 37 断言，含解密回环与群哨兵） | `bash scripts/sync-http-e2e.sh`；`docs/sync-http-e2e-evidence.md` |
-| 解密回环 + 群哨兵 | **已完成**（`29d414415`）：u2 收件箱取密文并经 libsignal 解出原文、ack 后不再返回；群聊 `SENDER_KEY`+`DATA` 真实密文 → 成员共享同一 `GROUP_MESSAGE` 哨兵、非成员不可见、错误 `groupRevision` 409 且不写事件 | `bash scripts/sync-http-e2e.sh`（37 断言） |
-| 多设备独立游标 | **已完成**（`2e19e4cb0`）：第二会话 + device2 密钥上传 + device1 真 Curve25519 签名确认 → 两设备各自 ack 与「不带 since 续拉」互不影响，ack 不回退 | `bash scripts/sync-http-e2e.sh`（42 断言） |
-| 群扇出 + 群接收侧解密 | **已完成**（`0783908b2`）：3 名人类成员共享**同一** `GROUP_MESSAGE` 哨兵（O(1)）；u2/u3 各自处理 SKDM 后 `GroupCipher.decrypt` 解出同一明文 | `bash scripts/sync-http-e2e.sh`（51 断言） |
+| 实网联调 | **`scripts/sync-http-e2e.sh`：当时 **25 断言**全 PASS（现总 **51**）**（真服务端 + 真 HTTP + 真 WS：设备绑定 409、pts 递增、分页、ack 不回退、续拉、会话过滤、跨用户/群哨兵隔离、PRESENCE 与 30s 节流、Bot 群消息 `GROUP_MESSAGE` 与非成员隔离、Bot 私聊 `MESSAGE`、非法参数 400、清理无残留） | `bash scripts/sync-http-e2e.sh`；证据 `docs/sync-http-e2e-evidence.md` |
+| E2EE 密文信封路径 | **已完成**（`b5b1ac53a`）：libsignal 真加密 → `POST /api/v2/messages` 202 → u1/u2 双方 `MESSAGE` 事件、非成员不可见、三类负向 4xx 且不写事件；当时 **30 断言**全 PASS（现总 **51**）（后续 `29d414415` 扩展到 37 断言，含解密回环与群哨兵） | `bash scripts/sync-http-e2e.sh`；`docs/sync-http-e2e-evidence.md` |
+| 解密回环 + 群哨兵 | **已完成**（`29d414415`）：u2 收件箱取密文并经 libsignal 解出原文、ack 后不再返回；群聊 `SENDER_KEY`+`DATA` 真实密文 → 成员共享同一 `GROUP_MESSAGE` 哨兵、非成员不可见、错误 `groupRevision` 409 且不写事件 | `bash scripts/sync-http-e2e.sh`（当时 37 断言；现总 51） |
+| 多设备独立游标 | **已完成**（`2e19e4cb0`）：第二会话 + device2 密钥上传 + device1 真 Curve25519 签名确认 → 两设备各自 ack 与「不带 since 续拉」互不影响，ack 不回退 | `bash scripts/sync-http-e2e.sh`（当时 42 断言；现总 51） |
+| 群扇出 + 群接收侧解密 | **已完成**（`0783908b2`）：3 名人类成员共享**同一** `GROUP_MESSAGE` 哨兵（O(1)）；u2/u3 各自处理 SKDM 后 `GroupCipher.decrypt` 解出同一明文 | `bash scripts/sync-http-e2e.sh`（当时 51 断言；现总 51） |
 
 ## C. OIDC 硬防护
 

@@ -499,6 +499,20 @@ jobs:
             build/e2e-two-device-gradle.log
           if-no-files-found: warn
 
+  docs-consistency:
+    name: Acceptance Docs Consistency
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # 复核意见点名过「文档口径冲突」：四份验收文档里的测试数/路由数/断言数一旦漂移，
+      # 复核者无法判断哪份是真的。这个门禁把「同一指标必须同值」变成 CI 检查。
+      - name: Verify acceptance docs agree on every metric
+        run: python3 scripts/check-doc-consistency.py
+
   docker-config:
     name: Docker Compose Config
     runs-on: ubuntu-latest
