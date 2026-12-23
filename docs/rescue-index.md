@@ -15,6 +15,7 @@
 | 文档 | 内容 |
 |---|---|
 | `docs/sync-http-e2e-evidence.md` | Phase 4 实网 e2e 的**完整实跑输出**（51 断言）：设备绑定、分页/续拉、PRESENCE、Bot 消息、E2EE 密文与解密回环、群哨兵 O(1) 扇出、群接收侧解密、多设备游标、同账号双设备同群 |
+| `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱设计稿**（B6 前置）：威胁模型、运行时选型对比与四项必验要求、零能力模型与授权、4 个宿主函数、熔断与静默降级、测试策略、五步落地顺序。**设计稿，实现未开始** |
 | `docs/single-artifact.md` | 自包含产物（jpackage 236MB 内置 JRE）的构建命令、lite 档启动方式、与「真单文件」的差距 |
 
 ## 可复跑的检查脚本
