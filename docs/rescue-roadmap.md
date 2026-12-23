@@ -207,3 +207,14 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 | **C2 真机 UI 冒烟** | 同上 | — | ✅ 是（本机无） |
 
 **结论**：只有 **B8 与 B1 完全不受环境限制**；其余要么需要新依赖（GraalVM、WASM 运行时、homeserver），要么需要真机。因此「把这两个做完」是当前性价比最高的推进顺序。
+
+**最终接线配方（Round 186 实测确认，可直接照做）**：
+- `ChatDetailViewModel.sendMessage(...)` **只能发到当前会话**，不能用作镜像发送 → 必须用**门面**：
+  `ChatDetailAccess.conversationCommandFacade().send(SendMessageCommand(conversationId = 讨论群 id, content = ContentPayload(text), idempotencyKey = UUID))`；
+  证据：`ConversationCommand.kt:7` 的 `SendMessageCommand(conversationId, content, idempotencyKey)` 接受任意会话 id；
+- 因此 `ChannelPostMirrorCoordinator` 的 `sendGroupMessage` 参数应当这样实现：
+  `sendGroupMessage = { groupId, text -> runCatching { facade.send(SendMessageCommand(groupId, ContentPayload(text), UUID.randomUUID().toString())) }.map { }`；
+- 绑定查询用本轮新增的 `HttpChannelDiscussionApiClient`（`getBinding(token, channelId)`）；
+- 可见性 = `ChannelPostDiscussionMirrorPolicy.decide(mirrorEnabled = true, discussionGroupId = binding.groupId, postPreview = commentMessage.parsedContent(), senderIsChannelAdmin = true, translate = { … }) is Mirror`
+  —— **手动路径把 `senderIsChannelAdmin` 传 true**：用户已主动点击，管理员门不适用于"分享"这一动作（该门是为自动镜像设计的防滥用条件）；
+- 文案用新增的 `channel_post_mirror_text`（占位符 `{preview}`），`translate = { key -> context.getString(R.string.channel_post_mirror_text) }`。
