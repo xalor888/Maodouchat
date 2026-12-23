@@ -1,3 +1,4 @@
+| (Round175 待提交) | **快检扩到第 9 项：CI 工作流自检**——`verify-fast.sh` 新增一条断言：用 `yaml.safe_load` 解析 `.github/workflows/ci.yml`，要求**可解析**且**必含 `fast-verify` / `docs-consistency` / `server` / `android` 四个 job**；若环境没装 PyYAML 则打印 **SKIP 并计入通过**（明确提示，不静默）。动机：本会话**两次**改过 `ci.yml`（加 `fast-verify` job、加 parity/事件契约步骤），YAML 缩进一旦写坏，CI 会整份失效却**在本地毫无征兆**。实测：提交前 8P/1F（脚本自身未提交），提交后 **9 PASS / 0 FAIL / EXIT=0**。同步把索引与验收矩阵的「8 项」改为「9 项」。 |
 # Maodouchat 拯救重构进度
 
 基准：`802e09dc0`（2026-12-19 审计基线）。执行窗口：2026-12-21 → 2026-12-26。

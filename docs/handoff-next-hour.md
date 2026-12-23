@@ -9,7 +9,7 @@
 bash scripts/verify-fast.sh
 ```
 
-预期：`通过 8 项，失败 0 项`，退出码 0。它检查：工作区干净、文档一致性（含 12 条「已退役陈述」黑名单）、zh/en string+plurals parity、事件契约对齐、Gradle 模块数=4、bot 表文件≥27、非 `/api` 冻结集=54、Matrix ancestry=0。
+预期：`通过 9 项，失败 0 项`，退出码 0。它检查：工作区干净、文档一致性（含 12 条「已退役陈述」黑名单）、zh/en string+plurals parity、事件契约对齐、Gradle 模块数=4、bot 表文件≥27、非 `/api` 冻结集=54、Matrix ancestry=0。
 
 任何一项 FAIL 都会打印具体原因与取代事实——**先修它，再往下走**。
 
