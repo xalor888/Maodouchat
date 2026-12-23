@@ -34,6 +34,7 @@
 cd /Users/xalor/Documents/Maodouchat
 git log --oneline -1                                   # 当前 HEAD
 git status --short                                     # 应为空
+bash scripts/verify-fast.sh                            # 11 项结构性不变量，应「通过 11 项，失败 0 项」
 python3 scripts/check-doc-consistency.py               # 文档口径一致
 python3 scripts/check-string-parity.py                 # parity OK
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # 0 = Matrix 分支已合并
