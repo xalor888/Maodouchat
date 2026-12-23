@@ -8,7 +8,7 @@
 
 | # | 复核意见 | 结论 | 关键证据 |
 |---|---|---|---|
-| 1 | Phase 2 核心重构未完成（12 模块 / 手动串联 261 路由 / 无 SERVER_PROFILE / 三大文件 / 插件体系） | **已完成主体，剩余为非同构尾数** | 模块 **4**（`./gradlew -q projects`）；bot 表驱动 **197 条 / 23 张表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`（`bb49e5589`）；`ChatDetailViewModel` 631→566 + 三 Store；`WebRTCManager` 1189→395 + 三控制器；`MaodouchatApp` 663→599 + `AppGraph`/`AccountSessionComponent`；plugins 物理子包（313 文件 R100） |
+| 1 | Phase 2 核心重构未完成（12 模块 / 手动串联 261 路由 / 无 SERVER_PROFILE / 三大文件 / 插件体系） | **已完成主体，剩余为非同构尾数** | 模块 **4**（`./gradlew -q projects`）；bot 表驱动 **30 表 / 178 spec**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`（`bb49e5589`）；`ChatDetailViewModel` 631→566 + 三 Store；`WebRTCManager` 1189→395 + 三控制器；`MaodouchatApp` 663→599 + `AppGraph`/`AccountSessionComponent`；plugins 物理子包（313 文件 R100） |
 | 2 | Phase 4 统一事件流协议未实现 | **已完成并在实网验证** | 迁移 v17/v18：`user_events`（id 即 pts）+ `user_sync_points` + 保留窗口清理 + `(created_at,id)` 索引（真库 468×）；`GET /api/v2/sync`、`POST /api/v2/sync/ack`；历史 **47 断言**（当时；现总 **51 断言**）（含 E2EE 双向解密、群哨兵 O(1) 扇出、多设备独立游标） |
 | 3 | 多项用户愿景缺失 | **大部分落地，少量明确未做** | 见 §4；插件（声明式 + ECDSA 签名 + TOFU + 重固定 UI）、水印（`mw/1` + `kw/1` 密钥分发 + 轮换/撤销 + 接收侧徽标）、Inline Query（服务端 + 客户端）、WebApp initData、频道评论（服务端 + 客户端）、联邦**发现层**、lite 单容器 + 自包含产物 |
 | 4 | Matrix 分支未收尾 | **已完成：真实 merge 收尾，ancestry 已闭合** | `3ff1aeca8`：`git merge --no-ff origin/Maodouchat_Matrix`（分支领先 16 提交、落后 368），3 处冲突取我方已合并模块版本后**合并树与 main 零差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **exit 0** |
@@ -111,7 +111,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 | # | 缺陷 | 状态 | 关键证据 |
 |---|---|---|---|
-| 1 | Phase 2 核心重构 | **主体完成** | 模块 12 → **4**（`verify-fast` 已断言）；bot 表驱动 **200 条 / 27 表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`；`ChatDetailViewModel` 631→566、`WebRTCManager` 1189→395、`MaodouchatApp` 663→599；plugins 物理子包（313 文件 R100）+ **`bot/parse` 真实 package**（`8dfe13a89`）。**剩余**：`bot/routes/` 每个文件仅剩 1 条（≈19 个，边际收益低）、`bot/table` 的 package 迁移按成本复盘暂缓 |
+| 1 | Phase 2 核心重构 | **主体完成** | 模块 12 → **4**（`verify-fast` 已断言）；bot 表驱动 **30 表 / 178 spec**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`；`ChatDetailViewModel` 631→566、`WebRTCManager` 1189→395、`MaodouchatApp` 663→599；plugins 物理子包（313 文件 R100）+ **`bot/parse` 真实 package**（`8dfe13a89`）。**剩余**：`bot/routes/` 每个文件仅剩 1 条（≈19 个，边际收益低）、`bot/table` 的 package 迁移按成本复盘暂缓 |
 | 2 | Phase 4 统一事件流 | **完成** | 迁移 v17/v18 + `/api/v2/sync(/ack)` + 保留窗口与索引（真库 468×）+ **实网 e2e 51 断言** |
 | 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + **三档徽标** + **B5 非对称签名全链路** `00759dd42`→`6e33ff715`）、Inline Query（服务端+客户端）、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板/已编辑/**评论数**/**通知**/**实时刷新**）、联邦发现层（webfinger+actor+outbox+followers）、lite 单容器、自包含产物、**B8 讨论群镜像已完成**（`7d78816d4`）、**B1 联邦入站九片**（`0a54d86a4`→`240cc3274`：验签/Digest/时钟/重放/Follow+Accept/Undo/keyId 推导/远端取钥/inbox 路由）。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
 | 4 | Matrix 分支收尾 | **✅ 已关闭**（`3ff1aeca8`） | 真实 `--no-ff` 合并；冲突取我方版本后**零内容差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **0** |
@@ -135,7 +135,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | `/api` 运行时路由 | 594（冻结快照） |
 | `/api` 源码字面量基线 | **241**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
-| bot 表驱动 | **27 张表 / 200 条路由** |
+| bot 表驱动 | **30 个表文件 / 178 条 spec**（运行时 `/api/bot/*` 247 条） |
 | server / app / core / domain / matrix | **1551 / 6395 / 1451 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **10 项全 PASS**（已接入 CI `fast-verify` job） |
