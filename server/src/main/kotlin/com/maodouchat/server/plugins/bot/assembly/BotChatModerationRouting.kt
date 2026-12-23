@@ -22,11 +22,12 @@ internal fun Route.configureBotChatModerationRoutes(
         botSendRateLimiter = botSendRateLimiter,
         json = json,
     )
-    configureBotChatDeleteMessageRoutes(
+    configureBotMessageMutationTableRoutes(
+        specs = BOT_MESSAGE_MUTATION_TABLE.filter { it.command == "deleteMessage" },
         serviceMessageRepo = serviceMessageRepo,
-        userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
+        userRepo = userRepo,
         json = json,
         messagingV2Repository = messagingV2Repository,
     )

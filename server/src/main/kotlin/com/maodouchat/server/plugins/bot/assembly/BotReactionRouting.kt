@@ -27,11 +27,12 @@ internal fun Route.configureBotReactionRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotReactionCoreRoutes(
-        userRepo = userRepo,
+    configureBotMessageMutationTableRoutes(
+        specs = BOT_MESSAGE_MUTATION_TABLE.filter { it.command == "setMessageReaction" },
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
+        userRepo = userRepo,
         json = json,
         messagingV2Repository = messagingV2Repository,
     )

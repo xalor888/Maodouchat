@@ -66,11 +66,12 @@ internal fun Route.configureBotCoreRoutes(
 
     configureBotCallbackRoutes(botSendRateLimiter)
 
-    configureBotCoreEditRoutes(
-        userRepo = userRepo,
+    configureBotMessageMutationTableRoutes(
+        specs = BOT_MESSAGE_MUTATION_TABLE.filter { it.command == "editMessage" },
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
+        userRepo = userRepo,
         json = json,
         messagingV2Repository = messagingV2Repository,
     )

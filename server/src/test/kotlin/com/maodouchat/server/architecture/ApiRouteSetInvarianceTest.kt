@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 250 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 246 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -141,7 +141,11 @@ class ApiRouteSetInvarianceTest {
          * 源码字面量基线 250 → 252，运行时快照 592 → 594；
          * Batch 38 将 2 条 Bot 投票路由 `POST /api/bot/votePoll`、`GET /api/bot/getPoll`
          * 收敛至 `BOT_POLL_TABLE` 的 `post/get(spec.path)`，此处同步移除这 2 条字面量
-         * （252 → 250，运行时 594 基线不变）。
+         * （252 → 250，运行时 594 基线不变）；
+         * Batch 39 将 4 条 Bot 消息变更路由 `POST /api/bot/setMessageReaction`、
+         * `POST /api/bot/editMessage`、`POST /api/bot/deleteMessage`、`POST /api/bot/starMessage`
+         * 收敛至 `BOT_MESSAGE_MUTATION_TABLE` 的 `post(spec.path)`，此处同步移除这 4 条字面量
+         * （250 → 246，运行时 594 基线不变）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -287,11 +291,9 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/\${spec.path}",
             "POST /api/bot/answerCallbackQuery",
             "POST /api/bot/answerInlineQuery",
-            "POST /api/bot/deleteMessage",
             "POST /api/bot/deleteUpdates",
             "POST /api/bot/deleteWebhook",
             "POST /api/bot/echo",
-            "POST /api/bot/editMessage",
             "POST /api/bot/editMessageCaption",
             "POST /api/bot/leaveChat",
             "POST /api/bot/logEvent",
@@ -308,11 +310,9 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretScreenshotBurnHint",
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
-            "POST /api/bot/setMessageReaction",
             "POST /api/bot/setMyDescription",
             "POST /api/bot/setMyName",
             "POST /api/bot/setWebhook",
-            "POST /api/bot/starMessage",
             "POST /api/bot/verifyWebAppInitData",
             "POST /api/bots",
             "POST /api/bots/{botId}/dm",
