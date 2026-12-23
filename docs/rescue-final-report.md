@@ -1,8 +1,8 @@
-# Maodouchat 复核整改 · 最终验收报告（Round 86 全量复跑）
+# Maodouchat 复核整改 · 最终验收报告（Round 254 更新）
 
 > 本文件是**本轮全量复跑后**的验收快照：每条命令都是本轮实际执行、结果取自 `build/test-results/**` 的 JUnit XML 汇总（不是引用旧轮次数字）。
 > 逐条意见对账见 `docs/rescue-acceptance-matrix.md`；逐提交历史见 `docs/rescue-progress.md`；状态看板见 `docs/rescue-status-report.md`。
-> 快照时间：2026-12-23（HEAD `d9022548c`）。
+> 快照时间：2026-12-24（HEAD `bf42b5b2c`）。表中所有门禁均标注了最近一次实测的轮次；**任何一项都可按同行命令原样复跑**。
 
 ## 1. 复核的 7 条必需缺陷 — 逐条处置结论
 
