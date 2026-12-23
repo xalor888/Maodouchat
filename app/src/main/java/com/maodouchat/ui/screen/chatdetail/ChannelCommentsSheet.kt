@@ -29,6 +29,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -78,6 +79,12 @@ internal fun ChannelCommentsSheet(
     authorNamesById: Map<String, String>,
     onDismiss: () -> Unit,
     api: ChannelPostCommentApi = ChannelPostCommentApiClient.default,
+    /**
+     * 「分享到讨论群」入口（B8 手动路径）。为 `null` 时**不渲染**该按钮——调用方据此表达
+     * 「频道已绑定讨论群且帖子有正文可引用」（判断逻辑在 domain 的
+     * `ChannelPostDiscussionMirrorPolicy`，这里只负责呈现与回调）。
+     */
+    onShareToDiscussionGroup: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val controller = remember(channelId, postId, currentUserId, api) {
@@ -140,6 +147,16 @@ internal fun ChannelCommentsSheet(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { heading() },
                     )
+                    if (onShareToDiscussionGroup != null) {
+                        IconButton(onClick = onShareToDiscussionGroup) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = stringResource(R.string.channel_comments_share_to_discussion),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
+                            )
+                        }
+                    }
                     if (uiState.total > 0L) {
                         Text(
                             text = pluralStringResource(
