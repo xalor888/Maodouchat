@@ -176,9 +176,16 @@ internal object ActivityPubActivities {
         val inner = obj["object"] as? JsonObject ?: return null
         val innerType = inner.string("type") ?: return null
         if (!innerType.equals("Follow", ignoreCase = true)) return null
+        // 关键：这个 Accept 是在**接受我们发出的 Follow**，所以 Follow 的 `actor`（关注者）
+        // 必须是**本实例**的 actor；而被关注的 `object` 是对方，天然在外域。
+        // 早期版本把前缀校验错加到 `object` 上，会把对端合法的 Accept 全部拒掉。
+        val follower = inner.string("actor") ?: return null
+        if (!isHttpsUri(follower)) return null
+        val ourHost = runCatching { java.net.URI(base).host }.getOrNull() ?: return null
+        val followerHost = runCatching { java.net.URI(follower).host }.getOrNull() ?: return null
+        if (!followerHost.equals(ourHost, ignoreCase = true)) return null
         val target = inner.string("object") ?: return null
         if (!isHttpsUri(target)) return null
-        if (!target.startsWith(base + CHANNEL_ACTOR_PREFIX)) return null
         return AcceptActivity(
             activityId = obj.string("id")?.takeIf { isHttpsUri(it) },
             actorUri = actor,
