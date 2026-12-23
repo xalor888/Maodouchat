@@ -64,6 +64,10 @@
 
 `git diff --shortstat 802e09dc0..HEAD` → `5695 files changed, 77219 insertions(+), 388882 deletions(-)`，**净约 −311,663 行**；详见 `docs/rescue-acceptance-matrix.md` §I。
 
+## 5.1 剩余工作路线
+
+未完成项的规模、依赖与验收标准见独立文件 **`docs/rescue-roadmap.md`**（A 结构尾数 / B 愿景 / C 验证缺口 / D 推进顺序 / E 硬规则）。
+
 ## 6. 复核者可直接照抄的最小核对路径
 
 ```bash

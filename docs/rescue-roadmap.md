@@ -1,0 +1,50 @@
+# Maodouchat 剩余工作路线（Round 93 快照）
+
+> 本文件只列**尚未完成**的事项，供后续维护者直接接手；已完成项与证据见
+> `docs/rescue-final-report.md`（验收总览）、`docs/rescue-acceptance-matrix.md`（逐条对账）、`docs/rescue-progress.md`（逐提交历史）。
+> 规模估计：**S** ≈ 半天内、**M** ≈ 1–2 天、**L** ≈ 3 天以上（单人、含测试）。
+
+## A. Phase 2 收敛尾数
+
+| # | 事项 | 规模 | 依赖 / 风险 | 验收标准 |
+|---|---|---|---|---|
+| A1 | Bot 剩余 **≈21 条**非同构路由表驱动（webhook 管理 `setWebhook`/`deleteWebhook`/`getWebhookInfo`、交互回调、媒体行为 `logEvent`/`deleteUpdates`、命令查询 `getMyCommands`、`getUpdates`、`sendChatAction`、群邀请等） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
+| A2 | `plugins/**` 物理子包 → 真实 Kotlin `package` 声明（`routes` / `parse` / `assembly` / `table` / `support`） | M–L | **313 个文件**，改 `package` 需同步全仓 import；建议按子包分批（先 `table`，再 `parse`），每批编译 + 全量绿 | `grep -r "^package" ` 与目录一致；无通配 import 回归；全量绿 |
+| A3 | `BotRoutesAssembly` 内剩余手写注册行 | S | 随 A1 自然减少 | 见 A1 |
+
+## B. 用户愿景未做
+
+| # | 事项 | 规模 | 现状 / 关键约束 | 验收标准 |
+|---|---|---|---|---|
+| B1 | 联邦 **S2S 投递**：`inbox` HTTP Signature 验签、`Follow`/`Accept`/`Undo`、`outbox`/`followers` 集合、出站 delivery 与失败重试 | L | 已有**发现层**（WebFinger + actor + inbox 501）；需远程 actor 取钥（网络）与投递重试队列（新表 + 迁移） | 与本地第二个实例对打：Follow → Accept → 投递一条 Update 成功；签名错误被拒；重试队列有上限与退避 |
+| B2 | Matrix S2S / 跨实例身份映射 | L | 无任何代码；需先定身份映射模型 | 至少设计文档 + 一个可跑的桥接 PoC |
+| B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
+| B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |
+| B5 | 水印**非对称签名**（Ed25519），解决「群内成员可伪造」 | M–L | 现为对称 HMAC（`mw/1` + `kw/1` 分发 + 轮换/撤销已做）；需新协议版本 `mw/2` 与公钥分发 | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
+| B6 | 插件 **WASM 沙箱** | L | 现为纯声明式清单 + ECDSA 签名 + TOFU；沙箱需 wasm 运行时与能力白名单 | 沙箱内插件只能调用白名单 import；越权被拒并被记录 |
+| B7 | 频道评论 **@提及 / 评论数角标 / 通知 / 实时刷新** | M | 评论 CRUD 已完整（服务端 + 客户端）；缺通知与计数 | 角标显示正确计数；新评论触发通知；WebSocket 推送刷新 |
+| B8 | 讨论群**消息镜像** | M | 刻意未做：讨论群走客户端 E2EE，服务端不伪造群内密文；需要客户端在发送时附带镜像语义 | 频道发帖后讨论群出现指向帖子的消息；非成员不可见 |
+| B9 | 评论**编辑时间落库**（`edited_at`） | S | 表无该列；需迁移 v21 + 14 个钉死版本号测试同步 | GET 返回 `editedAt`；编辑后变化、创建后为 null |
+
+## C. 验证缺口（受本机环境限制）
+
+| # | 事项 | 规模 | 阻塞原因 | 可行替代 |
+|---|---|---|---|---|
+| C1 | **真机 OIDC 浏览器→App E2E** | M | 本机无模拟器/真机 | 服务端闭环 + Android 侧单测已覆盖；可在有设备的环境按 `docs/sync-http-e2e-evidence.md` 模式补脚本 |
+| C2 | **真机 UI 冒烟** | M | 同上 | Robolectric 单测已覆盖主要交互；可补 Compose UI 测试（`createComposeRule`） |
+| C3 | 群内 **≥3 设备同群**、每设备独立 SKDM | S | e2e 现为 2 台人类设备 | 扩 `scripts/sync-http-e2e.sh` 步骤 21 |
+
+## D. 建议的推进顺序（按「价值 / 风险」）
+
+1. **A1**（继续表驱动，纯收益、低风险，每次 2–4 条）
+2. **B9**（`edited_at`，小且完整）
+3. **B7**（评论角标 + 通知，用户可感知）
+4. **C3**（多设备 SKDM，验证补强）
+5. **B1 / B3**（联邦投递与 Mini App 容器，需先定协议细节）
+6. **B5 / B6 / B4 / B2**（大件，建议单独立项）
+
+## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
+
+1. **同一 Gradle 项目禁止并发构建**（会互相覆盖 `build/classes`，产生 `ClassNotFoundException` 假红）。
+2. **全量测试由 lead / 主执行者单独跑**，子代理只做改码 + 定向测试；报告数字必须能追到 XML。
+3. **三份文档同一指标必须同改**，以最近一次实跑 XML 为准；自查 `grep -c "<旧数字>" docs/*.md` 归零。
