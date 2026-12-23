@@ -20,7 +20,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **339 suites / 1287 tests / 0 failed / 0 skipped**（Round 87 后） |
+| server 全量 | `cd server && ../gradlew test` | **340 suites / 1295 tests / 0 failed / 0 skipped**（Round 90 后） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail** |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
@@ -30,7 +30,7 @@
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3128 en=3128 only_zh=0 only_en=0` |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **47 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **252**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **250**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
@@ -69,7 +69,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1287 / 0 fail
+cd server && ../gradlew test                # 1295 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3128 = 3128
 bash scripts/sync-http-e2e.sh               # 47 PASS
