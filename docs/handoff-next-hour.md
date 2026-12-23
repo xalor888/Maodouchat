@@ -9,7 +9,7 @@
 bash scripts/verify-fast.sh
 ```
 
-预期：`通过 11 项，失败 0 项`，退出码 0。它检查：工作区干净、文档一致性（含 12 条「已退役陈述」黑名单）、zh/en string+plurals parity、事件契约对齐、Gradle 模块数=4、bot 表文件≥27、非 `/api` 冻结集=54、Matrix ancestry=0。
+预期：`通过 11 项，失败 0 项`，退出码 0。它检查（11 项）：工作区干净、文档一致性（含 12 条「已退役陈述」黑名单）、zh/en string+plurals parity、事件契约对齐、Gradle 模块数=4、bot 表文件≥27、非 `/api` 冻结集=54、Matrix ancestry=0、CI 四个 job 可解析、**联邦入站默认关闭**、**真实依赖用例仍在**（后两项防止"门禁被悄悄清空"与"联邦被误开启"）。
 
 任何一项 FAIL 都会打印具体原因与取代事实——**先修它，再往下走**。
 
@@ -27,7 +27,7 @@ bash scripts/verify-fast.sh
 
 ```bash
 # A. 只要服务端逻辑（约 20 分钟，本仓最慢的门禁）
-cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 349+35 suites / 1551 tests / 0 fail
+cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 358+35 suites / 1551 tests / 0 fail
 
 # B. 只要客户端（约 3 分钟）
 ./gradlew :app:testDebugUnitTest                        # 预期 550 suites / 6395 tests / 0 fail / 1 skip
