@@ -14,6 +14,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.update
@@ -57,6 +58,8 @@ sealed interface ChannelPostCommentListResult {
     data class Page(
         val comments: List<ChannelPostCommentItem>,
         val hasMore: Boolean,
+        /** 该帖子下未软删评论的**总数**（用于客户端显示计数角标；与分页无关）。 */
+        val total: Long,
     ) : ChannelPostCommentListResult
 
     data class Failed(val error: ChannelPostCommentError) : ChannelPostCommentListResult
@@ -235,7 +238,15 @@ class ChannelPostCommentRepository {
 
         val hasMore = rows.size > clampedLimit
         val page = if (hasMore) rows.take(clampedLimit) else rows
-        ChannelPostCommentListResult.Page(comments = page, hasMore = hasMore)
+        val total = ChannelPostComments
+            .select(ChannelPostComments.id.count())
+            .where {
+                (ChannelPostComments.channelId eq channelId) and
+                    (ChannelPostComments.postId eq postId) and
+                    ChannelPostComments.deletedAt.isNull()
+            }
+            .first()[ChannelPostComments.id.count()]
+        ChannelPostCommentListResult.Page(comments = page, hasMore = hasMore, total = total)
     }
 
     private sealed interface AccessCheck {

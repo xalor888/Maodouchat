@@ -264,6 +264,44 @@ class ChannelPostCommentRouteTest {
         assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
         assertEquals(JsonNull, item["editedAt"])
         assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
+        // 列表响应带该帖未软删评论的**总数**（客户端角标用），与分页无关
+        assertEquals(1L, getBody["total"]!!.jsonPrimitive.long)
+    }
+
+    @Test
+    fun `list total counts all comments while page stays limited and deletion reduces total`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+        repeat(3) { i ->
+            val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"c$i"}""")
+            }
+            assertEquals(HttpStatusCode.Created, resp.status)
+        }
+        val page1 = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=2") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, page1.status)
+        val body1 = parseJson(page1.bodyAsText())
+        assertEquals(2, body1["comments"]!!.jsonArray.size)
+        assertTrue(body1["hasMore"]!!.jsonPrimitive.boolean)
+        assertEquals(3L, body1["total"]!!.jsonPrimitive.long)
+
+        // 软删一条后 total 应减到 2
+        val victim = body1["comments"]!!.jsonArray[0].jsonObject["id"]!!.jsonPrimitive.content
+        val del = client.delete("/api/channels/ch_bound/posts/post_1/comments/$victim") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, del.status)
+        val page2 = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=2") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(2L, parseJson(page2.bodyAsText())["total"]!!.jsonPrimitive.long)
     }
 
     @Test
@@ -855,4 +893,5 @@ class ChannelPostCommentRouteTest {
 
 private object ChannelPostCommentTestAiGateway : AiGateway {
     override val model: String = "test-model"
+
 }

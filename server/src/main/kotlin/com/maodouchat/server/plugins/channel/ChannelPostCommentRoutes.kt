@@ -132,6 +132,7 @@ internal fun Route.configureChannelPostCommentRoutes(
                             },
                         )
                         put("hasMore", result.hasMore)
+                        put("total", result.total)
                     },
                 )
                 is ChannelPostCommentListResult.Failed -> call.respondCommentError(result.error)
