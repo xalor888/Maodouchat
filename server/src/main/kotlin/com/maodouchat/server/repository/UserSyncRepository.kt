@@ -39,6 +39,15 @@ object UserEventKind {
     const val GROUP_MESSAGE = "GROUP_MESSAGE"
     const val PRESENCE = "PRESENCE"
     const val CONVERSATION = "CONVERSATION"
+
+    /**
+     * 频道帖子收到新评论（B7）。
+     *
+     * 该事件只写给**频道 OWNER/ADMIN**（且排除评论作者本人），`conversationId` 为频道 id、
+     * `payloadRef` 为评论 id。它是「用户专属事件」，因此按 [com.maodouchat.server.repository.UserSyncRepository]
+     * 的可见性规则（rule 1）即可被该用户拉到，无需改动查询或迁移。
+     */
+    const val CHANNEL_COMMENT = "CHANNEL_COMMENT"
 }
 
 /**

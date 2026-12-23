@@ -7,7 +7,9 @@ import com.maodouchat.server.repository.ChannelPostCommentError
 import com.maodouchat.server.repository.ChannelPostCommentListResult
 import com.maodouchat.server.repository.ChannelPostCommentRepository
 import com.maodouchat.server.repository.ChannelPostCommentUpdateResult
+import com.maodouchat.server.repository.UserEventKind
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.repository.UserSyncRepository
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
@@ -46,6 +48,7 @@ internal fun Route.configureChannelPostCommentRoutes(
     userRepo: UserRepository,
     channelPostCommentRepo: ChannelPostCommentRepository,
     rateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    userSyncRepository: UserSyncRepository = UserSyncRepository(),
 ) {
     authenticate("auth-jwt") {
         post("/api/channels/{channelId}/posts/{postId}/comments") {
@@ -75,14 +78,32 @@ internal fun Route.configureChannelPostCommentRoutes(
             }
 
             when (val result = channelPostCommentRepo.createComment(channelId, postId, userId, trimmed)) {
-                is ChannelPostCommentCreateResult.Created -> call.respond(
+                is ChannelPostCommentCreateResult.Created -> {
+                    // B7：给频道 OWNER/ADMIN（排除评论作者本人）写一条用户专属事件，
+                    // 客户端可从统一的 /api/v2/sync 流里拿到并提示「有新评论」。
+                    // 通知失败不应影响评论本身（评论已落库），因此 best-effort 且吞掉异常。
+                    runCatching {
+                        channelPostCommentRepo
+                            .channelAdminUserIds(channelId)
+                            .filter { it != userId }
+                            .forEach { adminId ->
+                                userSyncRepository.recordEvent(
+                                    userId = adminId,
+                                    kind = UserEventKind.CHANNEL_COMMENT,
+                                    conversationId = channelId,
+                                    payloadRef = result.commentId,
+                                )
+                            }
+                    }
+                    call.respond(
                     HttpStatusCode.Created,
                     buildJsonObject {
                         put("ok", true)
                         put("commentId", result.commentId)
                         put("createdAt", result.createdAt)
                     },
-                )
+                    )
+                }
                 is ChannelPostCommentCreateResult.Failed -> call.respondCommentError(result.error)
             }
         }

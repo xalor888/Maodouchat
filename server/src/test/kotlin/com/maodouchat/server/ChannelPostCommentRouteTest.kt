@@ -266,6 +266,18 @@ class ChannelPostCommentRouteTest {
         assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
         // 列表响应带该帖未软删评论的**总数**（客户端角标用），与分页无关
         assertEquals(1L, getBody["total"]!!.jsonPrimitive.long)
+
+        // B7：新评论会给频道 OWNER/ADMIN（排除作者本人）写一条 CHANNEL_COMMENT 用户事件
+        val adminEvents = com.maodouchat.server.repository.UserSyncRepository()
+            .eventsSince(userId = "u2", deviceId = 1, sincePts = 0L, limit = 100)
+            .events
+            .filter { it.kind == "CHANNEL_COMMENT" }
+        assertTrue(adminEvents.any { it.payloadRef == commentId }, "channel owner should get CHANNEL_COMMENT event")
+        val authorEvents = com.maodouchat.server.repository.UserSyncRepository()
+            .eventsSince(userId = "u4", deviceId = 1, sincePts = 0L, limit = 100)
+            .events
+            .filter { it.kind == "CHANNEL_COMMENT" }
+        assertTrue(authorEvents.none { it.payloadRef == commentId }, "comment author must not be notified for own comment")
     }
 
     @Test

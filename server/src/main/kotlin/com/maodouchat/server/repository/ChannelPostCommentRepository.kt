@@ -308,6 +308,17 @@ class ChannelPostCommentRepository {
         .firstOrNull()
         ?.get(ChannelPostComments.authorId)
 
+    /** 列出频道内 OWNER/ADMIN 的用户 id（用于「新评论」通知投递；不含频道外用户）。 */
+    suspend fun channelAdminUserIds(channelId: String): List<String> = serverTransaction {
+        ChatParticipants
+            .select(ChatParticipants.userId)
+            .where {
+                (ChatParticipants.chatId eq channelId) and
+                    (ChatParticipants.role inList ADMIN_ROLES)
+            }
+            .map { it[ChatParticipants.userId] }
+    }
+
     private fun isOwnerOrAdminInTx(chatId: String, userId: String): Boolean =
         ChatParticipants.select(ChatParticipants.role)
             .where {
