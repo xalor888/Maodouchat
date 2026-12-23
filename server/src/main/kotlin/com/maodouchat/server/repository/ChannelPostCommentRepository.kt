@@ -330,6 +330,28 @@ class ChannelPostCommentRepository {
             .toSet()
     }
 
+    /**
+     * 列出**可以删除他人评论的人** = 频道 OWNER/ADMIN ∪ 绑定讨论群 OWNER/ADMIN。
+     *
+     * 必须与 `deleteComment` 里的判定**同源**：那里算的是
+     * `authorId == actorId || isOwnerOrAdmin(channelId) || isOwnerOrAdmin(discussionGroupId)`。
+     * 列表一次性返回这个并集，客户端才能得到与服务端一致的 `canDelete`——
+     * 否则会出现"界面不显示删除按钮、但直接调接口能删"这种反向不一致。
+     */
+    suspend fun commentModeratorIds(channelId: String): Set<String> = serverTransaction {
+        val groupId = ChannelDiscussionLinks.select(ChannelDiscussionLinks.groupId)
+            .where { ChannelDiscussionLinks.channelId eq channelId }
+            .limit(1)
+            .firstOrNull()
+            ?.get(ChannelDiscussionLinks.groupId)
+        val scopes = listOfNotNull(channelId, groupId).distinct()
+        ChatParticipants
+            .select(ChatParticipants.userId)
+            .where { (ChatParticipants.chatId inList scopes) and (ChatParticipants.role inList ADMIN_ROLES) }
+            .map { it[ChatParticipants.userId] }
+            .toSet()
+    }
+
     /** 列出频道内 OWNER/ADMIN 的用户 id（用于「新评论」通知投递；不含频道外用户）。 */
     suspend fun channelAdminUserIds(channelId: String): List<String> = serverTransaction {
         ChatParticipants

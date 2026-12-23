@@ -966,6 +966,55 @@ class ChannelPostCommentRouteTest {
         )
     }
 
+
+    /**
+     * `canDelete` 必须与 `deleteComment` 的权限判定**同源**。
+     *
+     * 早先这里只取「频道管理员」，而服务端放行条件还包含「讨论群管理员」——
+     * 于是讨论群管理员能删成功、界面却不显示按钮（反向不一致，比 403 更难发现）。
+     *
+     * 本用例：alice(u2) 是频道与讨论群的 OWNER（两者都是），
+     * 用列表接口验证她对**别人的评论**也能拿到 `canDelete=true`。
+     */
+    @Test
+    fun `list canDelete agrees with delete permission for discussion group admins`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+        val created = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"elena's own comment"}""")
+        }
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val commentId = parseJson(created.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        // alice(u2) 是讨论群 OWNER：应看到 canDelete=true（即便评论不是她写的）
+        val aliceToken = client.login("alice@example.com")
+        val aliceList = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=10") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.OK, aliceList.status, aliceList.bodyAsText())
+        val aliceItem = parseJson(aliceList.bodyAsText())["comments"]!!.jsonArray
+            .map { it.jsonObject }
+            .first { it["id"]!!.jsonPrimitive.content == commentId }
+        assertTrue(
+            aliceItem["canDelete"]!!.jsonPrimitive.boolean,
+            "讨论群 OWNER 对他人评论应可删（与 deleteComment 判定同源）",
+        )
+
+        // 作者本人也可删
+        val authorList = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=10") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        val authorItem = parseJson(authorList.bodyAsText())["comments"]!!.jsonArray
+            .map { it.jsonObject }
+            .first { it["id"]!!.jsonPrimitive.content == commentId }
+        assertTrue(authorItem["canDelete"]!!.jsonPrimitive.boolean, "作者本人必可删")
+    }
+
     private companion object {
         val counter = AtomicInteger()
     }

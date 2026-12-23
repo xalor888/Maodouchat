@@ -160,9 +160,10 @@ internal fun Route.configureChannelPostCommentRoutes(
                 )
             ) {
                 is ChannelPostCommentListResult.Page -> {
-                    // `canDelete` 由服务端裁定（作者本人 或 频道 OWNER/ADMIN），客户端据此决定是否显示删除入口。
-                    // 放进响应而不是让客户端自己算：权限规则只保留一处，不会出现「UI 显示可删、服务端 403」。
-                    val adminIds = runCatching { channelPostCommentRepo.channelAdminUserIds(channelId).toSet() }
+                    // `canDelete` 由服务端裁定，且**必须与 `deleteComment` 的判定同源**：
+                    // 后者算的是「作者本人 ∪ 频道 OWNER/ADMIN ∪ 讨论群 OWNER/ADMIN」。
+                    // 早先这里只取频道管理员，导致"讨论群管理员能被服务端放行、界面却看不到按钮"。
+                    val adminIds = runCatching { channelPostCommentRepo.commentModeratorIds(channelId) }
                         .getOrDefault(emptySet())
                     call.respond(
                         buildJsonObject {
