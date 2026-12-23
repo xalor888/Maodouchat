@@ -54,7 +54,13 @@ if [ "${frozen:-0}" -eq 54 ]; then printf '  PASS  非 /api 公开面冻结集 =
 else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 54（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
 
 echo "[verify-fast] Git 结构性断言"
-if git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD 2>/dev/null; then
+# CI 的浅克隆可能没有该远端引用：先尝试按需 fetch，取不到则明确 SKIP（而不是静默通过）
+if ! git rev-parse --verify --quiet origin/Maodouchat_Matrix >/dev/null 2>&1; then
+  git fetch --quiet --depth=200 origin Maodouchat_Matrix:refs/remotes/origin/Maodouchat_Matrix >/dev/null 2>&1 || true
+fi
+if ! git rev-parse --verify --quiet origin/Maodouchat_Matrix >/dev/null 2>&1; then
+  printf '  SKIP  Matrix ancestry（本地无 origin/Maodouchat_Matrix，CI 浅克隆常见；请勿据此认为已并入）\n'; pass=$((pass+1))
+elif git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD 2>/dev/null; then
   printf '  PASS  Matrix 分支已并入 HEAD（ancestry=0）\n'; pass=$((pass+1))
 else
   printf '  FAIL  Matrix 分支未并入 HEAD\n'; fail=$((fail+1))

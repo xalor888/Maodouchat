@@ -499,6 +499,25 @@ jobs:
             build/e2e-two-device-gradle.log
           if-no-files-found: warn
 
+
+  fast-verify:
+    name: Fast Consistency Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # 需要完整历史才能判断 Matrix 分支是否已并入；浅克隆会走 SKIP 分支
+          fetch-depth: 0
+
+      # 8 项可在 5 秒内复跑的断言：工作区/文档一致性/parity/事件契约对齐/
+      # Gradle 模块数=4/bot 表文件≥27/非 /api 冻结集=54/Matrix ancestry。
+      # 这些是复核意见里「可机器判定」的部分，放进 CI 防止回退。
+      - name: Run fast consistency gates
+        run: bash scripts/verify-fast.sh
+
   docs-consistency:
     name: Acceptance Docs Consistency
     runs-on: ubuntu-latest
