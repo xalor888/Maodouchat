@@ -21,7 +21,7 @@
 | 门禁 | 命令 | 结果 |
 |---|---|---|
 | server 全量 | `cd server && ../gradlew test` | **343 suites / 1317 tests / 0 failed / 0 skipped**（20m46s） |
-| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑） |
+| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail**（Round 98） |
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail**（Round 98） |
