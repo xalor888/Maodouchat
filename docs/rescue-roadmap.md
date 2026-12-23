@@ -240,7 +240,6 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 1. 构造 `DbActivityPubDeliveryQueue()` + `ActivityPubHttpSender(...)`（keyId 用 `FederationActorKey` 的派生密钥 id、
    `post` 接到项目既有 HTTP 客户端）+ `ActivityPubDeliveryWorker(...)` → `ActivityPubFederationService(...)`；
 2. 把 `federationService.inbox()` 作为 `inboxProcessor` 传进上面这次调用；
-3. 在服务启动处起一个周期性循环调 `pumpDeliveries()`（服务端已有类似的维护循环可仿照），并**在配置里加开关**
-   （联邦默认关闭：默认 501 是刻意的安全默认，见 route 的 KDoc）。
+3. 在服务启动处起一个周期性循环调 `pumpDeliveries()`（服务端已有类似的维护循环可仿照），并**在配置里加开关**（**已完成** `d251a151d`：`FEDERATION_INBOUND_ENABLED`，默认 false）。
 
 注意：`DbActivityPubDeliveryQueue` 每个方法各自开事务，因此**必须在 DB 初始化完成后**才允许 `pumpDeliveries()` 被调用。
