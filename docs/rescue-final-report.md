@@ -133,9 +133,11 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 |---|---|
 | 模块数 | 4 |
 | `/api` 运行时路由 | 594（冻结快照） |
-| `/api` 源码字面量基线 | 244（从 331 起持续下降） |
-| 非 `/api` 公开面 | 52（独立冻结门禁） |
-| server / app / core / domain / matrix | 1324 / 6354 / 1449 / 6939 / 81 |
-| 实网 e2e | 51 断言 |
+| `/api` 源码字面量基线 | **241**（从 331 起持续下降） |
+| 非 `/api` 公开面 | **54**（独立冻结门禁） |
+| bot 表驱动 | **27 张表 / 200 条路由** |
+| server / app / core / domain / matrix | **1324 / 6387 / 1451 / 6939 / 81** |
+| 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
+| 一键快检 | `bash scripts/verify-fast.sh` **8 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | 3129 = 3129 |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |

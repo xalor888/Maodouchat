@@ -86,7 +86,9 @@ RETIRED_CLAIMS: list[tuple[str, str]] = [
     ("12 个模块", "settings 现为 4 个模块（:app :core :domain:core :feature:matrix）"),
     ("非 `/api` 公开面 52 条", "非 /api 公开面现为 54 条（含 AP outbox / followers）"),
     ("表驱动 19 张", "bot 表驱动现为 27 张 / 200 条路由"),
-    ("独立复核整改 Round 53", "状态报告已同步到 Round 156（旧轮次口径会误导复核者）"),
+    ("独立复核整改 Round 53", "状态报告已同步到 Round 156+（旧轮次口径会误导复核者）"),
+    ("1324 / 6354 / 1449 / 6939", "当前为 1324 / 6387 / 1451 / 6939"),
+    ("非 `/api` 公开面 | 52", "非 /api 公开面现为 54"),
 ]
 
 def main() -> int:
