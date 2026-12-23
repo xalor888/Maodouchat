@@ -16,21 +16,21 @@
 | 6 | Android OIDC 回调状态不可跨进程恢复 | **已修** | `OidcCallbackBus` 持久化（仅 baseUrl+startedAt，一次性消费）；`OidcCallbackBusPersistenceTest`（`290a62300` / `1f2eb9980`） |
 | 7 | 生产数据库与关键链路验证不足 | **已补** | 真实 PG 16.16：`postgresIntegrationTest` **24 suites / 66 tests / 0 fail**；真实 Redis 8.12.2：`redisIntegrationTest` **1 suite / 1 test / 0 fail**；CI 亦有 postgres/redis service |
 
-## 2. 本轮全量门禁（2026-12-23 复跑）
+## 2. 全量门禁（2026-12-23 Round 98 统一复跑，所有数字同一时点有效）
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **343 suites / 1314 tests / 0 failed / 0 skipped**（Round 97 后） |
-| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail** |
+| server 全量 | `cd server && ../gradlew test` | **343 suites / 1314 tests / 0 failed / 0 skipped**（20m42s） |
+| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
-| core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
-| domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail** |
-| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6354 tests / 0 fail / 1 skip**（Round 95 后） |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3129 en=3129 only_zh=0 only_en=0` |
+| core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail**（Round 98） |
+| domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail**（Round 98） |
+| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 98；skip 为需真实 homeserver 的 opt-in 用例） |
+| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6354 tests / 0 fail / 1 skip**（Round 98） |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3129 en=3129 only_zh=0 only_en=0`（Round 98） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
-| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **244**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
+| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（Round 98 复跑） |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **244**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿（Round 98） |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
