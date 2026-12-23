@@ -36,8 +36,12 @@
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
-- 第一次 server 全量是与 `redisIntegrationTest --rerun-tasks` **并发**跑的，导致 Gradle 覆盖测试类目录 → 大量 `ClassNotFoundException`、只跑完 1226 条、2 条失败。**单独重跑后 1277 条全绿（当时；Round 87/88 新增测试后为 1287）**。结论：该失败是我的编排错误（同一项目并发 Gradle），不是代码回归。
+- 第一次 server 全量是与 `redisIntegrationTest --rerun-tasks` **并发**跑的，导致 Gradle 覆盖测试类目录 → 大量 `ClassNotFoundException`、只跑完 1226 条、2 条失败。**单独重跑后全绿**（当前 1551）。结论：该失败是我的编排错误（同一项目并发 Gradle），不是代码回归。
 - `BotSelfInfo`（批次 34）落地时，子代理的测试只断言字段数量；我另写了 3 条**字段顺序契约测试**（期望顺序从 `HEAD` 源码顶层 `put` 逐字抽取），首次因把嵌套键也算进去而 FAIL，修正抽取口径后通过。
+- **统计口径错误（Round 198）**：曾把 server 的 1324 当成总数，实际只统计了 `test` 桶，漏掉了 `testSharedJvm` 的 152 条；补齐后为 1509（现 1551）。
+- **断言脆弱（Round 235/236）**：`PostgresLargeChannelPlanTest` 断言"必须命中 `pk_chat_participants`"，但规划器在高选择率点查时会选 `idx_chat_participants_user_id`（**同样是索引扫描**），偶发红。已改为"接受任一候选索引"——断言目的回归到"不得退化为 Seq Scan"，而不是绑定规划器内部决策。
+- **两个来源"默认相等"（Round 251）**：联邦 `Accept` 回调读 `ServerConfig.baseUrl`，而路由用注入的 `baseUrlProvider`。默认配置下两者相同，注入随机端口时 Accept 会指向错误主机、且日志一切正常。已改为从路由传参。
+- **文档漂移 12 类**：测试数（8 次）、plurals、payloadRef、§4 未做清单、路由数、表数、app 数、净删行数、bot 计数（2 次）、报告标题/快照时间、交接指南预期、索引页命令。**规律：改完指标必须立刻全仓 grep 旧值**，修一处不等于修完。
 
 ## 4. 明确的未完成项（不掩饰）
 
