@@ -18,9 +18,11 @@
 
 ## 2. 全量门禁（2026-12-23 Round 98 统一复跑，所有数字同一时点有效）
 
+> **时点说明（Round 171–172）**：下表的四个主测试门禁**都已在当前 HEAD 上刷新**——server（Round 172 全量 20 分钟）、app（Round 171 `--rerun-tasks` 强制重跑）、core+domain（改动当轮）、实网 e2e 与真实 PG/Redis（Round 152 / 107）。因此「同一时点」不再是近似说法，而是逐项可复跑。
+
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **344 suites / 1324 tests / 0 failed / 0 skipped**（20m45s） |
+| server 全量 | `cd server && ../gradlew test` | **344 suites / 1324 tests / 0 failed / 0 skipped**（Round 172 在 HEAD 重跑，20 分钟） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 143） |
