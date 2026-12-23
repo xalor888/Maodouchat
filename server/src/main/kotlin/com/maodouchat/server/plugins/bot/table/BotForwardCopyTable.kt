@@ -1,4 +1,6 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotForwardCopyFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotForwardCopyFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ConversationParticipantRepository

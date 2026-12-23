@@ -1,4 +1,10 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotHintChatIdResult
+import com.maodouchat.server.plugins.bot.parse.BotSendHintFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotSendHintContent
+import com.maodouchat.server.plugins.bot.parse.parseBotHintChatId
+import com.maodouchat.server.plugins.bot.parse.parseBotSendHintFields
+import com.maodouchat.server.plugins.bot.parse.resolveBotHint
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotRepository

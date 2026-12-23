@@ -1,4 +1,6 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotVotePollFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotVotePollFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotDto

@@ -1,4 +1,10 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotPinChatMessageFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotUnpinAllChatMessagesFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotUnpinChatMessageFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotPinChatMessageFields
+import com.maodouchat.server.plugins.bot.parse.parseBotUnpinAllChatMessagesFields
+import com.maodouchat.server.plugins.bot.parse.parseBotUnpinChatMessageFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.model.PinnedMessageResponse

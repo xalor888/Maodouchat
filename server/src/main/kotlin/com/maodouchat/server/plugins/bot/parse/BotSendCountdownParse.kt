@@ -1,4 +1,4 @@
-package com.maodouchat.server.plugins
+package com.maodouchat.server.plugins.bot.parse
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive

@@ -1,4 +1,8 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotSetChatDescriptionFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSetChatTitleFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotSetChatDescriptionFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSetChatTitleFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotRepository

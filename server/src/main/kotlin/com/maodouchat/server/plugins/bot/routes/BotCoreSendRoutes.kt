@@ -1,4 +1,5 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.parseBotSendMessage
 
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*

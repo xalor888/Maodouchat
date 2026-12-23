@@ -1,4 +1,6 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.parseManagementBotEnabled
+import com.maodouchat.server.plugins.bot.parse.parseManagementWebhookUrl
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.UserRepository

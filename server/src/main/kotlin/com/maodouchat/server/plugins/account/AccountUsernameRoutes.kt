@@ -1,4 +1,5 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.parseJsonObjectEnvelopeOrNull
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.UserRepository

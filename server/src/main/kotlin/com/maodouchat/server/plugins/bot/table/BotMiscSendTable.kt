@@ -1,4 +1,22 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotCodeFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotQuoteFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendChecklistFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendContactFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendLocationFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendVenueFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotChecklistContent
+import com.maodouchat.server.plugins.bot.parse.buildBotCodeContent
+import com.maodouchat.server.plugins.bot.parse.buildBotContactContent
+import com.maodouchat.server.plugins.bot.parse.buildBotLocationContent
+import com.maodouchat.server.plugins.bot.parse.buildBotQuoteContent
+import com.maodouchat.server.plugins.bot.parse.buildBotVenueContent
+import com.maodouchat.server.plugins.bot.parse.parseBotCodeFields
+import com.maodouchat.server.plugins.bot.parse.parseBotQuoteFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendChecklistFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendContactFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendLocationFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendVenueFields
 
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.model.ErrorResponse

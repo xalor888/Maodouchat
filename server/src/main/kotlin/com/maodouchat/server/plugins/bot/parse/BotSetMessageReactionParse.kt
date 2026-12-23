@@ -1,4 +1,5 @@
-package com.maodouchat.server.plugins
+package com.maodouchat.server.plugins.bot.parse
+import com.maodouchat.server.plugins.ALLOWED_REACTION_EMOJIS
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive

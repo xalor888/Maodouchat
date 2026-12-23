@@ -1,4 +1,8 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotDeleteChatPhotoFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSetChatPhotoFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotDeleteChatPhotoFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSetChatPhotoFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotDto

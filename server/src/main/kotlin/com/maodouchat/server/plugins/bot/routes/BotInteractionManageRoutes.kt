@@ -1,4 +1,5 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.parseAddBotToChatBotId
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.AddOwnedBotResult

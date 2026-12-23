@@ -1,4 +1,6 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotSetMyDescriptionFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotSetMyDescriptionFields
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*

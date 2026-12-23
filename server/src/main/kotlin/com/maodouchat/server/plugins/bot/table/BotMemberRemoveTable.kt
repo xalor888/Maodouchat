@@ -1,4 +1,8 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotBanChatMemberFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotKickChatMemberFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotBanChatMemberFields
+import com.maodouchat.server.plugins.bot.parse.parseBotKickChatMemberFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotRepository

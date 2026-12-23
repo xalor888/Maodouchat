@@ -1,4 +1,10 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotRestrictChatMemberFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSetChatPermissionsFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotUnbanChatMemberFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotRestrictChatMemberFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSetChatPermissionsFields
+import com.maodouchat.server.plugins.bot.parse.parseBotUnbanChatMemberFields
 
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.ErrorResponse

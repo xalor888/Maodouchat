@@ -1,13 +1,13 @@
 package com.maodouchat.server.bot
 
 import com.maodouchat.server.plugins.BOT_WEBHOOK_TABLE
-import com.maodouchat.server.plugins.BotSetWebhookFields
-import com.maodouchat.server.plugins.BotSetWebhookFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSetWebhookFields
+import com.maodouchat.server.plugins.bot.parse.BotSetWebhookFieldsResult
 import com.maodouchat.server.plugins.BotWebhookSpec
 import com.maodouchat.server.plugins.BotWebhookUrlResolution
 import com.maodouchat.server.plugins.BoundedRateLimiter
 import com.maodouchat.server.plugins.configureBotWebhookTableRoutes
-import com.maodouchat.server.plugins.parseBotSetWebhookFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSetWebhookFields
 import com.maodouchat.server.plugins.validateBotWebhookSpecs
 import com.maodouchat.server.repository.BotDto
 import com.maodouchat.server.repository.BotRepository

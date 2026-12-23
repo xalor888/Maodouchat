@@ -1,4 +1,7 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotChatCallbackFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotChatCallbackFields
+import com.maodouchat.server.plugins.bot.parse.parseBotInboxFields
 
 import com.maodouchat.server.bot.BotCommandPolicy
 import com.maodouchat.server.model.ErrorResponse

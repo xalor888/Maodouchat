@@ -2,8 +2,8 @@ package com.maodouchat.server.bot
 
 import com.maodouchat.server.plugins.BOT_COMMANDS_WRITE_TABLE
 import com.maodouchat.server.plugins.BotCommandsWriteSpec
-import com.maodouchat.server.plugins.BotSetMyCommandsFieldsResult
-import com.maodouchat.server.plugins.parseBotSetMyCommandsFields
+import com.maodouchat.server.plugins.bot.parse.BotSetMyCommandsFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotSetMyCommandsFields
 import com.maodouchat.server.repository.BotCommandDef
 import com.maodouchat.server.repository.BotRepository
 import com.maodouchat.server.repository.normalizeCommands

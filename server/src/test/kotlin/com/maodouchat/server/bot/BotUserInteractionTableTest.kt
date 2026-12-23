@@ -1,13 +1,13 @@
 package com.maodouchat.server.bot
 
 import com.maodouchat.server.plugins.BOT_USER_INTERACTION_TABLE
-import com.maodouchat.server.plugins.BotChatCallbackFields
-import com.maodouchat.server.plugins.BotChatCallbackFieldsResult
-import com.maodouchat.server.plugins.BotInboxFields
+import com.maodouchat.server.plugins.bot.parse.BotChatCallbackFields
+import com.maodouchat.server.plugins.bot.parse.BotChatCallbackFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotInboxFields
 import com.maodouchat.server.plugins.BotUserInteractionGuard
 import com.maodouchat.server.plugins.BotUserInteractionSpec
-import com.maodouchat.server.plugins.parseBotChatCallbackFields
-import com.maodouchat.server.plugins.parseBotInboxFields
+import com.maodouchat.server.plugins.bot.parse.parseBotChatCallbackFields
+import com.maodouchat.server.plugins.bot.parse.parseBotInboxFields
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject

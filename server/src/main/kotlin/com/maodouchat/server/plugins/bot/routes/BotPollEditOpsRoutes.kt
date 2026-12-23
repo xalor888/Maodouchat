@@ -1,4 +1,8 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotEditMessageCaptionFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotEditCaptionContent
+import com.maodouchat.server.plugins.bot.parse.isPeerE2eeContent
+import com.maodouchat.server.plugins.bot.parse.parseBotEditMessageCaptionFields
 
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*

@@ -1,4 +1,12 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotMarkdownFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendMessageSilentFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendNudgeFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotNudgeContent
+import com.maodouchat.server.plugins.bot.parse.parseBotMarkdownFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendMessage
+import com.maodouchat.server.plugins.bot.parse.parseBotSendMessageSilentFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendNudgeFields
 
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.model.ErrorResponse

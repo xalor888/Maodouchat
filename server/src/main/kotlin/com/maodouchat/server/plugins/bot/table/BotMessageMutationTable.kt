@@ -1,4 +1,11 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotDeleteMessageFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotReactionFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotStarMessageFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotDeleteMessageFields
+import com.maodouchat.server.plugins.bot.parse.parseBotEditMessage
+import com.maodouchat.server.plugins.bot.parse.parseBotReactionFields
+import com.maodouchat.server.plugins.bot.parse.parseBotStarMessageFields
 
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.messaging.v2.ServiceMessagingV2Event

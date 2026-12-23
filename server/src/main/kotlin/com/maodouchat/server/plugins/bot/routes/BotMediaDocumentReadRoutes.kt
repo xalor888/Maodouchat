@@ -1,4 +1,5 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.parseBotGetFileId
 
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*

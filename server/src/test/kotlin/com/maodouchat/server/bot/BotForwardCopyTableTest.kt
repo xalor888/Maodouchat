@@ -1,10 +1,10 @@
 package com.maodouchat.server.bot
 
 import com.maodouchat.server.plugins.BOT_FORWARD_COPY_TABLE
-import com.maodouchat.server.plugins.BotForwardCopyFields
-import com.maodouchat.server.plugins.BotForwardCopyFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotForwardCopyFields
+import com.maodouchat.server.plugins.bot.parse.BotForwardCopyFieldsResult
 import com.maodouchat.server.plugins.BotForwardCopySpec
-import com.maodouchat.server.plugins.parseBotForwardCopyFields
+import com.maodouchat.server.plugins.bot.parse.parseBotForwardCopyFields
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

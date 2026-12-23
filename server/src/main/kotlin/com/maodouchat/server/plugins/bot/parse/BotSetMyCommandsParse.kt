@@ -1,4 +1,4 @@
-package com.maodouchat.server.plugins
+package com.maodouchat.server.plugins.bot.parse
 
 import com.maodouchat.server.repository.BotCommandDef
 import kotlinx.serialization.json.JsonArray

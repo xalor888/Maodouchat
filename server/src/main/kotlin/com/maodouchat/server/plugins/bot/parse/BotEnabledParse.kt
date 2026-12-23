@@ -1,4 +1,4 @@
-package com.maodouchat.server.plugins
+package com.maodouchat.server.plugins.bot.parse
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.booleanOrNull

@@ -1,4 +1,13 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotKeyValueFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendNoticeFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendToastFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotKeyValueContent
+import com.maodouchat.server.plugins.bot.parse.buildBotNoticeContent
+import com.maodouchat.server.plugins.bot.parse.buildBotToastContent
+import com.maodouchat.server.plugins.bot.parse.parseBotKeyValueFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendNoticeFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendToastFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotRepository

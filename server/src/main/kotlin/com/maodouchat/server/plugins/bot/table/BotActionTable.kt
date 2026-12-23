@@ -1,4 +1,11 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotDeleteUpdatesFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotLogEventFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendChatActionFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotDeleteUpdatesFields
+import com.maodouchat.server.plugins.bot.parse.parseBotLogEventFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendChatActionFields
+import com.maodouchat.server.plugins.bot.parse.parseJsonObjectEnvelopeOrNull
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.model.WsMessage

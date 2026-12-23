@@ -1,4 +1,6 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotSetWebhookFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotSetWebhookFields
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.BotDto

@@ -1,13 +1,13 @@
 package com.maodouchat.server.bot
 
 import com.maodouchat.server.plugins.BOT_POLL_CLOSE_TABLE
-import com.maodouchat.server.plugins.BotClosePollFields
-import com.maodouchat.server.plugins.BotClosePollFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotClosePollFields
+import com.maodouchat.server.plugins.bot.parse.BotClosePollFieldsResult
 import com.maodouchat.server.plugins.BotPollCloseSpec
-import com.maodouchat.server.plugins.BotStopPollFields
-import com.maodouchat.server.plugins.BotStopPollFieldsResult
-import com.maodouchat.server.plugins.parseBotClosePollFields
-import com.maodouchat.server.plugins.parseBotStopPollFields
+import com.maodouchat.server.plugins.bot.parse.BotStopPollFields
+import com.maodouchat.server.plugins.bot.parse.BotStopPollFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotClosePollFields
+import com.maodouchat.server.plugins.bot.parse.parseBotStopPollFields
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

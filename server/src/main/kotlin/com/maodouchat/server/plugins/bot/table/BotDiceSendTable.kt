@@ -1,4 +1,10 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotSendDiceCustomFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotSendDiceFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotDiceContent
+import com.maodouchat.server.plugins.bot.parse.buildBotDiceCustomContent
+import com.maodouchat.server.plugins.bot.parse.parseBotSendDiceCustomFields
+import com.maodouchat.server.plugins.bot.parse.parseBotSendDiceFields
 
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.model.ErrorResponse

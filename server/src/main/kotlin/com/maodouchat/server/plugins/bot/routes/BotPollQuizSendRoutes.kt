@@ -1,4 +1,7 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotSendPollQuizFieldsResult
+import com.maodouchat.server.plugins.bot.parse.buildBotPollQuizContent
+import com.maodouchat.server.plugins.bot.parse.parseBotSendPollQuizFields
 
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*

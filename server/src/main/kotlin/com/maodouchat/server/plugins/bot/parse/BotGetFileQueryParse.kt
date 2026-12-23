@@ -1,4 +1,4 @@
-package com.maodouchat.server.plugins
+package com.maodouchat.server.plugins.bot.parse
 
 import io.ktor.http.Parameters
 

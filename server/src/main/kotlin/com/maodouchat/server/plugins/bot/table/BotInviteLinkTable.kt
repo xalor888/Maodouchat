@@ -1,4 +1,9 @@
 package com.maodouchat.server.plugins
+import com.maodouchat.server.plugins.bot.parse.BotExportChatInviteLinkFieldsResult
+import com.maodouchat.server.plugins.bot.parse.BotRevokeChatInviteLinkFieldsResult
+import com.maodouchat.server.plugins.bot.parse.parseBotExportChatInviteLinkFields
+import com.maodouchat.server.plugins.bot.parse.parseBotGetInviteLinkChatId
+import com.maodouchat.server.plugins.bot.parse.parseBotRevokeChatInviteLinkFields
 
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.ErrorResponse
