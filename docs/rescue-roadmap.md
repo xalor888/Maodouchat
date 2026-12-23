@@ -8,7 +8,7 @@
 
 | # | 事项 | 规模 | 依赖 / 风险 | 验收标准 |
 |---|---|---|---|---|
-| A1 | Bot 剩余 **≈21 条**非同构路由表驱动（webhook 管理 `setWebhook`/`deleteWebhook`/`getWebhookInfo`、交互回调、媒体行为 `logEvent`/`deleteUpdates`、命令查询 `getMyCommands`、`getUpdates`、`sendChatAction`、群邀请等） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
+| A1 | Bot 剩余 **≈19 条单路由文件**（批次 41 后实测：`bot/routes/*.kt` 中每个文件只含 1 条 `/api/bot/*` 路由；**继续表驱动的边际收益已很低**——它们形状各异，收敛后每文件仅省 20–60 行）（webhook 管理 `setWebhook`/`deleteWebhook`/`getWebhookInfo`、交互回调、媒体行为 `logEvent`/`deleteUpdates`、命令查询 `getMyCommands`、`getUpdates`、`sendChatAction`、群邀请等） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
 | A2 | `plugins/**` 物理子包 → 真实 Kotlin `package` 声明（`routes` / `parse` / `assembly` / `table` / `support`） | M–L | **313 个文件**，改 `package` 需同步全仓 import；建议按子包分批（先 `table`，再 `parse`），每批编译 + 全量绿 | `grep -r "^package" ` 与目录一致；无通配 import 回归；全量绿 |
 | A3 | `BotRoutesAssembly` 内剩余手写注册行 | S | 随 A1 自然减少 | 见 A1 |
 
@@ -98,3 +98,13 @@ git status --short                            # → 空（工作区干净）
 - handler 里用**注入的** `baseUrlProvider()`，不要用全局 `ServerConfig.baseUrl`（Round 103）。
 - 公开频道用户名要用 `seedChannel("...")` 且满足 `^[a-z0-9_-]{3,50}$`。
 - 子代理只做「改码 + 定向测试」，全量由 lead 跑（Round 90 的教训）。
+
+### A1 现状更新（Round 129 后实测）
+
+批次 1–41 之后，`bot/routes/` 里**每个手写文件都已只剩 1 条** `/api/bot/*` 路由（例如 `BotWebAppVerifyRoutes.kt`、`BotPollSendRoutes.kt`、`BotPollQuizSendRoutes.kt`、`BotPollEditOpsRoutes.kt`、`BotMessagingCommandRoutes.kt` …），不再存在「一个文件串十几条同构路由」的样板。
+
+因此 **A1 的性价比已显著下降**：这些路由的前缀/守卫/错误码各不相同，把它们塞进表里通常只省 20–60 行，却要承担「改动形状」的风险。建议：
+
+- 若目标是**减少文件数**：优先做 **A2（`package` 声明迁移）**，一次性解决「目录即包」的约定问题；
+- 若目标是**功能**：直接做 B1/B3/B5；
+- 只有在顺手改某条路由时，才把它并入合适的表（顺手收敛，不为收敛而收敛）。
