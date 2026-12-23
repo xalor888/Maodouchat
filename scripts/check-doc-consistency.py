@@ -72,6 +72,20 @@ REQUIRED_SECTIONS = [
 ]
 
 
+
+# 「已退役的错误陈述」黑名单：这些说法曾经为真、现在确定不成立。
+# 一旦在四份验收文档里重新出现，说明有人把旧快照粘回来了（本仓已发生多次），必须失败。
+# 只扫四份验收文档，不扫 rescue-progress.md —— 那里是历史记录，旧值本就该保留。
+RETIRED_CLAIMS: list[tuple[str, str]] = [
+    ("is-ancestor` 仍为 false", "Matrix 分支已真实合并（3ff1aeca8），ancestry 为 0"),
+    ("17 张表 / 177 条", "Bot 表驱动已推进到 27 张表 / 200 条"),
+    ("331→260", "源码字面量基线现为 331→241"),
+    ("仍未做端到端实网联调", "scripts/sync-http-e2e.sh 已有 51 断言全 PASS"),
+    ("接收侧徽标展示（`InboundTextWatermarkInspector` 已有 API 未接 UI）", "三档徽标已接 UI（6e33ff715）"),
+    ("评论通知/实时推送、讨论群消息镜像", "评论数/通知/实时刷新均已完成；镜像仅剩发帖路径接线"),
+    ("12 个模块", "settings 现为 4 个模块（:app :core :domain:core :feature:matrix）"),
+]
+
 def main() -> int:
     failures: list[str] = []
 
@@ -84,6 +98,20 @@ def main() -> int:
         return 1
 
     texts = {name: path.read_text(encoding="utf-8").splitlines() for name, path in DOCS.items()}
+
+    # 已退役陈述不得复活
+    for name, lines in texts.items():
+        joined = "\n".join(lines)
+        for claim, why in RETIRED_CLAIMS:
+            if claim in joined:
+                failures.append(
+                    f"{DOCS[name].name} 出现已退役陈述「{claim}」：{why}"
+                )
+    if failures:
+        for f in failures:
+            print(f"FAIL: {f}", file=sys.stderr)
+        print("[doc-consistency] 有未通过项", file=sys.stderr)
+        return 1
 
     for metric, rules in METRICS.items():
         found: dict[str, set[str]] = {}
