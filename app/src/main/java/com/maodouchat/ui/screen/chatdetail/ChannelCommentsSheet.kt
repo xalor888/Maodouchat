@@ -451,6 +451,7 @@ private fun ChannelCommentRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val mentionAccent = MaterialTheme.colorScheme.primary
     val palette = LocalChatPalette.current
     var menuExpanded by remember(comment.id) { mutableStateOf(false) }
     val rowModifier = Modifier
@@ -559,7 +560,7 @@ private fun ChannelCommentRow(
             }
         }
         Text(
-            text = comment.text,
+            text = commentTextWithMentions(comment.text, mentionAccent),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = COMMENT_BODY_MAX_LINES,
@@ -652,5 +653,35 @@ private fun channelCommentRelativeTime(ts: Long): String {
             pluralStringResource(R.plurals.time_hours_ago, bucket.count, bucket.count)
         is ExploreRelativeTimeBucket.Days ->
             pluralStringResource(R.plurals.time_days_ago, bucket.count, bucket.count)
+    }
+}
+
+/**
+ * 把评论正文里的 `@提及` 渲染成**加粗 + 主题色**（B7 剩余项的客户端一半）。
+ *
+ * 规则来自 `core/model` 的 `MentionScanner`——与服务端通知**同一份实现**，
+ * 避免"服务端认为提到了、客户端没高亮"这类两侧漂移。
+ */
+private fun commentTextWithMentions(
+    text: String,
+    accent: androidx.compose.ui.graphics.Color,
+): androidx.compose.ui.text.AnnotatedString {
+    val matches = com.maodouchat.core.mentions.MentionScanner.scan(text)
+    if (matches.isEmpty()) return androidx.compose.ui.text.AnnotatedString(text)
+    return androidx.compose.ui.text.buildAnnotatedString {
+        var cursor = 0
+        matches.forEach { match ->
+            if (match.start > cursor) append(text.substring(cursor, match.start))
+            pushStyle(
+                androidx.compose.ui.text.SpanStyle(
+                    color = accent,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                ),
+            )
+            append(text.substring(match.start, match.end))
+            pop()
+            cursor = match.end
+        }
+        if (cursor < text.length) append(text.substring(cursor))
     }
 }

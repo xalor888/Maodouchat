@@ -17,6 +17,8 @@ kotlin {
 sourceSets {
     main {
         kotlin.srcDir("../core/model/src/main/kotlin/com/maodouchat/core/watermark")
+        // 提及解析与客户端高亮共用一份实现：两侧规则不同步会导致"服务端认为提到了、客户端没高亮"。
+        kotlin.srcDir("../core/model/src/main/kotlin/com/maodouchat/core/mentions")
     }
 }
 
