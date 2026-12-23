@@ -375,7 +375,6 @@ class RouteRegistrySplitTest {
             "BotChatActionWriteRoutes.kt",
             "BotChatActionSendRoutes.kt",
             "BotPinTable.kt",
-            "BotWebhookRouting.kt",
             "BotWebhookTable.kt",
             "BotMemberRouting.kt",
             "BotMemberRestrictRoutes.kt",

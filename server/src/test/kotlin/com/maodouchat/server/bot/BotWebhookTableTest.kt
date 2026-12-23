@@ -240,7 +240,9 @@ class BotWebhookTableTest {
         val root = locatePluginsRoot()
         assertTrue(File(root, "bot/table/BotWebhookTable.kt").isFile)
 
-        val routing = File(root, "bot/assembly/BotWebhookRouting.kt").readText()
+        // 批次 41：纯委托层已删除，装配直接落在 BotCoreRouting.kt
+        assertFalse(File(root, "bot/assembly/BotWebhookRouting.kt").exists())
+        val routing = File(root, "bot/assembly/BotCoreRouting.kt").readText()
         assertTrue("configureBotWebhookTableRoutes(" in routing)
         assertTrue("BOT_WEBHOOK_TABLE" in routing)
         assertFalse("post(\"/api/bot/setWebhook\")" in routing)

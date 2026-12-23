@@ -52,7 +52,8 @@ internal fun Route.configureBotCoreRoutes(
         json = json,
     )
 
-    configureBotWebhookRoutes(botSendRateLimiter)
+    // 批次 40 之后 BotWebhookRouting.kt 只剩一层纯委托，这里直接注册表，少一层间接。
+    configureBotWebhookTableRoutes(specs = BOT_WEBHOOK_TABLE, botSendRateLimiter = botSendRateLimiter)
 
     configureBotMemberRoutes(
         groupMembershipService = groupMembershipService,
