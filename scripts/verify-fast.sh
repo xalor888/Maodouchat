@@ -53,6 +53,26 @@ PYEOF
 if [ "${frozen:-0}" -eq 54 ]; then printf '  PASS  非 /api 公开面冻结集 = 54 条\n'; pass=$((pass+1));
 else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 54（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
 
+echo "[verify-fast] CI 配置"
+ci_out=$(python3 - <<'PYEOF'
+import sys
+try:
+    import yaml
+except ImportError:
+    print('SKIP_NO_PYYAML'); sys.exit(0)
+d = yaml.safe_load(open('.github/workflows/ci.yml', encoding='utf-8'))
+jobs = d.get('jobs', {}) if isinstance(d, dict) else {}
+need = {'fast-verify', 'docs-consistency', 'server', 'android'}
+missing = sorted(need - set(jobs))
+print('OK' if not missing else 'MISSING:' + ','.join(missing))
+PYEOF
+)
+case "$ci_out" in
+  OK) printf '  PASS  CI 工作流可解析且含 fast-verify/docs-consistency/server/android 四个 job\n'; pass=$((pass+1));;
+  SKIP_NO_PYYAML) printf '  SKIP  CI YAML 校验（未安装 PyYAML）\n'; pass=$((pass+1));;
+  *) printf '  FAIL  CI 工作流异常：%s\n' "$ci_out"; fail=$((fail+1));;
+esac
+
 echo "[verify-fast] Git 结构性断言"
 # CI 的浅克隆可能没有该远端引用：先尝试按需 fetch，取不到则明确 SKIP（而不是静默通过）
 if ! git rev-parse --verify --quiet origin/Maodouchat_Matrix >/dev/null 2>&1; then
