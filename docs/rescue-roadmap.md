@@ -179,3 +179,15 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 
 在此之前，`ChannelPostMirrorCoordinator`（决策层 + 执行层，共 12 条测试）保持"已就绪但无调用方"的状态，
 并在其 KDoc 中注明这一点——**不要**为了"接线"而虚构一个不存在的发帖回调。
+
+**决策（Round 177，自主裁定）**：选 **路径 ②「客户端手动分享到讨论群」**，理由三条：
+1. 路径 ① 需要「bot 拥有该讨论群发送权限」这条链路，而当前 bot 与讨论群成员关系没有做任何授权模型——放开它等于给 bot 一个新的越权面；
+2. 自动镜像会在群里产生**用户没有主动要求**的消息，与「默认关闭、不骚扰」的一贯原则冲突；
+3. 手动入口可以**复用已有的一切**：`ChannelPostDiscussionMirrorPolicy`（决策+文案，已 8 条测试）+ `ChannelPostMirrorCoordinator`（执行+吞异常，已 4 条测试）+ 现有群消息发送通道，**无需新协议、无新表、无迁移**。
+
+**实现大纲（下一步就按这个做，约半小时）**：
+1. 在帖子详情/评论面板的工具区加一个「分享到讨论群」按钮（仅当 `ChannelPostDiscussionMirrorPolicy.decide(...)` 返回 `Mirror` 时可见，即：频道已绑定讨论群 + 有正文预览）；
+2. 点击 → 调 `ChannelPostMirrorCoordinator.onPostPublished(preview)`；
+3. 设置项**不需要**（手动入口本身就是"用户已同意"），因此也**不会**出现"开关无效"的假象；
+4. 中英文案各 +2（按钮、成功提示）、跑 parity；
+5. 测试：按钮可见性由 policy 决定（两态）+ 点击后调用一次（用假 sender）。
