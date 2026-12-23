@@ -3328,4 +3328,5 @@
     <string name="channel_comments_error_comment_not_found">评论不存在或已被删除</string>
     <string name="channel_comments_error_delete_forbidden">无权删除该评论</string>
     <string name="channel_comments_edited_marker">%1$s（已编辑）</string>
+    <string name="channel_comments_total_count">共 %1$d 条</string>
 </resources>

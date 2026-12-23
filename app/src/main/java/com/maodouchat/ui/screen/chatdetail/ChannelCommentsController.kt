@@ -24,6 +24,7 @@ data class ChannelCommentsUiState(
     val isLoadingInitial: Boolean = false,
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = false,
+    val total: Long = 0L,
     val error: ChannelPostCommentError? = null,
     val loadMoreError: ChannelPostCommentError? = null,
     val draft: String = "",
@@ -63,6 +64,12 @@ data class ChannelCommentsUiState(
  * Edit replaces the matching comment's `text` and `editedAt` in place (preserving order and
  * `createdAt`; falling back to local current time if the PUT response omits `updatedAt`).
  * Delete removes the item in place.
+ *
+ * Total count strategy:
+ * `total` comes directly from the server's latest list response (both `loadInitial` and
+ * `loadMore` overwrite it with `page.total` rather than counting loaded rows). Post-submit
+ * increments it by 1 in place (unless the returned `commentId` is already present), and
+ * post-delete decrements it by 1 in place (floored at 0, only when the item was removed).
  */
 class ChannelCommentsController(
     private val channelId: String,
@@ -123,6 +130,7 @@ class ChannelCommentsController(
                             it.copy(
                                 comments = page.comments.distinctBy { item -> item.id },
                                 hasMore = page.hasMore,
+                                total = page.total.coerceAtLeast(0L),
                                 isLoadingInitial = false,
                                 error = null,
                                 loadMoreError = null,
@@ -170,6 +178,7 @@ class ChannelCommentsController(
                             current.copy(
                                 comments = current.comments + appended,
                                 hasMore = page.hasMore,
+                                total = page.total.coerceAtLeast(0L),
                                 isLoadingMore = false,
                                 loadMoreError = null,
                             )
@@ -235,9 +244,11 @@ class ChannelCommentsController(
                             createdAt = created.createdAt,
                         )
                         _state.update { current ->
+                            val existed = current.comments.any { it.id == newItem.id }
                             val merged = (listOf(newItem) + current.comments.filterNot { it.id == newItem.id })
                             current.copy(
                                 comments = merged,
+                                total = if (existed) current.total else current.total + 1L,
                                 draft = "",
                                 isSubmitting = false,
                                 submitError = null,
@@ -389,8 +400,10 @@ class ChannelCommentsController(
                     is ChannelPostCommentOutcome.Success -> {
                         _state.update { current ->
                             val clearingEdit = current.editingCommentId == commentId
+                            val removed = current.comments.any { it.id == commentId }
                             current.copy(
                                 comments = current.comments.filterNot { it.id == commentId },
+                                total = if (removed) (current.total - 1L).coerceAtLeast(0L) else current.total,
                                 deletingCommentId = null,
                                 deleteError = null,
                                 editingCommentId = if (clearingEdit) null else current.editingCommentId,

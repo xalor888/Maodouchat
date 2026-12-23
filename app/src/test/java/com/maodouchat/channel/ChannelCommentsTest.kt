@@ -947,4 +947,142 @@ class ChannelCommentsTest {
         assertEquals(1500L, controller.state.value.comments[1].editedAt)
         assertEquals(edited, controller.state.value.comments[1])
     }
+
+    @Test
+    fun `api client parses total when present and defaults to zero when absent`() = runTest {
+        val withTotalClient = ChannelPostCommentApiClient(
+            baseUrl = { "https://example.test/" },
+            execute = {
+                Result.success(
+                    """{"comments":[{"id":"cmt_1","authorId":"u_1","text":"hi","createdAt":42}],"hasMore":true,"total":12}"""
+                )
+            },
+        )
+        val withTotal = withTotalClient.listComments("tok_1", "ch_1", "post_1")
+        assertTrue(withTotal is ChannelPostCommentOutcome.Success)
+        assertEquals(12L, (withTotal as ChannelPostCommentOutcome.Success).value.total)
+
+        val withoutTotalClient = ChannelPostCommentApiClient(
+            baseUrl = { "https://example.test/" },
+            execute = {
+                Result.success(
+                    """{"comments":[{"id":"cmt_1","authorId":"u_1","text":"hi","createdAt":42}],"hasMore":false}"""
+                )
+            },
+        )
+        val withoutTotal = withoutTotalClient.listComments("tok_1", "ch_1", "post_1")
+        assertTrue(withoutTotal is ChannelPostCommentOutcome.Success)
+        assertEquals(0L, (withoutTotal as ChannelPostCommentOutcome.Success).value.total)
+    }
+
+    @Test
+    fun `loadMore overwrites total with latest server value instead of loaded count`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_3", "u_1", "Newest", 3000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "u_2", "Middle", 2000L)
+        val c3 = ChannelPostCommentDto("cmt_1", "u_3", "Oldest", 1000L)
+        val api = FakeChannelPostCommentApi(
+            onList = { call ->
+                if (call.before == null) {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c1, c2), hasMore = true, total = 10L)
+                    )
+                } else {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c3), hasMore = false, total = 14L)
+                    )
+                }
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            pageSize = 2,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        assertEquals(10L, controller.state.value.total)
+        assertEquals(2, controller.state.value.comments.size)
+
+        controller.loadMore()
+        runCurrent()
+        assertEquals(3, controller.state.value.comments.size)
+        assertEquals(14L, controller.state.value.total)
+    }
+
+    @Test
+    fun `post increments total and delete decrements total in place`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "me", "First", 2000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(
+                    ChannelPostCommentPage(listOf(c1), hasMore = true, total = 5L)
+                )
+            },
+            onPost = {
+                ChannelPostCommentOutcome.Success(
+                    CreatedChannelPostComment(commentId = "cmt_new", createdAt = 3000L)
+                )
+            },
+            onDelete = { call ->
+                ChannelPostCommentOutcome.Success(
+                    DeletedChannelPostComment(commentId = call.commentId, deleted = true)
+                )
+            },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        assertEquals(5L, controller.state.value.total)
+
+        controller.onDraftChange("Hello")
+        controller.submit()
+        runCurrent()
+        assertEquals(6L, controller.state.value.total)
+        assertEquals(1, api.listCalls.size)
+
+        controller.deleteComment("cmt_1")
+        runCurrent()
+        assertEquals(5L, controller.state.value.total)
+        assertEquals(1, api.listCalls.size)
+
+        // Deleting failure leaves total unchanged
+        api.onDelete = {
+            ChannelPostCommentOutcome.Failure(ChannelPostCommentError.CommentDeleteForbidden("nope"))
+        }
+        controller.deleteComment("cmt_new")
+        runCurrent()
+        assertEquals(5L, controller.state.value.total)
+
+        // Verify floor at 0 when server previously omitted total
+        api.onList = {
+            ChannelPostCommentOutcome.Success(
+                ChannelPostCommentPage(listOf(c1), hasMore = false, total = 0L)
+            )
+        }
+        api.onDelete = { call ->
+            ChannelPostCommentOutcome.Success(
+                DeletedChannelPostComment(commentId = call.commentId, deleted = true)
+            )
+        }
+        controller.loadInitial()
+        runCurrent()
+        assertEquals(0L, controller.state.value.total)
+
+        controller.deleteComment("cmt_1")
+        runCurrent()
+        assertEquals(0L, controller.state.value.total)
+    }
 }

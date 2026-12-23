@@ -27,6 +27,7 @@ data class ChannelPostCommentDto(
 data class ChannelPostCommentListResponse(
     val comments: List<ChannelPostCommentDto> = emptyList(),
     val hasMore: Boolean = false,
+    val total: Long = 0L,
 )
 
 @Serializable
@@ -63,6 +64,7 @@ data class DeleteChannelPostCommentResponse(
 data class ChannelPostCommentPage(
     val comments: List<ChannelPostCommentDto>,
     val hasMore: Boolean,
+    val total: Long = 0L,
 )
 
 data class CreatedChannelPostComment(
@@ -187,6 +189,7 @@ class ChannelPostCommentApiClient(
                 ChannelPostCommentPage(
                     comments = parsed.comments.toList(),
                     hasMore = parsed.hasMore,
+                    total = parsed.total.coerceAtLeast(0L),
                 )
             )
         } catch (error: SerializationException) {

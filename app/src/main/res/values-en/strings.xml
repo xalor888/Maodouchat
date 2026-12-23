@@ -3370,4 +3370,5 @@
     <string name="channel_comments_error_comment_not_found">Comment not found or already deleted</string>
     <string name="channel_comments_error_delete_forbidden">You do not have permission to delete this comment</string>
     <string name="channel_comments_edited_marker">%1$s (edited)</string>
+    <string name="channel_comments_total_count">%1$d comments</string>
 </resources>
