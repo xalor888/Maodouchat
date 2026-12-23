@@ -28,6 +28,37 @@ interface ChannelDiscussionApi {
     }
 }
 
+/**
+ * 生产实现：用 OkHttp 直接 GET（与 [ChannelPostCommentApiClient] 同一套 HTTP 栈），
+ * 任何非 2xx、空 body、解析失败都返回 [Result.failure]，由调用方按「不显示分享入口」处理。
+ */
+class HttpChannelDiscussionApiClient(
+    private val baseUrl: () -> String,
+    private val clientProvider: () -> okhttp3.OkHttpClient,
+) : ChannelDiscussionApi {
+    override suspend fun getBinding(token: String, channelId: String): Result<ChannelDiscussionApi.Binding> {
+        if (channelId.isBlank()) return Result.failure(IllegalArgumentException("blank channelId"))
+        val base = baseUrl().trimEnd('/')
+        if (base.isBlank()) return Result.failure(IllegalStateException("blank baseUrl"))
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val req = okhttp3.Request.Builder()
+                    .url("$base/api/channels/$channelId/discussion-group")
+                    .header("Authorization", "Bearer $token")
+                    .get()
+                    .build()
+                clientProvider().newCall(req).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        error("discussion binding http ${response.code}")
+                    }
+                    val body = response.body?.string().orEmpty()
+                    parseChannelDiscussionBinding(body) ?: error("discussion binding parse failed")
+                }
+            }
+        }
+    }
+}
+
 /** 解析服务端响应体；对缺字段/类型不符一律判为解析失败（不猜测默认值）。 */
 internal fun parseChannelDiscussionBinding(body: String): ChannelDiscussionApi.Binding? {
     val dto = runCatching {
