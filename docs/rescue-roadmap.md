@@ -16,7 +16,7 @@
 
 | # | 事项 | 规模 | 现状 / 关键约束 | 验收标准 |
 |---|---|---|---|---|
-| B1 | 联邦 **S2S 投递**（发现层已含 WebFinger + actor + **outbox**/**followers** + inbox 501）：`inbox` HTTP Signature 验签（**解析+Ed25519 验签** `0a54d86a4`、**Digest(SHA-256)+时钟偏移** `abcdb4ebd` 已完成；缺远程取钥；**重放去重已做** `2c4568a95`（进程内 TTL，多实例需换共享存储））、`Follow`/`Accept`/`Undo`、出站 delivery 与失败重试 | L | 已有**发现层**（WebFinger + actor + inbox 501）；需远程 actor 取钥（网络）与投递重试队列（新表 + 迁移） | 与本地第二个实例对打：Follow → Accept → 投递一条 Update 成功；签名错误被拒；重试队列有上限与退避 |
+| B1 | 联邦 **S2S 投递**（发现层已含 WebFinger + actor + **outbox**/**followers** + inbox 501）：`inbox` HTTP Signature 验签（**解析+Ed25519 验签** `0a54d86a4`、**Digest(SHA-256)+时钟偏移** `abcdb4ebd` 已完成；缺远程取钥；**重放去重已做** `2c4568a95`（进程内 TTL，多实例需换共享存储））、`Follow`/`Accept` 的解析与构造已完成 `f7831c7ec`（`Undo` 未做）、出站 delivery 与失败重试 | L | 已有**发现层**（WebFinger + actor + inbox 501）；需远程 actor 取钥（网络）与投递重试队列（新表 + 迁移） | 与本地第二个实例对打：Follow → Accept → 投递一条 Update 成功；签名错误被拒；重试队列有上限与退避 |
 | B2 | Matrix S2S / 跨实例身份映射 | L | 无任何代码；需先定身份映射模型 | 至少设计文档 + 一个可跑的桥接 PoC |
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |
