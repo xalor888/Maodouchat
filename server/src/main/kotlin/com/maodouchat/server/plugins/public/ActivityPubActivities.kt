@@ -192,4 +192,22 @@ internal object ActivityPubActivities {
             followObjectUri = target,
         )
     }
+
+    /**
+     * 构造出站 `Follow`（B1 第二十六片）：我们要主动关注对端时使用。
+     *
+     * `actor` 是本实例的频道 actor，`object` 是对端 actor；两处都必须是 https 绝对 URI。
+     * 与 [buildAccept] 一样保持**字段顺序固定**，便于快照断言。
+     */
+    fun buildFollow(actorUri: String, objectUri: String, followId: String): String? {
+        if (!isHttpsUri(actorUri) || !isHttpsUri(objectUri) || !isHttpsUri(followId)) return null
+        if (actorUri == objectUri) return null
+        return buildJsonObject {
+            put("@context", "https://www.w3.org/ns/activitystreams")
+            put("id", followId)
+            put("type", "Follow")
+            put("actor", actorUri)
+            put("object", objectUri)
+        }.toString()
+    }
 }

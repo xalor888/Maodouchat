@@ -16,7 +16,7 @@
 
 | # | 事项 | 规模 | 现状 / 关键约束 | 验收标准 |
 |---|---|---|---|---|
-| B1 | 联邦 **S2S 投递**：入站验签/摘要/时钟/重放/取钥/活动解析 + 出站签名/队列/worker/HTTP 投递 + 启动装配与 30s 循环——**协议与接线均已完成（24 片，`0a54d86a4`→`94a91b7f8`，含 Follow↔Accept 双向）** | M | 互通已由 `ActivityPubTwoInstanceLoopTest`（`c1a34ab68`，进程内双实例全链路）证明；仅剩：主动向对端 Follow（当前只被动接受）、多实例共享重放存储**已完成** `6f565c82c`：票据落库、跨实例唯一 | 与本地第二个实例对打：Follow → Accept → 投递成功；签名错误被拒；重试有上限与退避 |
+| B1 | 联邦 **S2S 投递**：入站验签/摘要/时钟/重放/取钥/活动解析 + 出站签名/队列/worker/HTTP 投递 + 启动装配与 30s 循环——**协议与接线均已完成（24 片，`0a54d86a4`→`94a91b7f8`，含 Follow↔Accept 双向）** | M | 互通已由 `ActivityPubTwoInstanceLoopTest`（`c1a34ab68`，进程内双实例全链路）证明；仅剩：主动 Follow 的**频道侧接口/UI**（协议层 `followRemote` 已完成）、多实例共享重放存储**已完成** `6f565c82c`：票据落库、跨实例唯一 | 与本地第二个实例对打：Follow → Accept → 投递成功；签名错误被拒；重试有上限与退避 |
 | B2 | Matrix S2S / 跨实例身份映射 | L | 无任何代码；需先定身份映射模型 | 至少设计文档 + 一个可跑的桥接 PoC |
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |

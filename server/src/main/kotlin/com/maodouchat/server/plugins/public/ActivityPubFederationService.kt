@@ -60,4 +60,28 @@ internal class ActivityPubFederationService(
         queue.enqueue(inboxUri = inbox, activityId = acceptId, payload = acceptJson, nowMs = clock())
         return true
     }
+
+    /**
+     * 主动关注对端 actor（B1 第二十六片）。
+     *
+     * 与 [acceptFollow] 对称：先解析对方 `inbox`，再把 `Follow` 排进待发队列。
+     * 对端回 `Accept` 时由入站流水线解析成 `Outcome.Accepted(accept = ...)`。
+     *
+     * @return `true` 表示已入队；`false` 表示未配置解析器或地址不合法（**不猜地址**）。
+     */
+    suspend fun followRemote(
+        remoteActorUri: String,
+        ourActorUri: String,
+        followId: String,
+    ): Boolean {
+        val resolver = actorInboxResolver ?: return false
+        val inbox = resolver(remoteActorUri)?.takeIf { it.startsWith("https://") } ?: return false
+        val body = ActivityPubActivities.buildFollow(
+            actorUri = ourActorUri,
+            objectUri = remoteActorUri,
+            followId = followId,
+        ) ?: return false
+        queue.enqueue(inboxUri = inbox, activityId = followId, payload = body, nowMs = clock())
+        return true
+    }
 }

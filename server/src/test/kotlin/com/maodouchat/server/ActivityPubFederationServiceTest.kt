@@ -97,4 +97,46 @@ class ActivityPubFederationServiceTest {
         assertFalse(service.acceptFollow(follow, "https://a.test/ap/channels/news", "https://a.test/ap/accept/1"))
         assertEquals(0, service.backlog(), "没有解析器时不得入队")
     }
+
+    @Test
+    fun `followRemote enqueues a Follow addressed to the remote inbox`() = runBlocking {
+        val queue = InMemoryActivityPubDeliveryQueue()
+        val service = ActivityPubFederationService(
+            queue = queue,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queue, sender = { true }, clock = { 0L }, jitter = { 0.0 }),
+            inboxProcessor = null,
+            actorInboxResolver = { "https://b.test/users/bob/inbox" },
+            clock = { 0L },
+        )
+
+        assertTrue(service.followRemote("https://b.test/users/bob", "https://a.test/ap/channels/news", "https://a.test/f/1"))
+        assertEquals(1, service.backlog())
+        val payload = queue.due(0).single().payload
+        assertTrue(payload.contains("\"type\":\"Follow\""), "载荷应是 Follow 活动")
+        assertTrue(payload.contains("https://b.test/users/bob"), "object 应指向对端 actor")
+    }
+
+    @Test
+    fun `followRemote refuses when no resolver is configured or addresses are invalid`() = runBlocking {
+        val queue = InMemoryActivityPubDeliveryQueue()
+        val noResolver = ActivityPubFederationService(
+            queue = queue,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queue, sender = { true }, clock = { 0L }, jitter = { 0.0 }),
+            inboxProcessor = null,
+            actorInboxResolver = null,
+            clock = { 0L },
+        )
+        assertFalse(noResolver.followRemote("https://b.test/u", "https://a.test/ap/channels/n", "https://a.test/f/1"))
+        assertEquals(0, noResolver.backlog())
+
+        val httpInbox = ActivityPubFederationService(
+            queue = queue,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queue, sender = { true }, clock = { 0L }, jitter = { 0.0 }),
+            inboxProcessor = null,
+            actorInboxResolver = { "http://b.test/inbox" },
+            clock = { 0L },
+        )
+        assertFalse(httpInbox.followRemote("https://b.test/u", "https://a.test/ap/channels/n", "https://a.test/f/2"), "非 https inbox 必须拒绝")
+        assertEquals(0, httpInbox.backlog())
+    }
 }

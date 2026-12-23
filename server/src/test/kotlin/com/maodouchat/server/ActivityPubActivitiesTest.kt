@@ -160,4 +160,15 @@ class ActivityPubActivitiesTest {
         )
         assertNull(ActivityPubActivities.parseAccept("not json", localBase))
     }
+
+    @Test
+    fun `buildFollow produces a stable payload and rejects invalid inputs`() {
+        assertEquals(
+            """{"@context":"https://www.w3.org/ns/activitystreams","id":"https://a.test/f/1","type":"Follow","actor":"https://a.test/ap/channels/news","object":"https://b.test/users/bob"}""",
+            ActivityPubActivities.buildFollow("https://a.test/ap/channels/news", "https://b.test/users/bob", "https://a.test/f/1"),
+        )
+        assertNull(ActivityPubActivities.buildFollow("http://a.test/x", "https://b.test/u", "https://a.test/f/1"), "actor 必须 https")
+        assertNull(ActivityPubActivities.buildFollow("https://a.test/x", "https://b.test/u", "not-a-uri"), "id 必须 https URI")
+        assertNull(ActivityPubActivities.buildFollow("https://a.test/x", "https://a.test/x", "https://a.test/f/1"), "不能关注自己")
+    }
 }
