@@ -68,3 +68,33 @@ git status --short                            # → 空（工作区干净）
 
 - 实测范围：`bot/table/` **29 个文件**要改 `package`，而**64 个文件**引用这些符号；一次改动会横跨 import 面，编译/测试反馈循环每次 1–2 分钟，且容易把「目录即包」的既有约定与 Gradle/ArchUnit 门禁同时打破。
 - **建议做法**：按子包分批（先 `table`，再 `parse`），每批只改一个目录 + 用 `compileKotlin`/`compileTestKotlin` + `:server:test` 定向门禁（`ServerArchitectureTest`、`ApiRouteSetInvarianceTest`）验证，再推进下一批。不要一次性全仓改。
+
+## G. 下一批的现成配方（A1 批次 41 建议）
+
+为避免接手者重新摸索，这里给出一份可直接照做的配方（与批次 34–40 完全同构）。
+
+**候选路由（实测仍在手写文件中、且前缀高度一致）**：
+
+| 路由 | 所在文件 | 共享前缀 |
+|---|---|---|
+| `POST /api/bot/sendChatAction` | `bot/routes/BotChatActionSendRoutes.kt` | 限流 → body/JSON → 成员校验 → 动作 |
+| `POST /api/bot/logEvent` | `bot/routes/BotMediaBehaviorRoutes.kt` | 限流 → body/JSON → 成员校验 → 记录 |
+| `POST /api/bot/deleteUpdates`（若仍在手写） | 同上 | 限流 → 成员校验 → 批量删 |
+
+**步骤**：
+
+1. 新建 `bot/table/BotXxxTable.kt`：`XxxSpec(path, command, parse, execute, respond)` + `init` 校验（path 以 `/api/bot/` 开头、command 非空）+ `validateXxxSpecs(specs)`（path/command 唯一）+ 注册器 `configureXxxTableRoutes(specs, ...)`；注册器里对必需依赖做 `requireNotNull` 快速失败。
+2. 把原 `routes/` 文件里的**每一条**分支逐字搬进 `parse`/`execute`/`respond`（错误码、文案、`logCommand` 4 参、响应键序都不许改）。
+3. 删除已空的 `routes/` 文件；把 `assembly/` 里的调用改成直接注册新表（**若 assembly 文件变成纯委托，可在下一批一并删除，减少一层间接**）。
+4. 门禁三连：
+   - `ApiRouteSurfaceSnapshot`：**不变**（路由未增减）；
+   - `ApiRouteSetInvarianceTest`：字面量基线按批递减（每模板化一条 −1）；
+   - `RouteRegistrySplitTest`：登记新文件、移除已删文件。
+5. 新增表测试 ≥5 条（spec 契约 / `init` 校验 / parse 缺参 / 唯一性）。
+6. 验证：**定向**（新表测试 + 上面两道门禁 + `ServerAuthzSurfaceRouteTest`）→ 再由 lead 单独跑 `cd server && ../gradlew test`（**不要并发第二个 Gradle**）。
+
+**已知坑（都踩过）**：
+- 路由测试必须写 `application { moduleUnderTest() }; startApplication()`，否则所有路由 404（Round 103）。
+- handler 里用**注入的** `baseUrlProvider()`，不要用全局 `ServerConfig.baseUrl`（Round 103）。
+- 公开频道用户名要用 `seedChannel("...")` 且满足 `^[a-z0-9_-]{3,50}$`。
+- 子代理只做「改码 + 定向测试」，全量由 lead 跑（Round 90 的教训）。
