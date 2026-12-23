@@ -25,6 +25,10 @@ class InboundWatermarkBadgeResolver(
     /** 徽标精简模型，[keyIdShort] 为 `keyId` 前 6 个字符（不足 6 位则原样返回）。 */
     data class Badge(
         val keyIdShort: String,
+        /** 非对称签名结论（B5）；旧调用方不传时按 [WatermarkSignatureStatus.UNSIGNED] 处理。 */
+        val signatureStatus: WatermarkSignatureStatus = WatermarkSignatureStatus.UNSIGNED,
+        /** 验签所用公钥指纹；未验签为 `null`。 */
+        val signerKeyFingerprint: String? = null,
     )
 
     private data class CacheKey(
@@ -75,7 +79,11 @@ class InboundWatermarkBadgeResolver(
         } else {
             CacheEntry(
                 inspection = inspection,
-                badge = Badge(keyIdShort = inspection.keyId.take(KEY_ID_SHORT_LENGTH)),
+                badge = Badge(
+                    keyIdShort = inspection.keyId.take(KEY_ID_SHORT_LENGTH),
+                    signatureStatus = inspection.signatureStatus,
+                    signerKeyFingerprint = inspection.signerKeyFingerprint,
+                ),
             )
         }
         if (cache.size >= MAX_CACHE_ENTRIES) {

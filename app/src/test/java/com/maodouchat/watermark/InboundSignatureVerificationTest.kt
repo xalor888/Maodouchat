@@ -109,6 +109,28 @@ class InboundSignatureVerificationTest {
         assertEquals(false, peerStore.remember(keyId, ByteArray(0)))
     }
 
+    @Test
+    fun `badge resolver propagates signature status and fingerprint`() {
+        val signing = signingKey()
+        val body = senderPolicy(signing = signing).embed("第一条", MessageType.TEXT, senderId, "chat-badge")
+        val resolver = InboundWatermarkBadgeResolver(inspector())
+
+        val badge = assertNotNull(resolver.resolve("m-badge", body))
+        assertEquals(WatermarkSignatureStatus.VERIFIED, badge.signatureStatus)
+        assertNotNull(badge.signerKeyFingerprint)
+        assertEquals(keyId.take(InboundWatermarkBadgeResolver.KEY_ID_SHORT_LENGTH), badge.keyIdShort)
+    }
+
+    @Test
+    fun `badge resolver reports UNSIGNED when message has no sw frame`() {
+        val body = senderPolicy(signing = null).embed("你好", MessageType.TEXT, senderId)
+        val resolver = InboundWatermarkBadgeResolver(inspector())
+
+        val badge = assertNotNull(resolver.resolve("m-plain", body))
+        assertEquals(WatermarkSignatureStatus.UNSIGNED, badge.signatureStatus)
+        assertNull(badge.signerKeyFingerprint)
+    }
+
     private class InMemoryPrefsForInbound : SharedPreferences {
         private val data = linkedMapOf<String, Any?>()
 

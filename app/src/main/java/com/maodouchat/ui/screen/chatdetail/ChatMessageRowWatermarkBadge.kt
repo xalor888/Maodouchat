@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +33,7 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.watermark.InboundWatermarkBadgeResolver
 import com.maodouchat.watermark.WatermarkInspection
+import com.maodouchat.watermark.WatermarkSignatureStatus
 
 /**
  * 聊天气泡下方可验证溯源水印徽标的 UI 渲染模型（留在 app UI 层，标注 `@Immutable` 以保证行跳过重组）。
@@ -41,6 +44,10 @@ internal data class WatermarkBadgeUi(
     val timestampMs: Long,
     val keyId: String,
     val keyIdShort: String,
+    /** 三档签名结论（B5）：决定徽标图标、颜色与文案。 */
+    val signatureStatus: WatermarkSignatureStatus = WatermarkSignatureStatus.UNSIGNED,
+    /** 验签所用公钥指纹；未验签为 `null`。 */
+    val signerKeyFingerprint: String? = null,
 )
 
 internal fun WatermarkInspection.toWatermarkBadgeUi(): WatermarkBadgeUi = WatermarkBadgeUi(
@@ -48,6 +55,8 @@ internal fun WatermarkInspection.toWatermarkBadgeUi(): WatermarkBadgeUi = Waterm
     timestampMs = timestampMs,
     keyId = keyId,
     keyIdShort = keyId.take(InboundWatermarkBadgeResolver.KEY_ID_SHORT_LENGTH),
+    signatureStatus = signatureStatus,
+    signerKeyFingerprint = signerKeyFingerprint,
 )
 
 /**
@@ -63,8 +72,29 @@ internal fun ChatMessageRowWatermarkBadge(
     onClick: () -> Unit,
 ) {
     val label = stringResource(R.string.watermark_badge_label)
+    val statusLabel = stringResource(
+        when (badge.signatureStatus) {
+            WatermarkSignatureStatus.VERIFIED -> R.string.watermark_badge_status_signed
+            WatermarkSignatureStatus.INVALID -> R.string.watermark_badge_status_signature_invalid
+            WatermarkSignatureStatus.UNSIGNED -> R.string.watermark_badge_status_hmac_only
+        },
+    )
+    val icon = when (badge.signatureStatus) {
+        WatermarkSignatureStatus.VERIFIED -> Icons.Outlined.VerifiedUser
+        WatermarkSignatureStatus.INVALID -> Icons.Outlined.Warning
+        WatermarkSignatureStatus.UNSIGNED -> Icons.Outlined.Lock
+    }
+    val tint = when (badge.signatureStatus) {
+        WatermarkSignatureStatus.VERIFIED -> MaterialTheme.colorScheme.primary
+        WatermarkSignatureStatus.INVALID -> MaterialTheme.colorScheme.error
+        WatermarkSignatureStatus.UNSIGNED -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
-    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val borderColor = if (badge.signatureStatus == WatermarkSignatureStatus.INVALID) {
+        MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
@@ -92,19 +122,30 @@ internal fun ChatMessageRowWatermarkBadge(
                 vertical = MaodouDesign.Spacing.xxs,
             )
             .semantics(mergeDescendants = true) {
-                contentDescription = label
+                contentDescription = "$label $statusLabel"
             },
     ) {
         Icon(
-            imageVector = Icons.Outlined.VerifiedUser,
+            imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = tint,
             modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = statusLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (badge.signatureStatus == WatermarkSignatureStatus.INVALID) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -137,6 +178,20 @@ internal fun ChatDetailWatermarkBadgeDialog(
                     label = stringResource(R.string.watermark_badge_key_id),
                     value = badge.keyId,
                 )
+                WatermarkDetailRow(
+                    label = stringResource(R.string.watermark_badge_signature_status),
+                    value = when (badge.signatureStatus) {
+                        WatermarkSignatureStatus.VERIFIED -> stringResource(R.string.watermark_badge_status_signed)
+                        WatermarkSignatureStatus.INVALID -> stringResource(R.string.watermark_badge_status_signature_invalid)
+                        WatermarkSignatureStatus.UNSIGNED -> stringResource(R.string.watermark_badge_status_hmac_only)
+                    },
+                )
+                badge.signerKeyFingerprint?.let { fingerprint ->
+                    WatermarkDetailRow(
+                        label = stringResource(R.string.watermark_badge_signer_fingerprint),
+                        value = fingerprint,
+                    )
+                }
                 Text(
                     text = stringResource(R.string.watermark_badge_honest_note),
                     style = MaterialTheme.typography.bodySmall,

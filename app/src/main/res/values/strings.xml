@@ -3329,4 +3329,9 @@
     <string name="channel_comments_error_delete_forbidden">无权删除该评论</string>
     <string name="channel_comments_edited_marker">%1$s（已编辑）</string>
     <string name="channel_comments_total_count">共 %1$d 条</string>
+    <string name="watermark_badge_status_signed">已签名</string>
+    <string name="watermark_badge_status_hmac_only">仅密钥校验</string>
+    <string name="watermark_badge_status_signature_invalid">签名异常</string>
+    <string name="watermark_badge_signature_status">签名</string>
+    <string name="watermark_badge_signer_fingerprint">签名公钥指纹</string>
 </resources>

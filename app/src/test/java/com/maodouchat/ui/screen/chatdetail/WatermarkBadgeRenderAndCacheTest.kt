@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -200,7 +201,12 @@ class WatermarkBadgeRenderAndCacheTest {
 
         // Present badge -> visible, clickable, opens detail dialog.
         compose.runOnIdle { currentBadge = badge }
-        compose.onNodeWithContentDescription(badgeLabel).assertIsDisplayed().performClick()
+        // B5：徽标的 contentDescription 现在含签名结论（如「可验证溯源水印 仅密钥校验」），
+        // 因此按前缀匹配，而不是要求等于 label——这是有意的语义变更（读屏应播报信任等级）。
+        compose.onNode(
+            hasContentDescription(badgeLabel, substring = true),
+            useUnmergedTree = true,
+        ).assertIsDisplayed().performClick()
         compose.onNodeWithText(detailTitle).assertIsDisplayed()
         compose.onNodeWithText("alice").assertIsDisplayed()
         compose.onNodeWithText("w1-senderA").assertIsDisplayed()
