@@ -23,10 +23,10 @@
 | server 全量 | `cd server && ../gradlew test` | **344 suites / 1324 tests / 0 failed / 0 skipped**（20m45s） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
-| core | `./gradlew :core:test` | **165 suites / 1449 tests / 0 fail**（Round 141） |
+| core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 143） |
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail**（Round 98） |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 98；skip 为需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **545 suites / 6370 tests / 0 fail / 1 skip**（Round 142） |
+| app | `./gradlew :app:testDebugUnitTest` | **546 suites / 6373 tests / 0 fail / 1 skip**（Round 143） |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3130 en=3130 only_zh=0 only_en=0`（Round 135） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；Round 98 首次全跑，Round 108 在含 AP outbox/followers 的当前 HEAD 复跑同为 51/0） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（Round 98 复跑） |
