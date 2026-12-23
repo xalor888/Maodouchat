@@ -9,7 +9,7 @@
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
 | 模块 12 个，目标 4 个 | **已达成：4 个** | `./gradlew -q projects` → `:app` `:core` `:domain:core` `:feature:matrix` |
-| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **197 条**（`/api/bot/*` 195 + 用户侧交互 2）/ **23 张表**（批次 34 自述三路由、批次 35 只读会话查询五路由）（18 个 `bot/table/*.kt` + `BotRouteTable.kt` 内的 FLAG_PROJECTION 表），admin 另 20 条 / 3 张表；`routes/` 目录仍有 64 个非同构文件 | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l`（21 文件：18 个表 + 注册表基座 + registry + inline registry）；`grep -c 'path = "/api/bot/'` 合计 146，`BotHintSpec(` 34，`/api/chats/*` 2 → 182；运行时基线 `ApiRouteSurfaceSnapshot.kt` **585** 零变化 |
+| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **197 条**（`/api/bot/*` 195 + 用户侧交互 2）/ **23 张表**（`bot/table/` 下 26 个文件，其中 24 个声明 `*_TABLE`），admin 另 20 条 / 3 张表；`bot/routes/` 仍有 **53 个**非同构路由文件（多数已只是薄装配或单路由） | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l` → **26**；`ls …/bot/routes/*.kt \| wc -l` → **53**；运行时基线 `ApiRouteSurfaceSnapshot.kt` **594**（含 Inline Query / WebApp / 频道评论等真实新端点） |
 | admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
 | 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
 | `ChatDetailViewModel` 631 行 | **已拆：566 行 + AI/已读/位置三 Store** | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |

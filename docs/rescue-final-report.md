@@ -27,14 +27,14 @@
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（需真实 homeserver 的 opt-in 用例） |
 | app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6351 tests / 0 fail / 1 skip**（Round 88 后） |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3119 en=3119 only_zh=0 only_en=0` |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3128 en=3128 only_zh=0 only_en=0` |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **47 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **592**、源码字面量 **250**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **252**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
-- 第一次 server 全量是与 `redisIntegrationTest --rerun-tasks` **并发**跑的，导致 Gradle 覆盖测试类目录 → 大量 `ClassNotFoundException`、只跑完 1226 条、2 条失败。**单独重跑后 1277 条全绿**。结论：该失败是我的编排错误（同一项目并发 Gradle），不是代码回归。
+- 第一次 server 全量是与 `redisIntegrationTest --rerun-tasks` **并发**跑的，导致 Gradle 覆盖测试类目录 → 大量 `ClassNotFoundException`、只跑完 1226 条、2 条失败。**单独重跑后 1277 条全绿（当时；Round 87/88 新增测试后为 1287）**。结论：该失败是我的编排错误（同一项目并发 Gradle），不是代码回归。
 - `BotSelfInfo`（批次 34）落地时，子代理的测试只断言字段数量；我另写了 3 条**字段顺序契约测试**（期望顺序从 `HEAD` 源码顶层 `put` 逐字抽取），首次因把嵌套键也算进去而 FAIL，修正抽取口径后通过。
 
 ## 4. 明确的未完成项（不掩饰）
@@ -69,9 +69,9 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1277 / 0 fail
+cd server && ../gradlew test                # 1287 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
-python3 scripts/check-string-parity.py      # 3119 = 3119
+python3 scripts/check-string-parity.py      # 3128 = 3128
 bash scripts/sync-http-e2e.sh               # 47 PASS
 bash scripts/redis-integration.sh           # 1 PASS
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
