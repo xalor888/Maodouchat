@@ -110,7 +110,16 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 - **规则**：`docs/rescue-status-report.md`、`docs/rescue-acceptance-matrix.md`、`docs/rescue-final-report.md` 三处的同一指标必须一致；更新测试数时**三处同改**。
 - **自查命令**：`python3 scripts/check-doc-consistency.py`（另 `python3 scripts/check-event-kind-alignment.py` 校验服务端 `UserEventKind` 与 core `SyncEventKind` 逐字对齐）（Round 101 落地，已接入 CI 的 `docs-consistency` job）：逐行带标签抽取九类指标要求四份文档同值，并校验关键章节存在；首次运行即抓出 `:core:test` 的 1428 漂移与旧 e2e 断言数混排。
 
-## 8. Round 200 里程碑状态摘要（原 Round 100 小节，数字已刷新两次）
+### 7.4 先跑、再写：数字必须来自已完成的执行
+- **现象**：本会话出现**两次**「先把文档里的测试数改掉、再去跑全量」（Round 260 与 Round 266）。两次都碰巧对上，但那是运气不是流程——如果测试因环境问题少跑一个 suite，会得到一份**数字是对的、依据是错的**报告。
+- **规则**：任何指标数字的写入必须发生在**实跑完成并读取 `build/test-results/**` 的 XML 之后**。改代码 → 跑全量 → 读 XML → 才改文档，顺序不可交换。
+- **为什么容易犯**：改文档比跑全量（约 25 分钟）快得多，心理上会用"我知道会加 1"来省掉等待。**恰恰是这种"我知道"最危险**。
+
+### 7.5 能写成不变量，就不要写成快照值
+- **现象**：本会话 12 类文档漂移中，有 5 类都是"写了一个会过期的数字或时刻"——报告标题的 `Round 86`、交接指南的 `349 suites`、进度表头的 `270 行` 与 `Round 255`、最终报告同一格里同时出现 `26/73` 与 `24/66`。
+- **规则**：优先写可验证的不变量（`0 处逆序`、`0 fail`、`全仓 grep 无命中`），而不是快照值（行数、轮次号、某个时刻的计数）。必须写快照值时，**同时写出测量命令与测量时点**。
+
+## 8. 里程碑状态摘要（数字随每次实测刷新）
 
 ### 8.1 复核 7 条必需缺陷
 
@@ -118,7 +127,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 |---|---|---|---|
 | 1 | Phase 2 核心重构 | **主体完成** | 模块 12 → **4**（`verify-fast` 已断言）；bot 表驱动 **30 表 / 178 spec**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`；`ChatDetailViewModel` 631→566、`WebRTCManager` 1189→395、`MaodouchatApp` 663→599；plugins 物理子包（313 文件 R100）+ **`bot/parse` 真实 package**（`8dfe13a89`）。**剩余**：`bot/routes/` 仍有 **46 个**非同构路由文件（多数为薄装配、边际收益低）、`bot/table` 的 package 迁移按成本复盘暂缓 |
 | 2 | Phase 4 统一事件流 | **完成** | 迁移 v17/v18 + `/api/v2/sync(/ack)` + 保留窗口与索引（真库 468×）+ **实网 e2e 51 断言** |
-| 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + **三档徽标** + **B5 非对称签名全链路** `00759dd42`→`6e33ff715`）、Inline Query（服务端+客户端）、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板/已编辑/**评论数**/**通知**/**实时刷新**）、联邦发现层（webfinger+actor+outbox+followers）、lite 单容器、自包含产物、**B8 讨论群镜像已完成**（`7d78816d4`）、**B1 联邦入站九片**（`0a54d86a4`→`240cc3274`：验签/Digest/时钟/重放/Follow+Accept/Undo/keyId 推导/远端取钥/inbox 路由）。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
+| 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + **三档徽标** + **B5 非对称签名全链路** `00759dd42`→`6e33ff715`）、Inline Query（服务端+客户端）、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板/已编辑/**评论数**/**通知**/**实时刷新**）、联邦发现层（webfinger+actor+outbox+followers）、lite 单容器、自包含产物、**B8 讨论群镜像已完成**（`7d78816d4`）、**B1 联邦 S2S 完整**（27+ 片：验签/Digest/时钟/重放（跨实例落库）/取钥/Follow·Accept·Undo 双向/队列+worker+HTTP/启动装配/双实例回路测试/频道侧主动关注入口 + SSRF 出站策略）。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
 | 4 | Matrix 分支收尾 | **✅ 已关闭**（`3ff1aeca8`） | 真实 `--no-ff` 合并；冲突取我方版本后**零内容差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **0** |
 | 5 | OIDC SSRF / JWKS 冷却 | **已修** | `d3f950517`：请求前 DNS 解析全地址校验 + `jwksForceRefreshCooldownMs` 30s |
 | 6 | Android OIDC 回调持久化 | **已修** | `290a62300` / `1f2eb9980`：prefs 持久化 + 一次性消费 + 跨进程恢复测试 |
