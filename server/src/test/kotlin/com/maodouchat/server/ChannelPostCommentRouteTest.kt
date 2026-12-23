@@ -22,9 +22,11 @@ import com.maodouchat.server.repository.createDefaultUsers
 import com.maodouchat.server.service.AiGateway
 import com.maodouchat.server.service.CallInviteRateLimiter
 import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -459,6 +461,378 @@ class ChannelPostCommentRouteTest {
             setBody("""{"text":"rate-overflow"}""")
         }
         assertEquals(HttpStatusCode.TooManyRequests, limited.status)
+    }
+
+    @Test
+    fun `author can edit comment and get returns updated text without changing createdAt`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"原始评论"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val postBody = parseJson(postResp.bodyAsText())
+        val commentId = postBody["commentId"]!!.jsonPrimitive.content
+        val createdAt = postBody["createdAt"]!!.jsonPrimitive.long
+
+        val editResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"  修改后的评论  "}""")
+        }
+        assertEquals(HttpStatusCode.OK, editResp.status)
+        val editBody = parseJson(editResp.bodyAsText())
+        assertTrue(editBody["ok"]!!.jsonPrimitive.boolean)
+        assertEquals(commentId, editBody["commentId"]!!.jsonPrimitive.content)
+        assertTrue(editBody["updatedAt"]!!.jsonPrimitive.long >= createdAt)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=10") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        val comments = parseJson(getResp.bodyAsText())["comments"]!!.jsonArray
+        assertEquals(1, comments.size)
+        val item = comments[0].jsonObject
+        assertEquals(commentId, item["id"]!!.jsonPrimitive.content)
+        assertEquals("u4", item["authorId"]!!.jsonPrimitive.content)
+        assertEquals("修改后的评论", item["text"]!!.jsonPrimitive.content)
+        assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
+        // 编辑时间未持久化，GET 列表不返回 editedAt/updatedAt 字段
+        assertFalse(item.containsKey("editedAt"))
+        assertFalse(item.containsKey("updatedAt"))
+    }
+
+    @Test
+    fun `non author cannot edit comment even if channel owner`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+        val aliceToken = client.login("alice@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"elena 原文"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val editResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"alice 尝试篡改"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, editResp.status)
+        assertEquals("COMMENT_AUTHOR_REQUIRED", parseJson(editResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        val item = parseJson(getResp.bodyAsText())["comments"]!!.jsonArray[0].jsonObject
+        assertEquals("elena 原文", item["text"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `soft deleted comment cannot be edited or deleted again`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"待删除评论"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val firstDelete = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, firstDelete.status)
+
+        val editDeleted = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"复活失败"}""")
+        }
+        assertEquals(HttpStatusCode.NotFound, editDeleted.status)
+        assertEquals("COMMENT_NOT_FOUND", parseJson(editDeleted.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val secondDelete = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.NotFound, secondDelete.status)
+        assertEquals("COMMENT_NOT_FOUND", parseJson(secondDelete.bodyAsText())["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `author can delete own comment and get excludes it`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"author delete me"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val deleteResp = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, deleteResp.status)
+        val deleteBody = parseJson(deleteResp.bodyAsText())
+        assertTrue(deleteBody["ok"]!!.jsonPrimitive.boolean)
+        assertEquals(commentId, deleteBody["commentId"]!!.jsonPrimitive.content)
+        assertTrue(deleteBody["deleted"]!!.jsonPrimitive.boolean)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        assertEquals(0, parseJson(getResp.bodyAsText())["comments"]!!.jsonArray.size)
+    }
+
+    @Test
+    fun `channel owner can delete another users comment`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+        val aliceToken = client.login("alice@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"owner will delete"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val deleteResp = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.OK, deleteResp.status)
+        val deleteBody = parseJson(deleteResp.bodyAsText())
+        assertTrue(deleteBody["ok"]!!.jsonPrimitive.boolean)
+        assertEquals(commentId, deleteBody["commentId"]!!.jsonPrimitive.content)
+        assertTrue(deleteBody["deleted"]!!.jsonPrimitive.boolean)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $aliceToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        assertEquals(0, parseJson(getResp.bodyAsText())["comments"]!!.jsonArray.size)
+    }
+
+    @Test
+    fun `discussion group admin can delete another users comment`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+            transaction {
+                ChatParticipants.insert {
+                    it[chatId] = "grp_disc"
+                    it[userId] = "u6"
+                    it[role] = "ADMIN"
+                    it[joinedAt] = System.currentTimeMillis()
+                }
+            }
+        }
+        val elenaToken = client.login("elena@example.com")
+        val arthurToken = client.login("arthur@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"group admin will delete"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val deleteResp = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $arthurToken")
+        }
+        assertEquals(HttpStatusCode.OK, deleteResp.status)
+        assertTrue(parseJson(deleteResp.bodyAsText())["deleted"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `regular discussion group member cannot delete another users comment`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+            transaction {
+                ChatParticipants.insert {
+                    it[chatId] = "grp_disc"
+                    it[userId] = "u5"
+                    it[role] = "MEMBER"
+                    it[joinedAt] = System.currentTimeMillis()
+                }
+            }
+        }
+        val elenaToken = client.login("elena@example.com")
+        val sarahToken = client.login("sarah@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"protected comment"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val deleteResp = client.delete("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $sarahToken")
+        }
+        assertEquals(HttpStatusCode.Forbidden, deleteResp.status)
+        assertEquals("COMMENT_DELETE_FORBIDDEN", parseJson(deleteResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, getResp.status)
+        assertEquals(1, parseJson(getResp.bodyAsText())["comments"]!!.jsonArray.size)
+    }
+
+    @Test
+    fun `editing comment with empty or oversized text returns 400 INVALID_COMMENT`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"keep me"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        val emptyResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"   \t\n  "}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, emptyResp.status)
+        assertEquals("INVALID_COMMENT", parseJson(emptyResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val tooLong = "b".repeat(2001)
+        val tooLongResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"$tooLong"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, tooLongResp.status)
+        assertEquals("INVALID_COMMENT", parseJson(tooLongResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals("keep me", parseJson(getResp.bodyAsText())["comments"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `edit and delete return 404 COMMENT_NOT_FOUND for wrong post or missing comment`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+            transaction {
+                val now = System.currentTimeMillis()
+                MessagingV2Messages.insert {
+                    it[id] = "post_2"
+                    it[conversationId] = "ch_bound"
+                    it[senderUserId] = "u2"
+                    it[senderDeviceId] = 1
+                    it[kind] = "E2EE"
+                    it[recordClass] = MessagingV2RecordClass.MESSAGE
+                    it[clientTimestamp] = now
+                    it[serverTimestamp] = now
+                    it[requestDigest] = "digest_post_2"
+                }
+            }
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        val postResp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"belongs to post_1"}""")
+        }
+        assertEquals(HttpStatusCode.Created, postResp.status)
+        val commentId = parseJson(postResp.bodyAsText())["commentId"]!!.jsonPrimitive.content
+
+        for ((postId, cid) in listOf("post_2" to commentId, "post_1" to "cmt_nonexistent")) {
+            val editResp = client.put("/api/channels/ch_bound/posts/$postId/comments/$cid") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"nope"}""")
+            }
+            assertEquals(HttpStatusCode.NotFound, editResp.status)
+            assertEquals("COMMENT_NOT_FOUND", parseJson(editResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val deleteResp = client.delete("/api/channels/ch_bound/posts/$postId/comments/$cid") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            }
+            assertEquals(HttpStatusCode.NotFound, deleteResp.status)
+            assertEquals("COMMENT_NOT_FOUND", parseJson(deleteResp.bodyAsText())["code"]!!.jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `editing and deleting comments are rate limited at 30 per minute per user`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val elenaToken = client.login("elena@example.com")
+
+        repeat(30) { idx ->
+            val resp = client.put("/api/channels/ch_bound/posts/post_1/comments/cmt_missing_$idx") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"edit-$idx"}""")
+            }
+            assertEquals(HttpStatusCode.NotFound, resp.status, "edit request #$idx should pass rate limit")
+        }
+        val editLimited = client.put("/api/channels/ch_bound/posts/post_1/comments/cmt_missing_over") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"edit-overflow"}""")
+        }
+        assertEquals(HttpStatusCode.TooManyRequests, editLimited.status)
+        assertEquals("RATE_LIMITED", parseJson(editLimited.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        repeat(30) { idx ->
+            val resp = client.delete("/api/channels/ch_bound/posts/post_1/comments/cmt_missing_$idx") {
+                header(HttpHeaders.Authorization, "Bearer $elenaToken")
+            }
+            assertEquals(HttpStatusCode.NotFound, resp.status, "delete request #$idx should pass rate limit")
+        }
+        val deleteLimited = client.delete("/api/channels/ch_bound/posts/post_1/comments/cmt_missing_over") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.TooManyRequests, deleteLimited.status)
+        assertEquals("RATE_LIMITED", parseJson(deleteLimited.bodyAsText())["code"]!!.jsonPrimitive.content)
     }
 
     private companion object {

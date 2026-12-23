@@ -2,9 +2,11 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.ChannelPostCommentCreateResult
+import com.maodouchat.server.repository.ChannelPostCommentDeleteResult
 import com.maodouchat.server.repository.ChannelPostCommentError
 import com.maodouchat.server.repository.ChannelPostCommentListResult
 import com.maodouchat.server.repository.ChannelPostCommentRepository
+import com.maodouchat.server.repository.ChannelPostCommentUpdateResult
 import com.maodouchat.server.repository.UserRepository
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -12,8 +14,10 @@ import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -21,16 +25,23 @@ import kotlinx.serialization.json.put
 
 private const val MAX_COMMENT_LENGTH = 2000
 private const val POST_COMMENT_RATE_LIMIT_PER_MIN = 30
+private const val COMMENT_EDIT_RATE_LIMIT_PER_MIN = 30
+private const val COMMENT_DELETE_RATE_LIMIT_PER_MIN = 30
 
 @Serializable
 private data class CreateChannelPostCommentRequest(val text: String = "")
 
 /**
- * 频道帖子评论路由（full profile；频道讨论群第二步）。
+ * 频道帖子评论路由（full profile；频道讨论群第二步 + 编辑/删除）。
  *
- * 设计取舍：评论独立存储在 `channel_post_comments`，不向绑定讨论群镜像/注入 E2EE 消息。
- * 原因：讨论群普通消息走客户端 E2EE 发送链路，服务端不持有群成员密钥；独立存储可在零 E2EE
- * 链路改动风险下交付评论能力，并严格执行「频道须已绑定讨论群且调用者为讨论群成员」权限。
+ * 设计取舍：
+ * - 评论独立存储在 `channel_post_comments`，不向绑定讨论群镜像/注入 E2EE 消息。
+ *   原因：讨论群普通消息走客户端 E2EE 发送链路，服务端不持有群成员密钥；独立存储可在零 E2EE
+ *   链路改动风险下交付评论能力，并严格执行「频道须已绑定讨论群且调用者为讨论群成员」权限。
+ * - 编辑时间未持久化：`channel_post_comments` 表预留了 `deleted_at` 但未设 `edited_at` 列，
+ *   本轮不新增迁移；`PUT` 仅更新 `content`，响应体 `updatedAt` 返回服务端当前毫秒时间戳，
+ *   仅用于当次响应展示，不会写入数据库，也不会出现在 `GET` 列表项中。
+ * - 软删评论（`deleted_at IS NOT NULL`）不可编辑、再次删除或出现在 `GET` 列表中（均按 404 处理）。
  */
 internal fun Route.configureChannelPostCommentRoutes(
     userRepo: UserRepository,
@@ -126,6 +137,112 @@ internal fun Route.configureChannelPostCommentRoutes(
                 is ChannelPostCommentListResult.Failed -> call.respondCommentError(result.error)
             }
         }
+
+        /**
+         * 编辑频道帖子评论（仅评论作者）。
+         *
+         * 校验顺序：维护态 → 鉴权 → 暂停态 → 限流（`comment-edit:$userId` 30/min）→
+         * 路径与正文校验 → 频道存在且 CHANNEL → 已绑定讨论群 → 调用者是讨论群成员 →
+         * 帖子存在 → 评论存在且属于该 channelId/postId 且未软删 → 调用者是评论作者。
+         *
+         * 注意：编辑时间未持久化（`channel_post_comments` 无 `edited_at` 列），
+         * `updatedAt` 仅为服务端当前毫秒时间戳。
+         */
+        put("/api/channels/{channelId}/posts/{postId}/comments/{commentId}") {
+            if (call.rejectIfMaintenance()) return@put
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@put
+            if (!rateLimiter.acquire("comment-edit:$userId", maxPerMinute = COMMENT_EDIT_RATE_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@put
+            }
+            val channelId = call.requirePathParamOr400("channelId", "缺少频道 ID") ?: return@put
+            val postId = call.requirePathParamOr400("postId", "缺少帖子 ID") ?: return@put
+            val commentId = call.requirePathParamOr400("commentId", "缺少评论 ID") ?: return@put
+            if (channelId.isBlank() || postId.isBlank() || commentId.isBlank()) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
+                return@put
+            }
+            val body = call.receiveJsonOr400<CreateChannelPostCommentRequest>() ?: return@put
+            val trimmed = body.text.trim()
+            if (trimmed.length !in 1..MAX_COMMENT_LENGTH) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("评论长度需在 1..$MAX_COMMENT_LENGTH 字符之间", code = "INVALID_COMMENT"),
+                )
+                return@put
+            }
+
+            when (
+                val result = channelPostCommentRepo.updateComment(
+                    channelId = channelId,
+                    postId = postId,
+                    commentId = commentId,
+                    actorId = userId,
+                    text = trimmed,
+                )
+            ) {
+                is ChannelPostCommentUpdateResult.Updated -> call.respond(
+                    HttpStatusCode.OK,
+                    buildJsonObject {
+                        put("ok", true)
+                        put("commentId", result.commentId)
+                        put("updatedAt", result.updatedAt)
+                    },
+                )
+                is ChannelPostCommentUpdateResult.Failed -> call.respondCommentError(result.error)
+            }
+        }
+
+        /**
+         * 软删频道帖子评论（作者、频道 OWNER/ADMIN 或绑定讨论群 OWNER/ADMIN）。
+         *
+         * 校验顺序：维护态 → 鉴权 → 暂停态 → 限流（`comment-delete:$userId` 30/min）→
+         * 路径校验 → 频道存在且 CHANNEL → 已绑定讨论群 → 调用者是讨论群成员 →
+         * 帖子存在 → 评论存在且属于该 channelId/postId 且未软删 → 作者或管理员权限校验。
+         * 已软删评论再次删除返回 404 `COMMENT_NOT_FOUND`。
+         */
+        delete("/api/channels/{channelId}/posts/{postId}/comments/{commentId}") {
+            if (call.rejectIfMaintenance()) return@delete
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
+            if (!rateLimiter.acquire("comment-delete:$userId", maxPerMinute = COMMENT_DELETE_RATE_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@delete
+            }
+            val channelId = call.requirePathParamOr400("channelId", "缺少频道 ID") ?: return@delete
+            val postId = call.requirePathParamOr400("postId", "缺少帖子 ID") ?: return@delete
+            val commentId = call.requirePathParamOr400("commentId", "缺少评论 ID") ?: return@delete
+            if (channelId.isBlank() || postId.isBlank() || commentId.isBlank()) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("参数无效"))
+                return@delete
+            }
+
+            when (
+                val result = channelPostCommentRepo.deleteComment(
+                    channelId = channelId,
+                    postId = postId,
+                    commentId = commentId,
+                    actorId = userId,
+                )
+            ) {
+                is ChannelPostCommentDeleteResult.Deleted -> call.respond(
+                    HttpStatusCode.OK,
+                    buildJsonObject {
+                        put("ok", true)
+                        put("commentId", result.commentId)
+                        put("deleted", true)
+                    },
+                )
+                is ChannelPostCommentDeleteResult.Failed -> call.respondCommentError(result.error)
+            }
+        }
     }
 }
 
@@ -150,6 +267,18 @@ private suspend fun ApplicationCall.respondCommentError(error: ChannelPostCommen
         ChannelPostCommentError.PostNotFound -> respond(
             HttpStatusCode.NotFound,
             ErrorResponse("帖子不存在", code = "POST_NOT_FOUND"),
+        )
+        ChannelPostCommentError.CommentNotFound -> respond(
+            HttpStatusCode.NotFound,
+            ErrorResponse("评论不存在", code = "COMMENT_NOT_FOUND"),
+        )
+        ChannelPostCommentError.CommentAuthorRequired -> respond(
+            HttpStatusCode.Forbidden,
+            ErrorResponse("仅评论作者可编辑评论", code = "COMMENT_AUTHOR_REQUIRED"),
+        )
+        ChannelPostCommentError.CommentDeleteForbidden -> respond(
+            HttpStatusCode.Forbidden,
+            ErrorResponse("仅评论作者或管理员可删除评论", code = "COMMENT_DELETE_FORBIDDEN"),
         )
     }
 }

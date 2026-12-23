@@ -16,6 +16,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
+import org.jetbrains.exposed.sql.update
 import java.security.SecureRandom
 
 data class ChannelPostCommentItem(
@@ -31,11 +32,24 @@ sealed interface ChannelPostCommentError {
     data object DiscussionGroupNotBound : ChannelPostCommentError
     data object DiscussionGroupMemberRequired : ChannelPostCommentError
     data object PostNotFound : ChannelPostCommentError
+    data object CommentNotFound : ChannelPostCommentError
+    data object CommentAuthorRequired : ChannelPostCommentError
+    data object CommentDeleteForbidden : ChannelPostCommentError
 }
 
 sealed interface ChannelPostCommentCreateResult {
     data class Created(val commentId: String, val createdAt: Long) : ChannelPostCommentCreateResult
     data class Failed(val error: ChannelPostCommentError) : ChannelPostCommentCreateResult
+}
+
+sealed interface ChannelPostCommentUpdateResult {
+    data class Updated(val commentId: String, val updatedAt: Long) : ChannelPostCommentUpdateResult
+    data class Failed(val error: ChannelPostCommentError) : ChannelPostCommentUpdateResult
+}
+
+sealed interface ChannelPostCommentDeleteResult {
+    data class Deleted(val commentId: String) : ChannelPostCommentDeleteResult
+    data class Failed(val error: ChannelPostCommentError) : ChannelPostCommentDeleteResult
 }
 
 sealed interface ChannelPostCommentListResult {
@@ -65,8 +79,10 @@ class ChannelPostCommentRepository {
         text: String,
         now: Long = System.currentTimeMillis(),
     ): ChannelPostCommentCreateResult = serverTransaction {
-        val error = validateAccessInTx(channelId, postId, authorId)
-        if (error != null) return@serverTransaction ChannelPostCommentCreateResult.Failed(error)
+        val access = validateAccessInTx(channelId, postId, authorId)
+        if (access is AccessCheck.Denied) {
+            return@serverTransaction ChannelPostCommentCreateResult.Failed(access.error)
+        }
 
         val commentId = generateCommentId()
         ChannelPostComments.insert {
@@ -81,6 +97,91 @@ class ChannelPostCommentRepository {
         ChannelPostCommentCreateResult.Created(commentId = commentId, createdAt = now)
     }
 
+    /**
+     * 编辑频道帖子评论正文（仅限评论作者；软删评论不可编辑）。
+     *
+     * 设计取舍：`channel_post_comments` 表未设 `edited_at` 列，本轮不新增迁移；
+     * 因此**未持久化编辑时间**，仅更新 `content`，返回的 `updatedAt` 为服务端当前时间戳，仅供当次响应展示。
+     */
+    suspend fun updateComment(
+        channelId: String,
+        postId: String,
+        commentId: String,
+        actorId: String,
+        text: String,
+        now: Long = System.currentTimeMillis(),
+    ): ChannelPostCommentUpdateResult = serverTransaction {
+        val access = validateAccessInTx(channelId, postId, actorId)
+        if (access is AccessCheck.Denied) {
+            return@serverTransaction ChannelPostCommentUpdateResult.Failed(access.error)
+        }
+
+        val authorId = findActiveCommentAuthorInTx(channelId, postId, commentId)
+            ?: return@serverTransaction ChannelPostCommentUpdateResult.Failed(ChannelPostCommentError.CommentNotFound)
+        if (authorId != actorId) {
+            return@serverTransaction ChannelPostCommentUpdateResult.Failed(ChannelPostCommentError.CommentAuthorRequired)
+        }
+
+        val updated = ChannelPostComments.update(
+            where = {
+                (ChannelPostComments.id eq commentId) and
+                    (ChannelPostComments.channelId eq channelId) and
+                    (ChannelPostComments.postId eq postId) and
+                    ChannelPostComments.deletedAt.isNull()
+            },
+        ) {
+            it[ChannelPostComments.content] = text
+        }
+        if (updated == 0) {
+            return@serverTransaction ChannelPostCommentUpdateResult.Failed(ChannelPostCommentError.CommentNotFound)
+        }
+        ChannelPostCommentUpdateResult.Updated(commentId = commentId, updatedAt = now)
+    }
+
+    /**
+     * 软删频道帖子评论（写入 `deleted_at = now`）。
+     *
+     * 权限：评论作者，或频道 OWNER/ADMIN，或绑定讨论群 OWNER/ADMIN。
+     * 已软删评论不可再次删除，返回 [ChannelPostCommentError.CommentNotFound]（404）。
+     */
+    suspend fun deleteComment(
+        channelId: String,
+        postId: String,
+        commentId: String,
+        actorId: String,
+        now: Long = System.currentTimeMillis(),
+    ): ChannelPostCommentDeleteResult = serverTransaction {
+        val access = validateAccessInTx(channelId, postId, actorId)
+        if (access is AccessCheck.Denied) {
+            return@serverTransaction ChannelPostCommentDeleteResult.Failed(access.error)
+        }
+        val discussionGroupId = (access as AccessCheck.Allowed).discussionGroupId
+
+        val authorId = findActiveCommentAuthorInTx(channelId, postId, commentId)
+            ?: return@serverTransaction ChannelPostCommentDeleteResult.Failed(ChannelPostCommentError.CommentNotFound)
+        val canDelete = authorId == actorId ||
+            isOwnerOrAdminInTx(channelId, actorId) ||
+            isOwnerOrAdminInTx(discussionGroupId, actorId)
+        if (!canDelete) {
+            return@serverTransaction ChannelPostCommentDeleteResult.Failed(ChannelPostCommentError.CommentDeleteForbidden)
+        }
+
+        val updated = ChannelPostComments.update(
+            where = {
+                (ChannelPostComments.id eq commentId) and
+                    (ChannelPostComments.channelId eq channelId) and
+                    (ChannelPostComments.postId eq postId) and
+                    ChannelPostComments.deletedAt.isNull()
+            },
+        ) {
+            it[ChannelPostComments.deletedAt] = now
+        }
+        if (updated == 0) {
+            return@serverTransaction ChannelPostCommentDeleteResult.Failed(ChannelPostCommentError.CommentNotFound)
+        }
+        ChannelPostCommentDeleteResult.Deleted(commentId = commentId)
+    }
+
     suspend fun listComments(
         channelId: String,
         postId: String,
@@ -89,8 +190,10 @@ class ChannelPostCommentRepository {
         before: Long? = null,
         beforeId: String? = null,
     ): ChannelPostCommentListResult = serverTransaction {
-        val error = validateAccessInTx(channelId, postId, viewerId)
-        if (error != null) return@serverTransaction ChannelPostCommentListResult.Failed(error)
+        val access = validateAccessInTx(channelId, postId, viewerId)
+        if (access is AccessCheck.Denied) {
+            return@serverTransaction ChannelPostCommentListResult.Failed(access.error)
+        }
 
         val clampedLimit = limit.coerceIn(1, MAX_LIMIT)
         val baseCondition = (ChannelPostComments.channelId eq channelId) and
@@ -131,19 +234,24 @@ class ChannelPostCommentRepository {
         ChannelPostCommentListResult.Page(comments = page, hasMore = hasMore)
     }
 
+    private sealed interface AccessCheck {
+        data class Allowed(val discussionGroupId: String) : AccessCheck
+        data class Denied(val error: ChannelPostCommentError) : AccessCheck
+    }
+
     private fun validateAccessInTx(
         channelId: String,
         postId: String,
         actorId: String,
-    ): ChannelPostCommentError? {
+    ): AccessCheck {
         val channelType = Chats.select(Chats.chatType)
             .where { Chats.id eq channelId }
             .limit(1)
             .firstOrNull()
             ?.get(Chats.chatType)
-            ?: return ChannelPostCommentError.ChannelNotFound
+            ?: return AccessCheck.Denied(ChannelPostCommentError.ChannelNotFound)
         if (channelType != ChatType.CHANNEL) {
-            return ChannelPostCommentError.NotAChannel
+            return AccessCheck.Denied(ChannelPostCommentError.NotAChannel)
         }
 
         val discussionGroupId = ChannelDiscussionLinks.select(ChannelDiscussionLinks.groupId)
@@ -151,7 +259,7 @@ class ChannelPostCommentRepository {
             .limit(1)
             .firstOrNull()
             ?.get(ChannelDiscussionLinks.groupId)
-            ?: return ChannelPostCommentError.DiscussionGroupNotBound
+            ?: return AccessCheck.Denied(ChannelPostCommentError.DiscussionGroupNotBound)
 
         val isGroupMember = ChatParticipants.select(ChatParticipants.userId)
             .where {
@@ -161,14 +269,39 @@ class ChannelPostCommentRepository {
             .limit(1)
             .any()
         if (!isGroupMember) {
-            return ChannelPostCommentError.DiscussionGroupMemberRequired
+            return AccessCheck.Denied(ChannelPostCommentError.DiscussionGroupMemberRequired)
         }
 
         if (!postExistsAndNotDeletedInTx(channelId, postId)) {
-            return ChannelPostCommentError.PostNotFound
+            return AccessCheck.Denied(ChannelPostCommentError.PostNotFound)
         }
-        return null
+        return AccessCheck.Allowed(discussionGroupId = discussionGroupId)
     }
+
+    private fun findActiveCommentAuthorInTx(
+        channelId: String,
+        postId: String,
+        commentId: String,
+    ): String? = ChannelPostComments.select(ChannelPostComments.authorId)
+        .where {
+            (ChannelPostComments.id eq commentId) and
+                (ChannelPostComments.channelId eq channelId) and
+                (ChannelPostComments.postId eq postId) and
+                ChannelPostComments.deletedAt.isNull()
+        }
+        .limit(1)
+        .firstOrNull()
+        ?.get(ChannelPostComments.authorId)
+
+    private fun isOwnerOrAdminInTx(chatId: String, userId: String): Boolean =
+        ChatParticipants.select(ChatParticipants.role)
+            .where {
+                (ChatParticipants.chatId eq chatId) and
+                    (ChatParticipants.userId eq userId)
+            }
+            .limit(1)
+            .firstOrNull()
+            ?.get(ChatParticipants.role) in ADMIN_ROLES
 
     /**
      * 校验帖子归属该频道且未删除：

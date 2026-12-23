@@ -135,12 +135,16 @@ class ApiRouteSetInvarianceTest {
          * 此处同步移除这 3 条字面量（257 → 254，运行时 592 基线不变）；
          * Batch 37 将 4 条 Bot 群邀请链接路由 `exportChatInviteLink`/`revokeChatInviteLink`/
          * `getInviteLink`/`getChatInviteLink` 收敛至 `BOT_INVITE_LINK_TABLE` 的 `get/post(spec.path)`，
-         * 此处同步移除这 4 条字面量（254 → 250，运行时 592 基线不变））。
+         * 此处同步移除这 4 条字面量（254 → 250，运行时 592 基线不变）；
+         * 2026-12 新增频道帖子评论编辑与删除两条端点：
+         * `PUT/DELETE /api/channels/{channelId}/posts/{postId}/comments/{commentId}`，
+         * 源码字面量基线 250 → 252，运行时快照 592 → 594）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
             "DELETE /api/attachments/{id}",
             "DELETE /api/bots/{botId}",
+            "DELETE /api/channels/{channelId}/posts/{postId}/comments/{commentId}",
             "DELETE /api/channels/{chatId}/discussion-group",
             "DELETE /api/chats/{chatId}/members/{memberId}",
             "DELETE /api/chats/{id}",
@@ -364,6 +368,7 @@ class ApiRouteSetInvarianceTest {
             "PUT /api/attachment-uploads/{id}",
             "PUT /api/bots/{botId}/enabled",
             "PUT /api/bots/{botId}/webhook",
+            "PUT /api/channels/{channelId}/posts/{postId}/comments/{commentId}",
             "PUT /api/channels/{chatId}/discussion-group",
             "PUT /api/chat-folders",
             "PUT /api/chats/{chatId}/announcement",
