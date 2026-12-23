@@ -140,4 +140,98 @@ class ActivityPubTwoInstanceLoopTest {
         assertEquals(1, pump.delivered, "Accept 必须真的被投递成功（B 侧返回 202）")
         assertEquals(0, service.backlog())
     }
+
+    /**
+     * 反方向：A 主动关注 B 的频道 → B 回 Accept → A 解析出 Accepted(accept)。
+     *
+     * 这条用例的作用不只是覆盖 `followRemote`：它把**出站 Follow → 对端 Accept → 本端解析 Accept**
+     * 整条链路走通，而这正是 `parseAccept` 里最容易搞错方向的地方（Round 225 就修过一次）。
+     */
+    @Test
+    fun `followRemote from A is accepted by B and the Accept comes back to A`() = runBlocking {
+        val keyA = newKey()
+        val keyB = newKey()
+
+        val actorA = "https://a.test/users/alice"
+        val keyIdA = "$actorA#main-key"
+        val inboxA = "https://a.test/users/alice/inbox"
+        val channelB = "https://b.test/ap/channels/news"
+        val keyIdB = "$channelB#main-key"
+        val inboxB = "https://b.test/ap/channels/news/inbox"
+
+        val docs = mapOf(
+            actorA to actorDoc(actorA, keyIdA, pemOf(keyA), inboxA),
+            channelB to actorDoc(channelB, keyIdB, pemOf(keyB), inboxB),
+        )
+        fun resolver() = ActivityPubRemoteKeyResolver(
+            fetch = { uri -> docs[uri]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("no doc $uri")) },
+            clock = { now },
+        )
+        val processorA = ActivityPubInboxProcessor(
+            localBaseUrl = "https://a.test",
+            resolveKey = resolver()::resolve,
+            replayGuard = ActivityPubReplayGuard(clock = { now }),
+            clock = { now },
+        )
+        val processorB = ActivityPubInboxProcessor(
+            localBaseUrl = "https://b.test",
+            resolveKey = resolver()::resolve,
+            replayGuard = ActivityPubReplayGuard(clock = { now }),
+            clock = { now },
+        )
+
+        // A 侧：followRemote 生成 Follow 并投给 B；B 的处理结果在"网络"里被捕获
+        var bSaw: ActivityPubInboxProcessor.Outcome? = null
+        val queueA = InMemoryActivityPubDeliveryQueue()
+        val senderA = ActivityPubHttpSender(
+            keyId = keyIdA,
+            privateKey = { keyA.private },
+            hostFor = { uri -> runCatching { java.net.URI(uri).host }.getOrNull() },
+            dateHeader = { date },
+            post = { uri, headers, body ->
+                val path = runCatching { java.net.URI(uri).rawPath }.getOrNull().orEmpty()
+                val outcome = processorB.process("POST", path, headers, body)
+                bSaw = outcome
+                when (outcome) {
+                    is ActivityPubInboxProcessor.Outcome.Accepted -> 202
+                    is ActivityPubInboxProcessor.Outcome.Rejected -> 401
+                }
+            },
+        )
+        val serviceA = ActivityPubFederationService(
+            queue = queueA,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queueA, sender = senderA.sender(), clock = { now }, jitter = { 0.0 }),
+            inboxProcessor = processorA,
+            actorInboxResolver = { actorUri -> docs[actorUri]?.let { com.maodouchat.server.plugins.ActivityPubActivities.parseActorInbox(it) } },
+            clock = { now },
+        )
+
+        assertTrue(serviceA.followRemote(channelB, actorA, "https://a.test/f/9"), "应能把 Follow 入队")
+        assertEquals(1, serviceA.pumpDeliveries().delivered, "Follow 必须真的投到 B（B 返回 202）")
+        val accepted = assertIs<ActivityPubInboxProcessor.Outcome.Accepted>(bSaw, "B 应接受 A 的 Follow")
+
+        val queueB = InMemoryActivityPubDeliveryQueue()
+        val senderB = ActivityPubHttpSender(
+            keyId = keyIdB,
+            privateKey = { keyB.private },
+            hostFor = { uri -> runCatching { java.net.URI(uri).host }.getOrNull() },
+            dateHeader = { date },
+            post = { uri, headers, body ->
+                val path = runCatching { java.net.URI(uri).rawPath }.getOrNull().orEmpty()
+                when (processorA.process("POST", path, headers, body)) {
+                    is ActivityPubInboxProcessor.Outcome.Accepted -> 202
+                    is ActivityPubInboxProcessor.Outcome.Rejected -> 401
+                }
+            },
+        )
+        val serviceB = ActivityPubFederationService(
+            queue = queueB,
+            deliveryWorker = ActivityPubDeliveryWorker(queue = queueB, sender = senderB.sender(), clock = { now }, jitter = { 0.0 }),
+            inboxProcessor = processorB,
+            actorInboxResolver = { actorUri -> docs[actorUri]?.let { com.maodouchat.server.plugins.ActivityPubActivities.parseActorInbox(it) } },
+            clock = { now },
+        )
+        assertTrue(serviceB.acceptFollow(assertNotNull(accepted.follow), channelB, "https://b.test/ap/accept/9"))
+        assertEquals(1, serviceB.pumpDeliveries().delivered, "Accept 必须真的投回 A")
+    }
 }
