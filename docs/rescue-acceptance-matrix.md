@@ -74,7 +74,7 @@
 | server 全量 | **1542 tests / 0 failed**（349 + 35 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **25 suites / 70 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6390 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:app:testDebugUnitTest` | **6395 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1451 tests / 0 failed** | `./gradlew :core:test` |
 | `:domain:core:test` | **6939 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
