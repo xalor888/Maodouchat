@@ -17,6 +17,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "server/src/main/kotlin/com/maodouchat/server/repository/UserSyncRepository.kt"
 CORE = ROOT / "core/model/src/main/kotlin/com/maodouchat/core/realtime/SyncEventModels.kt"
 
+# 两组需要逐字对齐的契约：(说明, 服务端文件, 服务端 object, core 文件, core object)
+PAIRS = (
+    ("事件类型", SERVER, "UserEventKind", CORE, "SyncEventKind"),
+    ("payloadRef 子类型", SERVER, "UserEventPayloadRef", CORE, "SyncPayloadRef"),
+)
+
 PAIR = re.compile(r'const val ([A-Z][A-Z0-9_]*)\s*=\s*"([^"]*)"')
 
 
@@ -42,37 +48,41 @@ def collect(path: Path, object_name: str) -> dict[str, str]:
 
 def main() -> int:
     failed = False
-    for path in (SERVER, CORE):
-        if not path.exists():
-            print(f"FAIL: 缺少文件 {path.relative_to(ROOT)}", file=sys.stderr)
-            return 1
+    for _, server_path, _, core_path, _ in PAIRS:
+        for path in (server_path, core_path):
+            if not path.exists():
+                print(f"FAIL: 缺少文件 {path.relative_to(ROOT)}", file=sys.stderr)
+                return 1
 
-    server = collect(SERVER, "UserEventKind")
-    core = collect(CORE, "SyncEventKind")
+    for label, server_path, server_obj, core_path, core_obj in PAIRS:
+        server = collect(server_path, server_obj)
+        core = collect(core_path, core_obj)
 
-    if not server or not core:
-        print("FAIL: 常量集合为空（正则未匹配？）", file=sys.stderr)
-        return 1
+        if not server or not core:
+            print(f"FAIL: [{label}] 常量集合为空（正则未匹配？）", file=sys.stderr)
+            failed = True
+            continue
 
-    only_server = sorted(set(server) - set(core))
-    only_core = sorted(set(core) - set(server))
-    mismatched = sorted(k for k in set(server) & set(core) if server[k] != core[k])
+        only_server = sorted(set(server) - set(core))
+        only_core = sorted(set(core) - set(server))
+        mismatched = sorted(k for k in set(server) & set(core) if server[k] != core[k])
 
-    for k in only_server:
-        print(f"FAIL: `{k}` 只在服务端 `UserEventKind` 中声明", file=sys.stderr)
-        failed = True
-    for k in only_core:
-        print(f"FAIL: `{k}` 只在 core `SyncEventKind` 中声明", file=sys.stderr)
-        failed = True
-    for k in mismatched:
-        print(f"FAIL: `{k}` 取值不一致 server={server[k]!r} core={core[k]!r}", file=sys.stderr)
-        failed = True
+        for k in only_server:
+            print(f"FAIL: [{label}] `{k}` 只在服务端 `{server_obj}` 中声明", file=sys.stderr)
+            failed = True
+        for k in only_core:
+            print(f"FAIL: [{label}] `{k}` 只在 core `{core_obj}` 中声明", file=sys.stderr)
+            failed = True
+        for k in mismatched:
+            print(f"FAIL: [{label}] `{k}` 取值不一致 server={server[k]!r} core={core[k]!r}", file=sys.stderr)
+            failed = True
+
+        if not failed:
+            print(f"PASS: {label}常量对齐（{len(server)} 个：{', '.join(sorted(server))}）")
 
     if failed:
         print("[event-kind] 有未通过项", file=sys.stderr)
         return 1
-
-    print(f"PASS: 事件类型常量对齐（{len(server)} 个：{', '.join(sorted(server))}）")
     return 0
 
 

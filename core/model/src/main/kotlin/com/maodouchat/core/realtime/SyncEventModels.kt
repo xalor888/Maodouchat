@@ -57,3 +57,18 @@ data class SyncAckRequest(
 data class SyncAckResponse(
     val pts: Long,
 )
+
+/**
+ * 统一用户事件 `payloadRef` 子类型常量（与服务端 `com.maodouchat.server.repository.UserEventPayloadRef`
+ * 逐字对齐；由 `scripts/check-event-kind-alignment.py` 强制校验，改名会在 CI 直接失败）。
+ *
+ * 客户端目前**没有**按这些子类型分支处理（只把 `CONVERSATION` 事件当作「快照需失效」的轻量信号），
+ * 常量在此是**契约声明**：将来若要区分「成员变更 / 元数据变更 / 会话新建」去做不同 UI，
+ * 直接引用这些常量即可，不要写字符串字面量。
+ */
+object SyncPayloadRef {
+    const val MEMBERSHIP_CHANGED = "membership_changed"
+    const val METADATA_CHANGED = "metadata_changed"
+    const val PRESENCE = "presence"
+    const val CREATED = "created"
+}

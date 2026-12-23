@@ -151,7 +151,8 @@ grep -rn "membership_changed\|metadata_changed" app/src/main/java core --include
 也就是说**这些子类型只在服务端存在**，`core` 没有对齐常量，客户端也没有按 `payloadRef` 分支处理。
 注释已改为明确区分「协议能力」与「客户端已实现」，避免下一位维护者误判。
 
-**要做的话分两步**（都不大）：
-1. 在 `core` 的 `SyncEventKind` 旁新增 `SyncPayloadRef` 常量对象，取值与服务端逐字一致；
-2. 把 `scripts/check-event-kind-alignment.py` 扩展成同时校验这两组常量（脚本已支持任意 object 对，扩一个 `(server UserPayloadRef, core SyncPayloadRef)` 即可）；
+**进度**：第 1、2 步已完成（`SyncPayloadRef` 已加、门禁已扩为 `PAIRS` 表驱动并有负向实测），
+只剩第 3 步（客户端按子类型分支）：
+1. ~~core 新增 `SyncPayloadRef` 常量对象~~ ✅
+2. ~~对齐门禁扩展到第二组~~ ✅
 3. 客户端在 `AppSyncEventListener` 里按 `payloadRef` 分支：成员变更→失效会话快照（与 `CONVERSATION` 同款轻量刷新）、`presence`→已有处理路径。
