@@ -10,6 +10,7 @@ import com.maodouchat.server.repository.ChannelPostCommentUpdateResult
 import com.maodouchat.server.repository.UserEventKind
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.UserSyncRepository
+import com.maodouchat.server.repository.findByUsername
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
@@ -83,12 +84,30 @@ internal fun Route.configureChannelPostCommentRoutes(
                     // 客户端可从统一的 /api/v2/sync 流里拿到并提示「有新评论」。
                     // 通知失败不应影响评论本身（评论已落库），因此 best-effort 且吞掉异常。
                     runCatching {
-                        channelPostCommentRepo
-                            .channelAdminUserIds(channelId)
+                        val adminIds = channelPostCommentRepo.channelAdminUserIds(channelId)
+                        adminIds
                             .filter { it != userId }
                             .forEach { adminId ->
                                 userSyncRepository.recordEvent(
                                     userId = adminId,
+                                    kind = UserEventKind.CHANNEL_COMMENT,
+                                    conversationId = channelId,
+                                    payloadRef = result.commentId,
+                                )
+                            }
+                        // B7 @提及：把「@username」解析成用户后单独通知。
+                        // - 作者本人不通知（自己提到自己没意义）；
+                        // - 已作为管理员通知过的不重复写事件（避免同一人收两条）；
+                        // - 单个用户名解析失败/不存在直接跳过，绝不影响评论落库。
+                        val alreadyNotified = adminIds.toMutableSet().apply { add(userId) }
+                        ChannelCommentMentions.parse(trimmed)
+                            .mapNotNull { handle -> runCatching { userRepo.findByUsername(handle) }.getOrNull()?.id }
+                            .filter { it !in alreadyNotified }
+                            .distinct()
+                            .forEach { mentionedId ->
+                                alreadyNotified += mentionedId
+                                userSyncRepository.recordEvent(
+                                    userId = mentionedId,
                                     kind = UserEventKind.CHANNEL_COMMENT,
                                     conversationId = channelId,
                                     payloadRef = result.commentId,
