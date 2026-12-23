@@ -253,7 +253,7 @@ eventLoopGroupProxy-4-1 BLOCKED
 | `repository/BotLifecycleState.kt`（2） | `setEnabled`:32 | plugins/bot/BotManagementSettingsRoutes.kt |
 | `repository/BotTokenRotation.kt`（1） | `regenerateToken`:16 | plugins/bot/BotManagementSettingsRoutes.kt |
 | `repository/BotWebhook.kt`（1） | `getTokenHash`:11 | plugins/developer/DeveloperWebhookTestRoutes.kt |
-| `repository/BotWebhookConfig.kt`（2） | `setWebhook`:19<br>`setWebhookByToken`:41 | plugins/bot/BotManagementSettingsRoutes.kt<br>plugins/bot/BotWebhookRouting.kt |
+| `repository/BotWebhookConfig.kt`（2） | `setWebhook`:19<br>`setWebhookByToken`:41 | plugins/bot/BotManagementSettingsRoutes.kt<br>plugins/bot/assembly/BotCoreRouting.kt（批次 41 后直连 `BOT_WEBHOOK_TABLE`；原 `BotWebhookRouting.kt` 已删除） |
 | `repository/ConversationQueryLookups.kt`（4） | `getGroupInviteTokenState`:24<br>`getById`:37<br>`shareConversation`:86 | plugins/bot/BotMediaGroupInviteRoutes.kt:44<br>plugins/attachment/AttachmentDirectUploadRoutes.kt:40<br>plugins/RoutingSignalHelpers.kt:81 |
 | `repository/FriendRequestIssuing.kt`（3） | `sendRequest`:29<br>`sendRequest`:82<br>`cancelRequest`:101 | plugins/friend/FriendRequestSendRoutes.kt:46<br>plugins/friend/FriendRequestDecisionRoutes.kt:47 |
 | `repository/FriendRequestQueries.kt`（2） | `listIncoming`:15<br>`listOutgoing`:29 | plugins/friend/FriendRequestQueryRoutes.kt:21<br>plugins/friend/FriendRequestQueryRoutes.kt:28 |
