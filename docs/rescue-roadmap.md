@@ -41,7 +41,7 @@
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
 | A1 尾数（20 个单路由文件） | 无 | 纯收益但边际很低（每文件仅省 20–60 行），可最后一次扫尾 |
-| B1 频道侧「关注对端」入口 | 需频道设置页 UI 设计 | 协议 `followRemote` 已就绪，缺调用方 |
+| B1 频道侧「关注对端」入口 | — | **已完成**（`01c60240a`：`POST /api/channels/{chatId}/federation-follow`，授权先于功能开关；4 条 route 测试）；客户端 UI 入口仍未做 |
 | B2 Matrix S2S | **需真实 homeserver** | 本机无 |
 | B3 Mini App 客户端容器 | 需 WebView 沙箱方案 + 真机 | 本机无真机；设计需先定 bridge 攻击面 |
 | B4 真单**文件**二进制 | **需 GraalVM native-image** | 本机未安装 |
