@@ -115,7 +115,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 |---|---|---|---|
 | 1 | Phase 2 核心重构 | **主体完成** | 模块 12 → **4**（`verify-fast` 已断言）；bot 表驱动 **200 条 / 27 表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`；`ChatDetailViewModel` 631→566、`WebRTCManager` 1189→395、`MaodouchatApp` 663→599；plugins 物理子包（313 文件 R100）+ **`bot/parse` 真实 package**（`8dfe13a89`）。**剩余**：`bot/routes/` 每个文件仅剩 1 条（≈19 个，边际收益低）、`bot/table` 的 package 迁移按成本复盘暂缓 |
 | 2 | Phase 4 统一事件流 | **完成** | 迁移 v17/v18 + `/api/v2/sync(/ack)` + 保留窗口与索引（真库 468×）+ **实网 e2e 51 断言** |
-| 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + **三档徽标** + **B5 非对称签名全链路** `00759dd42`→`6e33ff715`）、Inline Query（服务端+客户端）、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板/已编辑/**评论数**/**通知**/**实时刷新**）、联邦发现层（webfinger+actor+outbox+followers）、lite 单容器、自包含产物、**B8 镜像决策层+执行层**（接线待做）。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
+| 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + **三档徽标** + **B5 非对称签名全链路** `00759dd42`→`6e33ff715`）、Inline Query（服务端+客户端）、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板/已编辑/**评论数**/**通知**/**实时刷新**）、联邦发现层（webfinger+actor+outbox+followers）、lite 单容器、自包含产物、**B8 讨论群镜像已完成**（`7d78816d4`：客户端手动分享，全链路接线）。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
 | 4 | Matrix 分支收尾 | **✅ 已关闭**（`3ff1aeca8`） | 真实 `--no-ff` 合并；冲突取我方版本后**零内容差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **0** |
 | 5 | OIDC SSRF / JWKS 冷却 | **已修** | `d3f950517`：请求前 DNS 解析全地址校验 + `jwksForceRefreshCooldownMs` 30s |
 | 6 | Android OIDC 回调持久化 | **已修** | `290a62300` / `1f2eb9980`：prefs 持久化 + 一次性消费 + 跨进程恢复测试 |
