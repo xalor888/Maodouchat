@@ -1,6 +1,7 @@
 package com.maodouchat.server.plugins
 
 import java.security.KeyFactory
+import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
@@ -116,4 +117,53 @@ internal object ActivityPubSignature {
 
     private const val PEM_BEGIN = "-----BEGIN PUBLIC KEY-----"
     private const val PEM_END = "-----END PUBLIC KEY-----"
+
+    /**
+     * 校验 `Digest` 头对 **body 字节** 的完整性（B1 第二片）。
+     *
+     * 支持 `SHA-256=<base64>`（大小写不敏感的前缀，允许逗号分隔多个算法，取 SHA-256 那条）；
+     * 缺失、算法不支持、Base64 非法、长度不符**一律 false**；比对用常量时间。
+     *
+     * 注意：验签只覆盖被引用的头，**不覆盖 body**——所以不校验 Digest 的话，
+     * 签名正确的请求仍可被篡改正文。这就是本函数存在的理由。
+     */
+    fun verifyDigest(body: ByteArray, digestHeader: String?): Boolean {
+        if (digestHeader.isNullOrBlank()) return false
+        val sha256Entry = digestHeader.split(',')
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("SHA-256=", ignoreCase = true) }
+            ?: return false
+        val declared = runCatching {
+            Base64.getDecoder().decode(sha256Entry.substringAfter('=').trim())
+        }.getOrNull() ?: return false
+        if (declared.size != SHA256_BYTES) return false
+        val actual = MessageDigest.getInstance("SHA-256").digest(body)
+        return MessageDigest.isEqual(actual, declared)
+    }
+
+    private const val SHA256_BYTES = 32
+
+    /**
+     * `Date` 头时钟偏移检查（B1 第二片）：解析 RFC 1123 时间并与 [nowMillis] 比较，
+     * 超出 [toleranceSeconds] 即判失败。解析失败同样 false（fail-closed）。
+     *
+     * 这只能削弱重放窗口，**不能替代** nonce/去重表——见 KDoc 的边界说明。
+     */
+    fun isClockSkewAcceptable(
+        dateHeader: String?,
+        nowMillis: Long,
+        toleranceSeconds: Long = DEFAULT_CLOCK_TOLERANCE_SECONDS,
+    ): Boolean {
+        if (dateHeader.isNullOrBlank() || toleranceSeconds <= 0) return false
+        val parsed = runCatching {
+            java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
+                .parse(dateHeader.trim())
+                .let { java.time.ZonedDateTime.from(it) }
+        }.getOrNull() ?: return false
+        val deltaMillis = kotlin.math.abs(parsed.toInstant().toEpochMilli() - nowMillis)
+        return deltaMillis <= toleranceSeconds * 1000L
+    }
+
+    /** 允许的时钟偏移（秒）：5 分钟，与多数实现一致。 */
+    const val DEFAULT_CLOCK_TOLERANCE_SECONDS: Long = 300L
 }

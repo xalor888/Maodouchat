@@ -94,4 +94,41 @@ class ActivityPubSignatureTest {
 
         assertTrue(ActivityPubSignature.verify(pem, signingString, signature))
     }
+
+    @Test
+    fun `digest check accepts a correct sha256 header and rejects tampered body`() {
+        val body = """{"type":"Follow"}""".toByteArray()
+        val digest = "SHA-256=" + Base64.getEncoder().encodeToString(
+            java.security.MessageDigest.getInstance("SHA-256").digest(body),
+        )
+
+        assertTrue(ActivityPubSignature.verifyDigest(body, digest))
+        assertTrue(ActivityPubSignature.verifyDigest(body, "sha-256=$digest".substringAfter('=')))
+        assertFalse(ActivityPubSignature.verifyDigest("""{"type":"Undo"}""".toByteArray(), digest), "body 被改必须失败")
+    }
+
+    @Test
+    fun `digest check fails closed on missing unsupported or malformed headers`() {
+        val body = "x".toByteArray()
+        assertFalse(ActivityPubSignature.verifyDigest(body, null))
+        assertFalse(ActivityPubSignature.verifyDigest(body, ""))
+        assertFalse(ActivityPubSignature.verifyDigest(body, "MD5=abc"))
+        assertFalse(ActivityPubSignature.verifyDigest(body, "SHA-256=not-base64!"))
+        assertFalse(ActivityPubSignature.verifyDigest(body, "SHA-256=" + Base64.getEncoder().encodeToString(ByteArray(8))))
+    }
+
+    @Test
+    fun `clock skew accepts recent dates and rejects stale or unparsable ones`() {
+        val now = java.time.Instant.parse("2026-12-23T12:00:00Z")
+        val formatter = java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
+        fun at(offsetSeconds: Long): String =
+            formatter.format(java.time.ZonedDateTime.ofInstant(now.plusSeconds(offsetSeconds), java.time.ZoneOffset.UTC))
+
+        assertTrue(ActivityPubSignature.isClockSkewAcceptable(at(0), now.toEpochMilli()))
+        assertTrue(ActivityPubSignature.isClockSkewAcceptable(at(299), now.toEpochMilli()))
+        assertFalse(ActivityPubSignature.isClockSkewAcceptable(at(301), now.toEpochMilli()))
+        assertFalse(ActivityPubSignature.isClockSkewAcceptable(at(-301), now.toEpochMilli()))
+        assertFalse(ActivityPubSignature.isClockSkewAcceptable("not a date", now.toEpochMilli()))
+        assertFalse(ActivityPubSignature.isClockSkewAcceptable(null, now.toEpochMilli()))
+    }
 }
