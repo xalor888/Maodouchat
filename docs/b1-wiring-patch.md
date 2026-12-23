@@ -55,9 +55,22 @@ val federationService: ActivityPubFederationService? =
     } else null
 ```
 
-> ⚠️ `inboxProcessor` 需要 `ActivityPubInboxProcessor(localBaseUrl, resolveKey, replayGuard)`，
-> 其中 `resolveKey` 用 `ActivityPubRemoteKeyResolver(fetch = { uri -> httpGet(uri) }).resolve(keyId)`。
-> 这一处是唯一还需要写几行的地方（把 `HttpClient.get` 的结果转成 `Result<String>`）。
+`inboxProcessor` 现在也**无需自己写**了（Round 217 补齐）：
+
+```kotlin
+val keyFetcher = ActivityPubKeyFetcher(get = { uri ->
+    val resp = http.get(uri)
+    resp.status.value to resp.bodyAsText()
+})
+val keyResolver = ActivityPubRemoteKeyResolver(fetch = keyFetcher.fetcher())
+val inboxProcessor = ActivityPubInboxProcessor(
+    localBaseUrl = ServerConfig.baseUrl.trimEnd('/'),
+    resolveKey = keyResolver::resolve,
+    replayGuard = ActivityPubReplayGuard(),
+)
+```
+
+把上面的 `inboxProcessor = null` 换成这个实例即可。
 
 ## 3. 起周期投递循环（DB 就绪之后）
 
