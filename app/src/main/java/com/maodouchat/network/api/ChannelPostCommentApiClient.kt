@@ -20,6 +20,7 @@ data class ChannelPostCommentDto(
     val authorId: String,
     val text: String,
     val createdAt: Long,
+    val editedAt: Long? = null,
 )
 
 @Serializable
@@ -49,7 +50,7 @@ data class UpdateChannelPostCommentRequest(
 data class UpdateChannelPostCommentResponse(
     val ok: Boolean = false,
     val commentId: String = "",
-    val updatedAt: Long = 0L,
+    val updatedAt: Long? = null,
 )
 
 @Serializable
@@ -71,7 +72,7 @@ data class CreatedChannelPostComment(
 
 data class UpdatedChannelPostComment(
     val commentId: String,
-    val updatedAt: Long,
+    val updatedAt: Long? = null,
 )
 
 data class DeletedChannelPostComment(

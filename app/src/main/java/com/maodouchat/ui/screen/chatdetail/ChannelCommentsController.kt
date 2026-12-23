@@ -60,8 +60,9 @@ data class ChannelCommentsUiState(
  * reload. This keeps feedback immediate and preserves loaded pagination pages.
  *
  * Post-edit / post-delete update strategy:
- * Edit replaces the matching comment's text in place (preserving order and without exposing an
- * "edited" badge since `updatedAt` is not persisted in GET). Delete removes the item in place.
+ * Edit replaces the matching comment's `text` and `editedAt` in place (preserving order and
+ * `createdAt`; falling back to local current time if the PUT response omits `updatedAt`).
+ * Delete removes the item in place.
  */
 class ChannelCommentsController(
     private val channelId: String,
@@ -71,6 +72,7 @@ class ChannelCommentsController(
     private val tokenProvider: () -> String,
     private val scope: CoroutineScope,
     private val pageSize: Int = ChannelPostCommentApiClient.DEFAULT_LIMIT,
+    private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
     private val _state = MutableStateFlow(ChannelCommentsUiState())
     val state: StateFlow<ChannelCommentsUiState> = _state.asStateFlow()
@@ -335,11 +337,12 @@ class ChannelCommentsController(
                 ) {
                     is ChannelPostCommentOutcome.Success -> {
                         val updatedId = outcome.value.commentId.ifBlank { targetId }
+                        val editedAt = outcome.value.updatedAt?.takeIf { it > 0L } ?: nowMs()
                         _state.update { current ->
                             current.copy(
                                 comments = current.comments.map { item ->
                                     if (item.id == updatedId || item.id == targetId) {
-                                        item.copy(text = trimmed)
+                                        item.copy(text = trimmed, editedAt = editedAt)
                                     } else {
                                         item
                                     }

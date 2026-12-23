@@ -548,7 +548,7 @@ class ChannelCommentsTest {
         assertEquals(1, api.updateCalls.size)
         assertEquals("cmt_2", api.updateCalls.single().commentId)
         assertEquals("Updated second", api.updateCalls.single().text)
-        assertEquals(listOf(c1, c2.copy(text = "Updated second"), c3), state.comments)
+        assertEquals(listOf(c1, c2.copy(text = "Updated second", editedAt = 4000L), c3), state.comments)
         assertFalse(state.isEditing)
         assertNull(state.editingCommentId)
         assertEquals("", state.draft)
@@ -760,6 +760,7 @@ class ChannelCommentsTest {
         assertFalse(controller.state.value.isSubmitting)
         assertFalse(controller.state.value.isEditing)
         assertEquals("One updated", controller.state.value.comments.first().text)
+        assertEquals(5000L, controller.state.value.comments.first().editedAt)
 
         controller.deleteComment(c1.id)
         runCurrent()
@@ -810,5 +811,140 @@ class ChannelCommentsTest {
             listOf("api", "channels", "ch_1", "posts", "post_1", "comments", "cmt/1"),
             captured[1].url.pathSegments,
         )
+    }
+
+    @Test
+    fun `api client parses editedAt value null and omitted and optional put updatedAt`() = runTest {
+        val client = ChannelPostCommentApiClient(
+            baseUrl = { "https://example.test" },
+            execute = { req ->
+                when (req.method) {
+                    "GET" -> Result.success(
+                        """
+                        {
+                          "comments": [
+                            {"id":"cmt_edited","authorId":"u_1","text":"Edited","createdAt":3000,"editedAt":9001},
+                            {"id":"cmt_null","authorId":"u_2","text":"Unedited null","createdAt":2000,"editedAt":null},
+                            {"id":"cmt_omitted","authorId":"u_3","text":"Unedited omitted","createdAt":1000}
+                          ],
+                          "hasMore": false
+                        }
+                        """.trimIndent()
+                    )
+                    "PUT" -> Result.success("""{"ok":true,"commentId":"cmt_edited"}""")
+                    else -> error("unexpected method ${req.method}")
+                }
+            },
+        )
+
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "u_1",
+            api = client,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            nowMs = { 7777L },
+        )
+
+        controller.loadInitial()
+        runCurrent()
+
+        val loaded = controller.state.value.comments
+        assertEquals(3, loaded.size)
+        assertEquals(9001L, loaded[0].editedAt)
+        assertNull(loaded[1].editedAt)
+        assertNull(loaded[2].editedAt)
+
+        val putOutcome = client.updateComment("tok_1", "ch_1", "post_1", "cmt_edited", "New text")
+        assertTrue(putOutcome is ChannelPostCommentOutcome.Success)
+        assertNull((putOutcome as ChannelPostCommentOutcome.Success).value.updatedAt)
+
+        controller.startEdit("cmt_edited", "Edited")
+        controller.submitEdit("New text")
+        runCurrent()
+
+        val afterEdit = controller.state.value.comments
+        assertEquals("New text", afterEdit[0].text)
+        assertEquals(3000L, afterEdit[0].createdAt)
+        assertEquals(7777L, afterEdit[0].editedAt)
+    }
+
+    @Test
+    fun `edit comment updates text and editedAt in place preserving order and createdAt`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "other", "First", createdAt = 3000L, editedAt = null)
+        val c2 = ChannelPostCommentDto("cmt_2", "me", "Second", createdAt = 2000L, editedAt = 2500L)
+        val c3 = ChannelPostCommentDto("cmt_3", "other", "Third", createdAt = 1000L, editedAt = 1500L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(c1, c2, c3), hasMore = false))
+            },
+            onUpdate = { call ->
+                ChannelPostCommentOutcome.Success(UpdatedChannelPostComment(call.commentId, updatedAt = 8888L))
+            },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            nowMs = { 9999L },
+        )
+
+        controller.loadInitial()
+        runCurrent()
+
+        controller.startEdit(c2.id, c2.text)
+        controller.submitEdit("Second revised")
+        runCurrent()
+
+        val comments = controller.state.value.comments
+        assertEquals(listOf("cmt_1", "cmt_2", "cmt_3"), comments.map { it.id })
+        assertEquals(listOf(3000L, 2000L, 1000L), comments.map { it.createdAt })
+        assertEquals(listOf(null, 8888L, 1500L), comments.map { it.editedAt })
+        assertEquals("Second revised", comments[1].text)
+    }
+
+    @Test
+    fun `edit comment failure leaves editedAt unchanged for both unedited and previously edited items`() = runTest {
+        val unedited = ChannelPostCommentDto("cmt_1", "me", "Unedited", createdAt = 2000L, editedAt = null)
+        val edited = ChannelPostCommentDto("cmt_2", "me", "Edited before", createdAt = 1000L, editedAt = 1500L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(
+                    ChannelPostCommentPage(listOf(unedited, edited), hasMore = false)
+                )
+            },
+            onUpdate = {
+                ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(statusCode = 500, message = "boom"))
+            },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            nowMs = { 9999L },
+        )
+
+        controller.loadInitial()
+        runCurrent()
+
+        controller.startEdit(unedited.id, unedited.text)
+        controller.submitEdit("Failed edit 1")
+        runCurrent()
+        assertNull(controller.state.value.comments[0].editedAt)
+        assertEquals(unedited, controller.state.value.comments[0])
+
+        controller.cancelEdit()
+        controller.startEdit(edited.id, edited.text)
+        controller.submitEdit("Failed edit 2")
+        runCurrent()
+        assertEquals(1500L, controller.state.value.comments[1].editedAt)
+        assertEquals(edited, controller.state.value.comments[1])
     }
 }

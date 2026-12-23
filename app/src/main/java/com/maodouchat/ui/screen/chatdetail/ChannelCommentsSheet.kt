@@ -433,8 +433,14 @@ private fun ChannelCommentRow(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+            val relativeTime = channelCommentRelativeTime(comment.createdAt)
+            val timeText = if (comment.editedAt != null) {
+                stringResource(R.string.channel_comments_edited_marker, relativeTime)
+            } else {
+                relativeTime
+            }
             Text(
-                text = channelCommentRelativeTime(comment.createdAt),
+                text = timeText,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.textSecondary,
                 maxLines = 1,
