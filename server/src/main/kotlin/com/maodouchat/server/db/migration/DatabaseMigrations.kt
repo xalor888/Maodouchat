@@ -446,5 +446,17 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 21
+            override val description = "Add edited_at column on channel_post_comments for persisted edit timestamps"
+
+            override fun apply() {
+                // 裸 SQL：MigrationRunner 把整个 run 放在一个事务里，SchemaUtils 的 DDL
+                // 会绕过事务提前提交。新库由 Exposed 建表（ChannelPostComments），v21 只补既有库。
+                TransactionManager.current().exec(
+                    "ALTER TABLE channel_post_comments ADD COLUMN IF NOT EXISTS edited_at BIGINT NULL"
+                )
+            }
+        },
     )
 }

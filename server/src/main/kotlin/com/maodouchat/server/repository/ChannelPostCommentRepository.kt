@@ -24,6 +24,7 @@ data class ChannelPostCommentItem(
     val authorId: String,
     val text: String,
     val createdAt: Long,
+    val editedAt: Long?,
 )
 
 sealed interface ChannelPostCommentError {
@@ -43,7 +44,7 @@ sealed interface ChannelPostCommentCreateResult {
 }
 
 sealed interface ChannelPostCommentUpdateResult {
-    data class Updated(val commentId: String, val updatedAt: Long) : ChannelPostCommentUpdateResult
+    data class Updated(val commentId: String, val editedAt: Long) : ChannelPostCommentUpdateResult
     data class Failed(val error: ChannelPostCommentError) : ChannelPostCommentUpdateResult
 }
 
@@ -93,6 +94,7 @@ class ChannelPostCommentRepository {
             it[ChannelPostComments.content] = text
             it[ChannelPostComments.createdAt] = now
             it[ChannelPostComments.deletedAt] = null
+            it[ChannelPostComments.editedAt] = null
         }
         ChannelPostCommentCreateResult.Created(commentId = commentId, createdAt = now)
     }
@@ -100,8 +102,7 @@ class ChannelPostCommentRepository {
     /**
      * 编辑频道帖子评论正文（仅限评论作者；软删评论不可编辑）。
      *
-     * 设计取舍：`channel_post_comments` 表未设 `edited_at` 列，本轮不新增迁移；
-     * 因此**未持久化编辑时间**，仅更新 `content`，返回的 `updatedAt` 为服务端当前时间戳，仅供当次响应展示。
+     * 编辑时间落库：同步更新 `content` 与 `edited_at = now`，返回结果携带已持久化的 `editedAt`。
      */
     suspend fun updateComment(
         channelId: String,
@@ -131,11 +132,12 @@ class ChannelPostCommentRepository {
             },
         ) {
             it[ChannelPostComments.content] = text
+            it[ChannelPostComments.editedAt] = now
         }
         if (updated == 0) {
             return@serverTransaction ChannelPostCommentUpdateResult.Failed(ChannelPostCommentError.CommentNotFound)
         }
-        ChannelPostCommentUpdateResult.Updated(commentId = commentId, updatedAt = now)
+        ChannelPostCommentUpdateResult.Updated(commentId = commentId, editedAt = now)
     }
 
     /**
@@ -213,6 +215,7 @@ class ChannelPostCommentRepository {
             ChannelPostComments.authorId,
             ChannelPostComments.content,
             ChannelPostComments.createdAt,
+            ChannelPostComments.editedAt,
         )
             .where { condition }
             .orderBy(
@@ -226,6 +229,7 @@ class ChannelPostCommentRepository {
                     authorId = row[ChannelPostComments.authorId],
                     text = row[ChannelPostComments.content],
                     createdAt = row[ChannelPostComments.createdAt],
+                    editedAt = row[ChannelPostComments.editedAt],
                 )
             }
 

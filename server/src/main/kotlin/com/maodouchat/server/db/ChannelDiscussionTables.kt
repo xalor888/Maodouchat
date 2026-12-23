@@ -27,6 +27,7 @@ object ChannelPostComments : Table("channel_post_comments") {
     val content = text("content")
     val createdAt = long("created_at")
     val deletedAt = long("deleted_at").nullable()
+    val editedAt = long("edited_at").nullable()
     override val primaryKey = PrimaryKey(id, name = "pk_channel_post_comments")
 
     init {

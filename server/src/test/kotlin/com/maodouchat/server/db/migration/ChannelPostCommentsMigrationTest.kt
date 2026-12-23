@@ -40,8 +40,8 @@ class ChannelPostCommentsMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS channel_post_comments")
             assertFalse(tableExists("channel_post_comments"))
         }
-        assertEquals(listOf(20), runDatabaseMigrations(), "既有 v19 库应补跑 v20")
-        assertEquals(emptyList(), runDatabaseMigrations(), "v20 迁移必须幂等")
+        assertEquals(listOf(20, 21), runDatabaseMigrations(), "既有 v19 库应补跑 v20/v21")
+        assertEquals(emptyList(), runDatabaseMigrations(), "v20/v21 迁移必须幂等")
         // 直接重跑 v20 apply()，验证 CREATE TABLE/INDEX IF NOT EXISTS 自身幂等。
         transaction {
             DatabaseMigrations.all.first { it.version == 20 }.apply()
@@ -51,16 +51,16 @@ class ChannelPostCommentsMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..20).toList(), runDatabaseMigrations())
-        assertEquals(20, expectedMigrationVersion())
-        assertEquals(20, appliedMigrationVersion())
+        assertEquals((1..21).toList(), runDatabaseMigrations())
+        assertEquals(21, expectedMigrationVersion())
+        assertEquals(21, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 
     private fun verifySchema() {
         assertTrue(tableExists("channel_post_comments"))
         assertEquals(
-            listOf("id", "channel_id", "post_id", "author_id", "content", "created_at", "deleted_at"),
+            listOf("id", "channel_id", "post_id", "author_id", "content", "created_at", "deleted_at", "edited_at"),
             columnNames("channel_post_comments"),
         )
         assertTrue(indexExists("channel_post_comments", "idx_channel_post_comments_post_page"))

@@ -38,9 +38,8 @@ private data class CreateChannelPostCommentRequest(val text: String = "")
  * - 评论独立存储在 `channel_post_comments`，不向绑定讨论群镜像/注入 E2EE 消息。
  *   原因：讨论群普通消息走客户端 E2EE 发送链路，服务端不持有群成员密钥；独立存储可在零 E2EE
  *   链路改动风险下交付评论能力，并严格执行「频道须已绑定讨论群且调用者为讨论群成员」权限。
- * - 编辑时间未持久化：`channel_post_comments` 表预留了 `deleted_at` 但未设 `edited_at` 列，
- *   本轮不新增迁移；`PUT` 仅更新 `content`，响应体 `updatedAt` 返回服务端当前毫秒时间戳，
- *   仅用于当次响应展示，不会写入数据库，也不会出现在 `GET` 列表项中。
+ * - 编辑时间落库：`PUT` 同步写入 `channel_post_comments.edited_at`，响应体 `updatedAt` 返回已持久化的
+ *   `edited_at`；`GET` 列表每项包含 `editedAt`（毫秒时间戳，未编辑为 `null`）。
  * - 软删评论（`deleted_at IS NOT NULL`）不可编辑、再次删除或出现在 `GET` 列表中（均按 404 处理）。
  */
 internal fun Route.configureChannelPostCommentRoutes(
@@ -126,6 +125,7 @@ internal fun Route.configureChannelPostCommentRoutes(
                                             put("authorId", item.authorId)
                                             put("text", item.text)
                                             put("createdAt", item.createdAt)
+                                            put("editedAt", item.editedAt)
                                         },
                                     )
                                 }
@@ -145,8 +145,7 @@ internal fun Route.configureChannelPostCommentRoutes(
          * 路径与正文校验 → 频道存在且 CHANNEL → 已绑定讨论群 → 调用者是讨论群成员 →
          * 帖子存在 → 评论存在且属于该 channelId/postId 且未软删 → 调用者是评论作者。
          *
-         * 注意：编辑时间未持久化（`channel_post_comments` 无 `edited_at` 列），
-         * `updatedAt` 仅为服务端当前毫秒时间戳。
+         * 编辑时间落库：`updatedAt` 返回已持久化的 `edited_at`。
          */
         put("/api/channels/{channelId}/posts/{postId}/comments/{commentId}") {
             if (call.rejectIfMaintenance()) return@put
@@ -190,7 +189,7 @@ internal fun Route.configureChannelPostCommentRoutes(
                     buildJsonObject {
                         put("ok", true)
                         put("commentId", result.commentId)
-                        put("updatedAt", result.updatedAt)
+                        put("updatedAt", result.editedAt)
                     },
                 )
                 is ChannelPostCommentUpdateResult.Failed -> call.respondCommentError(result.error)

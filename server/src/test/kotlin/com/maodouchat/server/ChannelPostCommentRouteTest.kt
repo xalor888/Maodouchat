@@ -37,6 +37,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -261,6 +262,8 @@ class ChannelPostCommentRouteTest {
         assertEquals("u4", item["authorId"]!!.jsonPrimitive.content)
         assertEquals("第一条评论", item["text"]!!.jsonPrimitive.content)
         assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
+        assertEquals(JsonNull, item["editedAt"])
+        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
     }
 
     @Test
@@ -481,6 +484,14 @@ class ChannelPostCommentRouteTest {
         val commentId = postBody["commentId"]!!.jsonPrimitive.content
         val createdAt = postBody["createdAt"]!!.jsonPrimitive.long
 
+        val beforeEditGetResp = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=10") {
+            header(HttpHeaders.Authorization, "Bearer $elenaToken")
+        }
+        assertEquals(HttpStatusCode.OK, beforeEditGetResp.status)
+        val beforeEditItem = parseJson(beforeEditGetResp.bodyAsText())["comments"]!!.jsonArray[0].jsonObject
+        assertEquals(JsonNull, beforeEditItem["editedAt"])
+        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), beforeEditItem.keys.toList())
+
         val editResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
             header(HttpHeaders.Authorization, "Bearer $elenaToken")
             contentType(ContentType.Application.Json)
@@ -490,7 +501,8 @@ class ChannelPostCommentRouteTest {
         val editBody = parseJson(editResp.bodyAsText())
         assertTrue(editBody["ok"]!!.jsonPrimitive.boolean)
         assertEquals(commentId, editBody["commentId"]!!.jsonPrimitive.content)
-        assertTrue(editBody["updatedAt"]!!.jsonPrimitive.long >= createdAt)
+        val updatedAt = editBody["updatedAt"]!!.jsonPrimitive.long
+        assertTrue(updatedAt >= createdAt)
 
         val getResp = client.get("/api/channels/ch_bound/posts/post_1/comments?limit=10") {
             header(HttpHeaders.Authorization, "Bearer $elenaToken")
@@ -503,8 +515,9 @@ class ChannelPostCommentRouteTest {
         assertEquals("u4", item["authorId"]!!.jsonPrimitive.content)
         assertEquals("修改后的评论", item["text"]!!.jsonPrimitive.content)
         assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
-        // 编辑时间未持久化，GET 列表不返回 editedAt/updatedAt 字段
-        assertFalse(item.containsKey("editedAt"))
+        // 编辑时间已落库：GET 列表返回持久化的 editedAt，且与 PUT 响应的 updatedAt 一致
+        assertEquals(updatedAt, item["editedAt"]!!.jsonPrimitive.long)
+        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
         assertFalse(item.containsKey("updatedAt"))
     }
 
