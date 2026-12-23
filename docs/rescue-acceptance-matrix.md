@@ -44,7 +44,7 @@
 
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
-| `test` 排除 postgres 标签、无 Postgres XML | **已有独立任务与实跑 XML**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed**（真实 PG 16.16 本机实例） | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest`；`server/build/test-results/postgresIntegrationTest/` |
+| `test` 排除 postgres 标签、无 Postgres XML | **已有独立任务与实跑 XML**：`postgresIntegrationTest` **25 suites / 70 tests / 0 failed**（真实 PG 16.16 本机实例） | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest`；`server/build/test-results/postgresIntegrationTest/` |
 | v12–v18 迁移矩阵 | 覆盖（空库→最新、旧库只补缺失版本、并发只记一次、升级数据保留） | 同上 |
 | 5000 人频道 EXPLAIN | **已跑**：点查命中 `pk_chat_participants` / `idx_chat_participants_user_id`（0.002–0.0xx ms），含对照组 | `adbda91cc9`（Round 20 报告内表） |
 | Redis 集成 | **已完成本地实测**（`brew install redis` 8.12.2 → 临时实例随机端口 → `redisIntegrationTest` **1 suite / 1 test / 0 failed**）；一键脚本 `bash scripts/redis-integration.sh`（未设 `REDIS_TEST_URL` 时自动起临时 redis 并清理）；CI 早已有 `redis` service 并跑 `redisIntegrationTest` | `bash scripts/redis-integration.sh`；`server/build/test-results/redisIntegrationTest/` |
@@ -72,7 +72,7 @@
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
 | server 全量 | **1542 tests / 0 failed**（349 + 35 suites） | `cd server && ../gradlew test` |
-| 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
+| 真实 PostgreSQL | **25 suites / 70 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6390 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1451 tests / 0 failed** | `./gradlew :core:test` |

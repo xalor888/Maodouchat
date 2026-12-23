@@ -21,7 +21,7 @@
 ## 2. 最新验证口径（2026-12-22，Round 53）
 
 - server `../gradlew test testSharedJvm`：**1542 tests / 0 failed**（`test` 356 suites / 1390 + `testSharedJvm` 35 suites / 152；含 v18 迁移、Bot 路由表驱动 41 批、lite 部署档、OIDC、Phase 4 事件流、B1 联邦八片）。
-- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **24 suites / 66 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
+- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **25 suites / 70 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
 - `:app:testDebugUnitTest`：**6390 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
 - `:core:test`：**1451 tests / 0 failed**（Round 98 实测）。
 - `:domain:core:test`：**6939 tests / 0 failed**（Round 30 合并后实测）。

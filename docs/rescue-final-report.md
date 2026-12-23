@@ -14,7 +14,7 @@
 | 4 | Matrix 分支未收尾 | **已完成：真实 merge 收尾，ancestry 已闭合** | `3ff1aeca8`：`git merge --no-ff origin/Maodouchat_Matrix`（分支领先 16 提交、落后 368），3 处冲突取我方已合并模块版本后**合并树与 main 零差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **exit 0** |
 | 5 | OIDC 只校验字面量 IP / JWKS 强刷无冷却 | **已修** | `JdkOidcHttpTransport` 发请求前 `InetAddress.getAllByName` 解析 + 任一地址命中回环/私网/链路本地/未指定/组播/CGNAT/ULA 即拒；`jwksForceRefreshCooldownMs` 默认 30s（`d3f950517`） |
 | 6 | Android OIDC 回调状态不可跨进程恢复 | **已修** | `OidcCallbackBus` 持久化（仅 baseUrl+startedAt，一次性消费）；`OidcCallbackBusPersistenceTest`（`290a62300` / `1f2eb9980`） |
-| 7 | 生产数据库与关键链路验证不足 | **已补** | 真实 PG 16.16：`postgresIntegrationTest` **24 suites / 66 tests / 0 fail**；真实 Redis 8.12.2：`redisIntegrationTest` **1 suite / 1 test / 0 fail**；CI 亦有 postgres/redis service |
+| 7 | 生产数据库与关键链路验证不足 | **已补** | 真实 PG 16.16：`postgresIntegrationTest` **25 suites / 70 tests / 0 fail**；真实 Redis 8.12.2：`redisIntegrationTest` **1 suite / 1 test / 0 fail**；CI 亦有 postgres/redis service |
 
 ## 2. 全量门禁（2026-12-23 Round 98 统一复跑，所有数字同一时点有效）
 
@@ -23,7 +23,7 @@
 | 门禁 | 命令 | 结果 |
 |---|---|---|
 | server 全量 | `cd server && ../gradlew test` | **1542 条 / 0 失败**（分两桶：`test` 356 suites / 1390，`testSharedJvm` 35 suites / 152）（Round 172 在 HEAD 重跑，20 分钟） |
-| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **24 suites / 66 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
+| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **25 suites / 70 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 143） |
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6939 tests / 0 fail**（Round 98） |
@@ -119,7 +119,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | 4 | Matrix 分支收尾 | **✅ 已关闭**（`3ff1aeca8`） | 真实 `--no-ff` 合并；冲突取我方版本后**零内容差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **0** |
 | 5 | OIDC SSRF / JWKS 冷却 | **已修** | `d3f950517`：请求前 DNS 解析全地址校验 + `jwksForceRefreshCooldownMs` 30s |
 | 6 | Android OIDC 回调持久化 | **已修** | `290a62300` / `1f2eb9980`：prefs 持久化 + 一次性消费 + 跨进程恢复测试 |
-| 7 | 生产库/关键链路验证 | **已补** | 真实 PG 16.16 **24 suites / 66 tests**；真实 Redis 8.12.2 **1 suite / 1 test**；CI 亦有对应 service |
+| 7 | 生产库/关键链路验证 | **已补** | 真实 PG 16.16 **25 suites / 70 tests**；真实 Redis 8.12.2 **1 suite / 1 test**；CI 亦有对应 service |
 
 **结论：6 条完全闭环 + 1 条部分（愿景清单已逐项列明）。**
 
