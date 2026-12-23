@@ -140,6 +140,6 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | bot 表驱动 | **27 张表 / 200 条路由** |
 | server / app / core / domain / matrix | **1546 / 6395 / 1451 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
-| 一键快检 | `bash scripts/verify-fast.sh` **9 项全 PASS**（已接入 CI `fast-verify` job） |
+| 一键快检 | `bash scripts/verify-fast.sh` **10 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | 3129 = 3129 |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |

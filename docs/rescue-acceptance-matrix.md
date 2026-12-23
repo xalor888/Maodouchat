@@ -83,7 +83,7 @@
 | Phase 4 实网 e2e | **51 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |
 | 文档一致性 | 九类指标同值 + 六处章节 + **已退役陈述黑名单** | `python3 scripts/check-doc-consistency.py` |
-| **一键快检** | **9 项全 PASS**（4 道门禁 + 模块数=4 + 表文件≥27 + 非 `/api`=54 + ancestry） | `bash scripts/verify-fast.sh` |
+| **一键快检** | **10 项全 PASS**（4 道门禁 + 模块数=4 + 表文件≥27 + 非 `/api`=54 + ancestry） | `bash scripts/verify-fast.sh` |
 | 事件契约对齐 | `UserEventKind↔SyncEventKind`（5）+ `UserEventPayloadRef↔SyncPayloadRef`（4） | `python3 scripts/check-event-kind-alignment.py` |
 | Phase 4 实网 e2e | **51 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
 | lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
