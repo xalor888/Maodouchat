@@ -90,6 +90,7 @@
 | 自包含单产物（自带 JRE） | **已落地并实测**：`jpackageImage` → 236MB app-image；`scripts/smoke-app-image.sh` 四行 PASS | `cd server && ../gradlew jpackageImage`；`bash scripts/smoke-app-image.sh` |
 
 ## H. 已知不稳定与限制（诚实记录）
+- **已知 flaky（Round 184 实测）**：`com.maodouchat.push.PushKeepAliveServiceTest."timeout stops service and prevents daemon resurrection"` 在全量运行中偶发 `io.mockk.MockKException: Bad recording sequence. State: SafeLoggingState`；**单独运行通过**（`./gradlew :app:testDebugUnitTest --tests 'com.maodouchat.push.PushKeepAliveServiceTest'`）。判定为测试隔离缺陷（MockK 静态 mock 状态跨用例泄漏），非产品缺陷；修复方向：在该类加 `@Before/@After` 清理 `mockkStatic` 或改为 `mockkObject` 显式 `unmockkAll()`。
 
 - `PushKeepAliveServiceTest` 曾在一次全量运行中出现 1 条 MockK 顺序抖动失败，独立复跑与后续全量均通过（既有测试，与本轮改动无关）。
 - server 全量 stderr 偶见异步 Exposed 协程栈（`Please call Database.connect()…`），未导致任何测试失败。
