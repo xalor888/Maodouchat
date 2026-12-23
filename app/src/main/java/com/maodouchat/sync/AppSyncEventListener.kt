@@ -3,6 +3,7 @@ package com.maodouchat.sync
 import android.util.Log
 import com.maodouchat.core.realtime.SyncEvent
 import com.maodouchat.core.realtime.SyncEventKind
+import com.maodouchat.core.realtime.SyncPayloadRef
 import com.maodouchat.core.realtime.SyncEventListener
 import kotlinx.coroutines.CancellationException
 
@@ -41,7 +42,10 @@ internal class AppSyncEventListener(
                     onPresenceEvent(event)
                 }
                 SyncEventKind.CONVERSATION -> {
-                    logDebug("sync event conversation pts=${event.pts} conversationId=${event.conversationId} ref=${event.payloadRef}")
+                    logDebug(
+                        "sync event conversation pts=${event.pts} conversationId=${event.conversationId} " +
+                            "subtype=${conversationSubtype(event.payloadRef)} ref=${event.payloadRef}",
+                    )
                     onConversationEvent(event)
                 }
                 SyncEventKind.CHANNEL_COMMENT -> {
@@ -59,7 +63,25 @@ internal class AppSyncEventListener(
         }
     }
 
-    private companion object {
-        const val TAG = "AppSyncEventListener"
+    companion object {
+        private const val TAG = "AppSyncEventListener"
+
+    /**
+         * 把 `payloadRef` 映射成可读子类型，便于排查「为什么这个会话没刷新」。
+         *
+         * 用 [SyncPayloadRef] 常量而不是字面量：这些字符串与**服务端 `UserEventPayloadRef` 逐字对齐**
+         * 并由 `scripts/check-event-kind-alignment.py` 在 CI 强制校验，改名会立刻失败。
+         *
+         * 注意：目前**只用于日志**。会话列表走 Room `Flow`（无需缓存失效），会话内容靠快照失效，
+         * 因此还不需要按子类型做差异化行为；将来若要「成员变更提示」等 UI，从这里扩展即可。
+         */
+            internal fun conversationSubtype(payloadRef: String?): String = when (payloadRef) {
+            SyncPayloadRef.MEMBERSHIP_CHANGED -> "membership_changed"
+            SyncPayloadRef.METADATA_CHANGED -> "metadata_changed"
+            SyncPayloadRef.CREATED -> "created"
+            SyncPayloadRef.PRESENCE -> "presence"
+            null -> "none"
+            else -> "unknown"
+        }
     }
 }

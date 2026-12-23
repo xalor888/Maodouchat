@@ -180,4 +180,35 @@ class AppSyncEventListenerTest {
         assertTrue("频道评论事件不应触发 inbox 唤醒", inbox.isEmpty())
     }
 
+    @Test
+    fun `conversation subtype maps known payloadRefs and flags unknown ones`() {
+        assertEquals("membership_changed", AppSyncEventListener.conversationSubtype("membership_changed"))
+        assertEquals("metadata_changed", AppSyncEventListener.conversationSubtype("metadata_changed"))
+        assertEquals("created", AppSyncEventListener.conversationSubtype("created"))
+        assertEquals("none", AppSyncEventListener.conversationSubtype(null))
+        assertEquals("unknown", AppSyncEventListener.conversationSubtype("something_new"))
+    }
+
+    @Test
+    fun `conversation event logs the payloadRef subtype`() = runTest {
+        val logs = mutableListOf<String>()
+        val listener = AppSyncEventListener(
+            onWakeInbox = {},
+            logDebug = { logs += it },
+            logWarn = { _, _ -> },
+        )
+
+        listener.onEvent(
+            SyncEvent(
+                pts = 7L,
+                kind = SyncEventKind.CONVERSATION,
+                conversationId = "c-1",
+                payloadRef = "created",
+                createdAt = 1L,
+            ),
+        )
+
+        assertTrue("日志应含子类型：${logs.single()}", logs.single().contains("subtype=created"))
+    }
+
 }

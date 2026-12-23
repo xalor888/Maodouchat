@@ -152,7 +152,8 @@ grep -rn "membership_changed\|metadata_changed" app/src/main/java core --include
 注释已改为明确区分「协议能力」与「客户端已实现」，避免下一位维护者误判。
 
 **进度**：第 1、2 步已完成（`SyncPayloadRef` 已加、门禁已扩为 `PAIRS` 表驱动并有负向实测），
-只剩第 3 步（客户端按子类型分支）：
+第 3 步已评估并**决定不做**（`b9221eec2`→本轮）：会话列表走 Room `Flow`、会话内容靠快照失效，
+额外按子类型做缓存失效是多余代码；子类型当前只进入调试日志（`conversationSubtype`）。
 1. ~~core 新增 `SyncPayloadRef` 常量对象~~ ✅
 2. ~~对齐门禁扩展到第二组~~ ✅
 3. 客户端在 `AppSyncEventListener` 里按 `payloadRef` 分支：成员变更→失效会话快照（与 `CONVERSATION` 同款轻量刷新）、`presence`→已有处理路径。
