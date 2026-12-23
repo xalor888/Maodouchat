@@ -25,6 +25,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.put
 import com.maodouchat.server.db.DbActivityPubDeliveryQueue
@@ -248,6 +251,31 @@ fun Application.configureRouting(
             )
         }
 
+        // 联邦门面：默认关闭时工厂返回 null（inbox 继续 501），此时不占用任何后台资源。
+        val federationService = if (ServerConfig.federationInboundEnabled) {
+            ActivityPubFederationFactory.build(
+                enabled = true,
+                actorSeed = FederationActorKey.deriveSeed(ServerConfig.jwtSecret),
+                baseUrl = ServerConfig.baseUrl,
+                queue = DbActivityPubDeliveryQueue(),
+                httpGet = { uri -> federationHttpGet(uri) },
+                httpPost = { uri, headers, body -> federationHttpPost(uri, headers, body) },
+            )
+        } else {
+            null
+        }
+        // 出站投递循环：与维护循环共用同一 scope，ApplicationStopped 时随之一并取消。
+        // 每轮异常只记日志、不退出循环——单次投递失败会由队列自己按退避重排。
+        federationService?.let { service ->
+            aiSummaryCleanupScope.launch {
+                while (isActive) {
+                    runCatching { service.pumpDeliveries() }
+                        .onFailure { federationLog.warn("federation delivery pump failed", it) }
+                    delay(FEDERATION_PUMP_INTERVAL_MS)
+                }
+            }
+        }
+
         // Authentication and public identity routes.
         configureAuthRoutes(
             cacheService = cacheService,
@@ -264,19 +292,7 @@ fun Application.configureRouting(
             oidcStartRateLimiter = limiters.oidcStartRateLimiter,
             oidcCallbackRateLimiter = limiters.oidcCallbackRateLimiter,
             oidcExchangeRateLimiter = limiters.oidcExchangeRateLimiter,
-            // 联邦默认关闭：工厂在 enabled=false 时返回 null，inbox 继续返回 501。
-            federationService = if (ServerConfig.federationInboundEnabled) {
-                ActivityPubFederationFactory.build(
-                    enabled = true,
-                    actorSeed = FederationActorKey.deriveSeed(ServerConfig.jwtSecret),
-                    baseUrl = ServerConfig.baseUrl,
-                    queue = DbActivityPubDeliveryQueue(),
-                    httpGet = { uri -> federationHttpGet(uri) },
-                    httpPost = { uri, headers, body -> federationHttpPost(uri, headers, body) },
-                )
-            } else {
-                null
-            },
+            federationService = federationService,
         )
 
         // 官网静态页面（无需认证）
@@ -377,6 +393,11 @@ fun Application.configureRouting(
         )
     }
 }
+
+private val federationLog = org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+
+/** 联邦出站投递循环的间隔：30 秒。取太短会空转扫表，太长会让退避最早的 30 秒失去意义。 */
+private const val FEDERATION_PUMP_INTERVAL_MS: Long = 30_000L
 
 /**
  * 联邦出站/取键用的 HTTP 客户端。**懒创建**：联邦关闭时永远不会被实例化，
