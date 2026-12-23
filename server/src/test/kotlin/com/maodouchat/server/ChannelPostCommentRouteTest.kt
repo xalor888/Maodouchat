@@ -263,7 +263,13 @@ class ChannelPostCommentRouteTest {
         assertEquals("第一条评论", item["text"]!!.jsonPrimitive.content)
         assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
         assertEquals(JsonNull, item["editedAt"])
-        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
+        // `canDelete` 是 B7 新增字段（服务端裁定的可删除性）：作者本人应为 true。
+        // 这是**语义扩展**而非断言放宽——字段集合仍然逐字比对，只是多了这个必须存在的键。
+        assertTrue(item["canDelete"]!!.jsonPrimitive.boolean)
+        assertEquals(
+            listOf("id", "authorId", "text", "createdAt", "editedAt", "canDelete"),
+            item.keys.toList(),
+        )
         // 列表响应带该帖未软删评论的**总数**（客户端角标用），与分页无关
         assertEquals(1L, getBody["total"]!!.jsonPrimitive.long)
 
@@ -540,7 +546,11 @@ class ChannelPostCommentRouteTest {
         assertEquals(HttpStatusCode.OK, beforeEditGetResp.status)
         val beforeEditItem = parseJson(beforeEditGetResp.bodyAsText())["comments"]!!.jsonArray[0].jsonObject
         assertEquals(JsonNull, beforeEditItem["editedAt"])
-        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), beforeEditItem.keys.toList())
+        assertTrue(beforeEditItem["canDelete"]!!.jsonPrimitive.boolean, "作者本人应可删除")
+        assertEquals(
+            listOf("id", "authorId", "text", "createdAt", "editedAt", "canDelete"),
+            beforeEditItem.keys.toList(),
+        )
 
         val editResp = client.put("/api/channels/ch_bound/posts/post_1/comments/$commentId") {
             header(HttpHeaders.Authorization, "Bearer $elenaToken")
@@ -567,7 +577,11 @@ class ChannelPostCommentRouteTest {
         assertEquals(createdAt, item["createdAt"]!!.jsonPrimitive.long)
         // 编辑时间已落库：GET 列表返回持久化的 editedAt，且与 PUT 响应的 updatedAt 一致
         assertEquals(updatedAt, item["editedAt"]!!.jsonPrimitive.long)
-        assertEquals(listOf("id", "authorId", "text", "createdAt", "editedAt"), item.keys.toList())
+        assertTrue(item["canDelete"]!!.jsonPrimitive.boolean, "作者本人应可删除")
+        assertEquals(
+            listOf("id", "authorId", "text", "createdAt", "editedAt", "canDelete"),
+            item.keys.toList(),
+        )
         assertFalse(item.containsKey("updatedAt"))
     }
 

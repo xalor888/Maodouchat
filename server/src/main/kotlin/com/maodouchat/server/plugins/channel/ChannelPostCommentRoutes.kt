@@ -153,28 +153,35 @@ internal fun Route.configureChannelPostCommentRoutes(
                     beforeId = beforeId,
                 )
             ) {
-                is ChannelPostCommentListResult.Page -> call.respond(
-                    buildJsonObject {
-                        put(
-                            "comments",
-                            buildJsonArray {
-                                for (item in result.comments) {
-                                    add(
-                                        buildJsonObject {
-                                            put("id", item.id)
-                                            put("authorId", item.authorId)
-                                            put("text", item.text)
-                                            put("createdAt", item.createdAt)
-                                            put("editedAt", item.editedAt)
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                        put("hasMore", result.hasMore)
-                        put("total", result.total)
-                    },
-                )
+                is ChannelPostCommentListResult.Page -> {
+                    // `canDelete` 由服务端裁定（作者本人 或 频道 OWNER/ADMIN），客户端据此决定是否显示删除入口。
+                    // 放进响应而不是让客户端自己算：权限规则只保留一处，不会出现「UI 显示可删、服务端 403」。
+                    val adminIds = runCatching { channelPostCommentRepo.channelAdminUserIds(channelId).toSet() }
+                        .getOrDefault(emptySet())
+                    call.respond(
+                        buildJsonObject {
+                            put(
+                                "comments",
+                                buildJsonArray {
+                                    for (item in result.comments) {
+                                        add(
+                                            buildJsonObject {
+                                                put("id", item.id)
+                                                put("authorId", item.authorId)
+                                                put("text", item.text)
+                                                put("createdAt", item.createdAt)
+                                                put("editedAt", item.editedAt)
+                                                put("canDelete", item.authorId == userId || userId in adminIds)
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                            put("hasMore", result.hasMore)
+                            put("total", result.total)
+                        },
+                    )
+                }
                 is ChannelPostCommentListResult.Failed -> call.respondCommentError(result.error)
             }
         }

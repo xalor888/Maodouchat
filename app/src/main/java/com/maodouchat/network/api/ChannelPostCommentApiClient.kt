@@ -21,6 +21,13 @@ data class ChannelPostCommentDto(
     val text: String,
     val createdAt: Long,
     val editedAt: Long? = null,
+    /**
+     * 是否可删除（**服务端裁定**：作者本人 或 频道 OWNER/ADMIN）。
+     *
+     * 缺省 `false`：旧服务端不返回该字段时客户端不会误显示删除入口——
+     * 宁可少一个按钮，也不要让用户点到一个必然 403 的操作。
+     */
+    val canDelete: Boolean = false,
 )
 
 @Serializable

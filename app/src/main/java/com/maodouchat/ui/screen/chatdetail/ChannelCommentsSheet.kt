@@ -261,6 +261,7 @@ internal fun ChannelCommentsSheet(
                                         ?.takeIf(String::isNotBlank)
                                         ?: comment.authorId,
                                     isOwnComment = isOwn,
+                                    canDelete = isOwn || comment.canDelete,
                                     isDeleting = uiState.deletingCommentId == comment.id,
                                     actionsEnabled = !uiState.isSubmitting && !uiState.isDeleting,
                                     onEdit = { controller.startEdit(comment.id, comment.text) },
@@ -446,6 +447,8 @@ private fun ChannelCommentRow(
     comment: ChannelPostCommentDto,
     authorLabel: String,
     isOwnComment: Boolean,
+    /** 服务端裁定的可删除性（作者本人或频道管理员）；编辑仍仅限本人。 */
+    canDelete: Boolean,
     isDeleting: Boolean,
     actionsEnabled: Boolean,
     onEdit: () -> Unit,
@@ -457,7 +460,7 @@ private fun ChannelCommentRow(
     val rowModifier = Modifier
         .fillMaxWidth()
         .then(
-            if (isOwnComment) {
+            if (canDelete) {
                 Modifier.combinedClickable(
                     enabled = actionsEnabled && !isDeleting,
                     onClick = {},
@@ -498,7 +501,7 @@ private fun ChannelCommentRow(
                 color = palette.textSecondary,
                 maxLines = 1,
             )
-            if (isOwnComment) {
+            if (canDelete) {
                 Box {
                     if (isDeleting) {
                         Box(
@@ -528,14 +531,17 @@ private fun ChannelCommentRow(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.channel_comments_action_edit)) },
-                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
-                            onClick = {
-                                menuExpanded = false
-                                onEdit()
-                            },
-                        )
+                        // 编辑仅作者本人；管理员对他人评论只能删除（与服务端权限一致）。
+                        if (isOwnComment) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.channel_comments_action_edit)) },
+                                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEdit()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
                             text = {
                                 Text(
