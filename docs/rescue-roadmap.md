@@ -243,3 +243,10 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 3. 在服务启动处起一个周期性循环调 `pumpDeliveries()`（服务端已有类似的维护循环可仿照），并**在配置里加开关**（**已完成** `d251a151d`：`FEDERATION_INBOUND_ENABLED`，默认 false）。
 
 注意：`DbActivityPubDeliveryQueue` 每个方法各自开事务，因此**必须在 DB 初始化完成后**才允许 `pumpDeliveries()` 被调用。
+
+**接线前的两个未确认点（Round 213 记录）**：
+1. `FederationActorKey` 是否对外暴露**私钥**（签名需要 `PrivateKey`，目前 KDoc 只说明它派生密钥对并导出 SPKI 公钥）；
+2. 项目内 HTTP 客户端如何以 `suspend (uri, headers, body) -> Int` 的形式注入到 `ActivityPubHttpSender.post`
+   （现有客户端多为 Ktor client 或 OkHttp 封装，需要确认可复用的入口）。
+
+这两点确认后，最后 20 行接线即可一次完成。
