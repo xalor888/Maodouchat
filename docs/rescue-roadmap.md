@@ -8,7 +8,7 @@
 
 | # | 事项 | 规模 | 依赖 / 风险 | 验收标准 |
 |---|---|---|---|---|
-| A1 | Bot 剩余 **≈19 条单路由文件**（批次 41 后实测：`bot/routes/*.kt` 中每个文件只含 1 条 `/api/bot/*` 路由；**继续表驱动的边际收益已很低**——它们形状各异，收敛后每文件仅省 20–60 行）（webhook 管理 `setWebhook`/`deleteWebhook`/`getWebhookInfo`、交互回调、媒体行为 `logEvent`/`deleteUpdates`、命令查询 `getMyCommands`、`getUpdates`、`sendChatAction`、群邀请等） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
+| A1 | Bot 剩余 **20 个单路由文件**（Round 254 实测：`bot/routes/*.kt` 共 46 个文件，其中 20 个只含 1 条 `/api/bot/*` 路由；**继续表驱动的边际收益已很低**——它们形状各异，收敛后每文件仅省 20–60 行）（webhook 管理 `setWebhook`/`deleteWebhook`/`getWebhookInfo`、交互回调、媒体行为 `logEvent`/`deleteUpdates`、命令查询 `getMyCommands`、`getUpdates`、`sendChatAction`、群邀请等） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
 | A2 | `plugins/**` 物理子包 → 真实 Kotlin `package` 声明 | **`parse` 已完成（`8dfe13a89`）**，其余待做 | 实测影响面：`bot/parse` 87 文件 / 39 外部引用（已做）；`bot/table` 30 文件 / **333** 外部引用；`bot/assembly` 31 文件 / 326。**建议下一批做 `bot/table`**（影响面大，需脚本化 + 逐轮编译） | `grep -r "^package"` 与目录一致；全量绿 |
 | A3 | `BotRoutesAssembly` 内剩余手写注册行 | S | 随 A1 自然减少 | 见 A1 |
 
