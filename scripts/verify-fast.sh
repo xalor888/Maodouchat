@@ -53,6 +53,15 @@ PYEOF
 if [ "${frozen:-0}" -eq 54 ]; then printf '  PASS  非 /api 公开面冻结集 = 54 条\n'; pass=$((pass+1));
 else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 54（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
 
+echo "[verify-fast] 真实依赖用例仍在"
+pg=$(grep -rl '@Tag("postgres")' server/src/test/kotlin --include='*.kt' 2>/dev/null | wc -l | tr -d ' ')
+rd=$(grep -rl '@Tag("redis")' server/src/test/kotlin --include='*.kt' 2>/dev/null | wc -l | tr -d ' ')
+if [ "${pg:-0}" -ge 20 ] && [ "${rd:-0}" -ge 1 ]; then
+  printf '  PASS  真实依赖用例仍在（postgres 标注 %s 个文件 / redis %s 个）——防止门禁被"悄悄清空"后仍显示通过\n' "$pg" "$rd"; pass=$((pass+1))
+else
+  printf '  FAIL  真实依赖用例疑似被清空：postgres=%s（期望≥20）、redis=%s（期望≥1）\n' "${pg:-0}" "${rd:-0}"; fail=$((fail+1))
+fi
+
 echo "[verify-fast] 联邦默认关闭"
 if grep -q 'env("FEDERATION_INBOUND_ENABLED", "false")' server/src/main/kotlin/com/maodouchat/server/config/ServerConfig.kt; then
   printf '  PASS  联邦入站默认关闭（FEDERATION_INBOUND_ENABLED 缺省 false，inbox 缺省 501）\n'; pass=$((pass+1))
