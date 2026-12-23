@@ -1,0 +1,64 @@
+# 接手者第一小时（Maodouchat 复核整改续做指南）
+
+> 目的：让下一个执行者在 **60 分钟内**把状态摸清、把环境跑起来、并知道下一步该写哪段代码。
+> 所有命令都在仓库根目录执行；每步都给了「预期输出」，对不上就说明环境或代码已变。
+
+## 0–5 分钟：确认状态自洽
+
+```bash
+bash scripts/verify-fast.sh
+```
+
+预期：`通过 8 项，失败 0 项`，退出码 0。它检查：工作区干净、文档一致性（含 12 条「已退役陈述」黑名单）、zh/en string+plurals parity、事件契约对齐、Gradle 模块数=4、bot 表文件≥27、非 `/api` 冻结集=54、Matrix ancestry=0。
+
+任何一项 FAIL 都会打印具体原因与取代事实——**先修它，再往下走**。
+
+## 5–15 分钟：读三份文档（不要全读）
+
+| 顺序 | 文档 | 只看什么 |
+|---|---|---|
+| 1 | `docs/rescue-index.md` | 导航表：想知道什么 → 打开哪份 |
+| 2 | `docs/rescue-acceptance-matrix.md` §A–§H | 复核 7 条意见的**逐条状态 + 证据提交号** |
+| 3 | `docs/rescue-roadmap.md` §A–§G | 还剩什么、S/M/L 估算、**§G 下一批的现成配方** |
+
+其余（`rescue-final-report` / `status-report` / `progress`）按需查，不要通读。
+
+## 15–35 分钟：跑一次真实门禁（选一个）
+
+```bash
+# A. 只要服务端逻辑（约 20 分钟，本仓最慢的门禁）
+cd server && ../gradlew --stop && ../gradlew test      # 预期 344 suites / 1324 tests / 0 fail
+
+# B. 只要客户端（约 3 分钟）
+./gradlew :app:testDebugUnitTest                        # 预期 548 suites / 6387 tests / 0 fail / 1 skip
+
+# C. 只要协议闭环（约 1 分钟，最划算）
+bash scripts/sync-http-e2e.sh                           # 预期 passed=51 failed=0
+```
+
+**注意**：同一 Gradle 项目**禁止并发构建**（历史上因此产生过假红）。
+
+## 35–50 分钟：确认「下一步做什么」
+
+按价值排序（`docs/rescue-roadmap.md` 有权重）：
+
+1. **B8 接线**（最小、最完整）：`ChannelPostMirrorCoordinator` 已就绪（决策层在 domain、执行层在 app、共 12 条测试），只差「设置项 + 在频道发帖成功后调用一次」。搜索 `ChannelPostMirrorCoordinator` 即可看到接入点说明。
+2. **B1 联邦 S2S 投递**：`/ap/channels/{u}/inbox` 目前诚实返回 501；下一步是 HTTP Signature 验签 + Follow/Accept + delivery 重试。设计约束见 `docs/rescue-roadmap.md` B1。
+3. **B6 插件 WASM 沙箱**：`docs/plugin-wasm-sandbox-design.md` 已给出威胁模型、运行时选型与四项必验要求，落地顺序五步。
+
+明确**不要**先做的两件：
+- **A2 的 `bot/table` package 迁移**：实测 30 文件 vs 333 外部引用 + 385 处测试 import，测试侧会雪崩（4478 条 unresolved），已回滚并暂缓（复盘在 roadmap A2）。
+- **B4 真单文件**：本机未装 GraalVM，做不了就别写"已完成"。
+
+## 50–60 分钟：改代码前先立三条规矩
+
+1. **全量测试只由一个人跑**，子代理只做「改码 + 定向测试 + 报 XML 数字」；
+2. **改完指标立刻全仓 grep 旧值**（本会话 6 次踩到"数字对了、某处旧快照没同步"），然后跑 `check-doc-consistency.py`；
+3. **不要把"测试通过"当完成**：测试通过只证明不回归，不证明功能存在。功能存在要有**可复跑的命令或实跑输出**作证（例如 e2e 的 51 条断言打印）。
+
+## 交接状态速记
+
+- 必需缺陷：6/7 完全闭环 + 1 条部分（愿景清单在 roadmap）
+- 愿景：B5 ✅ 全链路、B7 ✅（除 @提及）、B8 决策+执行 ✅（接线待做）、B6 设计 ✅（实现未开始）
+- 仍缺：B1、B2、B3、B4、B6 实现、B8 接线、C1/C2 真机验证
+- 门禁：6 道（3 个 CI job），一键快检 `scripts/verify-fast.sh`
