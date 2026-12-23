@@ -22,7 +22,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **1546 条 / 0 失败**（分两桶：`test` 357 suites / 1394，`testSharedJvm` 35 suites / 152）（Round 172 在 HEAD 重跑，20 分钟） |
+| server 全量 | `cd server && ../gradlew test` | **1551 条 / 0 失败**（分两桶：`test` 358 suites / 1399，`testSharedJvm` 35 suites / 152）（Round 172 在 HEAD 重跑，20 分钟） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（v21 迁移矩阵后复跑；Round 107 在当前 HEAD 再次 `--rerun-tasks` 复跑，仍 24/66/0） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（一键：`bash scripts/redis-integration.sh`） |
 | core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 143） |
@@ -77,7 +77,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-cd server && ../gradlew test                # 1546 / 0 fail
+cd server && ../gradlew test                # 1551 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
 bash scripts/sync-http-e2e.sh               # 47 PASS
@@ -123,7 +123,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 357 suites / 1394 tests + `testSharedJvm` 35 suites / 152 tests = **1546 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 358 suites / 1399 tests + `testSharedJvm` 35 suites / 152 tests = **1551 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
@@ -136,7 +136,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | `/api` 源码字面量基线 | **241**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **27 张表 / 200 条路由** |
-| server / app / core / domain / matrix | **1546 / 6395 / 1451 / 6939 / 81** |
+| server / app / core / domain / matrix | **1551 / 6395 / 1451 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **10 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | 3129 = 3129 |
