@@ -513,6 +513,11 @@ jobs:
       - name: Verify acceptance docs agree on every metric
         run: python3 scripts/check-doc-consistency.py
 
+      # 中文/英文字符串 name parity 是验收口径之一（当前 3129 = 3129）：
+      # 任何只加一种语言的改动都会让对方语言缺 key，必须在 CI 拦住。
+      - name: Verify zh/en string name parity
+        run: python3 scripts/check-string-parity.py
+
   docker-config:
     name: Docker Compose Config
     runs-on: ubuntu-latest
