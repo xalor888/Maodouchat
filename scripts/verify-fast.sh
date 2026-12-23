@@ -53,6 +53,13 @@ PYEOF
 if [ "${frozen:-0}" -eq 54 ]; then printf '  PASS  非 /api 公开面冻结集 = 54 条\n'; pass=$((pass+1));
 else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 54（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
 
+echo "[verify-fast] 联邦默认关闭"
+if grep -q 'env("FEDERATION_INBOUND_ENABLED", "false")' server/src/main/kotlin/com/maodouchat/server/config/ServerConfig.kt; then
+  printf '  PASS  联邦入站默认关闭（FEDERATION_INBOUND_ENABLED 缺省 false，inbox 缺省 501）\n'; pass=$((pass+1))
+else
+  printf '  FAIL  联邦入站默认值被改动：必须缺省 false，否则每个部署都会意外开启联邦入站\n'; fail=$((fail+1))
+fi
+
 echo "[verify-fast] CI 配置"
 ci_out=$(python3 - <<'PYEOF'
 import sys
