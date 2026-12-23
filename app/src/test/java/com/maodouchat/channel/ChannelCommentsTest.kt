@@ -18,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
@@ -1338,5 +1340,30 @@ class ChannelCommentsTest {
 
         subJob.cancel()
         controller.dispose()
+    }
+
+    /**
+     * `canDelete` 的**向后兼容契约**（B7 收尾）。
+     *
+     * 客户端 DTO 的缺省值必须是 `false`：旧服务端不返回该字段时，界面**不能**显示删除按钮——
+     * 否则用户点下去必然收到 403。这条测试锁住的是"宁可少一个按钮，也不要给一个必然失败的操作"。
+     */
+    @Test
+    fun `comment dto defaults canDelete to false for old servers`() {
+        val dto = ChannelPostCommentDto(
+            id = "cmt_legacy",
+            authorId = "u_1",
+            text = "旧服务端没有 canDelete",
+            createdAt = 1L,
+        )
+        assertFalse(dto.canDelete, "缺省必须是 false，避免对旧服务端显示必然 403 的删除入口")
+    }
+
+    @Test
+    fun `comment dto carries canDelete when the server decides it`() {
+        val mine = ChannelPostCommentDto("cmt_1", "u_1", "我自己的评论", 1L, canDelete = true)
+        val others = ChannelPostCommentDto("cmt_2", "u_2", "别人的评论", 2L, canDelete = true)
+        assertTrue(mine.canDelete)
+        assertTrue(others.canDelete, "服务端裁定可删时，他人的评论也应为 true（管理员场景）")
     }
 }

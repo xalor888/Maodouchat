@@ -28,7 +28,7 @@
 | core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 230 复跑） |
 | domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail**（Round 230 复跑） |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 230 复跑；skip 为需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6395 tests / 0 fail / 1 skip**（Round 244 复跑） |
+| app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6397 tests / 0 fail / 1 skip**（Round 244 复跑） |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3181 en=3181 only_zh=0 only_en=0`（Round 146，含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；**Round 237 在 B1 二十六片 + 两张新表 + 启动装配之后复跑，仍 51/0**） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS |
