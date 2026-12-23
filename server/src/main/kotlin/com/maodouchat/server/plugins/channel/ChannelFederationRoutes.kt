@@ -115,11 +115,15 @@ internal fun Route.configureChannelFederationRoutes(
             }
             val base = baseUrlProvider().trimEnd('/')
             val followId = "$base/ap/follow/${java.util.UUID.randomUUID()}"
-            val queued = service.followRemote(
-                remoteActorUri = remoteActorUri,
-                ourActorUri = "$base/ap/channels/$username",
-                followId = followId,
-            )
+            // 同样必须在 IO 上跑：`followRemote` 内部既会**出站取对端 actor 文档**（网络），
+            // 又会 `queue.enqueue`（`DbActivityPubDeliveryQueue` 的阻塞 JDBC 事务）。
+            val queued = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                service.followRemote(
+                    remoteActorUri = remoteActorUri,
+                    ourActorUri = "$base/ap/channels/$username",
+                    followId = followId,
+                )
+            }
             if (!queued) {
                 return@post call.respond(
                     HttpStatusCode.BadGateway,

@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| PENDING | **事件循环阻塞的第二、三处（上轮只修了第一处）**——Round 268 我只把 `processor.process` 包进了 `Dispatchers.IO`，但同一条入站路径上还有两处**阻塞 JDBC**：① `onFollowAccepted` 回调最终走到 `acceptFollow` 里的 `queue.enqueue`（`DbActivityPubDeliveryQueue` 阻塞事务）；② 频道关注入口的 `service.followRemote` 内部既**出站取对端 actor 文档**（网络）又 `queue.enqueue`（阻塞 JDBC）。两处都已包进 `withContext(Dispatchers.IO)`。**教训**：修"事件循环阻塞"时不能只看最显眼的那一次调用——`withContext` 的边界要覆盖**整段会阻塞的工作**，而不是某一个函数。联邦测试四组全绿（3m57s）。 |
 | 61e8c6918 | **全量回归：1563 / 0**（入站 inbox 移出事件循环之后）——`test` **360 suites / 1411 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。这次必须跑全量：改动把整条入站流水线搬到了 `Dispatchers.IO`，涉及**线程上下文切换**与 `DbActivityPubReplayGuard` 的事务边界；定向测试只覆盖"单条请求能通过"，看不到"多请求并发下事务/连接是否仍正确"。结果与改动前一致，说明切线程没有破坏事务语义。数字未变，五份文档无需修改。 |
 | 6be493490 | **入站 inbox 的阻塞 JDBC 移出事件循环**——B1 第二十五片把重放票据从进程内换成 `DbActivityPubReplayGuard`（跨实例去重），但它的 `accept()` 里是**阻塞 JDBC 事务**，而 `processor.process(...)` 直接在路由处理器里跑 = **在事件循环线程上做数据库 I/O**。本仓有明确先例（`docs/server-event-loop-jdbc.md`：同类问题让 p50 翻倍）。改为 `withContext(Dispatchers.IO)` 包住整条入站流水线。`FederationDiscoveryRouteTest` + `ActivityPubInbox*` 全绿（3m40s）。**这是"改动本身正确、但把成本转移到了错误的位置"**：落库去重是对的设计，代价必须放在 IO 线程上。 |
 | 2cdacf74f | **补上上一行"声称但未做"的那件事——把两条纪律真正写进 §7**——上一行我写了"已把这条写进 `rescue-final-report` §7 的验证纪律"，但**其实没写**：我只是在进度表里声明了一句。这正是本会话反复批评的那类行为（声明代替交付）。现在真的补上：**§7.4「先跑、再写」**（数字必须来自已完成的执行，附"为什么容易犯"的心理成因）与 **§7.5「能写成不变量就不要写快照值」**（列出 5 类具体漂移实例，要求快照值必须同时写测量命令与时点）。同时把 §8 里程碑里过期的「B1 联邦入站九片」刷新为「27+ 片完整链路」。 |

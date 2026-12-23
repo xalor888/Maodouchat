@@ -248,11 +248,16 @@ internal fun Route.configureFederationDiscoveryRoutes(
                     // 指向错误主机的 actor URI（Accept 会投到不存在的地址）。
                     // 回执失败不影响入站结果（Follow 已验签通过），但**必须留痕**：
                     // 全静默的 runCatching 会让"对端永远收不到 Accept"变成一条查不出来的悬案。
-                    runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
-                        .onFailure { error ->
-                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
-                                .warn("federation accept enqueue failed for $username", error)
-                        }
+                    // **同样要在 IO 上跑**：回调最终落在 `ActivityPubFederationService.acceptFollow`，
+                    // 那里的 `queue.enqueue` 是 `DbActivityPubDeliveryQueue` 的**阻塞 JDBC 事务**。
+                    // 只把 `processor.process` 包进 IO 是不够的——回执这一半也会占住事件循环。
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
+                            .onFailure { error ->
+                                org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                    .warn("federation accept enqueue failed for $username", error)
+                            }
+                    }
                 }
                 call.respond(
                     HttpStatusCode.Accepted,
