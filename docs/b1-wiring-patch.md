@@ -1,0 +1,90 @@
+# B1 最后一段接线：可直接照抄的代码（未应用）
+
+> 状态：**本文只是待应用补丁，没有写进代码树**。B1 协议层（11 个类）已完成并有 17 个测试类，
+> 缺的只是「在服务启动处把对象装配起来」。本文把那 20 行写成可复制的形式，避免下一位重新摸索。
+
+## 1. 在 `AuthRoutesAssembly.kt:35` 传入处理器
+
+现状：
+
+```kotlin
+configureFederationDiscoveryRoutes(
+    rateLimiter = publicProfileRateLimiter,
+)
+```
+
+改为（`federationService` 由上层传入，见第 2 节）：
+
+```kotlin
+configureFederationDiscoveryRoutes(
+    rateLimiter = publicProfileRateLimiter,
+    inboxProcessor = federationService?.inbox(),
+)
+```
+
+`federationService` 为 `null`（即联邦关闭）时，路由维持 **501** —— 与今天行为完全一致。
+
+## 2. 构造门面（放在应用装配处，DB 初始化之后）
+
+```kotlin
+// 只有显式开启才装配：默认关闭，501 是刻意的安全默认（见 ServerConfig.federationInboundEnabled）
+val federationService: ActivityPubFederationService? =
+    if (ServerConfig.federationInboundEnabled) {
+        val queue = DbActivityPubDeliveryQueue()
+        val keyPair = FederationActorKey.deriveKeyPairFromSeed(
+            // 种子派生方式与 FederationDiscoveryRouting 中一致：
+            // HKDF-SHA256(salt="maodou-federation", info="actor-ed25519-seed") over JWT_SECRET
+            FederationActorKey.actorSeed(ServerConfig.jwtSecret),
+        )
+        val http = HttpClient(CIO) { install(HttpTimeout) { requestTimeoutMillis = 10_000 } }
+        val sender = ActivityPubHttpSender(
+            keyId = "${ServerConfig.baseUrl.trimEnd('/')}/ap/channels/self#main-key",
+            privateKey = { keyPair.private },
+            hostFor = { uri -> runCatching { java.net.URI(uri).host }.getOrNull() },
+            dateHeader = { java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
+                .format(java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)) },
+            post = { uri, headers, body ->
+                http.post(uri) {
+                    headers.forEach { (k, v) -> header(k, v) }
+                    setBody(body)
+                }.status.value
+            },
+        )
+        val worker = ActivityPubDeliveryWorker(queue = queue, sender = sender.sender())
+        ActivityPubFederationService(queue = queue, deliveryWorker = worker, inboxProcessor = /* 见下 */ null)
+    } else null
+```
+
+> ⚠️ `inboxProcessor` 需要 `ActivityPubInboxProcessor(localBaseUrl, resolveKey, replayGuard)`，
+> 其中 `resolveKey` 用 `ActivityPubRemoteKeyResolver(fetch = { uri -> httpGet(uri) }).resolve(keyId)`。
+> 这一处是唯一还需要写几行的地方（把 `HttpClient.get` 的结果转成 `Result<String>`）。
+
+## 3. 起周期投递循环（DB 就绪之后）
+
+```kotlin
+launch(Dispatchers.IO) {
+    while (isActive) {
+        runCatching { federationService?.pumpDeliveries() }
+            .onFailure { log.warn("federation delivery pump failed", it) }
+        delay(30_000)
+    }
+}
+```
+
+**硬约束**：`DbActivityPubDeliveryQueue` 每个方法各自开事务，因此循环必须在 DB 初始化完成后启动。
+
+## 4. 验收（三步）
+
+```bash
+# 1) 编译
+cd server && ../gradlew compileKotlin
+
+# 2) route 默认行为不变（未开启联邦 → 501）
+../gradlew test --tests 'com.maodouchat.server.FederationDiscoveryRouteTest'
+
+# 3) 开启后真库投递
+POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" \
+FEDERATION_INBOUND_ENABLED=true ../gradlew postgresIntegrationTest --tests '*DeliveryQueue*'
+```
+
+三步全绿才算接线完成；**在此之前 B1 保持"协议已就绪、未接线"的表述**。
