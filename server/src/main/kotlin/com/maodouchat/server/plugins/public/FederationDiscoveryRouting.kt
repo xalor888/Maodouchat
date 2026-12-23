@@ -241,7 +241,13 @@ internal fun Route.configureFederationDiscoveryRoutes(
                     // 把**路由自己解析出的 base** 传给回调，而不是让回调去读 ServerConfig：
                     // 测试里 baseUrlProvider 常被换成随机端口，读 ServerConfig 会生成
                     // 指向错误主机的 actor URI（Accept 会投到不存在的地址）。
+                    // 回执失败不影响入站结果（Follow 已验签通过），但**必须留痕**：
+                    // 全静默的 runCatching 会让"对端永远收不到 Accept"变成一条查不出来的悬案。
                     runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
+                        .onFailure { error ->
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                .warn("federation accept enqueue failed for $username", error)
+                        }
                 }
                 call.respond(
                     HttpStatusCode.Accepted,
