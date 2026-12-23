@@ -1,54 +1,14 @@
 package com.maodouchat.server.plugins
 
-import com.maodouchat.server.model.*
-import com.maodouchat.server.repository.isAllowedWebhookUrl
-import com.maodouchat.server.repository.logCommand
-import com.maodouchat.server.repository.setWebhookByToken
-import io.ktor.http.*
-import io.ktor.server.application.call
-import io.ktor.server.response.respond
-import io.ktor.server.routing.*
-import kotlinx.serialization.json.*
+import io.ktor.server.routing.Route
 
-/** Bot Webhook 管理（setWebhook / deleteWebhook）。 */
+/**
+ * Bot Webhook 管理装配入口：将 `setWebhook` / `deleteWebhook` 两条写入路由委托给 [BOT_WEBHOOK_TABLE]。
+ * 注：只读探针 `getWebhookInfo` 已于 Batch 31 收敛至 `BotReadProbeTable.kt`（由 `BotInfoRouting.kt` 注册），不在此重复注册。
+ */
 internal fun Route.configureBotWebhookRoutes(botSendRateLimiter: BoundedRateLimiter) {
-
-    post("/api/bot/setWebhook") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        val body = call.receiveBoundedTextOrEmpty()
-        val obj = call.requireJsonObjectOr400(body) ?: return@post
-        val url = when (
-            val parsed = parseBotSetWebhookFields(
-                obj,
-                { com.maodouchat.server.repository.BotRepository.isAllowedWebhookUrl(it) },
-            )
-        ) {
-            is BotSetWebhookFieldsResult.Ok -> parsed.fields.url
-            BotSetWebhookFieldsResult.InvalidUrl ->
-                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid webhook url"))
-        }
-        val updated = com.maodouchat.server.repository.BotRepository.setWebhookByToken(bot.id, url)
-            ?: return@post call.respondBotUnavailable()
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, null, null, "setWebhook")
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("url", (updated.webhookUrl ?: ""))
-        }
+    configureBotWebhookTableRoutes(
+        specs = BOT_WEBHOOK_TABLE,
+        botSendRateLimiter = botSendRateLimiter,
     )
-    }
-
-    post("/api/bot/deleteWebhook") {
-        val bot = call.requireRateLimitedBot(botSendRateLimiter) ?: return@post
-        if (com.maodouchat.server.repository.BotRepository.setWebhookByToken(bot.id, null) == null) {
-            return@post call.respondBotUnavailable()
-        }
-        com.maodouchat.server.repository.BotRepository.logCommand(bot.id, null, null, "deleteWebhook")
-        call.respond(
-        buildJsonObject {
-put("ok", true)
-put("url", "")
-        }
-    )
-    }
 }

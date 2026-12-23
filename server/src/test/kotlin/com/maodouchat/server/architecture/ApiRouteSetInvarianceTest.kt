@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 246 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 244 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -145,7 +145,10 @@ class ApiRouteSetInvarianceTest {
          * Batch 39 将 4 条 Bot 消息变更路由 `POST /api/bot/setMessageReaction`、
          * `POST /api/bot/editMessage`、`POST /api/bot/deleteMessage`、`POST /api/bot/starMessage`
          * 收敛至 `BOT_MESSAGE_MUTATION_TABLE` 的 `post(spec.path)`，此处同步移除这 4 条字面量
-         * （250 → 246，运行时 594 基线不变）。
+         * （250 → 246，运行时 594 基线不变）；
+         * Batch 40 将 2 条 Bot Webhook 写路由 `POST /api/bot/setWebhook`、
+         * `POST /api/bot/deleteWebhook` 收敛至 `BOT_WEBHOOK_TABLE` 的 `post(spec.path)`，
+         * 此处同步移除这 2 条字面量（246 → 244，运行时 594 基线不变）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -292,7 +295,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/answerCallbackQuery",
             "POST /api/bot/answerInlineQuery",
             "POST /api/bot/deleteUpdates",
-            "POST /api/bot/deleteWebhook",
             "POST /api/bot/echo",
             "POST /api/bot/editMessageCaption",
             "POST /api/bot/leaveChat",
@@ -312,7 +314,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretSimChangeHint",
             "POST /api/bot/setMyDescription",
             "POST /api/bot/setMyName",
-            "POST /api/bot/setWebhook",
             "POST /api/bot/verifyWebAppInitData",
             "POST /api/bots",
             "POST /api/bots/{botId}/dm",
