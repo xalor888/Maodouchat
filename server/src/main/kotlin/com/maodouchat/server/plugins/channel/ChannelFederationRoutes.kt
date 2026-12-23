@@ -36,7 +36,18 @@ private data class FollowRemoteActorRequest(val actorUri: String = "")
  *
  * ## 返回
  * - `202` + `{ok:true, activityId}`：已入队（**不代表对端已接受**，对端的 `Accept` 会走入站流水线）；
- * - `400` 地址非法 / `403` 非频道主 / `404` 频道不存在 / `409` 未设置 username / `503` 联邦未开启。
+ * - `400`（`INVALID_ACTOR_URI` 非 https / `ACTOR_URI_BLOCKED` 目标被 SSRF 策略拒绝）；
+ * - `403` 非频道主 / `409` 未设置 `@username` / `503` 联邦未开启 / `502` 对端 inbox 解析不出。
+ *
+ * ## 校验顺序（为什么是这个顺序）
+ * 1. 鉴权与频道主 → **2. 功能开关** → 3. 载荷格式 → 4. `@username` → 5. **出站目标策略** → 6. 入队。
+ *
+ * 几条都是踩过之后定的：
+ * - **授权先于开关**：否则非成员拿到 503，等于告诉外人"这台实例装了联邦"；
+ * - **`@username` 先于目标策略**：前者是本地一次查表，后者要 DNS 解析。本地就能否掉时不该去解析外部域名
+ *   （否则"频道没设 username"会被报成"目标解析失败"，排查方向完全错）；
+ * - **目标策略先于入队**：入队后才发现目标不可达，会留下一条注定被放弃的队列项，
+ *   而"放弃"只在 10 次重试之后才告警。
  */
 internal fun Route.configureChannelFederationRoutes(
     userRepo: UserRepository,
@@ -78,6 +89,20 @@ internal fun Route.configureChannelFederationRoutes(
                     HttpStatusCode.Conflict,
                     ErrorResponse("频道未设置 @username，无法作为联邦 actor", code = "CHANNEL_USERNAME_REQUIRED"),
                 )
+            // 出站目标在**入队之前**就校验：传输层（`federationHttpGet`）也会拦，
+            // 但那里拦下来只会变成"解析失败 → 502"，与"对端宕机"无法区分。
+            // 在这里给出独立错误码，运维一眼能看出是**被策略拒绝**而不是网络问题。
+            // **必须切到 IO 调度器**：这个校验会做 DNS 解析（`InetAddress.getAllByName`），
+            // 是阻塞调用。直接在路由处理器里跑会占住事件循环线程——本仓有过同类先例
+            // （`docs/server-event-loop-jdbc.md`：JDBC 在事件循环上跑导致 p50 翻倍）。
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.maodouchat.server.common.FederationOutboundGuard.rejectReason(remoteActorUri)
+            }?.let { reason ->
+                return@post call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("actorUri 目标不被允许：$reason", code = "ACTOR_URI_BLOCKED"),
+                )
+            }
             val base = baseUrlProvider().trimEnd('/')
             val followId = "$base/ap/follow/${java.util.UUID.randomUUID()}"
             val queued = service.followRemote(
