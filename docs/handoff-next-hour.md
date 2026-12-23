@@ -42,7 +42,7 @@ bash scripts/sync-http-e2e.sh                           # 预期 passed=51 faile
 
 按价值排序（`docs/rescue-roadmap.md` 有权重）：
 
-1. **B8 接线**（最小、最完整）：`ChannelPostMirrorCoordinator` 已就绪（决策层在 domain、执行层在 app、共 12 条测试），只差「设置项 + 在频道发帖成功后调用一次」。搜索 `ChannelPostMirrorCoordinator` 即可看到接入点说明。
+1. **B8 手动分享入口**（最小、最完整，**决策已定**）：走「客户端手动『分享到讨论群』」，不做 bot 自动镜像（理由见 roadmap B8 决策段）。`ChannelPostDiscussionMirrorPolicy`（8 条测试）+ `ChannelPostMirrorCoordinator`（4 条测试）都已就绪，**不需要设置项**；只需在帖子详情/评论面板工具区加按钮（可见性由 policy 决定）→ 点击调 `onPostPublished(preview)` → 中英 +2 → 两态可见性 + 调用一次的单测。约半小时。
 2. **B1 联邦 S2S 投递**：`/ap/channels/{u}/inbox` 目前诚实返回 501；下一步是 HTTP Signature 验签 + Follow/Accept + delivery 重试。设计约束见 `docs/rescue-roadmap.md` B1。
 3. **B6 插件 WASM 沙箱**：`docs/plugin-wasm-sandbox-design.md` 已给出威胁模型、运行时选型与四项必验要求，落地顺序五步。
 
