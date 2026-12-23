@@ -78,3 +78,21 @@ bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpa
 # PG：pg_ctl 起本地实例后
 cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 ```
+
+## 7. 协作与验证纪律（本轮踩坑后固化）
+
+本节记录**执行层面的规则**，目的是让后续复用这份仓库的人（或下一轮 agent）不再重复同样的浪费与误判。
+
+### 7.1 同一项目禁止并发 Gradle 构建
+- **现象**：Round 86 我把 `cd server && ../gradlew test` 放到后台，同时又在前台跑 `../gradlew redisIntegrationTest --rerun-tasks`。两者共用 `server/build/`，后者重建 `classes/` 覆盖了前者正在使用的测试类目录 → 前者出现大量 `ClassNotFoundException`、只完成 1226 条、2 条失败。
+- **教训**：该失败是**编排错误**，不是代码缺陷；单跑即为 1277 全绿。
+- **规则**：同一 Gradle 项目同一时刻只允许一个构建；需要换任务时先等前一个结束，或先 `./gradlew --stop` 清空 daemon 再启动。
+
+### 7.2 全量测试由 lead 执行，子代理只做改码 + 定向测试
+- **现象**：Round 90 的子代理在收尾阶段反复重启全量 `../gradlew test`（每轮约 20 分钟），多轮 exit 1 且 XML 被后续定向运行覆盖，导致「失败原因不可复核」，浪费约 3 小时。
+- **规则**：子代理的任务边界是「改代码 + 跑定向测试 + 报告改动与定向数字」；**全量（server / app / PG / Redis / e2e）一律由 lead 单独执行**，并直接读 `build/test-results/**` 的 XML 汇总。
+- **补充**：子代理报告的数字必须由 lead 复跑或读 XML 核对后才写入文档；历史轮次已多次抓到「只断言数量不校验顺序」「测试没真跑」等问题（如 Round 81 补写字段顺序契约测试）。
+
+### 7.3 文档数字必须以「最近一次实跑 XML」为准
+- **规则**：`docs/rescue-status-report.md`、`docs/rescue-acceptance-matrix.md`、`docs/rescue-final-report.md` 三处的同一指标必须一致；更新测试数时**三处同改**。
+- **自查命令**：`grep -c "<旧数字>" docs/*.md`，为 0 才算清理干净（Round 89 即用此法发现并修正 3119/592/250/1277 的残留）。
