@@ -26,8 +26,8 @@
 | core | `./gradlew :core:test` | **163 suites / 1434 tests / 0 fail** |
 | domain:core | `./gradlew :domain:core:test` | **891 suites / 6931 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6351 tests / 0 fail / 1 skip**（Round 88 后） |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3128 en=3128 only_zh=0 only_en=0` |
+| app | `./gradlew :app:testDebugUnitTest` | **544 suites / 6354 tests / 0 fail / 1 skip**（Round 95 后） |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3129 en=3129 only_zh=0 only_en=0` |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **47 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS（`/health/ready` 200、lite 档两处 404、H2 文件生成） |
 | 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **594**、源码字面量 **246**、非 `/api` 公开面 **52**、注册表拆分 6/6 全绿 |
@@ -75,7 +75,7 @@ cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
 cd server && ../gradlew test                # 1307 / 0 fail
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
-python3 scripts/check-string-parity.py      # 3128 = 3128
+python3 scripts/check-string-parity.py      # 3129 = 3129
 bash scripts/sync-http-e2e.sh               # 47 PASS
 bash scripts/redis-integration.sh           # 1 PASS
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）

@@ -74,11 +74,11 @@
 | server 全量 | **1307 tests / 0 failed / 0 skipped**（342 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **24 suites / 66 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6351 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:app:testDebugUnitTest` | **6354 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1434 tests / 0 failed** | `./gradlew :core:test` |
 | `:domain:core:test` | **6931 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
-| 字符串 parity | zh = en = **3128** | `python3 scripts/check-string-parity.py` |
+| 字符串 parity | zh = en = **3129** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **594**、源码字面量 **246**、**非 `/api` 公开面 52 条**（新增门禁）、表驱动 19 张 | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest` |
 | Phase 4 实网 e2e | **47 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
 | lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
