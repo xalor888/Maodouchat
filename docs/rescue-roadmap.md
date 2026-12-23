@@ -120,3 +120,20 @@ git status --short                            # → 空（工作区干净）
 - `bot/parse`（已合入 `8dfe13a89`）证明了「改 package + 编译报错驱动补 import」这条路可行；
 - `bot/table` 应沿用同一方法：**先只改 package，不做全局扫描**，然后反复 `compileKotlin` → 按报错逐条补 import，直到通过；预计需要 3–6 轮编译（每轮 ~40–90s），不要试图一次到位。
 - 不要用「全局符号→包」映射做批量 import：标准库类型名会与业务符号重名，且行首正则无法可靠区分顶层声明。
+
+### A2 第二批（`bot/table`）二次尝试结论：**收益不足以抵消成本，暂缓**（Round 133）
+
+第二轮改用「只改 package + 编译器 `Unresolved reference` 逐轮驱动补 import」的方法（比 Round 132 的全局扫描安全得多），过程数据如下：
+
+| 阶段 | 结果 |
+|---|---|
+| 改 package | 30 个文件 |
+| main 补 import | 3 轮编译收敛：66 → 49 → 17 → 2 条，最终 **`compileKotlin` 通过** |
+| 测试补 import | 批量重写 **385** 处测试 import 后，`compileTestKotlin` 报 **4478** 条 unresolved，两轮修复只降到 4466 |
+| 处置 | **`git checkout` 完整回滚**，`compileTestKotlin` 恢复 BUILD SUCCESSFUL |
+
+也就是说：main 侧可以收敛（说明方法可行），但**测试侧**因为大量测试直接以 `com.maodouchat.server.plugins.<符号>` 形式导入表符号、且存在同名符号分散在多个包，机械重写会把它们指向错误的包，引发雪崩式错误。
+
+**结论**：`bot/table` 的 `package` 迁移**暂缓**，理由是可核实的成本数据——30 个文件换来 333 个 main 文件 + 385 处测试 import 的改动面，且测试侧需要**逐个按语义**核对（无法脚本化）。相比之下，同样的时间投入在 B1/B3/B5 这些用户可感知的愿景上收益更高。
+
+如果将来仍要做，建议路径：先给 `bot/table` 的符号做一次**人工清单**（155–182 个顶层符号，按"仅表内部使用 / 被 routes 使用 / 被测试使用"分类），只为"被外部使用"的那部分建 import 映射，测试侧按模块分批改并每批跑定向测试。
