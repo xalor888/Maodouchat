@@ -24,7 +24,7 @@
 - `:core:test`：**1451 tests / 0 failed**（Round 98 实测）。
 - `:domain:core:test`：**6931 tests / 0 failed**（Round 30 合并后实测）。
 - `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
-- `scripts/check-string-parity.py`：zh = en = **3130**，parity OK（Round 37 水印开关文案后未再变）。
+- `scripts/check-string-parity.py`：zh = en = **3181**，parity OK（**含 `<plurals>`**；Round 146 起门禁同时统计 string 与 plurals，此前只统计 string 会漏检 plurals）。
 - `gradlew projects` 实测模块数：**4**（`:app` `:core` `:domain:core` `:feature:matrix`）。
 
 ## 3. 已落地的主要改动

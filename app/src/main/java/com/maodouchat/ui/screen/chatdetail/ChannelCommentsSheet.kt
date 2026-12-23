@@ -142,7 +142,11 @@ internal fun ChannelCommentsSheet(
                     )
                     if (uiState.total > 0L) {
                         Text(
-                            text = stringResource(R.string.channel_comments_total_count, uiState.total),
+                            text = pluralStringResource(
+                                R.plurals.channel_comments_total_count,
+                                uiState.total.toInt(),
+                                uiState.total,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.textSecondary,
                         )

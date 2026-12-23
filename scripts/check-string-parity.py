@@ -9,7 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ZH = ROOT / "app/src/main/res/values/strings.xml"
 EN = ROOT / "app/src/main/res/values-en/strings.xml"
-NAME = re.compile(r'<string\s+name="([^"]+)"')
+# 同时匹配 `<string>` 与 `<plurals>`：后者也是可本地化资源，若只在单侧存在同样是缺翻译。
+# （历史上这里只匹配 `<string>`，一旦引入 plurals 就会「看着通过、其实漏检」。）
+NAME = re.compile(r'<(?:string|plurals)\s+name="([^"]+)"')
 
 # 每侧 string 条数下限，防止扫描配置错误导致空集合误通过。
 MIN_STRING_COUNT = 1000

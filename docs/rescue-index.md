@@ -22,7 +22,7 @@
 | 脚本 | 作用 |
 |---|---|
 | `python3 scripts/check-doc-consistency.py` | 四份验收文档九类指标必须同值 + 六处关键章节齐备（已接入 CI `docs-consistency` job） |
-| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3130 = 3130） |
+| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3181 = 3181（含 plurals）） |
 | `bash scripts/sync-http-e2e.sh` | Phase 4 实网端到端（当前 51 断言；`E2E_REBUILD=1` 重建服务端产物） |
 | `bash scripts/redis-integration.sh` | 真实 Redis 集成（自动起临时实例或复用 `REDIS_TEST_URL`） |
 | `bash scripts/smoke-app-image.sh` | 自包含产物冒烟（先 `cd server && ../gradlew jpackageImage`） |

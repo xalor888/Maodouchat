@@ -3370,7 +3370,10 @@
     <string name="channel_comments_error_comment_not_found">Comment not found or already deleted</string>
     <string name="channel_comments_error_delete_forbidden">You do not have permission to delete this comment</string>
     <string name="channel_comments_edited_marker">%1$s (edited)</string>
-    <string name="channel_comments_total_count">%1$d comments</string>
+    <plurals name="channel_comments_total_count">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
     <string name="watermark_badge_status_signed">signed</string>
     <string name="watermark_badge_status_hmac_only">key-verified only</string>
     <string name="watermark_badge_status_signature_invalid">signature invalid</string>
