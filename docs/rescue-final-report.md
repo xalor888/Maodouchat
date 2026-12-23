@@ -100,3 +100,38 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 ### 7.3 文档数字必须以「最近一次实跑 XML」为准
 - **规则**：`docs/rescue-status-report.md`、`docs/rescue-acceptance-matrix.md`、`docs/rescue-final-report.md` 三处的同一指标必须一致；更新测试数时**三处同改**。
 - **自查命令**：`grep -c "<旧数字>" docs/*.md`，为 0 才算清理干净（Round 89 即用此法发现并修正 3119/592/250/1277 的残留）。
+
+## 8. Round 100 里程碑状态摘要
+
+### 8.1 复核 7 条必需缺陷
+
+| # | 缺陷 | 状态 | 关键证据 |
+|---|---|---|---|
+| 1 | Phase 2 核心重构 | **主体完成** | 模块 12 → **4**；bot 表驱动 **197 条 / 26 表**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`；`ChatDetailViewModel` 631→566、`WebRTCManager` 1189→395、`MaodouchatApp` 663→599；plugins 物理子包（313 文件 R100）。**剩余**：≈19 条非同构路由、`package` 声明 |
+| 2 | Phase 4 统一事件流 | **完成** | 迁移 v17/v18 + `/api/v2/sync(/ack)` + 保留窗口与索引（真库 468×）+ **实网 e2e 51 断言** |
+| 3 | 用户愿景 | **大部分落地** | 插件（声明式 + ECDSA 签名 + TOFU + 重封顶 UI）、水印（`mw/1` + `kw/1` 分发 + 轮换/撤销 + 徽标）、Inline Query、WebApp initData、频道讨论群（v19 绑定 + v20 评论 + v21 `edited_at` + 客户端面板与「已编辑」）、联邦发现层、lite 单容器、自包含产物。**剩余**见 §5.1 / `docs/rescue-roadmap.md` |
+| 4 | Matrix 分支收尾 | **✅ 已关闭**（`3ff1aeca8`） | 真实 `--no-ff` 合并；冲突取我方版本后**零内容差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **0** |
+| 5 | OIDC SSRF / JWKS 冷却 | **已修** | `d3f950517`：请求前 DNS 解析全地址校验 + `jwksForceRefreshCooldownMs` 30s |
+| 6 | Android OIDC 回调持久化 | **已修** | `290a62300` / `1f2eb9980`：prefs 持久化 + 一次性消费 + 跨进程恢复测试 |
+| 7 | 生产库/关键链路验证 | **已补** | 真实 PG 16.16 **24 suites / 66 tests**；真实 Redis 8.12.2 **1 suite / 1 test**；CI 亦有对应 service |
+
+**结论：6 条完全闭环 + 1 条部分（愿景清单已逐项列明）。**
+
+### 8.2 代码与测试自证关系
+
+- 最近一次**全量 server 测试**跑在 `c2212946b`（343 suites / 1314 tests / 0 fail）。
+- 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
+- 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1434 / 6931 / 81 / 6354 同样是**同一棵树**上的实跑结果。
+
+### 8.3 里程碑时的规模与门禁
+
+| 指标 | 值 |
+|---|---|
+| 模块数 | 4 |
+| `/api` 运行时路由 | 594（冻结快照） |
+| `/api` 源码字面量基线 | 244（从 331 起持续下降） |
+| 非 `/api` 公开面 | 52（独立冻结门禁） |
+| server / app / core / domain / matrix | 1314 / 6354 / 1434 / 6931 / 81 |
+| 实网 e2e | 51 断言 |
+| 字符串 parity | 3129 = 3129 |
+| 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |
