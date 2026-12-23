@@ -438,8 +438,18 @@ private fun shutdownFederationHttpClient() {
     }
 }
 
-/** 取远端 actor 文档：返回 (状态码, body)。 */
+/**
+ * 取远端 actor 文档：返回 (状态码, body)。
+ *
+ * **出站前先过 SSRF 校验**（[com.maodouchat.server.common.FederationOutboundGuard]）：
+ * 自从 `followRemote` 被接到用户可调用的端点后，目标主机名就由**用户输入**决定，
+ * 不能再假设"对端是我们自己挑的公开地址"。
+ */
 private suspend fun federationHttpGet(uri: String): Pair<Int, String> {
+    com.maodouchat.server.common.FederationOutboundGuard.rejectReason(uri)?.let { reason ->
+        federationLog.warn("federation outbound blocked: {} ({})", uri, reason)
+        return 0 to ""
+    }
     val response = federationHttpClient().get(uri)
     return response.status.value to response.bodyAsText()
 }
@@ -449,8 +459,14 @@ private suspend fun federationHttpPost(
     uri: String,
     headers: Map<String, String>,
     body: ByteArray,
-): Int = federationHttpClient().post(uri) {
-    headers.forEach { (name, value) -> header(name, value) }
-    setBody(body)
-}.status.value
+): Int {
+    com.maodouchat.server.common.FederationOutboundGuard.rejectReason(uri)?.let { reason ->
+        federationLog.warn("federation outbound blocked: {} ({})", uri, reason)
+        return 0
+    }
+    return federationHttpClient().post(uri) {
+        headers.forEach { (name, value) -> header(name, value) }
+        setBody(body)
+    }.status.value
+}
 
