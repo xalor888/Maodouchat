@@ -84,6 +84,8 @@ RETIRED_CLAIMS: list[tuple[str, str]] = [
     ("接收侧徽标展示（`InboundTextWatermarkInspector` 已有 API 未接 UI）", "三档徽标已接 UI（6e33ff715）"),
     ("评论通知/实时推送、讨论群消息镜像", "评论数/通知/实时刷新均已完成；镜像仅剩发帖路径接线"),
     ("12 个模块", "settings 现为 4 个模块（:app :core :domain:core :feature:matrix）"),
+    ("非 `/api` 公开面 52 条", "非 /api 公开面现为 54 条（含 AP outbox / followers）"),
+    ("表驱动 19 张", "bot 表驱动现为 27 张 / 200 条路由"),
 ]
 
 def main() -> int:
