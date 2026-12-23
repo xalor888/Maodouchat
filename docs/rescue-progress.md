@@ -250,4 +250,4 @@
 - `~/.dsh/scripts/antigravity_auto_switch.py`：6 个 Antigravity 账号的 `agy usage --json` 余额轮询 +
   `accounts.json.activeAccountId` 热切换；已实测 primary(88%) → acc_...4a2006c8(100%)，新子代理
   `sessions.json.accountId` 确认生效；`watch` 进程 120s 轮询（≤5% 自动切换）。
-| (Round174 待提交) | **收敛确认轮（第三次，记录"已到边界"的一致证据）**——三项检查同时通过：`verify-fast` **8/8**、`check-doc-consistency` **全部通过**、`git status` 空。加上 Round 168/170 两次同结论，共 **3 次独立确认**本会话已无可交付增量：剩余 B1/B2（需多轮实现）、B3/B6（需运行时选型）、B4（无 GraalVM）、B8（需产品决策）、C1/C2（无真机）**均受外部条件限制而非工作量不足**。此后若继续轮次，建议采取「按产品决策定向实现某一项」而非继续做验证/文档，否则只是重复消耗。 |
+| 6ad27f8b8 | **收敛确认轮（第三次，记录"已到边界"的一致证据）**——三项检查同时通过：`verify-fast` **8/8**、`check-doc-consistency` **全部通过**、`git status` 空。加上 Round 168/170 两次同结论，共 **3 次独立确认**本会话已无可交付增量：剩余 B1/B2（需多轮实现）、B3/B6（需运行时选型）、B4（无 GraalVM）、B8（需产品决策）、C1/C2（无真机）**均受外部条件限制而非工作量不足**。此后若继续轮次，建议采取「按产品决策定向实现某一项」而非继续做验证/文档，否则只是重复消耗。 |
