@@ -21,7 +21,7 @@
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |
 | B5 | 水印**非对称签名**，解决「群内成员可伪造」 | **已完成（`00759dd42`→`6e33ff715`）** | 已落地 `core` 的 `WatermarkSignature`（ECDSA P-256、fail-closed、7 条测试）。全链路已闭环：原语 `00759dd42` → `sw/1` 帧 `89311d531` → 密钥存储 `73072d7c2` → 发送侧签名 `5e20f2ec1` → 接收侧验签 `f3b5d20ef` → 徽标三档呈现 `6e33ff715`。**剩余局限**：签名密钥未实现轮换；TOFU 首次见到公钥即信任（无带外核对 UI 之外的强制流程） | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
-| B6 | 插件 **WASM 沙箱** | L | 现为纯声明式清单 + ECDSA 签名 + TOFU；沙箱需 wasm 运行时与能力白名单 | 沙箱内插件只能调用白名单 import；越权被拒并被记录 |
+| B6 | 插件 **WASM 沙箱**（设计稿见 `docs/plugin-wasm-sandbox-design.md`，实现未开始） | L | 现为纯声明式清单 + ECDSA 签名 + TOFU；沙箱需 wasm 运行时与能力白名单 | 沙箱内插件只能调用白名单 import；越权被拒并被记录 |
 | B7 | 频道评论 **@提及 / 评论数角标 / 通知 / 实时刷新** | M | 评论 CRUD 已完整（服务端 + 客户端）；缺通知与计数 | 角标显示正确计数；新评论触发通知；WebSocket 推送刷新 |
 | B8 | 讨论群**消息镜像** | M | 刻意未做：讨论群走客户端 E2EE，服务端不伪造群内密文；需要客户端在发送时附带镜像语义 | 频道发帖后讨论群出现指向帖子的消息；非成员不可见 |
 | ~~B9~~ | **已完成**（服务端 `7a0b94fb5`：迁移 v21 + GET 返回 `editedAt`；客户端 `756a1eeb1`：解析并显示「已编辑」） | — | — | 已满足 |
