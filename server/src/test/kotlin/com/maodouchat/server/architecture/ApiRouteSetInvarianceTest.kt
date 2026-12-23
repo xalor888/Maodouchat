@@ -138,7 +138,10 @@ class ApiRouteSetInvarianceTest {
          * 此处同步移除这 4 条字面量（254 → 250，运行时 592 基线不变）；
          * 2026-12 新增频道帖子评论编辑与删除两条端点：
          * `PUT/DELETE /api/channels/{channelId}/posts/{postId}/comments/{commentId}`，
-         * 源码字面量基线 250 → 252，运行时快照 592 → 594）。
+         * 源码字面量基线 250 → 252，运行时快照 592 → 594；
+         * Batch 38 将 2 条 Bot 投票路由 `POST /api/bot/votePoll`、`GET /api/bot/getPoll`
+         * 收敛至 `BOT_POLL_TABLE` 的 `post/get(spec.path)`，此处同步移除这 2 条字面量
+         * （252 → 250，运行时 594 基线不变）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -186,7 +189,6 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/getMyCommands",
             "GET /api/bot/getMyCommandsCount",
             "GET /api/bot/getMyStats",
-            "GET /api/bot/getPoll",
             "GET /api/bot/getSecretSurfaceFlags",
             "GET /api/bot/getUpdates",
             "GET /api/bot/listCapabilities",
@@ -312,7 +314,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/setWebhook",
             "POST /api/bot/starMessage",
             "POST /api/bot/verifyWebAppInitData",
-            "POST /api/bot/votePoll",
             "POST /api/bots",
             "POST /api/bots/{botId}/dm",
             "POST /api/bots/{botId}/token",

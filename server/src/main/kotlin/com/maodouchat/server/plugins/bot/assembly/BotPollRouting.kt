@@ -32,9 +32,11 @@ internal fun Route.configureBotPollRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotPollVoteRoutes(
+    configureBotPollTableRoutes(
+        specs = BOT_POLL_TABLE,
         botSendRateLimiter = botSendRateLimiter,
         conversationParticipantRepo = conversationParticipantRepo,
+        json = json,
     )
 
     configureBotPollCloseTableRoutes(
