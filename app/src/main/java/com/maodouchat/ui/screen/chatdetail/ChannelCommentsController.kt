@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import android.util.Log
 import com.maodouchat.network.api.ChannelPostCommentApi
 import com.maodouchat.network.api.ChannelPostCommentApiClient
 import com.maodouchat.network.api.ChannelPostCommentDto
@@ -20,6 +21,7 @@ enum class ChannelCommentInputError {
 }
 
 data class ChannelCommentsUiState(
+    val channelId: String = "",
     val comments: List<ChannelPostCommentDto> = emptyList(),
     val isLoadingInitial: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -27,6 +29,7 @@ data class ChannelCommentsUiState(
     val total: Long = 0L,
     val error: ChannelPostCommentError? = null,
     val loadMoreError: ChannelPostCommentError? = null,
+    val silentRefreshError: ChannelPostCommentError? = null,
     val draft: String = "",
     val isSubmitting: Boolean = false,
     val submitError: ChannelPostCommentError? = null,
@@ -80,8 +83,9 @@ class ChannelCommentsController(
     private val scope: CoroutineScope,
     private val pageSize: Int = ChannelPostCommentApiClient.DEFAULT_LIMIT,
     private val nowMs: () -> Long = { System.currentTimeMillis() },
+    private val logWarn: (String) -> Unit = { message -> runCatching { Log.w(TAG, message) } },
 ) {
-    private val _state = MutableStateFlow(ChannelCommentsUiState())
+    private val _state = MutableStateFlow(ChannelCommentsUiState(channelId = channelId))
     val state: StateFlow<ChannelCommentsUiState> = _state.asStateFlow()
 
     private var loadJob: Job? = null
@@ -134,6 +138,7 @@ class ChannelCommentsController(
                                 isLoadingInitial = false,
                                 error = null,
                                 loadMoreError = null,
+                                silentRefreshError = null,
                             )
                         }
                     }
@@ -195,6 +200,76 @@ class ChannelCommentsController(
                 }
             } catch (error: CancellationException) {
                 throw error
+            }
+        }
+    }
+
+    /**
+     * Handles an external new-comment hint for [channelId] by silently refreshing page 1
+     * when this controller matches the channel and is idle (not loading, submitting, editing,
+     * or deleting). Merges results by `id` without showing full-page loading state.
+     */
+    fun onExternalChannelComment(channelId: String) {
+        val snapshot = _state.value
+        if (channelId.isBlank() || snapshot.channelId != channelId) return
+        if (
+            snapshot.isLoadingInitial ||
+            snapshot.isLoadingMore ||
+            snapshot.isSubmitting ||
+            snapshot.isEditing ||
+            snapshot.isDeleting ||
+            loadJob?.isActive == true
+        ) {
+            return
+        }
+        val generation = ++loadGeneration
+        loadJob = scope.launch {
+            try {
+                when (
+                    val outcome = api.listComments(
+                        token = tokenProvider(),
+                        channelId = this@ChannelCommentsController.channelId,
+                        postId = postId,
+                        limit = pageSize,
+                        before = null,
+                        beforeId = null,
+                    )
+                ) {
+                    is ChannelPostCommentOutcome.Success -> {
+                        if (generation != loadGeneration) return@launch
+                        val page = outcome.value
+                        _state.update { current ->
+                            if (current.isEditing || current.isDeleting || current.isSubmitting) {
+                                return@update current
+                            }
+                            val incoming = page.comments.distinctBy { it.id }
+                            val incomingIds = incoming.mapTo(HashSet()) { it.id }
+                            val merged = incoming + current.comments.filterNot { it.id in incomingIds }
+                            current.copy(
+                                comments = merged,
+                                hasMore = page.hasMore,
+                                total = page.total.coerceAtLeast(0L),
+                                error = null,
+                                silentRefreshError = null,
+                            )
+                        }
+                    }
+                    is ChannelPostCommentOutcome.Failure -> {
+                        if (generation != loadGeneration) return@launch
+                        logWarn(
+                            "Silent comment refresh failed for channel=$channelId post=$postId: ${outcome.error}"
+                        )
+                        _state.update { current ->
+                            current.copy(silentRefreshError = outcome.error)
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } finally {
+                if (generation == loadGeneration) {
+                    loadJob = null
+                }
             }
         }
     }
@@ -442,5 +517,9 @@ class ChannelCommentsController(
         loadGeneration++
         loadJob?.cancel()
         loadJob = null
+    }
+
+    private companion object {
+        const val TAG = "ChannelComments"
     }
 }

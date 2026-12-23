@@ -11,11 +11,13 @@ import com.maodouchat.network.api.ChannelPostCommentPage
 import com.maodouchat.network.api.CreatedChannelPostComment
 import com.maodouchat.network.api.DeletedChannelPostComment
 import com.maodouchat.network.api.UpdatedChannelPostComment
+import com.maodouchat.sync.ChannelCommentEventBus
 import com.maodouchat.ui.screen.chatdetail.ChannelCommentInputError
 import com.maodouchat.ui.screen.chatdetail.ChannelCommentsController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
@@ -1084,5 +1086,257 @@ class ChannelCommentsTest {
         controller.deleteComment("cmt_1")
         runCurrent()
         assertEquals(0L, controller.state.value.total)
+    }
+
+    @Test
+    fun `external comment for same channel silently refreshes page 1 and merges by id`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "u_1", "Oldest", 1000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "u_2", "Middle", 2000L)
+        val c3 = ChannelPostCommentDto("cmt_3", "u_3", "Latest", 3000L)
+        val c3Updated = c3.copy(text = "Latest edited", editedAt = 3500L)
+        val c4 = ChannelPostCommentDto("cmt_4", "u_4", "Incoming", 4000L)
+        val refreshGate = CompletableDeferred<ChannelPostCommentOutcome<ChannelPostCommentPage>>()
+        var page1Calls = 0
+        val api = FakeChannelPostCommentApi(
+            onList = { call ->
+                if (call.before == null) {
+                    page1Calls++
+                    if (page1Calls == 1) {
+                        ChannelPostCommentOutcome.Success(
+                            ChannelPostCommentPage(listOf(c3, c2), hasMore = true, total = 3L)
+                        )
+                    } else {
+                        refreshGate.await()
+                    }
+                } else {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c1), hasMore = false, total = 3L)
+                    )
+                }
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            pageSize = 2,
+        )
+
+        assertEquals("ch_1", controller.state.value.channelId)
+        controller.loadInitial()
+        runCurrent()
+        controller.loadMore()
+        runCurrent()
+        assertEquals(listOf("cmt_3", "cmt_2", "cmt_1"), controller.state.value.comments.map { it.id })
+        assertEquals(3L, controller.state.value.total)
+        assertFalse(controller.state.value.hasMore)
+
+        controller.onExternalChannelComment("ch_1")
+        runCurrent()
+        // While silent refresh is in flight, no loading indicator is raised and rows stay intact.
+        assertFalse(controller.state.value.isLoadingInitial)
+        assertFalse(controller.state.value.isLoadingMore)
+        assertEquals(listOf("cmt_3", "cmt_2", "cmt_1"), controller.state.value.comments.map { it.id })
+        assertEquals(3, api.listCalls.size)
+        assertNull(api.listCalls.last().before)
+        assertNull(api.listCalls.last().beforeId)
+
+        // Duplicate c4 in response and overlapping c3 should deduplicate, keep c2/c1, and use server total/hasMore.
+        refreshGate.complete(
+            ChannelPostCommentOutcome.Success(
+                ChannelPostCommentPage(listOf(c4, c4, c3Updated), hasMore = true, total = 9L)
+            )
+        )
+        runCurrent()
+
+        val state = controller.state.value
+        assertEquals(listOf("cmt_4", "cmt_3", "cmt_2", "cmt_1"), state.comments.map { it.id })
+        assertEquals("Latest edited", state.comments[1].text)
+        assertEquals(9L, state.total)
+        assertTrue(state.hasMore)
+        assertFalse(state.isLoadingInitial)
+        assertFalse(state.isLoadingMore)
+        assertNull(state.error)
+        assertNull(state.silentRefreshError)
+    }
+
+    @Test
+    fun `external comment for different or blank channel does not refresh`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "u_1", "First", 1000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(
+                    ChannelPostCommentPage(listOf(c1), hasMore = false, total = 1L)
+                )
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+
+        controller.onExternalChannelComment("ch_other")
+        controller.onExternalChannelComment("")
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+    }
+
+    @Test
+    fun `external comment skips refresh while editing submitting or deleting`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "me", "Mine", 1000L)
+        val postGate = CompletableDeferred<ChannelPostCommentOutcome<CreatedChannelPostComment>>()
+        val deleteGate = CompletableDeferred<ChannelPostCommentOutcome<DeletedChannelPostComment>>()
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(
+                    ChannelPostCommentPage(listOf(c1), hasMore = false, total = 1L)
+                )
+            },
+            onPost = { postGate.await() },
+            onDelete = { deleteGate.await() },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+
+        // Editing state
+        controller.startEdit("cmt_1", "Mine")
+        controller.onExternalChannelComment("ch_1")
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+        controller.cancelEdit()
+
+        // Submitting state
+        controller.onDraftChange("New reply")
+        controller.submit()
+        runCurrent()
+        assertTrue(controller.state.value.isSubmitting)
+        controller.onExternalChannelComment("ch_1")
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+        postGate.complete(ChannelPostCommentOutcome.Success(CreatedChannelPostComment("cmt_2", 2000L)))
+        runCurrent()
+
+        // Deleting state
+        controller.deleteComment("cmt_1")
+        runCurrent()
+        assertTrue(controller.state.value.isDeleting)
+        controller.onExternalChannelComment("ch_1")
+        runCurrent()
+        assertEquals(1, api.listCalls.size)
+        deleteGate.complete(ChannelPostCommentOutcome.Success(DeletedChannelPostComment("cmt_1", deleted = true)))
+        runCurrent()
+    }
+
+    @Test
+    fun `external comment silent refresh failure preserves current state and logs warning`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "u_1", "First", 1000L)
+        val warnings = mutableListOf<String>()
+        var calls = 0
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                calls++
+                if (calls == 1) {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c1), hasMore = true, total = 5L)
+                    )
+                } else {
+                    ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(500, "boom"))
+                }
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            logWarn = { warnings += it },
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.onExternalChannelComment("ch_1")
+        runCurrent()
+
+        val state = controller.state.value
+        assertEquals(listOf(c1), state.comments)
+        assertEquals(5L, state.total)
+        assertTrue(state.hasMore)
+        assertFalse(state.isLoadingInitial)
+        assertNull(state.error)
+        assertTrue(state.silentRefreshError is ChannelPostCommentError.Network)
+        assertEquals(1, warnings.size)
+    }
+
+    @Test
+    fun `event bus delivers channel hint to controller subscription`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "u_1", "First", 1000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "u_2", "Second", 2000L)
+        var calls = 0
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                calls++
+                if (calls == 1) {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c1), hasMore = false, total = 1L)
+                    )
+                } else {
+                    ChannelPostCommentOutcome.Success(
+                        ChannelPostCommentPage(listOf(c2, c1), hasMore = false, total = 2L)
+                    )
+                }
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_bus_test",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+        controller.loadInitial()
+        runCurrent()
+
+        val subJob = launch {
+            ChannelCommentEventBus.events.collect { eventChannelId ->
+                controller.onExternalChannelComment(eventChannelId)
+            }
+        }
+        runCurrent()
+
+        ChannelCommentEventBus.publish("")
+        ChannelCommentEventBus.publish("ch_other")
+        ChannelCommentEventBus.publish("ch_bus_test")
+        runCurrent()
+
+        assertEquals(2, api.listCalls.size)
+        assertEquals(listOf("cmt_2", "cmt_1"), controller.state.value.comments.map { it.id })
+        assertEquals(2L, controller.state.value.total)
+
+        subJob.cancel()
+        controller.dispose()
     }
 }

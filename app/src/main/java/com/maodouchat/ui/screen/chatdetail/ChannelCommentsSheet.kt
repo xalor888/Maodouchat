@@ -60,6 +60,7 @@ import com.maodouchat.network.api.ChannelPostCommentApi
 import com.maodouchat.network.api.ChannelPostCommentApiClient
 import com.maodouchat.network.api.ChannelPostCommentDto
 import com.maodouchat.network.api.ChannelPostCommentError
+import com.maodouchat.sync.ChannelCommentEventBus
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -91,6 +92,11 @@ internal fun ChannelCommentsSheet(
     }
     LaunchedEffect(controller) {
         controller.loadInitial()
+    }
+    LaunchedEffect(channelId, controller) {
+        ChannelCommentEventBus.events.collect { eventChannelId ->
+            controller.onExternalChannelComment(eventChannelId)
+        }
     }
     DisposableEffect(controller) {
         onDispose { controller.dispose() }
