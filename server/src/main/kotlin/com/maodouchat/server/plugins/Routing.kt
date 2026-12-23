@@ -271,6 +271,18 @@ fun Application.configureRouting(
             aiSummaryCleanupScope.launch {
                 while (isActive) {
                     runCatching { service.pumpDeliveries() }
+                        .onSuccess { result ->
+                            // **只有"放弃"值得 warn**：重试是正常的退避过程，逐条打日志会把日志淹掉。
+                            // 但"放弃"意味着这条活动**永远送不出去了**（连续 10 次失败），
+                            // 不记就等于静默丢弃——联邦关系会停留在"本端以为关注了、对端没收到"。
+                            if (result.givenUp > 0) {
+                                federationLog.warn(
+                                    "federation delivery gave up: {} of {} activities exceeded retry budget",
+                                    result.givenUp,
+                                    result.attempted,
+                                )
+                            }
+                        }
                         .onFailure { federationLog.warn("federation delivery pump failed", it) }
                     delay(FEDERATION_PUMP_INTERVAL_MS)
                 }
