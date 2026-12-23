@@ -38,6 +38,8 @@ bash scripts/sync-http-e2e.sh                           # 预期 passed=51 faile
 
 **注意**：同一 Gradle 项目**禁止并发构建**（历史上因此产生过假红）。
 
+**server 测试有两个桶（Round 197 实测）**：名字命中 `pureTestSuffixes` 的纯逻辑测试由 **`testSharedJvm`** 跑、并从 `test` 中被排除。所以对这类测试执行 `../gradlew test --tests '...PolicyTest'` 会报 **"No tests found"**——不是测试不存在，是跑错了任务。用 `../gradlew testSharedJvm --tests '...'` 或直接 `testSharedJvm --rerun-tasks`。
+
 ## 35–50 分钟：确认「下一步做什么」
 
 按价值排序（`docs/rescue-roadmap.md` 有权重）：
