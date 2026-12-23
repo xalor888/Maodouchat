@@ -44,7 +44,7 @@
 
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
-| `test` 排除 postgres 标签、无 Postgres XML | **已有独立任务与实跑 XML**：`postgresIntegrationTest` **25 suites / 70 tests / 0 failed**（真实 PG 16.16 本机实例） | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest`；`server/build/test-results/postgresIntegrationTest/` |
+| `test` 排除 postgres 标签、无 Postgres XML | **已有独立任务与实跑 XML**：`postgresIntegrationTest` **26 suites / 73 tests / 0 failed**（真实 PG 16.16 本机实例） | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest`；`server/build/test-results/postgresIntegrationTest/` |
 | v12–v18 迁移矩阵 | 覆盖（空库→最新、旧库只补缺失版本、并发只记一次、升级数据保留） | 同上 |
 | 5000 人频道 EXPLAIN | **已跑**：点查命中 `pk_chat_participants` / `idx_chat_participants_user_id`（0.002–0.0xx ms），含对照组 | `adbda91cc9`（Round 20 报告内表） |
 | Redis 集成 | **已完成本地实测**（`brew install redis` 8.12.2 → 临时实例随机端口 → `redisIntegrationTest` **1 suite / 1 test / 0 failed**）；一键脚本 `bash scripts/redis-integration.sh`（未设 `REDIS_TEST_URL` 时自动起临时 redis 并清理）；CI 早已有 `redis` service 并跑 `redisIntegrationTest` | `bash scripts/redis-integration.sh`；`server/build/test-results/redisIntegrationTest/` |
@@ -71,8 +71,8 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1543 tests / 0 failed**（349 + 35 suites） | `cd server && ../gradlew test` |
-| 真实 PostgreSQL | **25 suites / 70 tests / 0 failed** | 见 §D |
+| server 全量 | **1546 tests / 0 failed**（349 + 35 suites） | `cd server && ../gradlew test` |
+| 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6395 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1451 tests / 0 failed** | `./gradlew :core:test` |
@@ -90,6 +90,7 @@
 | 自包含单产物（自带 JRE） | **已落地并实测**：`jpackageImage` → 236MB app-image；`scripts/smoke-app-image.sh` 四行 PASS | `cd server && ../gradlew jpackageImage`；`bash scripts/smoke-app-image.sh` |
 
 ## H. 已知不稳定与限制（诚实记录）
+- **已知 flaky（Round 235 实测）**：`PostgresLargeChannelPlanTest."5000-member channel critical queries use indexes on PostgreSQL"` 会**偶发**失败——断言要求命中 `pk_chat_participants`，但规划器在统计信息不同时会选 `idx_chat_participants_user_id`（**同样是索引扫描**）。单跑通过、`--rerun-tasks` 全量重跑通过。判定为**断言脆弱**而非功能缺陷；修复方向：断言「命中任一候选索引」而不是指定某一个。
 - **已知 flaky（Round 184 实测）**：`com.maodouchat.push.PushKeepAliveServiceTest."timeout stops service and prevents daemon resurrection"` 在全量运行中偶发 `io.mockk.MockKException: Bad recording sequence. State: SafeLoggingState`；**单独运行通过**（`./gradlew :app:testDebugUnitTest --tests 'com.maodouchat.push.PushKeepAliveServiceTest'`）。判定为测试隔离缺陷（MockK 静态 mock 状态跨用例泄漏），非产品缺陷；修复方向：在该类加 `@Before/@After` 清理 `mockkStatic` 或改为 `mockkObject` 显式 `unmockkAll()`。
 
 - `PushKeepAliveServiceTest` 曾在一次全量运行中出现 1 条 MockK 顺序抖动失败，独立复跑与后续全量均通过（既有测试，与本轮改动无关）。
