@@ -81,5 +81,28 @@ class WatermarkSignatureTest {
         assertTrue(first.all { it in "0123456789abcdef" })
         assertNull(WatermarkSignature.keyFingerprint(ByteArray(0)))
         assertNull(WatermarkSignature.keyFingerprint(ByteArray(WatermarkSignature.MAX_PUBLIC_KEY_BYTES + 1) { 0x30 }))
+    }    @Test
+    fun `canonical payload is stable and clamps negative timestamps`() {
+        val a = WatermarkSignature.canonicalPayload("u1", 1_700_000_000_000L, "w1-abcd1234")
+        val b = WatermarkSignature.canonicalPayload("u1", 1_700_000_000_000L, "w1-abcd1234")
+        val clamped = WatermarkSignature.canonicalPayload("u1", -5L, "w1-abcd1234")
+
+        assertTrue(a.contentEquals(b))
+        assertEquals("mw/1|u1|1700000000000|w1-abcd1234", String(a, Charsets.UTF_8))
+        assertEquals("mw/1|u1|0|w1-abcd1234", String(clamped, Charsets.UTF_8))
     }
+
+    @Test
+    fun `signature over canonical payload verifies on the receiver side reconstruction`() {
+        val keyPair = WatermarkSignature.generateKeyPair()
+        val senderBytes = WatermarkSignature.canonicalPayload("u1", 42L, "w1-abcd1234")
+        val signature = assertNotNull(WatermarkSignature.sign(keyPair.private, senderBytes))
+
+        // 接收方：从 mw/1 解出三个字段后，用同一个函数重算
+        val receiverBytes = WatermarkSignature.canonicalPayload("u1", 42L, "w1-abcd1234")
+        assertTrue(WatermarkSignature.verify(keyPair.public.encoded, receiverBytes, signature))
+        val tamperedBytes = WatermarkSignature.canonicalPayload("u2", 42L, "w1-abcd1234")
+        assertFalse(WatermarkSignature.verify(keyPair.public.encoded, tamperedBytes, signature))
+    }
+
 }

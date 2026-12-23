@@ -103,6 +103,19 @@ object WatermarkSignature {
     }
 
     /**
+     * 待签名的**规范化字节**：`mw/1|<senderId>|<timestampMs>|<keyId>`（UTF-8）。
+     *
+     * 发送方与接收方**必须**共用这一个函数——两端各写一份就会漂移（本仓已经因「两套解析逻辑」
+     * 吃过一次亏，见 Round 141 的 `strip`/`extract` 记录）。接收方从 `mw/1` 载荷解出这三个字段后
+     * 用同一函数重算，再验证 `sw/1` 里的签名。
+     *
+     * 注意：签名覆盖的是**归属声明**（谁、何时、用哪把会话密钥），不覆盖可见正文——正文完整性由
+     * 外层 E2EE 负责。
+     */
+    fun canonicalPayload(senderId: String, timestampMs: Long, keyId: String): ByteArray =
+        "mw/1|$senderId|${timestampMs.coerceAtLeast(0L)}|$keyId".toByteArray(Charsets.UTF_8)
+
+    /**
      * 计算公钥指纹：X.509 SPKI DER 的 SHA-256 摘要前 16 位小写 hex（8 字节展示用）。
      *
      * 用于 UI 上「这把公钥是不是我上次信任的那把」的对照；不是签名本身。

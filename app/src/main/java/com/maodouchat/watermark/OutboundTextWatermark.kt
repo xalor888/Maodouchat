@@ -4,6 +4,8 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.watermark.ReversiblePayload
 import com.maodouchat.core.watermark.TextWatermarkEncoder
 import com.maodouchat.core.watermark.TextWatermarkKeyDistribution
+import com.maodouchat.core.watermark.TextWatermarkSignedFrame
+import com.maodouchat.core.watermark.WatermarkSignature
 
 /**
  * 出站纯文本消息水印（`mw/1` 模式 A）策略对象。
@@ -28,6 +30,14 @@ class OutboundTextWatermarkPolicy(
     val keyId: String,
     private val clock: () -> Long = System::currentTimeMillis,
     private val distributionStoreProvider: (() -> WatermarkKeyDistributionStore)? = null,
+    /**
+     * 签名密钥来源（B5）。为 `null` 时**不签名**，行为与旧版完全一致。
+     *
+     * 提供时会在 `mw/1`（及可能的 `kw/1`）之后追加 `sw/1` 帧，帧内是
+     * [WatermarkSignature.canonicalPayload] 的 ECDSA P-256 签名；**首次**向某会话发送时
+     * 额外携带公钥，之后只带签名（用 [distributionStoreProvider] 以 `sig-<fingerprint>` 记账复用（**必须是 kid 合法字符集**：该仓库按 `kid` 规则校验键，冒号会被拒绝））。
+     */
+    private val signingKeyProvider: (() -> WatermarkSigningKeyStore.SigningKey?)? = null,
 ) {
     /**
      * 出站水印嵌入结果。网关在数据库事务真正提交后才应调用 [markDistributed]，
@@ -75,23 +85,76 @@ class OutboundTextWatermarkPolicy(
                 keyId = keyId,
             )
             val watermarked = TextWatermarkEncoder.embedReversible(body, payload, key)
-            val storeProvider = distributionStoreProvider
-            if (!chatId.isNullOrBlank() && storeProvider != null) {
-                val store = storeProvider()
-                if (!store.isDistributed(chatId, keyId)) {
-                    val kwFrame = TextWatermarkKeyDistribution.encode(keyId, key)
-                    if (kwFrame != null) {
-                        return OutboundWatermarkResult(
-                            body = watermarked + kwFrame,
-                            markDistributed = { store.markDistributed(chatId, keyId) },
-                        )
-                    }
-                }
-            }
-            OutboundWatermarkResult(watermarked)
+            val withDistribution = appendDistributionFrames(
+                body = watermarked,
+                chatId = chatId,
+                keyId = keyId,
+                key = key,
+                senderId = senderId,
+                timestampMs = payload.timestampMs,
+            )
+            OutboundWatermarkResult(withDistribution.body, withDistribution.markDistributed)
         } catch (_: Exception) {
             OutboundWatermarkResult(body)
         }
+    }
+
+    /**
+     * 追加 `kw/1`（首次分发对称密钥）与 `sw/1`（B5 签名帧）。
+     *
+     * 每次追加都返回对应的「已分发」标记，供调用方在**出站入队成功后**才落账。
+     * 任何一步失败都只是少一个帧，绝不影响正文。
+     */
+    private fun appendDistributionFrames(
+        body: String,
+        chatId: String?,
+        keyId: String,
+        key: ByteArray,
+        senderId: String,
+        timestampMs: Long,
+    ): OutboundWatermarkResult {
+        var current = body
+        val marks = mutableListOf<() -> Unit>()
+        val store = distributionStoreProvider?.let { provider -> runCatching { provider() }.getOrNull() }
+        val targetChat = chatId?.takeIf { it.isNotBlank() }
+
+        if (targetChat != null && store != null && !store.isDistributed(targetChat, keyId)) {
+            val kwFrame = TextWatermarkKeyDistribution.encode(keyId, key)
+            if (kwFrame != null) {
+                current += kwFrame
+                marks += { store.markDistributed(targetChat, keyId) }
+            }
+        }
+
+        val signingKey = signingKeyProvider?.let { provider -> runCatching { provider() }.getOrNull() }
+        if (signingKey != null) {
+            val signature = WatermarkSignature.sign(
+                signingKey.privateKey,
+                WatermarkSignature.canonicalPayload(senderId, timestampMs, keyId),
+            )
+            if (signature != null) {
+                val fingerprint = WatermarkSignature.keyFingerprint(signingKey.publicKeyDer)
+                val distributionKey = fingerprint?.let { "sig-$it" }
+                val needsPublicKey = targetChat != null && store != null && distributionKey != null &&
+                    !store.isDistributed(targetChat, distributionKey)
+                val swFrame = TextWatermarkSignedFrame.encode(
+                    kid = keyId,
+                    signature = signature,
+                    publicKeyDer = if (needsPublicKey) signingKey.publicKeyDer else null,
+                )
+                if (swFrame != null) {
+                    current += swFrame
+                    if (needsPublicKey && store != null && distributionKey != null) {
+                        marks += { store.markDistributed(targetChat!!, distributionKey) }
+                    }
+                }
+            }
+        }
+
+        return OutboundWatermarkResult(
+            body = current,
+            markDistributed = { marks.forEach { it() } },
+        )
     }
 
     companion object {
