@@ -98,6 +98,8 @@ private fun createSchemaTablesUnlocked() {
             GroupCheckins, GroupChains, GroupChainEntries, GroupPkRounds, GroupPkVotes,
             // B6 运维增强：用户标签先于公告建表（公告 target_tag_id 外键引用 user_tags.id）
             UserTags, UserTagAssignments, SystemAnnouncements, AnnouncementAcks, AuditExportRecords,
+            // B1 联邦出站投递队列（持久化；进程内实现仅用于测试）
+            FederationDeliveryQueue,
             RateLimitStatsSnapshots, DeviceEventSequences, DeviceEventConsistencyLog,
             // V2 messaging owns durable per-device delivery. WebSocket is notification only.
             MessagingV2Messages, MessagingV2Envelopes, ServiceMessages, ServiceMessageReactions,
