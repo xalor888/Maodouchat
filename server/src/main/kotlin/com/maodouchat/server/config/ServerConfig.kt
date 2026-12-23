@@ -111,6 +111,16 @@ object ServerConfig {
     val appEnv: String = env("APP_ENV", "development").lowercase()
     val isProduction: Boolean = appEnv == "production" || appEnv == "prod"
 
+    /**
+     * 是否启用**联邦入站接收**（B1 接线开关，默认 **false**）。
+     *
+     * 默认关闭是刻意的安全默认：关闭时 `POST /ap/channels/{u}/inbox` 返回 **501**，
+     * 既不假装接收、也不泄露频道是否存在。只有显式设置 `FEDERATION_INBOUND_ENABLED=true`
+     * 才会装配入站处理器与出站投递循环。
+     */
+    val federationInboundEnabled: Boolean get() =
+        env("FEDERATION_INBOUND_ENABLED", "false").trim().lowercase() in setOf("1", "true", "yes", "on")
+
     /** 注册邮箱域名黑名单（一次性/垃圾邮箱域名，逗号分隔；空 = 不拦截）。 */
     val emailDomainBlocklist: Set<String> get() =
         env("EMAIL_DOMAIN_BLOCKLIST", "")
