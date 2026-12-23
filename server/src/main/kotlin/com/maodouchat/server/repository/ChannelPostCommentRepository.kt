@@ -308,6 +308,28 @@ class ChannelPostCommentRepository {
         .firstOrNull()
         ?.get(ChannelPostComments.authorId)
 
+    /**
+     * 列出**能读到该频道评论的人**（= 绑定讨论群的成员）。
+     *
+     * 为什么不是"频道订阅者"：评论的读权限由 `validateAccessInTx` 定义，判的是**讨论群成员**。
+     * 用频道订阅者会两头错——漏掉"在讨论群但没订阅频道"的合法读者，同时把评论 id
+     * 推给"订阅了频道但不在讨论群"的人（他们根本打不开这条评论）。
+     *
+     * @return 未绑定讨论群时返回空集。
+     */
+    suspend fun discussionGroupMemberIds(channelId: String): Set<String> = serverTransaction {
+        val groupId = ChannelDiscussionLinks.select(ChannelDiscussionLinks.groupId)
+            .where { ChannelDiscussionLinks.channelId eq channelId }
+            .limit(1)
+            .firstOrNull()
+            ?.get(ChannelDiscussionLinks.groupId)
+            ?: return@serverTransaction emptySet()
+        ChatParticipants.select(ChatParticipants.userId)
+            .where { ChatParticipants.chatId eq groupId }
+            .map { it[ChatParticipants.userId] }
+            .toSet()
+    }
+
     /** 列出频道内 OWNER/ADMIN 的用户 id（用于「新评论」通知投递；不含频道外用户）。 */
     suspend fun channelAdminUserIds(channelId: String): List<String> = serverTransaction {
         ChatParticipants

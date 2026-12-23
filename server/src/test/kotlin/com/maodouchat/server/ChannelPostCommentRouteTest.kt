@@ -917,43 +917,52 @@ class ChannelPostCommentRouteTest {
 
 
     /**
-     * `@提及` 只通知**频道成员**（B7 收尾后的安全边界）。
+     * `@提及` 只通知**能读到这条评论的人**＝绑定讨论群的成员（B7 收尾后的安全边界）。
      *
-     * 没有这条限制时：任何能发评论的人在正文里写上 10 个用户名，就能把 `CHANNEL_COMMENT`
-     * 事件写进那些用户的同步流——既是通知骚扰（30 条/分 × 10 人），也泄露"某频道存在某条评论"。
+     * 判据为什么是讨论群而不是频道订阅者：评论读权限就定义在讨论群上（`validateAccessInTx`）。
+     * 用订阅者会**两头错**——漏掉"在讨论群但没订阅频道"的合法读者，又把评论 id 推给
+     * "订阅了频道但不在讨论群"的人（他们根本打不开这条评论）。
      *
-     * 本用例：作者 elena(u4) 同时 @ 频道成员 bob(u3) 与非成员 arthur(u6)，
-     * 断言**只有 bob 收到事件**。
+     * 本用例：作者 elena(u4, 讨论群成员) 同时 @ 讨论群成员 sarah(u5) 与非讨论群成员 bob(u3)，
+     * 断言**只有 sarah 收到事件**。
      */
     @Test
-    fun `mention notifies channel members only`() = testApplication {
+    fun `mention notifies discussion group members only`() = testApplication {
         application {
             moduleUnderTest()
             seedFixtures()
             transaction {
+                // sarah(u5) 加入讨论群但**不是频道管理员**，因此只会因"被 @"收到通知
+                ChatParticipants.insert {
+                    it[chatId] = "grp_disc"
+                    it[userId] = "u5"
+                    it[role] = "MEMBER"
+                    it[joinedAt] = System.currentTimeMillis()
+                }
+                Users.update({ Users.id eq "u5" }) { it[username] = "sarahj" }
+                // bob(u3) 是频道成员但**不在讨论群**——读不到评论，不该收到通知
                 Users.update({ Users.id eq "u3" }) { it[username] = "bobsmith" }
-                Users.update({ Users.id eq "u6" }) { it[username] = "arthurmorgan" }
             }
         }
         val elenaToken = client.login("elena@example.com")
         val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
             header(HttpHeaders.Authorization, "Bearer $elenaToken")
             contentType(ContentType.Application.Json)
-            setBody("""{"text":"cc @bobsmith and @arthurmorgan"}""")
+            setBody("""{"text":"cc @sarahj and @bobsmith"}""")
         }
         assertEquals(HttpStatusCode.Created, resp.status, resp.bodyAsText())
         val commentId = parseJson(resp.bodyAsText())["commentId"]!!.jsonPrimitive.content
 
         val sync = com.maodouchat.server.repository.UserSyncRepository()
-        val bobEvents = sync.eventsSince("u3", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
+        val memberEvents = sync.eventsSince("u5", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
         assertTrue(
-            bobEvents.any { it.payloadRef == commentId },
-            "频道成员被 @ 时必须收到通知",
+            memberEvents.any { it.payloadRef == commentId },
+            "讨论群成员被 @ 时必须收到通知",
         )
-        val arthurEvents = sync.eventsSince("u6", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
+        val outsiderEvents = sync.eventsSince("u3", 1, 0L, 200).events.filter { it.kind == "CHANNEL_COMMENT" }
         assertTrue(
-            arthurEvents.none { it.payloadRef == commentId },
-            "**非频道成员不得收到通知**——否则任何人都能把事件写进别人的同步流",
+            outsiderEvents.none { it.payloadRef == commentId },
+            "**读不到这条评论的人不得收到通知**——否则任何人都能把事件写进别人的同步流",
         )
     }
 
