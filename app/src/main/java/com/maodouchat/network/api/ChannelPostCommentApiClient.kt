@@ -40,6 +40,25 @@ data class CreateChannelPostCommentResponse(
     val createdAt: Long = 0L,
 )
 
+@Serializable
+data class UpdateChannelPostCommentRequest(
+    val text: String,
+)
+
+@Serializable
+data class UpdateChannelPostCommentResponse(
+    val ok: Boolean = false,
+    val commentId: String = "",
+    val updatedAt: Long = 0L,
+)
+
+@Serializable
+data class DeleteChannelPostCommentResponse(
+    val ok: Boolean = false,
+    val commentId: String = "",
+    val deleted: Boolean = false,
+)
+
 data class ChannelPostCommentPage(
     val comments: List<ChannelPostCommentDto>,
     val hasMore: Boolean,
@@ -50,15 +69,30 @@ data class CreatedChannelPostComment(
     val createdAt: Long,
 )
 
+data class UpdatedChannelPostComment(
+    val commentId: String,
+    val updatedAt: Long,
+)
+
+data class DeletedChannelPostComment(
+    val commentId: String,
+    val deleted: Boolean,
+)
+
 /**
  * Typed failure reasons mapped from the channel post comments server contract:
  * - GET  /api/channels/{channelId}/posts/{postId}/comments?limit=&before=&beforeId=
  * - POST /api/channels/{channelId}/posts/{postId}/comments
+ * - PUT    /api/channels/{channelId}/posts/{postId}/comments/{commentId}
+ * - DELETE /api/channels/{channelId}/posts/{postId}/comments/{commentId}
  */
 sealed class ChannelPostCommentError {
     data class DiscussionGroupNotBound(val serverMessage: String? = null) : ChannelPostCommentError()
     data class DiscussionGroupMemberRequired(val serverMessage: String? = null) : ChannelPostCommentError()
+    data class CommentAuthorRequired(val serverMessage: String? = null) : ChannelPostCommentError()
+    data class CommentDeleteForbidden(val serverMessage: String? = null) : ChannelPostCommentError()
     data class PostNotFound(val serverMessage: String? = null) : ChannelPostCommentError()
+    data class CommentNotFound(val serverMessage: String? = null) : ChannelPostCommentError()
     data class ChannelNotFound(val serverMessage: String? = null) : ChannelPostCommentError()
     data class NotAChannel(val serverMessage: String? = null) : ChannelPostCommentError()
     data class RateLimited(val retryAfterSeconds: Long? = null, val serverMessage: String? = null) : ChannelPostCommentError()
@@ -91,6 +125,21 @@ interface ChannelPostCommentApi {
         postId: String,
         text: String,
     ): ChannelPostCommentOutcome<CreatedChannelPostComment>
+
+    suspend fun updateComment(
+        token: String,
+        channelId: String,
+        postId: String,
+        commentId: String,
+        text: String,
+    ): ChannelPostCommentOutcome<UpdatedChannelPostComment>
+
+    suspend fun deleteComment(
+        token: String,
+        channelId: String,
+        postId: String,
+        commentId: String,
+    ): ChannelPostCommentOutcome<DeletedChannelPostComment>
 }
 
 /**
@@ -127,15 +176,9 @@ class ChannelPostCommentApiClient(
             .header("Authorization", "Bearer $token")
             .get()
             .build()
-        val body = try {
-            execute(req).getOrElse { error ->
-                if (error is CancellationException) throw error
-                return ChannelPostCommentOutcome.Failure(mapFailure(error))
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            return ChannelPostCommentOutcome.Failure(mapFailure(error))
+        val body = when (val result = executeForBody(req)) {
+            is ChannelPostCommentOutcome.Success -> result.value
+            is ChannelPostCommentOutcome.Failure -> return result
         }
         return try {
             val parsed = json.decodeFromString(ChannelPostCommentListResponse.serializer(), body)
@@ -173,15 +216,9 @@ class ChannelPostCommentApiClient(
             .header("Authorization", "Bearer $token")
             .post(payload.toRequestBody(JSON_MEDIA))
             .build()
-        val body = try {
-            execute(req).getOrElse { error ->
-                if (error is CancellationException) throw error
-                return ChannelPostCommentOutcome.Failure(mapFailure(error))
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            return ChannelPostCommentOutcome.Failure(mapFailure(error))
+        val body = when (val result = executeForBody(req)) {
+            is ChannelPostCommentOutcome.Success -> result.value
+            is ChannelPostCommentOutcome.Failure -> return result
         }
         return try {
             val parsed = json.decodeFromString(CreateChannelPostCommentResponse.serializer(), body)
@@ -199,6 +236,107 @@ class ChannelPostCommentApiClient(
             }
         } catch (error: SerializationException) {
             ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(message = error.message, cause = error))
+        }
+    }
+
+    override suspend fun updateComment(
+        token: String,
+        channelId: String,
+        postId: String,
+        commentId: String,
+        text: String,
+    ): ChannelPostCommentOutcome<UpdatedChannelPostComment> {
+        val url = buildCommentItemUrl(
+            baseUrl = baseUrl(),
+            channelId = channelId,
+            postId = postId,
+            commentId = commentId,
+        ) ?: return ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(message = "invalid comment url"))
+        val payload = json.encodeToString(
+            UpdateChannelPostCommentRequest.serializer(),
+            UpdateChannelPostCommentRequest(text = text.trim()),
+        )
+        val req = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $token")
+            .put(payload.toRequestBody(JSON_MEDIA))
+            .build()
+        val body = when (val result = executeForBody(req)) {
+            is ChannelPostCommentOutcome.Success -> result.value
+            is ChannelPostCommentOutcome.Failure -> return result
+        }
+        return try {
+            val parsed = json.decodeFromString(UpdateChannelPostCommentResponse.serializer(), body)
+            if (!parsed.ok || parsed.commentId.isBlank()) {
+                ChannelPostCommentOutcome.Failure(
+                    ChannelPostCommentError.Network(message = "unexpected update comment response")
+                )
+            } else {
+                ChannelPostCommentOutcome.Success(
+                    UpdatedChannelPostComment(
+                        commentId = parsed.commentId,
+                        updatedAt = parsed.updatedAt,
+                    )
+                )
+            }
+        } catch (error: SerializationException) {
+            ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(message = error.message, cause = error))
+        }
+    }
+
+    override suspend fun deleteComment(
+        token: String,
+        channelId: String,
+        postId: String,
+        commentId: String,
+    ): ChannelPostCommentOutcome<DeletedChannelPostComment> {
+        val url = buildCommentItemUrl(
+            baseUrl = baseUrl(),
+            channelId = channelId,
+            postId = postId,
+            commentId = commentId,
+        ) ?: return ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(message = "invalid comment url"))
+        val req = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        val body = when (val result = executeForBody(req)) {
+            is ChannelPostCommentOutcome.Success -> result.value
+            is ChannelPostCommentOutcome.Failure -> return result
+        }
+        return try {
+            val parsed = json.decodeFromString(DeleteChannelPostCommentResponse.serializer(), body)
+            if (!parsed.ok || !parsed.deleted || parsed.commentId.isBlank()) {
+                ChannelPostCommentOutcome.Failure(
+                    ChannelPostCommentError.Network(message = "unexpected delete comment response")
+                )
+            } else {
+                ChannelPostCommentOutcome.Success(
+                    DeletedChannelPostComment(
+                        commentId = parsed.commentId,
+                        deleted = parsed.deleted,
+                    )
+                )
+            }
+        } catch (error: SerializationException) {
+            ChannelPostCommentOutcome.Failure(ChannelPostCommentError.Network(message = error.message, cause = error))
+        }
+    }
+
+    private suspend fun executeForBody(req: Request): ChannelPostCommentOutcome<String> {
+        return try {
+            execute(req).fold(
+                onSuccess = { ChannelPostCommentOutcome.Success(it) },
+                onFailure = { error ->
+                    if (error is CancellationException) throw error
+                    ChannelPostCommentOutcome.Failure(mapFailure(error))
+                },
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            ChannelPostCommentOutcome.Failure(mapFailure(error))
         }
     }
 
@@ -241,13 +379,36 @@ class ChannelPostCommentApiClient(
             return builder.build()
         }
 
+        internal fun buildCommentItemUrl(
+            baseUrl: String,
+            channelId: String,
+            postId: String,
+            commentId: String,
+        ): HttpUrl? {
+            if (commentId.isBlank()) return null
+            val base = buildCommentsUrl(
+                baseUrl = baseUrl,
+                channelId = channelId,
+                postId = postId,
+                limit = null,
+                before = null,
+                beforeId = null,
+            ) ?: return null
+            return base.newBuilder()
+                .addPathSegment(commentId)
+                .build()
+        }
+
         internal fun mapFailure(error: Throwable): ChannelPostCommentError {
             if (error is ApiException && error.kind == ApiFailureKind.HTTP) {
                 val msg = error.serverMessage
                 return when (error.serverCode) {
                     "DISCUSSION_GROUP_NOT_BOUND" -> ChannelPostCommentError.DiscussionGroupNotBound(msg)
                     "DISCUSSION_GROUP_MEMBER_REQUIRED" -> ChannelPostCommentError.DiscussionGroupMemberRequired(msg)
+                    "COMMENT_AUTHOR_REQUIRED" -> ChannelPostCommentError.CommentAuthorRequired(msg)
+                    "COMMENT_DELETE_FORBIDDEN" -> ChannelPostCommentError.CommentDeleteForbidden(msg)
                     "POST_NOT_FOUND" -> ChannelPostCommentError.PostNotFound(msg)
+                    "COMMENT_NOT_FOUND" -> ChannelPostCommentError.CommentNotFound(msg)
                     "CHANNEL_NOT_FOUND" -> ChannelPostCommentError.ChannelNotFound(msg)
                     "NOT_A_CHANNEL" -> ChannelPostCommentError.NotAChannel(msg)
                     "RATE_LIMITED" -> ChannelPostCommentError.RateLimited(error.retryAfterSeconds, msg)

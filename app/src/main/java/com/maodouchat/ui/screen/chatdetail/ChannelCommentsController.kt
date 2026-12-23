@@ -30,9 +30,18 @@ data class ChannelCommentsUiState(
     val isSubmitting: Boolean = false,
     val submitError: ChannelPostCommentError? = null,
     val inputError: ChannelCommentInputError? = null,
+    val editingCommentId: String? = null,
+    val deletingCommentId: String? = null,
+    val deleteError: ChannelPostCommentError? = null,
 ) {
     val isEmpty: Boolean
         get() = !isLoadingInitial && error == null && comments.isEmpty()
+
+    val isEditing: Boolean
+        get() = editingCommentId != null
+
+    val isDeleting: Boolean
+        get() = deletingCommentId != null
 
     val isAccessBlocked: Boolean
         get() = error is ChannelPostCommentError.DiscussionGroupNotBound ||
@@ -49,6 +58,10 @@ data class ChannelCommentsUiState(
  * On HTTP 201, prepend the server-confirmed comment (`commentId`, `createdAt`) directly into
  * the local `created_at DESC` list (deduplicated by `id`) instead of issuing a redundant full
  * reload. This keeps feedback immediate and preserves loaded pagination pages.
+ *
+ * Post-edit / post-delete update strategy:
+ * Edit replaces the matching comment's text in place (preserving order and without exposing an
+ * "edited" badge since `updatedAt` is not persisted in GET). Delete removes the item in place.
  */
 class ChannelCommentsController(
     private val channelId: String,
@@ -64,10 +77,18 @@ class ChannelCommentsController(
 
     private var loadJob: Job? = null
     private var submitJob: Job? = null
+    private var deleteJob: Job? = null
     private var loadGeneration: Long = 0L
 
     fun onDraftChange(raw: String) {
-        _state.update { it.copy(draft = raw, inputError = null, submitError = null) }
+        _state.update {
+            it.copy(
+                draft = raw,
+                inputError = null,
+                submitError = null,
+                deleteError = null,
+            )
+        }
     }
 
     fun loadInitial() {
@@ -79,6 +100,7 @@ class ChannelCommentsController(
                 isLoadingMore = false,
                 error = null,
                 loadMoreError = null,
+                deleteError = null,
             )
         }
         loadJob = scope.launch {
@@ -177,6 +199,10 @@ class ChannelCommentsController(
 
     fun submit() {
         val snapshot = _state.value
+        if (snapshot.editingCommentId != null) {
+            submitEdit(snapshot.draft)
+            return
+        }
         if (snapshot.isSubmitting) return
         val trimmed = snapshot.draft.trim()
         if (trimmed.isEmpty()) {
@@ -235,10 +261,165 @@ class ChannelCommentsController(
         }
     }
 
+    fun startEdit(commentId: String, currentText: String) {
+        val snapshot = _state.value
+        if (commentId.isBlank() || snapshot.isSubmitting || snapshot.deletingCommentId == commentId) return
+        _state.update {
+            it.copy(
+                editingCommentId = commentId,
+                draft = currentText,
+                inputError = null,
+                submitError = null,
+                deleteError = null,
+            )
+        }
+    }
+
+    fun cancelEdit() {
+        val snapshot = _state.value
+        if (snapshot.isSubmitting && snapshot.editingCommentId != null) return
+        _state.update {
+            it.copy(
+                editingCommentId = null,
+                draft = "",
+                inputError = null,
+                submitError = null,
+            )
+        }
+    }
+
+    fun submitEdit(newText: String = _state.value.draft) {
+        val snapshot = _state.value
+        val targetId = snapshot.editingCommentId ?: return
+        if (snapshot.isSubmitting || snapshot.deletingCommentId == targetId) return
+        val trimmed = newText.trim()
+        if (trimmed.isEmpty()) {
+            _state.update {
+                it.copy(
+                    draft = newText,
+                    inputError = ChannelCommentInputError.EMPTY,
+                    submitError = null,
+                )
+            }
+            return
+        }
+        if (trimmed.length > ChannelPostCommentApiClient.MAX_COMMENT_LENGTH) {
+            _state.update {
+                it.copy(
+                    draft = newText,
+                    inputError = ChannelCommentInputError.TOO_LONG,
+                    submitError = null,
+                )
+            }
+            return
+        }
+        _state.update {
+            it.copy(
+                draft = newText,
+                isSubmitting = true,
+                inputError = null,
+                submitError = null,
+                deleteError = null,
+            )
+        }
+        submitJob = scope.launch {
+            try {
+                when (
+                    val outcome = api.updateComment(
+                        token = tokenProvider(),
+                        channelId = channelId,
+                        postId = postId,
+                        commentId = targetId,
+                        text = trimmed,
+                    )
+                ) {
+                    is ChannelPostCommentOutcome.Success -> {
+                        val updatedId = outcome.value.commentId.ifBlank { targetId }
+                        _state.update { current ->
+                            current.copy(
+                                comments = current.comments.map { item ->
+                                    if (item.id == updatedId || item.id == targetId) {
+                                        item.copy(text = trimmed)
+                                    } else {
+                                        item
+                                    }
+                                },
+                                editingCommentId = null,
+                                draft = "",
+                                isSubmitting = false,
+                                submitError = null,
+                                inputError = null,
+                            )
+                        }
+                    }
+                    is ChannelPostCommentOutcome.Failure -> {
+                        _state.update { current ->
+                            current.copy(
+                                isSubmitting = false,
+                                submitError = outcome.error,
+                            )
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } finally {
+                submitJob = null
+            }
+        }
+    }
+
+    fun deleteComment(commentId: String) {
+        val snapshot = _state.value
+        if (commentId.isBlank() || snapshot.deletingCommentId != null) return
+        _state.update { it.copy(deletingCommentId = commentId, deleteError = null) }
+        deleteJob = scope.launch {
+            try {
+                when (
+                    val outcome = api.deleteComment(
+                        token = tokenProvider(),
+                        channelId = channelId,
+                        postId = postId,
+                        commentId = commentId,
+                    )
+                ) {
+                    is ChannelPostCommentOutcome.Success -> {
+                        _state.update { current ->
+                            val clearingEdit = current.editingCommentId == commentId
+                            current.copy(
+                                comments = current.comments.filterNot { it.id == commentId },
+                                deletingCommentId = null,
+                                deleteError = null,
+                                editingCommentId = if (clearingEdit) null else current.editingCommentId,
+                                draft = if (clearingEdit) "" else current.draft,
+                                inputError = if (clearingEdit) null else current.inputError,
+                                submitError = if (clearingEdit) null else current.submitError,
+                            )
+                        }
+                    }
+                    is ChannelPostCommentOutcome.Failure -> {
+                        _state.update { current ->
+                            current.copy(
+                                deletingCommentId = null,
+                                deleteError = outcome.error,
+                            )
+                        }
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } finally {
+                deleteJob = null
+            }
+        }
+    }
+
     fun dispose() {
         cancelLoadJob()
         submitJob?.cancel()
         submitJob = null
+        deleteJob?.cancel()
+        deleteJob = null
     }
 
     private fun cancelLoadJob() {

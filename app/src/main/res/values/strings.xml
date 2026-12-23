@@ -3318,4 +3318,13 @@
     <string name="channel_comments_error_not_channel">仅频道支持帖子评论</string>
     <string name="channel_comments_error_rate_limited">评论过于频繁，请稍后再试</string>
     <string name="channel_comments_error_network">网络或服务异常，请重试</string>
+    <string name="channel_comments_more_actions">评论操作</string>
+    <string name="channel_comments_action_edit">编辑</string>
+    <string name="channel_comments_action_delete">删除</string>
+    <string name="channel_comments_editing">正在编辑评论</string>
+    <string name="channel_comments_delete_title">删除评论</string>
+    <string name="channel_comments_delete_message">确定要删除这条评论吗？删除后无法恢复。</string>
+    <string name="channel_comments_error_author_required">只能编辑自己的评论</string>
+    <string name="channel_comments_error_comment_not_found">评论不存在或已被删除</string>
+    <string name="channel_comments_error_delete_forbidden">无权删除该评论</string>
 </resources>

@@ -9,6 +9,8 @@ import com.maodouchat.network.api.ChannelPostCommentError
 import com.maodouchat.network.api.ChannelPostCommentOutcome
 import com.maodouchat.network.api.ChannelPostCommentPage
 import com.maodouchat.network.api.CreatedChannelPostComment
+import com.maodouchat.network.api.DeletedChannelPostComment
+import com.maodouchat.network.api.UpdatedChannelPostComment
 import com.maodouchat.ui.screen.chatdetail.ChannelCommentInputError
 import com.maodouchat.ui.screen.chatdetail.ChannelCommentsController
 import kotlinx.coroutines.CancellationException
@@ -43,6 +45,21 @@ class ChannelCommentsTest {
         val text: String,
     )
 
+    private data class UpdateCall(
+        val token: String,
+        val channelId: String,
+        val postId: String,
+        val commentId: String,
+        val text: String,
+    )
+
+    private data class DeleteCall(
+        val token: String,
+        val channelId: String,
+        val postId: String,
+        val commentId: String,
+    )
+
     private class FakeChannelPostCommentApi(
         var onList: suspend (ListCall) -> ChannelPostCommentOutcome<ChannelPostCommentPage> = {
             ChannelPostCommentOutcome.Success(ChannelPostCommentPage(emptyList(), hasMore = false))
@@ -50,9 +67,17 @@ class ChannelCommentsTest {
         var onPost: suspend (PostCall) -> ChannelPostCommentOutcome<CreatedChannelPostComment> = {
             ChannelPostCommentOutcome.Success(CreatedChannelPostComment("cmt_new", 3000L))
         },
+        var onUpdate: suspend (UpdateCall) -> ChannelPostCommentOutcome<UpdatedChannelPostComment> = { call ->
+            ChannelPostCommentOutcome.Success(UpdatedChannelPostComment(call.commentId, 4000L))
+        },
+        var onDelete: suspend (DeleteCall) -> ChannelPostCommentOutcome<DeletedChannelPostComment> = { call ->
+            ChannelPostCommentOutcome.Success(DeletedChannelPostComment(call.commentId, deleted = true))
+        },
     ) : ChannelPostCommentApi {
         val listCalls = mutableListOf<ListCall>()
         val postCalls = mutableListOf<PostCall>()
+        val updateCalls = mutableListOf<UpdateCall>()
+        val deleteCalls = mutableListOf<DeleteCall>()
 
         override suspend fun listComments(
             token: String,
@@ -76,6 +101,29 @@ class ChannelCommentsTest {
             val call = PostCall(token, channelId, postId, text)
             postCalls += call
             return onPost(call)
+        }
+
+        override suspend fun updateComment(
+            token: String,
+            channelId: String,
+            postId: String,
+            commentId: String,
+            text: String,
+        ): ChannelPostCommentOutcome<UpdatedChannelPostComment> {
+            val call = UpdateCall(token, channelId, postId, commentId, text)
+            updateCalls += call
+            return onUpdate(call)
+        }
+
+        override suspend fun deleteComment(
+            token: String,
+            channelId: String,
+            postId: String,
+            commentId: String,
+        ): ChannelPostCommentOutcome<DeletedChannelPostComment> {
+            val call = DeleteCall(token, channelId, postId, commentId)
+            deleteCalls += call
+            return onDelete(call)
         }
     }
 
@@ -462,5 +510,305 @@ class ChannelCommentsTest {
             cancelled = true
         }
         assertTrue(cancelled)
+    }
+
+    @Test
+    fun `edit comment succeeds and replaces text in place without changing order`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "other", "First", 3000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "me", "Second", 2000L)
+        val c3 = ChannelPostCommentDto("cmt_3", "other", "Third", 1000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(
+                    ChannelPostCommentPage(listOf(c1, c2, c3), hasMore = false)
+                )
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.startEdit(c2.id, c2.text)
+        assertTrue(controller.state.value.isEditing)
+        assertEquals("cmt_2", controller.state.value.editingCommentId)
+        assertEquals("Second", controller.state.value.draft)
+
+        controller.submitEdit("  Updated second  ")
+        runCurrent()
+
+        val state = controller.state.value
+        assertEquals(1, api.listCalls.size)
+        assertEquals(1, api.updateCalls.size)
+        assertEquals("cmt_2", api.updateCalls.single().commentId)
+        assertEquals("Updated second", api.updateCalls.single().text)
+        assertEquals(listOf(c1, c2.copy(text = "Updated second"), c3), state.comments)
+        assertFalse(state.isEditing)
+        assertNull(state.editingCommentId)
+        assertEquals("", state.draft)
+        assertFalse(state.isSubmitting)
+        assertNull(state.submitError)
+    }
+
+    @Test
+    fun `edit comment failure keeps editing mode and original comment text`() = runTest {
+        val original = ChannelPostCommentDto("cmt_1", "me", "Original text", 2000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(original), hasMore = false))
+            },
+            onUpdate = {
+                ChannelPostCommentOutcome.Failure(ChannelPostCommentError.CommentAuthorRequired("forbidden"))
+            },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.startEdit(original.id, original.text)
+        controller.submitEdit("Attempted edit")
+        runCurrent()
+
+        val state = controller.state.value
+        assertTrue(state.isEditing)
+        assertEquals("cmt_1", state.editingCommentId)
+        assertEquals("Attempted edit", state.draft)
+        assertEquals(listOf(original), state.comments)
+        assertFalse(state.isSubmitting)
+        assertTrue(state.submitError is ChannelPostCommentError.CommentAuthorRequired)
+    }
+
+    @Test
+    fun `edit comment rejects blank and overlong text without calling api`() = runTest {
+        val original = ChannelPostCommentDto("cmt_1", "me", "Original", 2000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(original), hasMore = false))
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.startEdit(original.id, original.text)
+
+        controller.submitEdit("   \n\t  ")
+        runCurrent()
+        assertEquals(ChannelCommentInputError.EMPTY, controller.state.value.inputError)
+        assertTrue(controller.state.value.isEditing)
+        assertEquals(0, api.updateCalls.size)
+
+        controller.submitEdit("a".repeat(ChannelPostCommentApiClient.MAX_COMMENT_LENGTH + 1))
+        runCurrent()
+        assertEquals(ChannelCommentInputError.TOO_LONG, controller.state.value.inputError)
+        assertTrue(controller.state.value.isEditing)
+        assertEquals(0, api.updateCalls.size)
+
+        controller.cancelEdit()
+        assertFalse(controller.state.value.isEditing)
+        assertEquals("", controller.state.value.draft)
+        assertNull(controller.state.value.inputError)
+    }
+
+    @Test
+    fun `delete comment succeeds and removes item from list in place`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "other", "First", 3000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "me", "Second", 2000L)
+        val c3 = ChannelPostCommentDto("cmt_3", "me", "Third", 1000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(c1, c2, c3), hasMore = false))
+            }
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.deleteComment(c2.id)
+        runCurrent()
+
+        assertEquals(1, api.listCalls.size)
+        assertEquals(1, api.deleteCalls.size)
+        assertEquals("cmt_2", api.deleteCalls.single().commentId)
+        assertEquals(listOf(c1, c3), controller.state.value.comments)
+        assertNull(controller.state.value.deletingCommentId)
+        assertNull(controller.state.value.deleteError)
+
+        controller.startEdit(c3.id, c3.text)
+        controller.deleteComment(c3.id)
+        runCurrent()
+        assertEquals(listOf(c1), controller.state.value.comments)
+        assertFalse(controller.state.value.isEditing)
+        assertEquals("", controller.state.value.draft)
+    }
+
+    @Test
+    fun `delete comment failure preserves list and exposes error`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "me", "First", 3000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "other", "Second", 2000L)
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(c1, c2), hasMore = false))
+            },
+            onDelete = {
+                ChannelPostCommentOutcome.Failure(ChannelPostCommentError.CommentDeleteForbidden("nope"))
+            },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+        controller.deleteComment(c2.id)
+        runCurrent()
+
+        val state = controller.state.value
+        assertEquals(listOf(c1, c2), state.comments)
+        assertNull(state.deletingCommentId)
+        assertTrue(state.deleteError is ChannelPostCommentError.CommentDeleteForbidden)
+    }
+
+    @Test
+    fun `error code mapping handles edit and delete server contract codes`() {
+        val authorErr = ChannelPostCommentApiClient.mapFailure(
+            ApiException(ApiFailureKind.HTTP, statusCode = 403, serverCode = "COMMENT_AUTHOR_REQUIRED")
+        )
+        assertTrue(authorErr is ChannelPostCommentError.CommentAuthorRequired)
+
+        val deleteForbiddenErr = ChannelPostCommentApiClient.mapFailure(
+            ApiException(ApiFailureKind.HTTP, statusCode = 403, serverCode = "COMMENT_DELETE_FORBIDDEN")
+        )
+        assertTrue(deleteForbiddenErr is ChannelPostCommentError.CommentDeleteForbidden)
+
+        val commentNotFoundErr = ChannelPostCommentApiClient.mapFailure(
+            ApiException(ApiFailureKind.HTTP, statusCode = 404, serverCode = "COMMENT_NOT_FOUND")
+        )
+        assertTrue(commentNotFoundErr is ChannelPostCommentError.CommentNotFound)
+    }
+
+    @Test
+    fun `duplicate edit submit and duplicate delete are ignored while in flight`() = runTest {
+        val c1 = ChannelPostCommentDto("cmt_1", "me", "One", 2000L)
+        val c2 = ChannelPostCommentDto("cmt_2", "me", "Two", 1000L)
+        val pendingUpdate = CompletableDeferred<ChannelPostCommentOutcome<UpdatedChannelPostComment>>()
+        val pendingDelete = CompletableDeferred<ChannelPostCommentOutcome<DeletedChannelPostComment>>()
+        val api = FakeChannelPostCommentApi(
+            onList = {
+                ChannelPostCommentOutcome.Success(ChannelPostCommentPage(listOf(c1, c2), hasMore = false))
+            },
+            onUpdate = { pendingUpdate.await() },
+            onDelete = { pendingDelete.await() },
+        )
+        val controller = ChannelCommentsController(
+            channelId = "ch_1",
+            postId = "post_1",
+            currentUserId = "me",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+        )
+
+        controller.loadInitial()
+        runCurrent()
+
+        controller.startEdit(c1.id, c1.text)
+        controller.submitEdit("One updated")
+        runCurrent()
+        assertTrue(controller.state.value.isSubmitting)
+
+        controller.submitEdit("Second attempt")
+        controller.cancelEdit()
+        runCurrent()
+        assertEquals(1, api.updateCalls.size)
+        assertTrue(controller.state.value.isEditing)
+
+        pendingUpdate.complete(ChannelPostCommentOutcome.Success(UpdatedChannelPostComment("cmt_1", 5000L)))
+        runCurrent()
+        assertFalse(controller.state.value.isSubmitting)
+        assertFalse(controller.state.value.isEditing)
+        assertEquals("One updated", controller.state.value.comments.first().text)
+
+        controller.deleteComment(c1.id)
+        runCurrent()
+        assertEquals("cmt_1", controller.state.value.deletingCommentId)
+
+        controller.deleteComment(c1.id)
+        controller.deleteComment(c2.id)
+        runCurrent()
+        assertEquals(1, api.deleteCalls.size)
+
+        pendingDelete.complete(ChannelPostCommentOutcome.Success(DeletedChannelPostComment("cmt_1", deleted = true)))
+        runCurrent()
+        assertNull(controller.state.value.deletingCommentId)
+        assertEquals(listOf(c2), controller.state.value.comments)
+    }
+
+    @Test
+    fun `api client builds safe item url for put and delete and parses responses`() = runTest {
+        val captured = mutableListOf<Request>()
+        val client = ChannelPostCommentApiClient(
+            baseUrl = { "https://example.test/" },
+            execute = { req ->
+                captured += req
+                when (req.method) {
+                    "PUT" -> Result.success("""{"ok":true,"commentId":"cmt/1","updatedAt":1234}""")
+                    "DELETE" -> Result.success("""{"ok":true,"commentId":"cmt/1","deleted":true}""")
+                    else -> error("unexpected method ${req.method}")
+                }
+            },
+        )
+
+        val updated = client.updateComment("tok_1", "ch_1", "post_1", "cmt/1", "  edited  ")
+        assertTrue(updated is ChannelPostCommentOutcome.Success)
+        assertEquals(1234L, (updated as ChannelPostCommentOutcome.Success).value.updatedAt)
+
+        val deleted = client.deleteComment("tok_1", "ch_1", "post_1", "cmt/1")
+        assertTrue(deleted is ChannelPostCommentOutcome.Success)
+        assertTrue((deleted as ChannelPostCommentOutcome.Success).value.deleted)
+
+        assertEquals(2, captured.size)
+        assertEquals("PUT", captured[0].method)
+        assertEquals("DELETE", captured[1].method)
+        assertEquals(
+            listOf("api", "channels", "ch_1", "posts", "post_1", "comments", "cmt/1"),
+            captured[0].url.pathSegments,
+        )
+        assertEquals(
+            listOf("api", "channels", "ch_1", "posts", "post_1", "comments", "cmt/1"),
+            captured[1].url.pathSegments,
+        )
     }
 }

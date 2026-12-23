@@ -1,5 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +20,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,8 +40,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +60,7 @@ import com.maodouchat.network.api.ChannelPostCommentApi
 import com.maodouchat.network.api.ChannelPostCommentApiClient
 import com.maodouchat.network.api.ChannelPostCommentDto
 import com.maodouchat.network.api.ChannelPostCommentError
+import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -88,6 +98,7 @@ internal fun ChannelCommentsSheet(
     val uiState by controller.state.collectAsState()
     val palette = LocalChatPalette.current
     val overLimit = uiState.draft.trim().length > ChannelPostCommentApiClient.MAX_COMMENT_LENGTH
+    var pendingDeleteComment by remember { mutableStateOf<ChannelPostCommentDto?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -191,11 +202,17 @@ internal fun ChannelCommentsSheet(
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
                         ) {
                             items(uiState.comments, key = { it.id }) { comment ->
+                                val isOwn = currentUserId.isNotBlank() && comment.authorId == currentUserId
                                 ChannelCommentRow(
                                     comment = comment,
                                     authorLabel = authorNamesById[comment.authorId]
                                         ?.takeIf(String::isNotBlank)
                                         ?: comment.authorId,
+                                    isOwnComment = isOwn,
+                                    isDeleting = uiState.deletingCommentId == comment.id,
+                                    actionsEnabled = !uiState.isSubmitting && !uiState.isDeleting,
+                                    onEdit = { controller.startEdit(comment.id, comment.text) },
+                                    onDelete = { pendingDeleteComment = comment },
                                 )
                             }
                             if (uiState.hasMore || uiState.isLoadingMore || uiState.loadMoreError != null) {
@@ -221,6 +238,7 @@ internal fun ChannelCommentsSheet(
                         ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
                     )
                 uiState.submitError != null -> channelCommentErrorText(uiState.submitError!!)
+                uiState.deleteError != null -> channelCommentErrorText(uiState.deleteError!!)
                 else -> null
             }
             if (inlineErrorText != null) {
@@ -230,6 +248,26 @@ internal fun ChannelCommentsSheet(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+
+            if (uiState.isEditing) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.channel_comments_editing),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    TextButton(
+                        onClick = controller::cancelEdit,
+                        enabled = !uiState.isSubmitting,
+                    ) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                }
             }
 
             Row(
@@ -258,50 +296,127 @@ internal fun ChannelCommentsSheet(
                             },
                         )
                     },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { controller.submit() }),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (uiState.isEditing) ImeAction.Done else ImeAction.Send,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = { controller.submit() },
+                        onDone = { controller.submitEdit() },
+                    ),
                     textStyle = MaterialTheme.typography.bodyMedium,
                 )
-                IconButton(
-                    onClick = controller::submit,
-                    enabled = !uiState.isSubmitting && !uiState.isAccessBlocked,
-                    modifier = Modifier
-                        .padding(bottom = MaodouDesign.Spacing.sm)
-                        .size(MaodouDesign.Size.minTouchTarget),
-                ) {
-                    if (uiState.isSubmitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                            strokeWidth = MaodouDesign.Elevation.card,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Send,
-                            contentDescription = stringResource(R.string.chat_send),
-                            tint = if (!uiState.isAccessBlocked && uiState.draft.isNotBlank() && !overLimit) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                palette.textSecondary
-                            },
-                        )
+                if (uiState.isEditing) {
+                    TextButton(
+                        onClick = { controller.submitEdit() },
+                        enabled = !uiState.isSubmitting && !uiState.isAccessBlocked,
+                        modifier = Modifier
+                            .padding(bottom = MaodouDesign.Spacing.sm)
+                            .heightIn(min = MaodouDesign.Size.minTouchTarget),
+                    ) {
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                                strokeWidth = MaodouDesign.Elevation.card,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.common_save),
+                                color = if (!uiState.isAccessBlocked && uiState.draft.isNotBlank() && !overLimit) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    palette.textSecondary
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    IconButton(
+                        onClick = controller::submit,
+                        enabled = !uiState.isSubmitting && !uiState.isAccessBlocked,
+                        modifier = Modifier
+                            .padding(bottom = MaodouDesign.Spacing.sm)
+                            .size(MaodouDesign.Size.minTouchTarget),
+                    ) {
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                                strokeWidth = MaodouDesign.Elevation.card,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Send,
+                                contentDescription = stringResource(R.string.chat_send),
+                                tint = if (!uiState.isAccessBlocked && uiState.draft.isNotBlank() && !overLimit) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    palette.textSecondary
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+
+    pendingDeleteComment?.let { target ->
+        MaodouDialog(
+            onDismissRequest = { pendingDeleteComment = null },
+            title = stringResource(R.string.channel_comments_delete_title),
+            message = stringResource(R.string.channel_comments_delete_message),
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteComment = null
+                        controller.deleteComment(target.id)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.common_delete),
+                        color = palette.unreadRed,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteComment = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChannelCommentRow(
     comment: ChannelPostCommentDto,
     authorLabel: String,
+    isOwnComment: Boolean,
+    isDeleting: Boolean,
+    actionsEnabled: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val palette = LocalChatPalette.current
+    var menuExpanded by remember(comment.id) { mutableStateOf(false) }
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .then(
+            if (isOwnComment) {
+                Modifier.combinedClickable(
+                    enabled = actionsEnabled && !isDeleting,
+                    onClick = {},
+                    onLongClick = { menuExpanded = true },
+                )
+            } else {
+                Modifier
+            }
+        )
+        .padding(vertical = MaodouDesign.Spacing.xxs)
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = MaodouDesign.Spacing.xxs),
+        modifier = rowModifier,
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
     ) {
         Row(
@@ -324,6 +439,66 @@ private fun ChannelCommentRow(
                 color = palette.textSecondary,
                 maxLines = 1,
             )
+            if (isOwnComment) {
+                Box {
+                    if (isDeleting) {
+                        Box(
+                            modifier = Modifier.size(MaodouDesign.Size.minTouchTarget),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                                strokeWidth = MaodouDesign.Elevation.card,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            enabled = actionsEnabled,
+                            modifier = Modifier.size(MaodouDesign.Size.minTouchTarget),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.MoreVert,
+                                contentDescription = stringResource(R.string.channel_comments_more_actions),
+                                tint = palette.textSecondary,
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.channel_comments_action_edit)) },
+                            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                            onClick = {
+                                menuExpanded = false
+                                onEdit()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.channel_comments_action_delete),
+                                    color = palette.unreadRed,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Outlined.Delete,
+                                    contentDescription = null,
+                                    tint = palette.unreadRed,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDelete()
+                            },
+                        )
+                    }
+                }
+            }
         }
         Text(
             text = comment.text,
@@ -386,9 +561,15 @@ internal fun channelCommentErrorText(error: ChannelPostCommentError): String = w
         stringResource(R.string.channel_comments_error_not_bound)
     is ChannelPostCommentError.DiscussionGroupMemberRequired ->
         stringResource(R.string.channel_comments_error_member_required)
+    is ChannelPostCommentError.CommentAuthorRequired ->
+        stringResource(R.string.channel_comments_error_author_required)
+    is ChannelPostCommentError.CommentDeleteForbidden ->
+        stringResource(R.string.channel_comments_error_delete_forbidden)
     is ChannelPostCommentError.PostNotFound,
     is ChannelPostCommentError.ChannelNotFound ->
         stringResource(R.string.channel_comments_error_not_found)
+    is ChannelPostCommentError.CommentNotFound ->
+        stringResource(R.string.channel_comments_error_comment_not_found)
     is ChannelPostCommentError.NotAChannel ->
         stringResource(R.string.channel_comments_error_not_channel)
     is ChannelPostCommentError.RateLimited ->

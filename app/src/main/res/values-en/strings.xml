@@ -3360,4 +3360,13 @@
     <string name="channel_comments_error_not_channel">Comments are only available for channel posts</string>
     <string name="channel_comments_error_rate_limited">Too many comments. Please try again later.</string>
     <string name="channel_comments_error_network">Network or server error. Please retry.</string>
+    <string name="channel_comments_more_actions">Comment actions</string>
+    <string name="channel_comments_action_edit">Edit</string>
+    <string name="channel_comments_action_delete">Delete</string>
+    <string name="channel_comments_editing">Editing comment</string>
+    <string name="channel_comments_delete_title">Delete comment</string>
+    <string name="channel_comments_delete_message">Delete this comment? This action cannot be undone.</string>
+    <string name="channel_comments_error_author_required">You can only edit your own comments</string>
+    <string name="channel_comments_error_comment_not_found">Comment not found or already deleted</string>
+    <string name="channel_comments_error_delete_forbidden">You do not have permission to delete this comment</string>
 </resources>
