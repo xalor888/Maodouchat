@@ -62,7 +62,7 @@ jobs:
             --jq '.[].filename' | sort -u > "$changed"
 
           # server 独立 build 及其真实输入；app/ 与 domain/ 刻意不在此列。
-          pattern='^(server/|core/model/src/main/kotlin/com/maodouchat/core/watermark/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs|sync-http-e2e\.sh)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
+          pattern='^(server/|core/model/src/main/kotlin/com/maodouchat/core/watermark/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs|sync-http-e2e\.sh|lite-compose-e2e\.sh)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
 
           echo "Changed files: $(wc -l < "$changed" | tr -d ' ')"
           matched="$(grep -E "$pattern" "$changed" || true)"
@@ -235,6 +235,14 @@ jobs:
       # 脚本自带 installDist、起真服务端（H2 内存库 + 演示账号）、跑 51 条断言
       # （含真实 WebSocket、真实 Bot、真实 libsignal 加解密、多设备独立游标、群哨兵 O(1) 扇出）。
       # 复核意见曾指出"真机/真链路未纳入门禁"，这一条把其中**不依赖设备**的部分并入 CI。
+      # lite 档**真部署**：用仓库自带的 deploy/docker-compose.lite.yml 起单容器，
+      # 断言 /health/ready 200、/admin 与 /api/bot/health 404、频道评论路由存在、H2 文件库已建。
+      # 复核意见里"selfhost 只有三容器、无 lite"这一条，从此在 CI 上每条 PR 都被真实执行一次。
+      - name: lite single-container deployment
+        run: |
+          ( cd server && ../gradlew installDist )
+          bash scripts/lite-compose-e2e.sh
+
       - name: Sync v2 HTTP end-to-end
         run: |
           python3 -m pip install --quiet websockets

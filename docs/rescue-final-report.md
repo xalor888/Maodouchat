@@ -175,7 +175,7 @@ colima start && bash scripts/matrix-homeserver-e2e.sh   # 7 用例 / 0 失败 / 
 
 # ④ lite 单容器真部署（仓库自带 compose）
 cd server && ../gradlew installDist && cd ..
-colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS
+colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也跑这一条**，每条 PR 都真起容器）
 ```
 
 ## 7. 协作与验证纪律（本轮踩坑后固化）
