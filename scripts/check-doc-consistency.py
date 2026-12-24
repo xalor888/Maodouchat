@@ -103,6 +103,83 @@ RETIRED_CLAIMS: list[tuple[str, str]] = [
     ("非 `/api` 公开面 | 52", "非 /api 公开面现为 54"),
 ]
 
+# 状态报告里**禁止出现轮次号**：轮次每轮都变，写进去必然过期。
+# 复核曾据此指出"Round 31 / Round 60 口径冲突，维护者难以判断真实剩余项"——
+# 根治办法不是"记得改"，而是根本不写。
+ROUND_NUMBER_BAN = [
+    ("docs/rescue-status-report.md", r"Round\s*\d+"),
+]
+
+
+# 文档之间"一致"不等于"与现实一致"：五份文档可以一起把 6397 抄成共识，而实际是 6400。
+# 这里把几个能直接从 JUnit XML 读到的口径与文档值对账——只在测试结果存在时生效，
+# 没有产物就明说"跳过"，绝不假装验过。
+def check_against_test_results() -> list[str]:
+    """把文档里的关键数字与 `build/test-results/**` 的实际结果对账。
+
+    文档之间"一致"不等于"与现实一致"：五份文档可以一起把 6397 抄成共识，而实际是 6400。
+    只在测试结果存在时生效；没有产物就明说"跳过"，绝不假装验过。
+    """
+    import xml.etree.ElementTree as ET
+
+    problems: list[str] = []
+    targets = [
+        ("server tests", ["server/build/test-results/test", "server/build/test-results/testSharedJvm"]),
+        ("app tests", ["app/build/test-results/testDebugUnitTest"]),
+        ("core tests", ["core/model/build/test-results/test"]),
+    ]
+    for metric, dirs in targets:
+        existing = [d for d in dirs if (ROOT / d).is_dir()]
+        if not existing:
+            print(f"[doc-consistency] 跳过 {metric} 对账：没有测试结果目录", file=sys.stderr)
+            continue
+        actual = 0
+        for d in existing:
+            for xml_path in (ROOT / d).glob("TEST-*.xml"):
+                try:
+                    root = ET.parse(xml_path).getroot()
+                except ET.ParseError:
+                    continue
+                actual += int(root.get("tests", 0))
+        if actual == 0:
+            print(f"[doc-consistency] 跳过 {metric} 对账：XML 里没有用例", file=sys.stderr)
+            continue
+
+        claimed: set[int] = set()
+        for _name, path in DOCS.items():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if any(marker in line for marker in ("当时", "历史", "此前", "曾 ", "baseline")):
+                    continue
+                for label_re, value_re in METRICS[metric]:
+                    if re.search(label_re, line):
+                        m = re.search(value_re, line)
+                        if m:
+                            claimed.add(int(m.group(1)))
+        for value in sorted(claimed):
+            if value != actual:
+                problems.append(
+                    f"{metric}：文档写 {value}，但 build/test-results 里实际是 {actual}"
+                    "（文档之间一致 ≠ 与现实一致）"
+                )
+    return problems
+
+
+def check_round_numbers() -> list[str]:
+    import re as _re
+
+    problems: list[str] = []
+    for rel, pattern in ROUND_NUMBER_BAN:
+        path = ROOT / rel
+        if not path.exists():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if _re.search(pattern, line):
+                problems.append(
+                    f"{rel}:{lineno} 出现轮次号（每轮必过期，改成描述当前状态）：{line.strip()[:80]}"
+                )
+    return problems
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -111,6 +188,18 @@ def main() -> int:
             failures.append(f"缺少文档 {path.relative_to(ROOT)}")
     if failures:
         for f in failures:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    reality_problems = check_against_test_results()
+    if reality_problems:
+        for f in reality_problems:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    round_problems = check_round_numbers()
+    if round_problems:
+        for f in round_problems:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
 

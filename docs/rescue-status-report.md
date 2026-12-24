@@ -1,6 +1,7 @@
 # Maodouchat 拯救阶段状态报告
 
-> 更新时间：2026-12-24（独立复核整改 **Round 285**）。基线 `802e09dc0`；逐提交记录见 `docs/rescue-progress.md`（本文件只保留「当前状态」口径，历史轮次不再重复）。
+> **本文只描述"当前状态"，不写轮次号**——轮次号每轮都在变，写进来就会立刻过期（复核曾据此指出口径冲突）。
+> 重构基线 `802e09dc0`（这是**参考点**，不是"最新"）；逐提交历史见 `docs/rescue-progress.md`，其中最新一行即当前进度；报告快照由 `scripts/check-doc-snapshot-freshness.py` 守着。
 >
 > **口径说明**：§2 的测试/断言/路由数字由 `python3 scripts/check-doc-consistency.py` 与四份验收文档强制同值，可直接信任；§1 的代码规模是**一次性全量扫描**的结果，复核时请用命令重算（`git ls-files '*.kt' '*.java'` 后按 `src/test` 分组统计），不要直接引用本表旧值。
 > 本文只记录有代码/测试证据的结果；**不代表** Phase 2–4 已全部完成。
@@ -13,7 +14,7 @@
 | 测试 | 2,065 | 320,982 |
 | 合计 | 5,648 | 632,149 |
 
-- 以上为 **Round 285 实测**：`git ls-files '*.kt' '*.java'`，排除 `/build/` 与 `reference/`，逐文件计数。**重算命令**：
+- 以上为最近一次全量扫描（**重算命令**如下，不要直接引用旧值）：`git ls-files '*.kt' '*.java'`，排除 `/build/` 与 `reference/`，逐文件计数。**重算命令**：
   ```bash
   python3 - <<'PY'
   import subprocess
@@ -31,16 +32,22 @@
 - 相对基线 `802e09dc0`：`3,334 files changed, +27,768 / -379,713`（净删约 35.2 万行，主要来自删除同义反复 FuzzTest、死代码与僵尸栈；新增代码集中在 OIDC、频道 @username/阅读数、presence-exceptions、主题包/预览等用户愿景功能）。
 - 截至 `3fcf98a35` 共 128 个提交（`802e09dc0..3fcf98a35`）；之后的复核整改提交见 `docs/rescue-progress.md`。
 
-## 2. 最新验证口径（2026-12-24，Round 285）
+## 2. 怎么验（本文件**不抄写结果数字**）
 
-- server `../gradlew test testSharedJvm`：**1607 tests / 0 failed**（`test` 367 suites / 1450 + `testSharedJvm` 35 suites / 152；含 v18 迁移、Bot 路由表驱动 41 批、lite 部署档、OIDC、Phase 4 事件流、B1 联邦八片）。
-- **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **26 suites / 73 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
-- `:app:testDebugUnitTest`：**6397 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
-- `:core:test`：**1459 tests / 0 failed**（Round 285 实测）。
-- `:domain:core:test`：**6939 tests / 0 failed**（Round 30 合并后实测）。
-- `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
-- `scripts/check-string-parity.py`：zh = en = **3181**，parity OK（**含 `<plurals>`**；Round 146 起门禁同时统计 string 与 plurals，此前只统计 string 会漏检 plurals）。
-- `gradlew projects` 实测模块数：**4**（`:app` `:core` `:domain:core` `:feature:matrix`）。
+> **为什么不抄**：同一组数字写在多份文档里，就一定会出现"两份文档两个数"（复核曾据此指出口径冲突）。
+> 结果数字统一维护在 **`docs/rescue-final-report.md` §G**，并由 `scripts/check-doc-consistency.py`
+> 在五份验收文档之间强制同值。要最新数值，跑下面的命令或看那张表。
+
+| 范围 | 命令 |
+|---|---|
+| 全量 14 阶段（推荐） | `bash scripts/verify-all.sh`（设备/容器相关的阶段没条件时自动 SKIP） |
+| 快检 19 项不变量 | `bash scripts/verify-fast.sh` |
+| 服务端两桶 | `cd server && ../gradlew test testSharedJvm` |
+| 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" cd server && ../gradlew postgresIntegrationTest` |
+| 真实 Redis | `bash scripts/redis-integration.sh` |
+| 客户端各模块 | `./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest` |
+| 字符串 parity | `python3 scripts/check-string-parity.py` |
+| 模块数 | `./gradlew -q projects` |
 
 ## 3. 已落地的主要改动
 
@@ -89,8 +96,8 @@
 ### 4.2 核心蓝图 Phase 2–4 未完成
 
 - Phase 2 部分：`SERVER_PROFILE=lite|full` 已落地（`bb49e5589`）；**模块合并**已连续落地（core 6→3 `27f8bc355`、domain 5→1 `c0c5ea8fb`、core model+platform→1 `620dcf89a`、`:core:testing` 并入 `:core`），settings 由 12 模块降为 **4**（`:app` `:core` `:domain:core` `:feature:matrix`），**包名全部不变**；**Bot 路由表驱动**已落地 **30 个表文件**（`/api/bot/*` **运行时 247 条**，`ApiRouteSurfaceSnapshot` 冻结基线）（批次 1–41：探针/旗标 60、Hint Spec 34、展示提示 12、只读 GET 探针 12→14、消息发送变体 3、简单发送 3、骰子 2、媒体发送 7、成员移除 2、群资料写 2、投票关闭 2、widgets/status 9、cards 10、其余 service 消息 6、成员升降权 2、转发/复制 2、置顶 3、群头像 2；另 `getFeatureMatrix` 61 开关 / `getPublicStatus` 62 开关并入既有 FLAG_PROJECTION 表；累计删 80+ 个同构/手写文件，**运行时路由快照始终零变化**，源码字面量基线 **331→242** 同步维护）；**Admin 批量处置三条线全部表驱动**（设置 `5c5846155` 5 条、清除 `cef68976d` 8 条、定时 `0c3ded90e` 7 条；共删 9 个同构文件，audit/detail/副作用/响应键逐条不变，路由集合零变化）；**`plugins` 真实子包已落地**（`f850f2f87`，bot 227 + admin 86 = **313 个文件全部 R100 纯重命名**搬入 routes/parse/assembly/table/support，零内容/零 import/零 package 改动）；**WebRTCManager 三块拆分已落地**（`fcd7e07d8`，1189 → 395 行薄门面 + Media/Peer/GroupCall 三控制器，公开 API 零变化）；**手写 AppGraph / AccountSessionComponent 已落地**（`9a3051647`，`MaodouchatApp` 663 → 599 行，62 个公开成员签名零增删）；**ChatDetailViewModel 三 Store 拆分已落地**（`e4e60ddeb`，631 → 566 行，此后随功能演进到 **570 行**（当前实测），AI/已读/实时位置三块同包扩展属性，调用方零改动）。**仍未做**：`bot/routes/` 下仍有 **46 个**非同构路由文件（实测；多数已只是薄装配或单路由）——它们形状各异，继续表驱动的边际收益很低（详见 roadmap §A1 现状更新）；`package` 声明收敛：**`bot/parse` 已完成**（`8dfe13a89`，87 文件真实 package），`bot/table` 实测「30 文件 vs 333 个外部引用 + 385 处测试 import」且测试侧雪崩（4478 条 unresolved）已回滚并**暂缓**（见 roadmap A2 复盘）。
-- Phase 4 统一事件流协议：**服务端**（`bd1be1a7b`，`user_events` 单份指针 + `user_sync_points` 水位 + `/api/v2/sync(/ack)`；`b07617aaa` 生产 `CONVERSATION`（18 个落库点，群哨兵 O(1)）与 `PRESENCE`（状态翻转 + 30s 节流）；`693600135` 生产 Bot/系统服务消息事件（私聊按已过滤可投递收件人、群写 1 条哨兵、重放幂等、EVENT 类变更不写指针)；`39502c0d2` 实时唤醒帧携带 per-user 最新 pts（失败降级不影响发送)；`02f01a3df` `user_events` 保留窗口清理作业（默认 30 天、分批删除、6 小时周期 + 租约)；`7f669f8e8` 群共享事件按入群时间截断（新成员看不到入群前指针、仍可见自己的入群事件)）、**客户端契约与协调器**（`a564f47f9`）、**客户端接线**（`10d94b665`，`user_events` 收敛 stage 失败隔离；MESSAGE/GROUP_MESSAGE 只唤醒既有 inbox 密文通道、不解密不写库；账号隔离游标 + `stop()` 清理）均已落地。**Phase 4 服务端/客户端协议内核已闭环**，并已用 **`scripts/sync-http-e2e.sh` 实网验证 51 条断言全 PASS**（真服务端+真 HTTP+真 WS+真 libsignal；含多设备游标、群 O(1) 扇出、群接收侧解密、同账号双设备同群；Round 152 在当前 HEAD 复跑仍 51/0）。**仍未做**：真机（Android 设备）端到端。`user_events` 缺 `created_at` 索引的性能债**已清偿**（`5696fe646` 迁移 v18 补 `(created_at, id)` 索引，真实 PG16 实测保留窗口清理 `Seq Scan`→`Index Only Scan`、buffers 855→3、2.809ms→0.006ms）；存量 `chat_participants.joined_at` 默认值取表对象初始化时刻，历史行可能不准（仍未处理）。
-- `Maodouchat_Matrix` 分支收尾：**phase 1–2 已合入 main**（`0b9ee36a9` merge commit），**phase 3 内容亦已合入 main**（`1ffc99193`：跨时间线搜索、HTTP 回退历史分页、AI 动作、通知策略对齐、`MatrixHostSettings`、中英字符串各 125 条、`docs/matrix-phase3` 证据）。**逐文件校验**：分支相对 `742c70c2c` 的 phase-3 提交触及的全部文件，main 现已与分支逐字一致。`:feature:matrix` **81 tests / 0 fail**（1 opt-in skip：`MatrixLiveHomeserverTest` 需真实 homeserver）、`:feature:matrix:compileDebugAndroidTestKotlin` 通过。（该段里的 `:app` 测试数与 parity 是**合并当时**的旧值，当前值见 §2：`:app:testDebugUnitTest` **6397 / 0 fail / 1 skipped**、字符串 parity **3181**。）**注意**：已用真实 `git merge --no-ff origin/Maodouchat_Matrix` 完成合并（`3ff1aeca8`，3 处冲突取我方已合并模块版本，**合并树与 main 零内容差异**），`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` 现为 **true（exit 0）**；真机端到端仍未验证。
+- Phase 4 统一事件流协议：**服务端**（`bd1be1a7b`，`user_events` 单份指针 + `user_sync_points` 水位 + `/api/v2/sync(/ack)`；`b07617aaa` 生产 `CONVERSATION`（18 个落库点，群哨兵 O(1)）与 `PRESENCE`（状态翻转 + 30s 节流）；`693600135` 生产 Bot/系统服务消息事件（私聊按已过滤可投递收件人、群写 1 条哨兵、重放幂等、EVENT 类变更不写指针)；`39502c0d2` 实时唤醒帧携带 per-user 最新 pts（失败降级不影响发送)；`02f01a3df` `user_events` 保留窗口清理作业（默认 30 天、分批删除、6 小时周期 + 租约)；`7f669f8e8` 群共享事件按入群时间截断（新成员看不到入群前指针、仍可见自己的入群事件)）、**客户端契约与协调器**（`a564f47f9`）、**客户端接线**（`10d94b665`，`user_events` 收敛 stage 失败隔离；MESSAGE/GROUP_MESSAGE 只唤醒既有 inbox 密文通道、不解密不写库；账号隔离游标 + `stop()` 清理）均已落地。**Phase 4 服务端/客户端协议内核已闭环**，并已用 **`scripts/sync-http-e2e.sh` 实网验证 51 条断言全 PASS**（真服务端+真 HTTP+真 WS+真 libsignal；含多设备游标、群 O(1) 扇出、群接收侧解密、同账号双设备同群；当前 HEAD 复跑仍 51/0）。**仍未做**：真机（Android 设备）端到端。`user_events` 缺 `created_at` 索引的性能债**已清偿**（`5696fe646` 迁移 v18 补 `(created_at, id)` 索引，真实 PG16 实测保留窗口清理 `Seq Scan`→`Index Only Scan`、buffers 855→3、2.809ms→0.006ms）；存量 `chat_participants.joined_at` 默认值取表对象初始化时刻，历史行可能不准（仍未处理）。
+- `Maodouchat_Matrix` 分支收尾：**phase 1–2 已合入 main**（`0b9ee36a9` merge commit），**phase 3 内容亦已合入 main**（`1ffc99193`：跨时间线搜索、HTTP 回退历史分页、AI 动作、通知策略对齐、`MatrixHostSettings`、中英字符串各 125 条、`docs/matrix-phase3` 证据）。**逐文件校验**：分支相对 `742c70c2c` 的 phase-3 提交触及的全部文件，main 现已与分支逐字一致。`:feature:matrix` **81 tests / 0 fail**（1 opt-in skip：`MatrixLiveHomeserverTest` 需真实 homeserver）、`:feature:matrix:compileDebugAndroidTestKotlin` 通过。（该段里的 `:app` 测试数与 parity 是**合并当时**的旧值，当前值见 §2：`:app:testDebugUnitTest` **6400 / 0 fail / 1 skipped**、字符串 parity **3181**。）**注意**：已用真实 `git merge --no-ff origin/Maodouchat_Matrix` 完成合并（`3ff1aeca8`，3 处冲突取我方已合并模块版本，**合并树与 main 零内容差异**），`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` 现为 **true（exit 0）**；真机端到端仍未验证。
 
 ### 4.3 已知风险/待后续
 
