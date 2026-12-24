@@ -1,0 +1,66 @@
+package com.maodouchat.server
+
+import com.maodouchat.server.plugins.MaintenanceGate
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * 维护模式的全局写拦截。
+ *
+ * 背景：`maintenance_mode` 开关此前只有 18 处路由自己检查，而全仓有 143 条写路由——
+ * 打开维护模式后发动态/建会话/加好友照样成功，"停写"承诺不成立。
+ */
+class MaintenanceGateTest {
+
+    @Test
+    fun `writes are blocked when maintenance is on`() {
+        listOf(
+            "POST" to "/api/posts",
+            "POST" to "/api/chats",
+            "POST" to "/api/chats/c1/messages",
+            "POST" to "/api/friends/requests",
+            "PUT" to "/api/channels/c1/posts/p1/comments/x",
+            "DELETE" to "/api/chats/c1/messages/m1",
+            "PATCH" to "/api/users/me",
+        ).forEach { (method, path) ->
+            assertTrue(MaintenanceGate.shouldBlock(method, path, maintenanceOn = true), "$method $path 应被拦")
+        }
+    }
+
+    @Test
+    fun `reads are never blocked`() {
+        assertFalse(MaintenanceGate.shouldBlock("GET", "/api/chats", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("HEAD", "/api/status", maintenanceOn = true))
+    }
+
+    @Test
+    fun `admin auth health internal and federation writes stay open`() {
+        listOf(
+            "/api/admin/settings",
+            "/admin/settings",
+            "/api/auth/login",
+            "/api/auth/oidc/callback",
+            "/api/internal/app-update",
+            "/health/ready",
+            "/ap/channels/x/inbox",
+        ).forEach { path ->
+            assertFalse(
+                MaintenanceGate.shouldBlock("POST", path, maintenanceOn = true),
+                "$path 必须放行——否则运维无法关掉维护模式/无法登录/探活失败",
+            )
+        }
+    }
+
+    @Test
+    fun `nothing is blocked when maintenance is off`() {
+        listOf("POST", "PUT", "PATCH", "DELETE").forEach { method ->
+            assertFalse(MaintenanceGate.shouldBlock(method, "/api/posts", maintenanceOn = false))
+        }
+    }
+
+    @Test
+    fun `non api paths are out of scope`() {
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", maintenanceOn = true))
+    }
+}

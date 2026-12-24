@@ -4,6 +4,7 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.*
 import com.maodouchat.server.service.AiGateway
+import com.maodouchat.server.service.isMaintenanceMode
 import com.maodouchat.server.service.AiGatewayService
 import com.maodouchat.server.service.TurnCredentialService
 import com.maodouchat.server.service.CallInviteRateLimiter
@@ -150,6 +151,27 @@ fun Application.configureRouting(
                 return@intercept
             }
             val method = call.request.httpMethod.value
+            // 维护模式全局写拦截：**在唯一入口拦一次**，而不是逐个路由补 `rejectIfMaintenance()`。
+            // 之前只有 18 处路由自己检查，而全仓 143 条写路由——打开维护模式后发动态/建会话照样成功。
+            // 放行清单见 `MaintenanceGate`：admin（要能关掉它）、auth（要先登录）、health、internal、ap。
+            if (MaintenanceGate.shouldBlock(
+                    method = method,
+                    path = path,
+                    maintenanceOn = com.maodouchat.server.service.RuntimeConfigService.isMaintenanceMode(),
+                )
+            ) {
+                call.respond(
+                    HttpStatusCode.ServiceUnavailable,
+                    ErrorResponse(
+                        com.maodouchat.server.service.RuntimeConfigService
+                            .get(com.maodouchat.server.service.RuntimeConfigService.KEY_MAINTENANCE_MESSAGE)
+                            .ifBlank { "System under maintenance" },
+                        code = "MAINTENANCE",
+                    ),
+                )
+                finish()
+                return@intercept
+            }
             if (method == "POST" || method == "PUT" || method == "PATCH") {
                 val isAttachmentUpload = path == "/api/attachments" ||
                     path.startsWith("/api/attachment-uploads") ||
