@@ -42,16 +42,17 @@ if [[ -n "${E2E_REBUILD:-}" || -z "$LAUNCHER" ]]; then
 fi
 [[ -x "$LAUNCHER" ]] || { echo "[app-image] FAIL: 未找到可执行 launcher（${LAUNCHER}）" >&2; exit 4; }
 
-# **陈旧产物警告**：脚本默认复用已有 app-image，很容易"拿一个上周的产物证明本周的代码可用"。
-# 本轮就真实踩到：产物是 12-23 02:21 的，而 HEAD 已走了十几轮改动，默认跑法却照样输出 DONE。
-# 这里比较 launcher 与 **server/src/main + build.gradle.kts** 的 mtime（测试文件不影响产物，不参与比较），
-# 陈旧就明确提示用 E2E_REBUILD=1。
+# **陈旧产物警告**：脚本默认复用已有 app-image，很容易"拿一个上周的产物证明本周的代码可用"
+# （本会话真实踩到：产物是 12-23 的，HEAD 已走了十几轮改动，默认跑法却照样输出 DONE）。
+# 判据见 scripts/lib-artifact-freshness.sh（不比较裸 mtime，避免 touch 造成的误报）。
+# shellcheck source=scripts/lib-artifact-freshness.sh
+source "$ROOT/scripts/lib-artifact-freshness.sh"
 if [[ -z "${E2E_REBUILD:-}" ]]; then
-  NEWEST_SRC="$(find server/src/main server/build.gradle.kts -newer "$LAUNCHER" -type f 2>/dev/null | head -1)"
-  if [[ -n "$NEWEST_SRC" ]]; then
-    echo "[app-image] WARN 产物比源码旧（例如 ${NEWEST_SRC}），本次冒烟**不能**代表当前代码；" >&2
+  if reason=$(artifact_is_stale "$LAUNCHER" "$ROOT/server/src/main" "$ROOT/server/build.gradle.kts"); then
+    echo "[app-image] WARN 产物陈旧（${reason}），本次冒烟**不能**代表当前代码；" >&2
     echo "[app-image] WARN 要验证当前 HEAD 请用：E2E_REBUILD=1 bash scripts/smoke-app-image.sh" >&2
   fi
+fi
 fi
 
 if [[ -n "${APP_IMAGE_PORT:-}" ]]; then

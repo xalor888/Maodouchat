@@ -28,12 +28,15 @@ BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
 [[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=${BOOT}）"; exit 2; }
 ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"
 
-if ! adb shell pm list packages 2>/dev/null | grep -q "^package:$PKG$"; then
-  echo "[oidc-e2e] 未安装 ${PKG}，先装 app-debug.apk"
-  adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1 \
-    || { echo "[oidc-e2e] 安装失败（先跑 ./gradlew :app:assembleDebug）"; exit 2; }
+# **总是重装**，不只是"没装才装"：模拟器是复用的，老 APK 会一直待在上面，
+# 于是"浏览器→App 回跳 PASS"可能验的是几周前的客户端（Round 329 在 app-image 上刚踩过同一个坑）。
+# `adb install -r` 是幂等的，多花几秒。
+if [[ ! -f app/build/outputs/apk/debug/app-debug.apk ]]; then
+  echo "[oidc-e2e] 缺少 app-debug.apk，先跑 ./gradlew :app:assembleDebug"; exit 2
 fi
-ok "${PKG} 已安装"
+adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1 \
+  || { echo "[oidc-e2e] 安装失败"; exit 2; }
+ok "${PKG} 已安装当前构建（强制重装，避免拿旧 APK 验证新代码）"
 
 # Chrome 首次运行会卡在 FirstRunActivity，导致根本走不到 302。写命令行开关跳过 FRE。
 adb root >/dev/null 2>&1; sleep 2

@@ -26,6 +26,18 @@ ok "docker 就绪"
 INSTALL="$ROOT/server/build/install/maodouchat-server"
 [[ -x "$INSTALL/bin/maodouchat-server" ]] || { echo "[lite-e2e] 缺少运行包，先 ./gradlew :server:installDist"; exit 2; }
 ok "运行包存在"
+# **陈旧运行包警告**：脚本不负责重建，直接复用 server/build/install 下的产物。
+# 若它早于 HEAD 提交、或被未提交改动超越，这里的 PASS 证明的是"某个旧构建能跑"，不是当前 HEAD。
+# 判据见 scripts/lib-artifact-freshness.sh（不能简单比 mtime：touch 只改时间不改内容会造成误报）。
+# shellcheck source=scripts/lib-artifact-freshness.sh
+source "$ROOT/scripts/lib-artifact-freshness.sh"
+# 比较**最新的 jar**而不是 launcher 脚本：installDist 命中 up-to-date 时不会重写 `bin/maodouchat-server`，
+# 拿它的 mtime 判新鲜度会稳定误报（本会话实测：刚 installDist 完仍报"早于 HEAD 提交"）。
+NEWEST_JAR="$(ls -t "$INSTALL"/lib/*.jar 2>/dev/null | head -1)"
+if reason=$(artifact_is_stale "${NEWEST_JAR:-$INSTALL/bin/maodouchat-server}" "$ROOT/server/src/main" "$ROOT/server/build.gradle.kts"); then
+  printf '  WARN  运行包陈旧（%s）——本次结论不代表当前代码\n' "$reason"
+  printf '  WARN  要验证 HEAD 请先 ( cd server && ../gradlew installDist ) 再跑本脚本\n'
+fi
 
 rm -rf "$WORK"; mkdir -p "$WORK"
 cp deploy/docker-compose.lite.yml "$WORK/"
