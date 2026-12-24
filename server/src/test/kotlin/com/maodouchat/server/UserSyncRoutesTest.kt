@@ -195,10 +195,24 @@ class UserSyncRoutesTest : ServerAuthzMatrixSupport() {
         val token = client.login("alex@example.com")
         bindDevice("u1", deviceId = 1)
 
-        assertEquals(HttpStatusCode.BadRequest, client.getAuth("/api/v2/sync?since=-1", token).status)
-        assertEquals(HttpStatusCode.BadRequest, client.getAuth("/api/v2/sync?since=notanumber", token).status)
-        assertEquals(HttpStatusCode.BadRequest, client.getAuth("/api/v2/sync?conversationId=bad/id", token).status)
-        assertEquals(HttpStatusCode.BadRequest, client.postJson("/api/v2/sync/ack", token, """{"pts":-5}""").status)
-        assertEquals(HttpStatusCode.BadRequest, client.postJson("/api/v2/sync/ack", token, """{}""").status)
+        // 不只断状态码，也钉住 `code`——它是**对外契约**：客户端/脚本靠它区分"游标越界"与"参数畸形"，
+        // 而这些 code 此前一个测试都没引用过（错误码覆盖棘轮把它们列在基线里）。
+        suspend fun assertCode(path: String, expected: String) {
+            val response = client.getAuth(path, token)
+            assertEquals(HttpStatusCode.BadRequest, response.status, "$path 应 400：${response.bodyAsText()}")
+            assertTrue(response.bodyAsText().contains(expected), "$path 应带 code=$expected：${response.bodyAsText()}")
+        }
+        assertCode("/api/v2/sync?since=-1", "INVALID_SYNC_CURSOR")
+        assertCode("/api/v2/sync?since=notanumber", "INVALID_SYNC_CURSOR")
+        assertCode("/api/v2/sync?conversationId=bad/id", "INVALID_CONVERSATION_ID")
+
+        listOf("""{"pts":-5}""", "{}").forEach { body ->
+            val response = client.postJson("/api/v2/sync/ack", token, body)
+            assertEquals(HttpStatusCode.BadRequest, response.status, "ack $body 应 400：${response.bodyAsText()}")
+            assertTrue(
+                response.bodyAsText().contains("INVALID_SYNC_ACK"),
+                "ack $body 应带 code=INVALID_SYNC_ACK：${response.bodyAsText()}",
+            )
+        }
     }
 }
