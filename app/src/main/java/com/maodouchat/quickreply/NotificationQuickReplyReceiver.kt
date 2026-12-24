@@ -46,8 +46,12 @@ class NotificationQuickReplyReceiver : BroadcastReceiver() {
         }.getOrNull() ?: INVALID_UID
 
         // G338/P0-14：API 34+ 只有发送方显式 setShareIdentityEnabled(true) 时才携带真实 uid；
-        // 本应用自己的 PendingIntent 实测恒为 INVALID_UID(-1)。放行 -1（manifest exported=false
-        // 已在系统层拦截第三方伪造），仅拒绝能解析出的真实第三方 uid。
+        // 本应用自己的 PendingIntent 实测恒为 INVALID_UID(-1)。放行 -1，仅拒绝能解析出的真实第三方 uid。
+        //
+        // ⚠️ 更正（Round 313 仪器测试实测）：旧注释还写着「manifest exported=false 已在系统层拦截
+        // 第三方伪造」。**该结论是错的** —— API 36 上 `am broadcast -n` 能送达 exported=false 的组件
+        // （小组件那条用例抓到伪造广播真的拉起界面）。因此"放行 -1"必须有**与 uid 无关**的第二道门，
+        // 就是下面的 token 校验；不能把 exported 当作安全依据。
         val isForeignSender = senderUid != INVALID_UID &&
             senderUid != android.os.Process.myUid() &&
             senderUid != android.os.Process.SYSTEM_UID

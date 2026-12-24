@@ -72,10 +72,15 @@ class ConversationWidgetProvider : AppWidgetProvider() {
         // 「uid 必须等于自己或 system」判，于是把所有合法投递也拒了，小组件交互与
         // 周期同步在 API 34+ 上实际全死（G338 由仪器测试发现并修复）。
         //
-        // 现在的判据：能解析出的“真实”第三方 uid 一律拒；-1（未 opt-in）与 null（反射失败）
-        // 依赖 exported=false 的系统级拦截放行，第三方广播进不来（实测：系统静默丢弃，
-        // onReceive 根本不会被调用），合法投递（同 uid / system / PendingIntent 以创建者身份执行）
-        // 才到得了这里。
+        // 现在的判据：能解析出的“真实”第三方 uid 一律拒；-1（未 opt-in）放行，
+        // 由下面那道**与 uid 无关的 token 门**兜底。
+        //
+        // ⚠️ 更正（Round 313 仪器测试实测）：这里的旧注释曾写「-1 依赖 exported=false 的系统级拦截，
+        // 第三方广播进不来（实测：系统静默丢弃）」。**该结论是错的** —— API 36 上
+        // `adb shell am broadcast -n <pkg>/<receiver>` **能送达** exported=false 的组件，
+        // onReceive 会被调用（伪造的 OPEN_CHAT 真的拉起了 MainActivity）。
+        // 所以「uid 解析失败 ⇒ 交给系统拦」这条推理是 fail-open 的，不能作为安全依据；
+        // 现在的保证来自下面的 token 校验，而不是 exported。
         val senderUid = runCatching {
             val method = runCatching {
                 javaClass.getMethod("getSentFromUid")
