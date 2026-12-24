@@ -2,6 +2,7 @@ package com.maodouchat.server
 
 import com.maodouchat.server.plugins.MaintenanceGate
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -24,14 +25,14 @@ class MaintenanceGateTest {
             "DELETE" to "/api/chats/c1/messages/m1",
             "PATCH" to "/api/users/me",
         ).forEach { (method, path) ->
-            assertTrue(MaintenanceGate.shouldBlock(method, path, maintenanceOn = true), "$method $path 应被拦")
+            assertTrue(MaintenanceGate.shouldBlock(method, path, maintenanceOn = { true }), "$method $path 应被拦")
         }
     }
 
     @Test
     fun `reads are never blocked`() {
-        assertFalse(MaintenanceGate.shouldBlock("GET", "/api/chats", maintenanceOn = true))
-        assertFalse(MaintenanceGate.shouldBlock("HEAD", "/api/status", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("GET", "/api/chats", maintenanceOn = { true }))
+        assertFalse(MaintenanceGate.shouldBlock("HEAD", "/api/status", maintenanceOn = { true }))
     }
 
     @Test
@@ -46,7 +47,7 @@ class MaintenanceGateTest {
             "/ap/channels/x/inbox",
         ).forEach { path ->
             assertFalse(
-                MaintenanceGate.shouldBlock("POST", path, maintenanceOn = true),
+                MaintenanceGate.shouldBlock("POST", path, maintenanceOn = { true }),
                 "$path 必须放行——否则运维无法关掉维护模式/无法登录/探活失败",
             )
         }
@@ -55,31 +56,42 @@ class MaintenanceGateTest {
     @Test
     fun `nothing is blocked when maintenance is off`() {
         listOf("POST", "PUT", "PATCH", "DELETE").forEach { method ->
-            assertFalse(MaintenanceGate.shouldBlock(method, "/api/posts", maintenanceOn = false))
+            assertFalse(MaintenanceGate.shouldBlock(method, "/api/posts", maintenanceOn = { false }))
         }
     }
 
     @Test
     fun `non api paths are out of scope`() {
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", maintenanceOn = { true }))
     }
 
     @Test
     fun `allowlisted prefix matches both bare and nested paths`() {
         // `/api/admin` 本身与 `/api/admin/settings` 都必须放行——早先前缀带结尾斜杠时裸路径会被拦。
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin", maintenanceOn = true))
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin/settings", maintenanceOn = true))
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/health", maintenanceOn = true))
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/health/ready", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin", maintenanceOn = { true }))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin/settings", maintenanceOn = { true }))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/health", maintenanceOn = { true }))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/health/ready", maintenanceOn = { true }))
     }
 
     @Test
     fun `prefix matching does not leak to lookalike paths`() {
         // `/api/administrator` 不是 `/api/admin` 的子路径，必须被拦。
         assertTrue(
-            MaintenanceGate.shouldBlock("POST", "/api/administrator", maintenanceOn = true),
+            MaintenanceGate.shouldBlock("POST", "/api/administrator", maintenanceOn = { true }),
             "裸 startsWith 会把 /api/administrator 误放行——必须按 / 分段匹配",
         )
-        assertTrue(MaintenanceGate.shouldBlock("POST", "/api/authx", maintenanceOn = true))
+        assertTrue(MaintenanceGate.shouldBlock("POST", "/api/authx", maintenanceOn = { true }))
+    }
+
+    @Test
+    fun `maintenance flag is not consulted for reads or non-api paths`() {
+        var reads = 0
+        val probe = { reads++; true }
+        assertFalse(MaintenanceGate.shouldBlock("GET", "/api/posts", probe))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", probe))
+        assertEquals(0, reads, "非写请求/非 API 路径不该去读运行时配置——那是全站热路径")
+        assertTrue(MaintenanceGate.shouldBlock("POST", "/api/posts", probe))
+        assertEquals(1, reads)
     }
 }

@@ -157,7 +157,7 @@ fun Application.configureRouting(
             if (MaintenanceGate.shouldBlock(
                     method = method,
                     path = path,
-                    maintenanceOn = com.maodouchat.server.service.RuntimeConfigService.isMaintenanceMode(),
+                    maintenanceOn = { com.maodouchat.server.service.RuntimeConfigService.isMaintenanceMode() },
                 )
             ) {
                 call.respond(

@@ -41,11 +41,18 @@ internal object MaintenanceGate {
         "/ap",
     )
 
-    /** 该请求是否应被维护模式拦下。 */
-    fun shouldBlock(method: String, path: String, maintenanceOn: Boolean): Boolean {
-        if (!maintenanceOn) return false
+    /**
+     * 该请求是否应被维护模式拦下。
+     *
+     * [maintenanceOn] 是**惰性参数**（`() -> Boolean`）而不是 `Boolean`：
+     * 传布尔值会让调用方在**每个请求**（包括 GET）都去读一次运行时配置——
+     * `RuntimeConfigService.get` 虽快，但它是全站热路径上最高频的那一行。
+     * 传 lambda 后，非写请求与 `/api/` 之外的请求**完全不碰配置**。
+     */
+    fun shouldBlock(method: String, path: String, maintenanceOn: () -> Boolean): Boolean {
         if (method.uppercase() !in WRITE_METHODS) return false
         if (!path.startsWith("/api/") && !path.startsWith("/admin/")) return false
+        if (!maintenanceOn()) return false
         return ALLOW_PREFIXES.none { allowed ->
             path == allowed || path.startsWith("$allowed/")
         }
