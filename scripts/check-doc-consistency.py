@@ -64,6 +64,10 @@ METRICS: dict[str, list[tuple[str, str]]] = {
         # 两向测试（把某份文档改成 31）立刻暴露了这一点。
         (r"(?i)bot.{0,8}表驱动", r"\*\*(\d+) 个表文件\*\*"),
     ],
+    # `bot/routes/` 下的手写装配文件数（重构尾数，会随批次下降；写死在这里就必须与磁盘一致）
+    "bot route files": [
+        (r"bot/routes", r"\*\*(\d+) 个文件\*\*"),
+    ],
     "non-api surface": [
         (r"非 /api|公开面", r"公开面 \*\*(\d{2})\*\*"),
     ],
@@ -165,6 +169,13 @@ def check_against_test_results() -> list[str]:
         _report("string parity", int(m.group(1)))
     else:
         print("[doc-consistency] 跳过 string parity 对账：检查器没有输出计数", file=sys.stderr)
+
+    # bot/routes 手写装配文件：直接数磁盘
+    bot_routes = ROOT / "server/src/main/kotlin/com/maodouchat/server/plugins/bot/routes"
+    if bot_routes.is_dir():
+        _report("bot route files", len(list(bot_routes.glob("*.kt"))))
+    else:
+        print("[doc-consistency] 跳过 bot route files 对账：目录不存在", file=sys.stderr)
 
     # 非 /api 公开面：冻结集合的条目数（`FROZEN_NON_API_ROUTES`）
     non_api = ROOT / "server/src/test/kotlin/com/maodouchat/server/NonApiSurfaceRouteInvarianceTest.kt"
