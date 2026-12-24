@@ -78,6 +78,19 @@
 
 ## 6. 复核者可直接照抄的最小核对路径
 
+**一条命令版本（推荐）**：
+
+```bash
+cd /Users/xalor/Documents/Maodouchat
+bash scripts/verify-all.sh                  # 9 个核心阶段，逐阶段回读 XML 用例数（表里带 "tests/fails"）
+FORCE=1 bash scripts/verify-all.sh          # 同上但给所有 Gradle 阶段加 --rerun-tasks，强制真跑
+SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/无 docker 时）
+```
+> 为什么表里一定要带用例数：Gradle 命中 `UP-TO-DATE` 时以 0 退出，**一行测试都没跑也算"通过"**。
+> `verify-all.sh` 的每个测试阶段都会回读 `build/test-results/**`，用例数低于阈值或失败数非 0 即判 FAIL。
+
+**逐条手动版本**：
+
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
