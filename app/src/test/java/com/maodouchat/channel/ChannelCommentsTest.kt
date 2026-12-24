@@ -382,6 +382,20 @@ class ChannelCommentsTest {
         assertTrue(rateErr is ChannelPostCommentError.RateLimited)
         assertEquals(30L, (rateErr as ChannelPostCommentError.RateLimited).retryAfterSeconds)
 
+        // 维护模式：Round 277 给所有写请求加了全局拦截，评论增删改都会拿到 503 + MAINTENANCE。
+        // 不单独映射就会落进 Network → 界面提示"网络错误"，把"服务器在维护"归因成用户网络问题。
+        val maintenanceByCode = ChannelPostCommentApiClient.mapFailure(
+            ApiException(ApiFailureKind.HTTP, statusCode = 503, serverCode = "MAINTENANCE")
+        )
+        assertTrue(maintenanceByCode is ChannelPostCommentError.Maintenance, "MAINTENANCE 码应映射为维护态")
+        val maintenanceByStatus = ChannelPostCommentApiClient.mapFailure(
+            ApiException(ApiFailureKind.HTTP, statusCode = 503)
+        )
+        assertTrue(
+            maintenanceByStatus is ChannelPostCommentError.Maintenance,
+            "即便服务端没给 code，503 也必须映射为维护态而不是网络错误",
+        )
+
         val postMissingErr = ChannelPostCommentApiClient.mapFailure(
             ApiException(ApiFailureKind.HTTP, statusCode = 404, serverCode = "POST_NOT_FOUND")
         )

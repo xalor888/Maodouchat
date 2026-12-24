@@ -646,6 +646,9 @@ internal fun channelCommentErrorText(error: ChannelPostCommentError): String = w
             R.string.channel_comments_error_invalid,
             ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
         )
+    is ChannelPostCommentError.Maintenance ->
+        // 复用站点级维护文案：不要在评论区再造一句措辞不同的"维护中"。
+        stringResource(R.string.settings_server_error_maintenance)
     is ChannelPostCommentError.Network ->
         stringResource(R.string.channel_comments_error_network)
 }

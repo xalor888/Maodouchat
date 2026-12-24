@@ -107,6 +107,15 @@ sealed class ChannelPostCommentError {
     data class NotAChannel(val serverMessage: String? = null) : ChannelPostCommentError()
     data class RateLimited(val retryAfterSeconds: Long? = null, val serverMessage: String? = null) : ChannelPostCommentError()
     data class InvalidComment(val serverMessage: String? = null) : ChannelPostCommentError()
+
+    /**
+     * 服务端处于维护模式（`503` + `MAINTENANCE`）。
+     *
+     * 必须有这一档：Round 277 给所有写请求加了**全局**维护拦截，评论的增删改都会拿到 503。
+     * 若不单独映射，它会落进 [Network] 并显示"网络错误"——
+     * 明明是"服务器在维护、稍后再试"，却提示用户检查网络，属于**归因错误**。
+     */
+    data class Maintenance(val serverMessage: String? = null) : ChannelPostCommentError()
     data class Network(
         val statusCode: Int? = null,
         val message: String? = null,
@@ -424,12 +433,14 @@ class ChannelPostCommentApiClient(
                     "NOT_A_CHANNEL" -> ChannelPostCommentError.NotAChannel(msg)
                     "RATE_LIMITED" -> ChannelPostCommentError.RateLimited(error.retryAfterSeconds, msg)
                     "INVALID_COMMENT" -> ChannelPostCommentError.InvalidComment(msg)
+                    "MAINTENANCE" -> ChannelPostCommentError.Maintenance(msg)
                     else -> when (error.statusCode) {
                         400 -> ChannelPostCommentError.InvalidComment(msg)
                         403 -> ChannelPostCommentError.DiscussionGroupMemberRequired(msg)
                         404 -> ChannelPostCommentError.PostNotFound(msg)
                         409 -> ChannelPostCommentError.DiscussionGroupNotBound(msg)
                         429 -> ChannelPostCommentError.RateLimited(error.retryAfterSeconds, msg)
+                        503 -> ChannelPostCommentError.Maintenance(msg)
                         else -> ChannelPostCommentError.Network(error.statusCode, msg, error)
                     }
                 }
