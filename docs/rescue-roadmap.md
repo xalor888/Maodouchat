@@ -30,7 +30,7 @@
 
 | # | 事项 | 规模 | 阻塞原因 | 可行替代 |
 |---|---|---|---|---|
-| C1 | **真机 OIDC 浏览器→App E2E** | M | 无（模拟器 + Chrome + 本地假 IdP 均已具备） | **已完成「浏览器→App 回跳」**：`bash scripts/oidc-browser-handoff-e2e.sh` → `PASS`；仍缺真实 IdP 的 token 交换链路 |
+| C1 | **真机 OIDC 浏览器→App E2E** | M | 无（模拟器 + Chrome + 本地假 IdP 均已具备） | **已完成「浏览器→App 回跳」**：`bash scripts/oidc-browser-handoff-e2e.sh` → `PASS`。**剩余部分被自家 SSRF 防线挡住**：生产客户端强制 https 且拒绝解析到回环/私网的域名（`OidcResolvedHostGuardTest` 三条用例即证），本地假 IdP 必然被拒；需要**公网 https IdP** 才能验 token 交换 |
 | C2 | **真机 UI 冒烟** | M | 无 | **已完成（模拟器）**：`connectedDebugAndroidTest` 在 `kd2`(Android 16/arm64) 上 **350 用例 / 0 失败** |
 | ~~C3~~ | **已完成**（`b5dcd0cf1`：e2e 21a–21d，同账号双设备各自独立 SKDM 并共享同一哨兵，51 断言） | — | — | 已满足 |
 
