@@ -81,7 +81,7 @@
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-bash scripts/verify-fast.sh                 # 11 项结构性不变量 → 11 PASS / 0 FAIL
+bash scripts/verify-fast.sh                 # 12 项结构性不变量 → 12 PASS / 0 FAIL
 cd server && ../gradlew test testSharedJvm  # 1582 / 0 fail（两桶：364+35 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
