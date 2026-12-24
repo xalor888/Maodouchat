@@ -31,14 +31,17 @@ internal object MaintenanceGate {
      * 这样 `/api/admin` 与 `/api/admin/settings` 都能放行。
      * （早先写成 `/api/admin/` 加 `startsWith`，会让 `/api/admin` 本身被拦——
      * 目前恰好没有这条路由，但那是运气，不是设计。）
+     *
+     * **只列 `/api/` 或 `/admin/` 下的前缀**：`/health` 与 `/ap/` 早先也在这里，
+     * 但它们根本不会进到这段判定（下面第一道就把非 `/api`、非 `/admin` 的路径放走了）。
+     * 留着会让读代码的人以为"维护模式本来会拦健康检查/联邦入站"——那不是事实，
+     * 而是**永远走不到的死配置**。
      */
     private val ALLOW_PREFIXES = listOf(
         "/api/admin",
         "/admin",
         "/api/auth",
         "/api/internal",
-        "/health",
-        "/ap",
     )
 
     /**

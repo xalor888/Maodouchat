@@ -43,8 +43,6 @@ class MaintenanceGateTest {
             "/api/auth/login",
             "/api/auth/oidc/callback",
             "/api/internal/app-update",
-            "/health/ready",
-            "/ap/channels/x/inbox",
         ).forEach { path ->
             assertFalse(
                 MaintenanceGate.shouldBlock("POST", path, maintenanceOn = { true }),
@@ -62,7 +60,12 @@ class MaintenanceGateTest {
 
     @Test
     fun `non api paths are out of scope`() {
-        assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", maintenanceOn = { true }))
+        // `/health`、`/ap/` 与静态资源都不在拦截范围内——不是靠放行清单，
+        // 而是根本不进入判定（第一道前缀检查就放走）。这里把它们钉住，
+        // 以免将来有人"简化"成 `path !in ALLOW` 时把它们误拦。
+        listOf("/assets/app.js", "/health/ready", "/ap/channels/x/inbox").forEach { path ->
+            assertFalse(MaintenanceGate.shouldBlock("POST", path, maintenanceOn = { true }), "$path 不在拦截范围")
+        }
     }
 
     @Test
