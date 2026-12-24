@@ -56,23 +56,32 @@ cd server && ../gradlew test --tests '*OidcResolvedHostGuardTest' --tests '*Oidc
 bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 FORCE=1 强制重跑）
 ```
 
-## 2. 全量门禁（最近一次：`FORCE=1 bash scripts/verify-all.sh` 全 14 阶段强制重跑，所有数字同一时点有效）
+## 2. 全量门禁（最近一次 `bash scripts/verify-all.sh`：**15 阶段全 PASS**）
 
-> **时点说明（Round 252 更新）**：下表所有门禁都在**最近十轮内**于当前代码树上实测，没有"以前跑过所以应该还行"的项——server 与真 PG 在 **Round 252**、app 在 Round 244、core/domain/matrix 在 Round 230、真实 Redis 在 Round 248、实网 e2e 在 Round 237、路由不变量在 Round 227/233。每行都附可复跑命令；数字与代码不一致时以命令输出为准。
+> 下表所有数字都在**同一次 `verify-all` 运行**里取得（各阶段把自己的 XML 汇总写进汇总表），
+> 并且由 `scripts/check-doc-consistency.py` 的**现实对账**强制"文档值 == `build/test-results` 实测值"——
+> 也就是说，任何一个数字漂了，`verify-fast` 会直接红。要复跑：`bash scripts/verify-all.sh`（设备/容器缺失时相关阶段自动 SKIP，退出码 3）。
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **1601 条 / 0 失败**（分两桶：`test` 367 suites / 1450，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
-| 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（**Round 252 `--rerun-tasks` 复跑**；本机 PG 16 + `POSTGRES_TEST_DATABASE_URL` 即可，无需 docker） |
-| 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（**Round 248 复跑**；一键 `bash scripts/redis-integration.sh`，自动起临时 redis 并清理） |
-| core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail**（Round 230 复跑） |
-| domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail**（Round 230 复跑） |
-| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 230 复跑；skip 为需真实 homeserver 的 opt-in 用例） |
-| app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6400 tests / 0 fail / 1 skip**（Round 244 复跑） |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3184 en=3184 only_zh=0 only_en=0`（Round 146，含 plurals） |
-| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；**Round 237 在 B1 二十六片 + 两张新表 + 启动装配之后复跑，仍 51/0**） |
-| 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **595**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 227 / 233 复跑） |
+| 快检（20 项结构性不变量） | `bash scripts/verify-fast.sh` | **20 PASS / 0 FAIL** |
+| 文档一致性（含 10 项现实对账） | `python3 scripts/check-doc-consistency.py` | **通过** |
+| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1607 条 / 0 失败**（`test` 368 suites / 1452 + `testSharedJvm` 36 suites / 155） |
+| 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest` | **73 tests / 0 fail** |
+| 真实 Redis | `bash scripts/redis-integration.sh` | **1 test / 0 fail** |
+| core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail** |
+| domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail** |
+| feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip** |
+| app | `./gradlew :app:testDebugUnitTest` | **551 suites / 6400 tests / 0 fail / 1 skip** |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3184 en=3184 only_zh=0 only_en=0`（含 plurals） |
+| Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；CI 也跑） |
+| 模拟器 instrumented UI | `./gradlew :app:connectedDebugAndroidTest` | **350 / 0** |
+| 真客户端↔真服务端 e2e | `bash scripts/two-device-http-e2e.sh` | **54 / 0** |
+| OIDC 浏览器→App 回跳 | `bash scripts/oidc-browser-handoff-e2e.sh` | **PASS**（无 Chrome 的镜像会 SKIP，退出码 3） |
+| Matrix 真 homeserver | `bash scripts/matrix-homeserver-e2e.sh` | **7 / 0 / 2**（2 条 `@Ignore` 已写明理由） |
+| lite 单容器真部署 | `bash scripts/lite-compose-e2e.sh` | **10 ok / PASS**（CI 也跑） |
+| **单文件自解压分发** | `bash scripts/smoke-single-file.sh` | **PASS**（打包 → 自解压 → 启动 → `/health/ready` 200 → 校验 `features` 存在） |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **595**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
