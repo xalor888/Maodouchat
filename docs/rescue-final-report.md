@@ -80,7 +80,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..HEAD` → `5795 files changed, 95908 insertions(+), 390561 deletions(-)`，**净约 −294,653 行**（Round 304 实测，重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..HEAD` → `5818 files changed, 97645 insertions(+), 390576 deletions(-)`，**净约 −292,931 行**（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 
