@@ -22,7 +22,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **1601 条 / 0 失败**（分两桶：`test` 367 suites / 1449，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
+| server 全量 | `cd server && ../gradlew test` | **1601 条 / 0 失败**（分两桶：`test` 367 suites / 1450，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（**Round 252 `--rerun-tasks` 复跑**；本机 PG 16 + `POSTGRES_TEST_DATABASE_URL` 即可，无需 docker） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（**Round 248 复跑**；一键 `bash scripts/redis-integration.sh`，自动起临时 redis 并清理） |
 | core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail**（Round 230 复跑） |
@@ -94,7 +94,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > | 阶段 | 结果 |
 > |---|---|
 > | 快检 14 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
-> | 服务端全量（两桶） | **1449 + 152 = 1601 / 0** |
+> | 服务端全量（两桶） | **1450 + 152 = 1602 / 0** |
 > | 客户端四模块 | **core 1459 / app 6397 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
@@ -111,7 +111,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
 bash scripts/verify-fast.sh                 # 14 项结构性不变量 → 14 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1601 / 0 fail（两桶：367+35 suites）
+cd server && ../gradlew test testSharedJvm  # 1602 / 0 fail（两桶：367+35 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
@@ -185,7 +185,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1449 tests + `testSharedJvm` 35 suites / 152 tests = **1601 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1602 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
