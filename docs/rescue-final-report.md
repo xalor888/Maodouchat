@@ -22,7 +22,7 @@
 
 | 门禁 | 命令 | 结果 |
 |---|---|---|
-| server 全量 | `cd server && ../gradlew test` | **1573 条 / 0 失败**（分两桶：`test` 361 suites / 1421，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
+| server 全量 | `cd server && ../gradlew test` | **1574 条 / 0 失败**（分两桶：`test` 362 suites / 1422，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（**Round 252 `--rerun-tasks` 复跑**；本机 PG 16 + `POSTGRES_TEST_DATABASE_URL` 即可，无需 docker） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（**Round 248 复跑**；一键 `bash scripts/redis-integration.sh`，自动起临时 redis 并清理） |
 | core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail**（Round 230 复跑） |
@@ -82,7 +82,7 @@
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
 bash scripts/verify-fast.sh                 # 11 项结构性不变量 → 11 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1573 / 0 fail（两桶：361+35 suites）
+cd server && ../gradlew test testSharedJvm  # 1574 / 0 fail（两桶：362+35 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
@@ -137,7 +137,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 361 suites / 1421 tests + `testSharedJvm` 35 suites / 152 tests = **1573 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 362 suites / 1422 tests + `testSharedJvm` 35 suites / 152 tests = **1574 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
@@ -150,7 +150,7 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 | `/api` 源码字面量基线 | **242**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **30 个表文件 / 178 条 spec**（运行时 `/api/bot/*` 247 条） |
-| server / app / core / domain / matrix | **1573 / 6397 / 1451 / 6939 / 81** |
+| server / app / core / domain / matrix | **1574 / 6397 / 1451 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **11 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3181 = 3181**（含 plurals） |
