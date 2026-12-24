@@ -12,6 +12,7 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "GET /api/admin/ai-usage",
     "GET /api/admin/ai-usage-export",
     "GET /api/admin/announcements",
+    "POST /api/plugins/wasm/dry-run",
     "POST /api/admin/announcements",
     "DELETE /api/admin/announcements/{id}",
     "GET /api/admin/announcements/{id}",

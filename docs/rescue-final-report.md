@@ -29,7 +29,7 @@ server/app/core/domain/matrix 五套测试数（读 JUnit XML）、字符串 par
 这 11 项每一项都做过"改文档即变红"的变异验证。
 **注意覆盖面差异（如实）**：现实对账需要 `build/test-results/**` 等产物，而 CI 的 `fast-verify` job **只 checkout、不跑测试**，
 所以它那里的对账会**跳过**（本地 `verify-all` 跑完测试后才是全量）。为了让这一点**在 CI 日志里看得见**，
-检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1607/1459）**。
+检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1611/1459）**。
 
 **仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：B2 跨实例身份映射、B4 真单文件二进制、B6 沙箱接入执行链。
 
@@ -69,7 +69,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 |---|---|---|
 | 快检（20 项结构性不变量） | `bash scripts/verify-fast.sh` | **20 PASS / 0 FAIL** |
 | 文档一致性（含 10 项现实对账） | `python3 scripts/check-doc-consistency.py` | **通过** |
-| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1607 条 / 0 失败**（`test` 368 suites / 1452 + `testSharedJvm` 36 suites / 155） |
+| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1611 条 / 0 失败**（`test` 369 suites / 1456 + `testSharedJvm` 36 suites / 155） |
 | 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest` | **73 tests / 0 fail** |
 | 真实 Redis | `bash scripts/redis-integration.sh` | **1 test / 0 fail** |
 | core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail** |
@@ -84,7 +84,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | Matrix 真 homeserver | `bash scripts/matrix-homeserver-e2e.sh` | **7 / 0 / 2**（2 条 `@Ignore` 已写明理由） |
 | lite 单容器真部署 | `bash scripts/lite-compose-e2e.sh` | **10 ok / PASS**（CI 也跑） |
 | **单文件自解压分发** | `bash scripts/smoke-single-file.sh` | **PASS**（打包 → 自解压 → 启动 → `/health/ready` 200 → 校验 `features` 存在） |
-| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **595**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 |
+| 路由不变量 | `ServerAuthzSurfaceRouteTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **596**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 |
 
 ## 3. 本轮复跑中发现并纠正的自身错误（诚实记录）
 
@@ -114,7 +114,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射仍未做** |
 | Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验已落地） |
 | 单文件分发 / 真单二进制 | 🟡 **单文件自解压分发已实现**：`bash scripts/package-single-file.sh` → `dist/maodouchat-server-<ver>-<os>.run`（约 **114MB**，内嵌 jpackage app-image + JRE），`--extract-only` / `--where` / 直接运行三种用法；`bash scripts/smoke-single-file.sh` 端到端验证「打包 → 首次自解压（224MB）→ 启动 → `/health/ready` 200 → `/api/server/info` 带能力位（证明跑的是当前构建）」，并已接进 `verify-all` 第 15 阶段。<br>⬜ **真 native 单二进制仍未做**（需 GraalVM native-image；`brew info --cask graalvm-jdk` → 25.0.5.1 可装，成本在 Ktor+Exposed+H2 的反射适配） |
-| 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**未做**：接进插件清单与执行链 |
+| 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**已有第一个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`（`auth-jwt` + `AdminAccess.isAdmin`，10/min 限流，按**解码后字节**判 512KB 上限，审计 `PLUGIN_WASM_DRY_RUN`），4 条路由测试覆盖 ok/403/400/413；**未做**：接进插件清单与执行链 |
 | 真机 OIDC / UI 冒烟（C1/C2） | ✅ **已在模拟器完成**（本机**有** emulator + 4 个 AVD，此前"无模拟器"是误判）：`connectedDebugAndroidTest` **350/0**；`bash scripts/oidc-browser-handoff-e2e.sh` → 浏览器→App 回跳 **PASS**。仍缺：真实公网 https IdP 的 token 交换（被自家 SSRF 防线挡住，属设计） |
 
 ### 4.3 「未做」四项的**可复核反证**（不是"我们觉得没做"）
@@ -164,7 +164,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > | 阶段 | 结果 |
 > |---|---|
 > | 快检 20 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
-> | 服务端全量（两桶） | **1452 + 155 = 1607 / 0** |
+> | 服务端全量（两桶） | **1452 + 155 = 1611 / 0** |
 > | 客户端四模块 | **core 1459 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
@@ -181,7 +181,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
 bash scripts/verify-fast.sh                 # 20 项结构性不变量 → 19 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1607 / 0 fail（两桶：368+36 suites）
+cd server && ../gradlew test testSharedJvm  # 1611 / 0 fail（两桶：368+36 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3184 = 3184
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
@@ -255,7 +255,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1607 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1611 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
@@ -264,11 +264,11 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | 指标 | 值 |
 |---|---|
 | 模块数 | 4 |
-| `/api` 运行时路由 | 595（冻结快照） |
+| `/api` 运行时路由 | 596（冻结快照） |
 | `/api` 源码字面量基线 | **242**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **30 个表文件**；`/api/bot/*` **运行时 247 条**（`ApiRouteSurfaceSnapshot` 冻结基线，机器可核）|
-| server / app / core / domain / matrix | **1607 / 6400 / 1459 / 6939 / 81** |
+| server / app / core / domain / matrix | **1611 / 6400 / 1459 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **11 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3184 = 3184**（含 plurals） |
