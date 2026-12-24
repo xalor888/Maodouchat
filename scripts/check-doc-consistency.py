@@ -295,6 +295,13 @@ def check_against_test_results() -> list[str]:
         if actual == 0:
             _skip(metric, "XML 里没有用例")
             continue
+        # **子集运行防护**：`gradlew test --tests '*FooTest*'` 会用「只跑了 FooTest」的结果
+        # 覆盖 `build/test-results/test/`，此时 XML 里的用例数远小于全量。
+        # 这种情况下对账会报"文档写 1452、实测 6"这种假错——所以要识别并跳过（跳过会在结论行里显式报出）。
+        claimed_max = max(_claimed(metric), default=0)
+        if claimed_max and actual < claimed_max * 0.5:
+            _skip(metric, f"本次疑似只跑了子集（XML 实际 {actual} < 文档声称 {claimed_max} 的一半）")
+            continue
 
         _report(metric, actual)
     return problems
