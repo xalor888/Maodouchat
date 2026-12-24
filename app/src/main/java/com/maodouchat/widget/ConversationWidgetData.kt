@@ -39,6 +39,18 @@ import kotlinx.coroutines.withContext
  *   requestPushUpdate（去抖后 startService）驱动。
  */
 object ConversationWidgetData {
+    /** 行点击凭据：首次生成后存私有 prefs，**只有本应用进程能读到**（外部广播伪造不出来）。 */
+    fun intentToken(context: android.content.Context): String {
+        val prefs = context.getSharedPreferences("conversation_widget", android.content.Context.MODE_PRIVATE)
+        prefs.getString(KEY_INTENT_TOKEN, null)?.let { return it }
+        val token = java.util.UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_INTENT_TOKEN, token).apply()
+        return token
+    }
+
+    private const val KEY_INTENT_TOKEN = "intent_token"
+
+
 
     // ---- 配置读写 ----
     fun widgetConfig(context: Context, widgetId: Int): WidgetConfig {
@@ -239,6 +251,7 @@ object ConversationWidgetData {
                 .putExtra(ConversationWidgetContract.EXTRA_WIDGET_ID, widgetId)
                 .putExtra(ConversationWidgetContract.EXTRA_CHAT_ID, widgetRow.chatId)
                 .putExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID, ownerUserId)
+                .putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, intentToken(context))
             row.setOnClickPendingIntent(
                 R.id.widgetRowRoot,
                 PendingIntent.getBroadcast(
@@ -258,6 +271,7 @@ object ConversationWidgetData {
                 .putExtra(ConversationWidgetContract.EXTRA_WIDGET_ID, widgetId)
                 .putExtra(ConversationWidgetContract.EXTRA_CHAT_ID, widgetRow.chatId)
                 .putExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID, ownerUserId)
+                .putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, intentToken(context))
             val replyPi = PendingIntent.getBroadcast(
                 context,
                 ConversationWidgetContract.rowRequestCode(widgetId, rowIndex, 1),
@@ -273,6 +287,7 @@ object ConversationWidgetData {
                 .putExtra(ConversationWidgetContract.EXTRA_WIDGET_ID, widgetId)
                 .putExtra(ConversationWidgetContract.EXTRA_CHAT_ID, widgetRow.chatId)
                 .putExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID, ownerUserId)
+                .putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, intentToken(context))
             row.setOnClickPendingIntent(
                 R.id.widgetRowMarkRead,
                 PendingIntent.getBroadcast(
@@ -293,6 +308,7 @@ object ConversationWidgetData {
                 .setAction(ConversationWidgetContract.ACTION_OPEN_CHAT)
                 .setData(ConversationWidgetContract.rowDataUri("empty", widgetId, rowIndex).toUri())
                 .putExtra(ConversationWidgetContract.EXTRA_WIDGET_ID, widgetId)
+                .putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, intentToken(context))
             row.setOnClickPendingIntent(
                 R.id.widgetRowRoot,
                 PendingIntent.getBroadcast(

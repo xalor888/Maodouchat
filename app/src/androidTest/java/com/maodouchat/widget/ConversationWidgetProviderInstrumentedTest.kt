@@ -89,10 +89,31 @@ class ConversationWidgetProviderInstrumentedTest {
         lastMainActivity?.finish()
     }
 
+    /**
+     * 等到"当前没有 MainActivity 存活"且创建列表已清空——给"伪造广播不该拉起界面"这条断言一个**干净基线**。
+     *
+     * 为什么需要：本轮全量跑出现偶发失败——上一个用例（本应用 UID 的正例）结束后 `finish()` 是异步的，
+     * 或不巧有一次 `PendingIntent.send()` 落在本用例的时间窗里，于是 `createdActivities` 里出现
+     * **与本次伪造无关**的 MainActivity，断言就被误伤。`provider` 是 `exported=false`，
+     * 系统层本来就挡住了外部 UID，所以那属于**归因不清**而不是真的安全缺口。
+     * 加基线后：先确认静默，再清空，再发伪造广播——这样"窗口内新建"才真的归因于这次广播。
+     */
+    private fun awaitQuiescentMainActivity() {
+        assertTrue(
+            "前置：进入本用例前应已无 MainActivity 存活（等待异步 finish 落地）",
+            awaitUntil(5_000) { lastMainActivity == null },
+        )
+        createdActivities.clear()
+        // 再等一小段，确保任何在途的 PendingIntent 都已落地（否则它会在下面被误算）
+        Thread.sleep(500)
+        createdActivities.clear()
+    }
+
     @Test
     fun forgedOpenChatBroadcastFromShellUidIsRejected() {
         seedLoggedIn(OWNER)
         ensureForegroundExemption()
+        awaitQuiescentMainActivity()
 
         val output = runShell(
             "am broadcast -a ${ConversationWidgetContract.ACTION_OPEN_CHAT} " +
@@ -109,7 +130,8 @@ class ConversationWidgetProviderInstrumentedTest {
         // 才把差异归因到发送者校验（系统导出检查 + 代码守卫两道）。诊断信息附上 am 输出：
         Thread.sleep(2_500)
         assertFalse(
-            "外部 UID（shell=2000）伪造的合法格式广播不得拉起 MainActivity；am 输出：$output",
+            "外部 UID（shell=2000）伪造的合法格式广播不得拉起 MainActivity；" +
+                "am 输出：$output；窗口内创建的活动：$createdActivities",
             createdActivities.contains(MainActivity::class.java),
         )
     }
@@ -159,6 +181,9 @@ class ConversationWidgetProviderInstrumentedTest {
             action = ConversationWidgetContract.ACTION_OPEN_CHAT
             putExtra(ConversationWidgetContract.EXTRA_CHAT_ID, chatId)
             putExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID, ownerUserId)
+            // 正例必须带上**本应用私有的 token**——这既是"合法投递"的凭据，也让反例
+            // （外部广播伪造不出 token）与正例形成真正的对照。
+            putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, ConversationWidgetData.intentToken(context))
         }
 
     /**

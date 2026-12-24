@@ -91,8 +91,23 @@ class ConversationWidgetProvider : AppWidgetProvider() {
             return
         }
         when (intent.action) {
-            ConversationWidgetContract.ACTION_SYNC_TICK,
             ConversationWidgetContract.ACTION_OPEN_CHAT -> {
+                // **与 uid 无关的第二道门**（见 contract 里 EXTRA_INTENT_TOKEN 的说明）：
+                // exported=false 挡不住 shell uid 的显式广播（API 36 实测），
+                // 而 getSentFromUid() 在发送方未 opt-in 时给 -1、天然 fail-open。
+                // 因此凡是能**拉起界面**的动作，都必须带上本应用私有 prefs 里的随机 token。
+                val expected = ConversationWidgetData.intentToken(context)
+                val actual = intent.getStringExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN)
+                if (actual != expected) {
+                    android.util.Log.w(
+                        "ConversationWidget",
+                        "丢弃缺少/错误 intent token 的 OPEN_CHAT（来源不可信）",
+                    )
+                    return
+                }
+                handleOpenOrSync(context, intent)
+            }
+            ConversationWidgetContract.ACTION_SYNC_TICK -> {
                 handleOpenOrSync(context, intent)
             }
             ConversationWidgetContract.ACTION_MARK_READ -> {
