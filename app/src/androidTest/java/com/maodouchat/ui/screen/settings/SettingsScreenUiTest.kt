@@ -127,7 +127,18 @@ class SettingsScreenUiTest {
         val label = str(R.string.settings_account_security)
         scrollTo(label)
         compose.onNodeWithText(label).assertIsDisplayed()
-        compose.onNodeWithText(label).performClick()
+        // **为什么不直接 performClick**：本页的分组标题是 `stickyHeader`，滚动到位后会**浮在**
+        // 该分组第一行的上方。`performClick` 打的是节点 bounds 的中心，而「安全中心」正是分组首行，
+        // 于是点击落在**悬浮的分组标题**上 → 触发"折叠分组"，行消失、回调没被调用。
+        // 实测数据：节点 bounds `Rect(42, 0, 1038, 188)`、点击后该文本节点不再存在、`opened=0`。
+        // 那是**几何问题，不是接线问题**（同一节点的语义里确实带 OnClick）。
+        // 所以这里直接调用语义树上的 OnClick 动作——它验证的正是本用例要验的东西：
+        // "这一行的点击最终会走到 screen 级回调"，且不受悬浮标题遮挡的影响。
+        val node = compose.onNodeWithText(label).fetchSemanticsNode()
+        val action = node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action
+        assert(action != null) { "「账号安全」行没有 OnClick 动作，说明点击接线丢了" }
+        action!!.invoke()
+        compose.waitForIdle()
         assert(opened == 1) { "点「账号安全」后 onOpenAccountSecurity 应为 1，实际 $opened" }
     }
 

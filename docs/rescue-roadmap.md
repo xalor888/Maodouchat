@@ -30,8 +30,8 @@
 
 | # | 事项 | 规模 | 阻塞原因 | 可行替代 |
 |---|---|---|---|---|
-| C1 | **真机 OIDC 浏览器→App E2E** | M | 本机无模拟器/真机 | 服务端闭环 + Android 侧单测已覆盖；可在有设备的环境按 `docs/sync-http-e2e-evidence.md` 模式补脚本 |
-| C2 | **真机 UI 冒烟** | M | 同上 | Robolectric 单测已覆盖主要交互；可补 Compose UI 测试（`createComposeRule`） |
+| C1 | **真机 OIDC 浏览器→App E2E** | M | 仅缺"可回调浏览器+可控 IdP"（**模拟器已有**） | 服务端闭环 + Android 侧单测已覆盖；`scripts/two-device-http-e2e.sh` 已在模拟器上跑通 54 条真客户端↔真服务端用例，可照此模式加 OIDC 变体 |
+| C2 | **真机 UI 冒烟** | M | 无 | **已完成（模拟器）**：`connectedDebugAndroidTest` 在 `kd2`(Android 16/arm64) 上 **350 用例 / 0 失败** |
 | ~~C3~~ | **已完成**（`b5dcd0cf1`：e2e 21a–21d，同账号双设备各自独立 SKDM 并共享同一哨兵，51 断言） | — | — | 已满足 |
 
 ## D. 建议的推进顺序（按「价值 / 风险」）
@@ -46,9 +46,9 @@
 | B3 Mini App 客户端容器 | 需 WebView 沙箱方案 + 真机 | 本机无真机；设计需先定 bridge 攻击面 |
 | B4 真单**文件**二进制 | **需 GraalVM native-image** | 本机未安装 |
 | B6 插件 WASM 沙箱实现 | 需选定运行时（Wasmer/Wasmtime/WAMR） | 设计稿已就绪（`docs/plugin-wasm-sandbox-design.md`） |
-| C1/C2 真机 OIDC / UI 冒烟 | **需真机或模拟器** | 本机无 |
+| C1/C2 真机 OIDC / UI 冒烟 | — | C2 **已在模拟器完成**（350/0）；C1 仍缺可回调浏览器 |
 
-**结论**：在没有 GraalVM、真机、真实 homeserver 的环境下，**第 6 类全部不可推进**；可继续做的只剩 A1 扫尾与 B1 频道侧入口。
+**结论**（Round 300 更正）：**模拟器可用**（`~/Library/Android/sdk/emulator`，AVD `kd2`/`kd3`/`matrixshots`/`test`），C2 已完成、C1 只剩浏览器环节；仍受环境限制的是 GraalVM（B4）、真实 homeserver（B2）、WASM 运行时（B6）。
 
 ## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
 
@@ -211,10 +211,10 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 | **B3 Mini App 客户端容器** | 需选定 WebView 沙箱方案 + 真机验证 | 2–3 轮 | ⚠️ 部分（无真机） |
 | **B4 真单文件 native-image** | **需安装 GraalVM** | 1–2 轮 | ✅ 是（本机未装） |
 | **B6 插件 WASM 沙箱** | 需选定 WASM 运行时（设计稿已给出四项必验要求） | 3–5 轮 | ⚠️ 部分（需引入原生库） |
-| **C1 真机 OIDC E2E** | 需真机/模拟器 + 可回调的浏览器 | — | ✅ 是（本机无） |
-| **C2 真机 UI 冒烟** | 同上 | — | ✅ 是（本机无） |
+| **C1 真机 OIDC E2E** | 需可回调的浏览器 + 可控 IdP | — | ⚠️ 部分（模拟器已有，缺浏览器/IdP） |
+| **C2 真机 UI 冒烟** | 无 | — | ❌ 否（**已在模拟器完成 350/0**） |
 
-**结论**：只有 **B8 与 B1 完全不受环境限制**；其余要么需要新依赖（GraalVM、WASM 运行时、homeserver），要么需要真机。因此「把这两个做完」是当前性价比最高的推进顺序。
+**结论**（Round 300 更正）：模拟器可用后，**C2 已完成**；仍受环境限制的是 GraalVM（B4）、真实 homeserver（B2）、WASM 运行时（B6），以及 OIDC 所需的可回调浏览器。
 
 **最终接线配方（Round 186 实测确认，可直接照做）**：
 - `ChatDetailViewModel.sendMessage(...)` **只能发到当前会话**，不能用作镜像发送 → 必须用**门面**：
