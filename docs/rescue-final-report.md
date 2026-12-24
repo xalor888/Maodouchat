@@ -128,7 +128,9 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | B6 **执行链**接线 | `grep -rln "PluginWasmSandbox" server/src/main/kotlin` | 现在有 **1 个生产消费方**（`plugins/PluginWasmDryRunRoutes.kt` 的管理员干跑端点）；**仍没有**任何"插件清单 → 加载 → 执行"的链路（除干跑端点外无第二处引用） |
 | Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
 
-> 这四条在 **Round 387** 全部重跑确认。写"未做"容易，**证明"未做"**需要给出能返回空的命令。
+> 这四条在 **Round 387** 全部重跑确认；其中 **B6 那条在 Round 388 就变了**（我给它接上了第一个生产消费方：管理员干跑端点），
+> 所以第 3 行的判据改成了"生产代码里仍只有干跑端点这一处引用"。**这一格的改动本身是个例子**：
+> 一条"证明未做"的命令，会在你**真的做了**那一刻变成假话——它和别的结论一样，得跟着代码走。
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
