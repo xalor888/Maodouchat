@@ -13,6 +13,15 @@
 - 出现未登记的新 code → 失败（要么补测试，要么登记理由）；
 - 基线里已不再出现的 code → 也失败（防止基线腐烂）。
 
+## 边界（**这个检查覆盖什么、不覆盖什么**）
+- 覆盖：**字符串**错误码，出现在 `code = "X"` 与 `Rejected(...)/ErrorResponse(...)/sendError(...)`
+  等构造器的实参里（HTTP 与 WebSocket 的 `sendError` 都算）。
+- 不覆盖：**JSON-RPC 的数字码**（如 `AiMcpJsonRpc.INTERNAL_ERROR = -32603`）——它们是另一套
+  namespace，value 是 `Int` 且由调用方按协议语义传；把它们混进这张表会让"错误码"失去定义。
+- 不覆盖：纯客户端本地状态串（`CANCELLED`、`SOURCE_MISSING` 之类），它们从不经由服务端下发。
+核对过：本仓库不存在"用常量传字符串 code"的写法（唯一一处 `code = AiMcpJsonRpc.INVALID_REQUEST`
+是数字码），所以字符串码清单是完整的。
+
 用法：python3 scripts/check-error-code-coverage.py
 """
 from __future__ import annotations
