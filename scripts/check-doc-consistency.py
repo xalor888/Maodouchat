@@ -204,6 +204,30 @@ def check_against_test_results() -> list[str]:
                     "（文档之间一致 ≠ 与现实一致）"
                 )
 
+    # **Net LOC**：唯一"负值"指标，直接跑 `git diff --shortstat` 对账。
+    # 三份文档曾各写一个数（−291,812 / −311,684 / −296,772），谁都不对——
+    # 这类"看起来很硬"的指标最容易各处各写一份。
+    diff = subprocess.run(
+        ["git", "diff", "--shortstat", "802e09dc0..HEAD"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    m = re.search(r"(\d+) insertions?\(\+\)(?:, (\d+) deletions?\(-\))?", diff.stdout)
+    if m:
+        net = int(m.group(1)) - int(m.group(2) or 0)
+        claimed_net: set[int] = set()
+        for _name, path in DOCS.items():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                for mm in re.finditer(r"净[^\d−]{0,10}−([\d,]+)\s*行", line):
+                    claimed_net.add(int(mm.group(1).replace(",", "")))
+        for value in sorted(claimed_net):
+            if value != abs(net):
+                problems.append(
+                    f"Net LOC：文档写 −{value:,}，但实测是 −{abs(net):,}"
+                    "（文档之间一致 ≠ 与现实一致）"
+                )
+    else:
+        print("[doc-consistency] 跳过 Net LOC 对账：git diff 没有输出", file=sys.stderr)
+
     # bot/routes 手写装配文件：直接数磁盘
     bot_routes = ROOT / "server/src/main/kotlin/com/maodouchat/server/plugins/bot/routes"
     if bot_routes.is_dir():
