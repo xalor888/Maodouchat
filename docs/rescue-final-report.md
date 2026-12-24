@@ -25,7 +25,7 @@
 | server 全量 | `cd server && ../gradlew test` | **1572 条 / 0 失败**（分两桶：`test` 361 suites / 1420，`testSharedJvm` 35 suites / 152）（**Round 252 全量重跑**，约 25 分钟） |
 | 真实 PostgreSQL 16.16 | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest --rerun-tasks` | **26 suites / 73 tests / 0 fail**（**Round 252 `--rerun-tasks` 复跑**；本机 PG 16 + `POSTGRES_TEST_DATABASE_URL` 即可，无需 docker） |
 | 真实 Redis 8.12.2 | `REDIS_TEST_URL=redis://127.0.0.1:PORT/0 ../gradlew redisIntegrationTest --rerun-tasks` | **1 suite / 1 test / 0 fail**（**Round 248 复跑**；一键 `bash scripts/redis-integration.sh`，自动起临时 redis 并清理） |
-| core | `./gradlew :core:test` | **165 suites / 1451 tests / 0 fail**（Round 230 复跑） |
+| core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail**（Round 230 复跑） |
 | domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail**（Round 230 复跑） |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 230 复跑；skip 为需真实 homeserver 的 opt-in 用例） |
 | app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6397 tests / 0 fail / 1 skip**（Round 244 复跑） |

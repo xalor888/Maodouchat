@@ -79,7 +79,7 @@
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6397 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
-| `:core:test` | **1451 tests / 0 failed** | `./gradlew :core:test` |
+| `:core:test` | **1459 tests / 0 failed** | `./gradlew :core:test` |
 | `:domain:core:test` | **6939 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3181** | `python3 scripts/check-string-parity.py` |

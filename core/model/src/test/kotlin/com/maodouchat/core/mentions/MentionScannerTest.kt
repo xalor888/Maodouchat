@@ -37,8 +37,30 @@ class MentionScannerTest {
     }
 
     @Test
-    fun `caps results to avoid storms`() {
+    fun `parse caps distinct names to avoid notification storms`() {
         val many = (1..30).joinToString(" ") { "@user$it" }
-        assertEquals(MentionScanner.MAX_MENTIONS, MentionScanner.scan(many).size)
+        assertEquals(MentionScanner.MAX_MENTIONS, MentionScanner.parse(many).size)
+    }
+
+    @Test
+    fun `scan does not cap so every mention can be highlighted`() {
+        val many = (1..30).joinToString(" ") { "@user$it" }
+        assertEquals(30, MentionScanner.scan(many).size, "高亮不该被通知上限截断")
+    }
+
+    @Test
+    fun `parse caps distinct names not occurrences`() {
+        // 重复 10 次 alice 再 @bob：配额按人算，bob 必须仍在列表里。
+        val text = (1..10).joinToString(" ") { "@alice" } + " @bob"
+        assertEquals(listOf("alice", "bob"), MentionScanner.parse(text))
+    }
+
+    @Test
+    fun `parse still caps distinct names at MAX_MENTIONS`() {
+        val many = (1..30).joinToString(" ") { "@user$it" }
+        val parsed = MentionScanner.parse(many)
+        assertEquals(MentionScanner.MAX_MENTIONS, parsed.size)
+        assertEquals("user1", parsed.first())
+        assertEquals("user${MentionScanner.MAX_MENTIONS}", parsed.last())
     }
 }

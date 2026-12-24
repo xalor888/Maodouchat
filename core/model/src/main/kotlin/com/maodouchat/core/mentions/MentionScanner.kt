@@ -33,7 +33,17 @@ object MentionScanner {
      */
     data class Match(val name: String, val start: Int, val end: Int)
 
-    /** 扫描全部命中（按出现顺序、最多 [MAX_MENTIONS] 个；**不去重**，便于逐处高亮）。 */
+    /**
+     * 扫描**全部**命中（按出现顺序、**不去重**，便于逐处高亮）。
+     *
+     * 这里**不设上限**：上限属于"通知多少人"的业务规则（见 [parse]），不属于"文本里有哪些 @提及"
+     * 这一事实。早先把 [MAX_MENTIONS] 也加在这里，导致两个真实缺陷：
+     * 1. 第 11 处起的高亮消失（明明写了 @，界面上却是普通文本）；
+     * 2. 更糟的是 [parse] 在截断**之后**才去重——一句 `@alice` 重复 10 次再 `@bob`，
+     *    配额全被重复项吃掉，`bob` 收不到通知。
+     *
+     * 单条评论最长 2000 字符、用户名最短 3 字符，所以全扫最多几百个匹配，不存在性能问题。
+     */
     fun scan(text: String): List<Match> {
         if (text.isEmpty() || '@' !in text) return emptyList()
         val out = ArrayList<Match>(4)
@@ -43,11 +53,14 @@ object MentionScanner {
                 start = m.range.first,
                 end = m.range.last + 1,
             )
-            if (out.size >= MAX_MENTIONS) break
         }
         return out
     }
 
-    /** 提取用户名列表（小写、去重、保持首次出现顺序）。 */
-    fun parse(text: String): List<String> = scan(text).map { it.name }.distinct()
+    /**
+     * 提取用户名列表（小写、**先去重**、保持首次出现顺序、最多 [MAX_MENTIONS] 个）。
+     *
+     * 上限放在去重**之后**：配额应当按"人"计，而不是按"出现次数"计。
+     */
+    fun parse(text: String): List<String> = scan(text).map { it.name }.distinct().take(MAX_MENTIONS)
 }
