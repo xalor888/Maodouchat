@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * 「禁言」的**执行侧**覆盖（此前为零）。
+ * 「禁言 / 禁动态」的**执行侧**覆盖（此前均为零）。
  *
  * ## 为什么这条比"封禁"更值得测
  * 封禁（`suspendedUntil`）在**认证层**就会让 token 失效（`isAccessTokenAllowed` 返回 false → 401），
@@ -32,10 +32,14 @@ import kotlin.test.assertTrue
  * - 断言**恰好 403**（不用「403 或 401」这种或断言，否则门禁挪位置也不会被发现）；
  * - 解禁后同一请求应越过这道门禁（证明拦截来自禁言，而不是别的 403）。
  */
-class MuteEnforcementRouteTest : ServerAuthzMatrixSupport() {
+class RestrictionEnforcementRouteTest : ServerAuthzMatrixSupport() {
 
     private fun restrictMessages(userId: String, until: Long) {
         transaction { Users.update({ Users.id eq userId }) { it[Users.messageRestrictedUntil] = until } }
+    }
+
+    private fun restrictPosts(userId: String, until: Long) {
+        transaction { Users.update({ Users.id eq userId }) { it[Users.postRestrictedUntil] = until } }
     }
 
     @Test
@@ -78,6 +82,54 @@ class MuteEnforcementRouteTest : ServerAuthzMatrixSupport() {
         assertTrue(
             !body.contains("限制发消息"),
             "禁言过期后不得再被发消息门禁拦下（若仍提示限制发消息，说明过期判定写错）：$body",
+        )
+    }
+
+    /**
+     * 「禁动态」与「禁言」是**两条独立**的限制（不同列、不同守卫），必须各测一次。
+     *
+     * 把它们合成一条会因为"另一条也在生效"而互相掩盖：比如只测"禁言用户发不了动态"，
+     * 那么删掉 `rejectIfPostRestricted` 也不会红——因为禁言守卫先拦住了。
+     */
+    @Test
+    fun `post restricted user is blocked from publishing posts with exactly 403`() = testApplication {
+        application { moduleUnderTest() }
+        val token = client.login("bob@example.com")
+        restrictPosts("u3", System.currentTimeMillis() + 3_600_000L)
+
+        val response = client.post("/api/posts") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"content":"restricted post attempt","visibility":"PRIVATE"}""")
+        }
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            response.status,
+            "被禁动态用户发动态必须**恰好 403**（该限制同样不在认证层）：${response.bodyAsText()}",
+        )
+        assertTrue(
+            response.bodyAsText().contains("限制发布动态"),
+            "403 应说明是「限制发布动态」：${response.bodyAsText()}",
+        )
+    }
+
+    @Test
+    fun `mute alone does not block publishing posts`() = testApplication {
+        // 反向隔离：禁言只该拦"发消息"，不该拦"发动态"。两条限制若被写成同一条，
+        // 这条会红——它钉住的是"两个守卫各管一段"。
+        application { moduleUnderTest() }
+        val token = client.login("bob@example.com")
+        restrictMessages("u3", System.currentTimeMillis() + 3_600_000L)
+
+        val response = client.post("/api/posts") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("""{"content":"muted but can post","visibility":"PRIVATE"}""")
+        }
+        val body = response.bodyAsText()
+        assertTrue(
+            !body.contains("限制发布动态") && !body.contains("限制发消息"),
+            "仅被禁言的用户发动态不应被这两条限制拦下：$body",
         )
     }
 }
