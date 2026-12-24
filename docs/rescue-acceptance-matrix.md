@@ -114,6 +114,15 @@
   | 消息 / 附件下载 | 双向拉黑查询 |
   | **频道帖子评论列表** | **本轮补上**：SQL `notInList`，且 `total` 与分页同条件 |
 
+- **软删（`deletedAt`）逐表核对（Round 356）**——四张带软删的表，读路径都带过滤，无泄漏：
+
+  | 表 / 面 | 核对结果 |
+  |---|---|
+  | `Users.deletedAt` | **登录**（`CredentialLogin.kt` `loginWithFactors` 直接拒）、**token 轮换**（`AuthTokenRotation`）、好友/好友请求/批量 TOTP/频道订阅/机器人 webhook 入队全部过滤；`toPublicUser` 把注销账号渲染成「账号已注销」墓碑而非隐藏（保留引用完整性） |
+  | `ServiceMessages.deletedAt` | `getById` / `list` 均带 `isNull()` |
+  | `ChannelPostComments.deletedAt` | `listComments`（分页 + `total`）、`findActiveCommentAuthorInTx`、`validateAccessInTx` 均带 |
+  | `AccountDeletion.deletedAt` | 非空列，是注销记录本身，语义不同（不参与"隐藏"判定） |
+
 - ~~产品语义待定（Round 353 核实）~~ **已修（Round 354）**：`ChannelPostCommentRepository.listComments` 现在按双向拉黑过滤，且**分页查询与 `total` 计数用同一套条件**（只过滤列表会造成"显示 2 条、列出 1 条"）。用例 `blocked author comments are hidden from the list and from total` 覆盖两条断言，并做了**变异验证**（把 `blockedCondition` 换成 `Op.TRUE` 后该用例如实变红）。以下是当时的核实记录：已核实的产品内其他面**都尊重拉黑**——动态 feed 在查询里 `Posts.authorId notInList blockedUserIds` + `isPostVisibleTo(...)`（`service/FeedPostReads.kt:36,70,80`）、群玩法读（`PollQueries` / `GroupChainQueries` / `GroupPkQueries` / `CheckinReads` 各 2–3 处）、动态事件扇出（`PostBroadcastVisibilityTest` 三条用例明确"public post events exclude users blocked either way"）。**唯独频道帖子评论列表不做拉黑过滤**：`ChannelPostCommentRepository.listComments` 只按 channel/post/游标过滤，客户端 `ChannelCommentsController` 也不过滤。**没有改的原因**：评论列表的 `total` 是服务端算的，若只过滤列表而不过滤计数，会出现"显示 12 条评论但只列出 9 条"的新不一致；要改需要同时决定计数口径（TG 的做法是连计数一起降）。这属于产品决策而非实现缺陷，因此**如实登记而不是单方面改行为**。
 
 ## I. Net LOC 账目（`Net LOC ≤ 0` 契约）
