@@ -26,7 +26,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = sorted((ROOT / "docs").glob("*.md"))
+# **跳过 `rescue-progress.md`**：它是历史日志，里面本来就会保留"当时指向某个文件"的记录，
+# 以及"某个路径并不存在"这类教训说明。把历史日志也纳入检查会导致
+# "记录了一次烂链修复，反而因为记录里提到那条烂链而失败"的自指。
+DOCS = sorted(p for p in (ROOT / "docs").glob("*.md") if p.name != "rescue-progress.md")
 ALLOWLIST = ROOT / "scripts/doc-path-refs-allowlist.txt"
 REF = re.compile(r"`([A-Za-z0-9_./-]+\.(?:md|kt|sh|py|kts|yml|yaml|mjs|json|xml))`")
 SKIP_DIRS = {".git", "build", "node_modules", ".gradle"}
