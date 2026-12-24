@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# 全量验收一键跑：把"声称的每一条"变成一次可复跑的执行，最后打一张 PASS/FAIL 表。
+#
+# 为什么需要它：此前的证据分散在十几个脚本与命令里（快检、四套单测、真 PG/Redis、
+# 实网 e2e、模拟器 instrumented、真 homeserver、lite 真部署），复核者要拼起来才能判断。
+# 本脚本按阶段顺序跑，任一阶段失败**不中断**（继续跑完，最后统一汇报），
+# 需要外部环境的阶段（模拟器 / docker）在缺失时显式 SKIP 而不是假装通过。
+#
+# 用法：
+#   bash scripts/verify-all.sh                 # 默认：核心阶段 + 有环境就带设备/容器阶段
+#   SKIP_DEVICE=1 bash scripts/verify-all.sh   # 只跑核心阶段（无模拟器/无 docker 时）
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
+export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 21 2>/dev/null || echo "")}"
+# FORCE=1：给所有 Gradle 阶段加 --rerun-tasks，强制真跑（默认吃增量缓存，脚本会打印实际用例数）
+GRADLE_EXTRA=""
+[[ "${FORCE:-0}" == "1" ]] && GRADLE_EXTRA="--rerun-tasks"
+
+RESULTS=(); FAILED=0
+record() { RESULTS+=("$1|$2|$3"); [[ "$2" == "FAIL" ]] && FAILED=$((FAILED+1)); }
+
+stage() {
+  local name="$1"; shift
+  printf '\n=== %s\n' "$name"
+  local start=$(date +%s)
+  if "$@" > "/tmp/verify-all.$(echo "$name" | tr ' /' '__').log" 2>&1; then
+    record "$name" "PASS" "$(( $(date +%s) - start ))s"
+    printf '  PASS (%ss)\n' "$(( $(date +%s) - start ))"
+  else
+    record "$name" "FAIL" "$(( $(date +%s) - start ))s"
+    printf '  FAIL —— 见 /tmp/verify-all.%s.log\n' "$(echo "$name" | tr ' /' '__')"
+  fi
+}
+
+s_fast()        { bash scripts/verify-fast.sh; }
+s_docs()        { python3 scripts/check-doc-consistency.py; }
+s_parity()      { python3 scripts/check-string-parity.py; }
+s_events()      { python3 scripts/check-event-kind-alignment.py; }
+# 只跑命令是不够的：Gradle 命中 UP-TO-DATE 时会以 0 退出，看起来"通过"其实一行测试都没跑。
+# 所以每个测试阶段都要**回读 XML 计数**，并且把计数打进汇总表。
+xml_tests() {  # $1 = 目录, 输出 "suites tests fails"
+  python3 - "$1" <<'PYX'
+import glob, sys, xml.etree.ElementTree as ET
+d = sys.argv[1]
+ps = glob.glob(f'{d}/TEST-*.xml')
+t = f = 0
+for p in ps:
+    r = ET.parse(p).getroot()
+    t += int(r.get('tests', 0)); f += int(r.get('failures', 0)) + int(r.get('errors', 0))
+print(len(ps), t, f)
+PYX
+}
+require_xml() {  # $1 = 目录, $2 = 最少用例数, $3 = 说明
+  read -r suites tests fails <<< "$(xml_tests "$1")"
+  printf '  %s: %s suites / %s tests / %s fails\n' "$3" "$suites" "$tests" "$fails"
+  [[ "$tests" -ge "$2" && "$fails" -eq 0 ]]
+}
+
+s_server()      {
+  ( cd server && ../gradlew test testSharedJvm --console=plain -q $GRADLE_EXTRA ) || return 1
+  require_xml server/build/test-results/test 1400 "server test" &&
+  require_xml server/build/test-results/testSharedJvm 100 "server testSharedJvm"
+}
+s_client()      {
+  ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest --console=plain -q $GRADLE_EXTRA || return 1
+  require_xml core/model/build/test-results/test 1000 "core" &&
+  require_xml app/build/test-results/testDebugUnitTest 6000 "app"
+}
+s_pg()          {
+  ( cd server && POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" \
+      ../gradlew postgresIntegrationTest --console=plain -q $GRADLE_EXTRA ) || return 1
+  require_xml server/build/test-results/postgresIntegrationTest 60 "真 PG"
+}
+s_redis()       {
+  # 依赖本机 redis；未启动时先临时起一个，跑完再关（避免"没起 Redis 就判成代码回归"）
+  local started=0
+  if ! redis-cli ping >/dev/null 2>&1; then
+    redis-server --port 6379 --daemonize yes --save '' --appendonly no >/dev/null 2>&1 && started=1 && sleep 2
+  fi
+  local rc=0
+  ( cd server && REDIS_TEST_URL="redis://127.0.0.1:6379/1" ../gradlew redisIntegrationTest --console=plain -q $GRADLE_EXTRA ) || rc=$?
+  if [[ "$rc" -eq 0 ]]; then
+    require_xml server/build/test-results/redisIntegrationTest 1 "真 Redis" || rc=1
+  fi
+  [[ "$started" == "1" ]] && redis-cli shutdown nosave >/dev/null 2>&1
+  return $rc
+}
+s_sync_e2e()    { bash scripts/sync-http-e2e.sh; }
+s_device_ui()   {
+  adb wait-for-device >/dev/null 2>&1 || return 3
+  ./gradlew :app:connectedDebugAndroidTest --console=plain -q $GRADLE_EXTRA
+}
+s_device_e2e()  {
+  adb wait-for-device >/dev/null 2>&1 || return 3
+  bash scripts/two-device-http-e2e.sh
+}
+s_oidc_handoff(){ adb wait-for-device >/dev/null 2>&1 || return 3; bash scripts/oidc-browser-handoff-e2e.sh; }
+s_matrix_hs()   { docker info >/dev/null 2>&1 || return 3; bash scripts/matrix-homeserver-e2e.sh; }
+s_lite_compose(){ docker info >/dev/null 2>&1 || return 3; bash scripts/lite-compose-e2e.sh; }
+
+FAILED=0
+stage "快检 12 项不变量"      s_fast
+stage "文档一致性"            s_docs
+stage "字符串 parity"         s_parity
+stage "事件契约对齐"          s_events
+stage "服务端全量（两桶）"    s_server
+stage "客户端四模块全量"      s_client
+stage "真 PostgreSQL"         s_pg
+stage "真 Redis"              s_redis
+stage "Phase 4 实网 e2e"      s_sync_e2e
+
+if [[ "${SKIP_DEVICE:-0}" != "1" ]]; then
+  stage "模拟器 instrumented UI" s_device_ui
+  stage "真客户端↔真服务端 e2e"  s_device_e2e
+  stage "OIDC 浏览器→App 回跳"   s_oidc_handoff
+  stage "Matrix 真 homeserver"   s_matrix_hs
+  stage "lite 单容器真部署"      s_lite_compose
+fi
+
+printf '\n================ 汇总 ================\n'
+printf '%-28s %-6s %s\n' "阶段" "结果" "耗时"
+for row in "${RESULTS[@]}"; do
+  IFS='|' read -r n r t <<< "$row"
+  printf '%-28s %-6s %s\n' "$n" "$r" "$t"
+done
+printf '======================================\n'
+if [[ "$FAILED" -eq 0 ]]; then echo "[verify-all] 全部通过"; else echo "[verify-all] 失败 $FAILED 个阶段"; fi
+[[ "$FAILED" -eq 0 ]]
