@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 276a33281 | **全量回归：1572 / 0**（`MentionScanner` 上限位置修正之后）——`test` **361 suites / 1420 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。服务端 1572 未变（本次新增的 8 条在 `:core:test`：166 suites / 1459），app 6397 也已全量复跑。**这次必须跑全量**：`MentionScanner` 通过 `sourceSets` 被服务端复用，改它的语义等于同时改服务端通知与客户端高亮两条链路。 |
 | 3ec8c4c1e | **修 `MentionScanner` 一个会静默吃通知的缺陷：上限加在了去重之「前」**——`scan()` 里 `if (out.size >= MAX_MENTIONS) break`，而 `parse()` 是 `scan().distinct()`。于是 **`@alice` 重复 10 次再写 `@bob`，配额全被重复项吃掉，bob 收不到通知**；同时客户端高亮也被这个上限截断（第 11 处起明明写了 @，界面上是普通文本）。修法：`scan` **取消上限**（上限是"通知多少人"的业务规则，不是"文本里有哪些 @提及"这一事实），`parse` 改成 `distinct().take(MAX_MENTIONS)`——**按人计配额，不按出现次数计**。新增 3 条测试，并把原断言 `scan` 封顶的旧测试改为断言 `parse` 封顶。core **166 suites / 1459 tests / 0 fail**（+8）；app **6397 / 0 / 1skip**（高亮路径受影响，已全量复跑）。 |
 | 1c8202068 | **全量确认 1572 / 0**（`MaintenanceGate` 前缀按段匹配之后）——`test` **361 suites / 1420 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。增 2 条（前缀边界的两个方向）。全局写拦截的放行清单现在两个方向都有测试钉住。五份文档同步为 **361/1420/1572**。 |
 | d2239a2a1 | **修 `MaintenanceGate` 自己的一个边界：前缀匹配吞掉了裸路径与相似路径**——首版放行清单写成 `/api/admin/` 且判定用 `path.startsWith(allowed)`：于是 ① `/api/admin` 这个**裸路径本身**会被拦（目前恰好没有这条路由，是运气不是设计）；② 反方向更糟——去掉斜杠也不行，那样 `/api/administrator` 会被当成 admin 放行。改成「等于该前缀 或 以 `前缀/` 开头」的**按段匹配**，并补 2 条测试钉住这两个方向（裸路径放行、相似路径不放行）。`MaintenanceGateTest` 7/7 绿（3m07s）。**这是"修一个问题时把边界推到另一侧"的典型**：加结尾斜杠解决误放行，却引入误拦截。 |
