@@ -134,6 +134,15 @@ else
   printf '  FAIL  Matrix 分支未并入 HEAD\n'; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 写端点限流棘轮"
+# 新出现的"会写数据但没有限流"的写端点必须显式登记理由（见 scripts/write-endpoint-limits-allowlist.txt）。
+# 背景：Round 317 用同样的扫描发现 legacy 投票三个写端点（含会扇出广播给全群的"创建投票"）零配额。
+if lim_out=$(python3 scripts/check-write-endpoint-limits.py 2>&1); then
+  printf '  PASS  写端点限流棘轮未松动（%s）\n' "$(printf '%s' "$lim_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  出现未登记的无限流写端点：\n%s\n' "$lim_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

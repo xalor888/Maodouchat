@@ -1,0 +1,24 @@
+# 写端点限流棘轮的白名单：每行 <文件>|<路由>|<理由>
+#
+# 规则：这里只登记**确实不需要单独限流**的写端点，理由必须具体（说明权限门槛与扇出量）。
+# 若某个端点会随请求体放大扇出（例如一次请求给 N 个人发通知），就不该进这里，应当补限流。
+# 已登记项在补上限流或路由消失后会变成"过期"并让检查失败，避免白名单腐烂。
+
+plugins/AiSettingsRoutes.kt|/api/ai/settings|自身设置；真正的 AI 调用另有 AI_RATE_LIMIT_PER_MINUTE 把关
+plugins/ClientSyncPrefRoutes.kt|/api/client-prefs|自身客户端偏好单行 upsert，无扇出；受全局 per-user 限额约束
+plugins/InternalAppUpdateRoutes.kt|/api/internal/app-update|内部端点，仅内部凭据可调（非终端用户面）
+plugins/ModeratorReviewStatusRoutes.kt|/api/moderator/reports/{reportId}/status|审核员动作，需 moderator 权限；单条状态更新，无扇出
+plugins/account/AccountNotificationSettingsRoutes.kt|/api/users/notification-settings|自身设置，单用户单行写入，无扇出
+plugins/account/AccountPrivacyPolicyRoutes.kt|/api/users/privacy|自身隐私设置，单用户单行写入，无扇出
+plugins/account/AccountProfileUpdateRoutes.kt|/api/users/profile|自身资料更新，单用户单行写入，无扇出
+plugins/admin/routes/AdminModerationRoutes.kt|/api/admin/moderation/rules/{ruleId}|管理后台动作，需管理员权限，单行写入，无扇出
+plugins/conversation/ConversationSettingsGeneralRoutes.kt|/api/chats/{chatId}/settings|会话设置，需参与者权限，单行写入，无扇出
+plugins/group/GroupAdminMemberLimitRoutes.kt|/api/chats/{chatId}/member-limit|群管动作，需管理员权限，单行写入，无扇出
+plugins/group/GroupAdminMembershipNicknameRoutes.kt|/api/chats/{chatId}/members/me/nickname|成员自身昵称，单行写入，无扇出
+plugins/group/GroupAdminMembershipNicknameRoutes.kt|/api/chats/{chatId}/members/{memberId}/title|群管动作，需管理员权限，单行写入，无扇出
+plugins/group/GroupAdminMuteRoutes.kt|/api/chats/{chatId}/members/{memberId}/mute|群管动作，需管理员权限，单行写入，无扇出
+plugins/group/GroupAdminMuteRoutes.kt|/api/chats/{chatId}/mute-all|群管动作，需管理员权限，单行写入，无扇出
+plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/announcement|群管动作，需管理员权限；一次公告产生 1 条服务消息（扇出=1）
+plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/name|群管动作，需管理员权限；一次改名产生 1 条服务消息（扇出=1）
+plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/username|群管动作，需管理员权限；一次改名产生 1 条服务消息（扇出=1）
+plugins/signal/SignalKeyDeviceManageRoutes.kt|/api/keys/devices/{deviceId}/name|自身设备改名，单行写入，无扇出

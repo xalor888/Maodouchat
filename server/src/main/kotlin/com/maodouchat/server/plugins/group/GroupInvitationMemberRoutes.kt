@@ -17,6 +17,12 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import kotlinx.serialization.json.Json
 
+/**
+ * 添加成员的配额池。与 `PollPlayShared.pollRateLimiter` 同款：一次调用可以带 N 个成员，
+ * 每个被加的人都会收到邀请/服务消息——**扇出量由请求体长度决定**，全局 4000/min 不足以约束。
+ */
+internal val groupMemberAddRateLimiter = BoundedRateLimiter()
+
 /** 群成员添加（频道直接加 / 群组走邀请）。 */
 internal fun Route.configureGroupInvitationMemberRoutes(
     userRepo: UserRepository,
@@ -30,6 +36,11 @@ internal fun Route.configureGroupInvitationMemberRoutes(
         val userId = call.requireUserId()
         val chatId = call.requireNonBlankParamOr400("chatId", "聊天 ID 无效") ?: return@post
         if (call.rejectIfSuspended(userRepo, userId)) return@post
+        // 配额在解析出 chatId 之后、真正写库之前扣：一次最多带 N 人，扇出随请求体增长。
+        if (!groupMemberAddRateLimiter.acquire("$userId:$chatId:member_add", maxPerMinute = 20)) {
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("添加成员过于频繁，请稍后再试"))
+            return@post
+        }
         val request = call.receiveJsonOr400<CreateChatRequest>() ?: return@post
         val requestedIds = request.participantIds.map(String::trim)
         if (requestedIds.isEmpty() || requestedIds.any(String::isBlank) ||
