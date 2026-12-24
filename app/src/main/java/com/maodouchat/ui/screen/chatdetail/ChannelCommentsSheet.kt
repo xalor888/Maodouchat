@@ -566,7 +566,9 @@ private fun ChannelCommentRow(
             }
         }
         Text(
-            text = commentTextWithMentions(comment.text, mentionAccent),
+            text = remember(comment.text, mentionAccent) {
+                commentTextWithMentions(comment.text, mentionAccent)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = COMMENT_BODY_MAX_LINES,
