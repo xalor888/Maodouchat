@@ -170,6 +170,40 @@ def check_against_test_results() -> list[str]:
     else:
         print("[doc-consistency] 跳过 string parity 对账：检查器没有输出计数", file=sys.stderr)
 
+    # 三大重构文件的"当前行数"：**按文件名锚定**提取（同一行可能并排放三个指标，
+    # 通用的 METRICS 机制会张冠李戴——第一版就是这么错的，报出"WebRTCManager 写了 570"）。
+    for label, filename, search_dir in (
+        ("ChatDetailViewModel", "ChatDetailViewModel.kt", ROOT / "app"),
+        ("WebRTCManager", "WebRTCManager.kt", ROOT / "app"),
+        ("MaodouchatApp", "MaodouchatApp.kt", ROOT / "app"),
+    ):
+        found = list(search_dir.rglob(filename))
+        if not found:
+            print(f"[doc-consistency] 跳过 {label} 行数对账：找不到 {filename}", file=sys.stderr)
+            continue
+        actual_lines = len(found[0].read_text(encoding="utf-8").splitlines())
+        # `ChatDetailViewModel` 631→**570**  或  `WebRTCManager` 1189→395
+        # 收紧：要求"大数 → 小数"（重构都是行数下降），否则像
+        # "`ChatDetailViewModel` … 2930" 这类同段其它数字会被误当成行数。
+        pattern = re.compile(
+            re.escape(f"`{label}`") + r"[^\n`]{0,40}?(\d{2,5})\s*→\s*\*{0,2}(\d{2,5})\*{0,2}"
+        )
+        claimed_lines: set[int] = set()
+        for _name, path in DOCS.items():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if any(marker in line for marker in ("当时", "历史", "此前", "曾 ", "baseline")):
+                    continue
+                for m in pattern.finditer(line):
+                    before, after = int(m.group(1)), int(m.group(2))
+                    if before > after >= 50:      # 只接受"行数下降"的陈述
+                        claimed_lines.add(after)
+        for value in sorted(claimed_lines):
+            if value != actual_lines:
+                problems.append(
+                    f"{label} 行数：文档写 {value}，但文件实际是 {actual_lines} 行"
+                    "（文档之间一致 ≠ 与现实一致）"
+                )
+
     # bot/routes 手写装配文件：直接数磁盘
     bot_routes = ROOT / "server/src/main/kotlin/com/maodouchat/server/plugins/bot/routes"
     if bot_routes.is_dir():
