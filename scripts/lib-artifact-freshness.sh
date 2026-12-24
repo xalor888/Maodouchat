@@ -27,9 +27,12 @@ artifact_is_stale() {
   local dirty_file dirty_ts
   while IFS= read -r dirty_file; do
     [[ -n "$dirty_file" && -f "$dirty_file" ]] || continue
-    local dominated=0
+    # git status 输出的是**仓库相对路径**，而调用方传的多是绝对路径 —— 必须先归一化，
+    # 否则"未提交改动"这条判据永远不触发（本会话实测：lite/smoke 传的是 $ROOT/... 绝对路径）。
+    local dominated=0 dir dir_rel
     for dir in "$@"; do
-      [[ "$dirty_file" == "$dir"* ]] && dominated=1 && break
+      dir_rel="${dir#$PWD/}"
+      [[ "$dirty_file" == "$dir"* || "$dirty_file" == "$dir_rel"* ]] && dominated=1 && break
     done
     [[ "$dominated" -eq 1 ]] || continue
     dirty_ts=$(stat -f %m "$dirty_file" 2>/dev/null || stat -c %Y "$dirty_file" 2>/dev/null || echo 0)
