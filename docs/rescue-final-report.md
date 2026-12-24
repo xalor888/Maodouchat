@@ -100,7 +100,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | 管理员删除他人评论的 **UI 入口** | ✅ **已完成**（服务端在列表里返回 `canDelete` 裁定，客户端菜单按权限显示；编辑仍限作者） |
 | Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射仍未做** |
 | Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验已落地） |
-| 真单**文件**二进制 | ⬜ 未做（需 GraalVM native-image；**本机未安装但可安装**：`brew info --cask graalvm-jdk` → 25.0.5.1 可装。真正的成本在把 Ktor+Exposed+H2 做 native-image 适配，不在获取工具链） |
+| 单文件分发 / 真单二进制 | 🟡 **单文件自解压分发已实现**：`bash scripts/package-single-file.sh` → `dist/maodouchat-server-<ver>-<os>.run`（约 **114MB**，内嵌 jpackage app-image + JRE），`--extract-only` / `--where` / 直接运行三种用法；`bash scripts/smoke-single-file.sh` 端到端验证「打包 → 首次自解压（224MB）→ 启动 → `/health/ready` 200 → `/api/server/info` 带能力位（证明跑的是当前构建）」，并已接进 `verify-all` 第 15 阶段。<br>⬜ **真 native 单二进制仍未做**（需 GraalVM native-image；`brew info --cask graalvm-jdk` → 25.0.5.1 可装，成本在 Ktor+Exposed+H2 的反射适配） |
 | 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**未做**：接进插件清单与执行链 |
 | 真机 OIDC / UI 冒烟（C1/C2） | ✅ **已在模拟器完成**（本机**有** emulator + 4 个 AVD，此前"无模拟器"是误判）：`connectedDebugAndroidTest` **350/0**；`bash scripts/oidc-browser-handoff-e2e.sh` → 浏览器→App 回跳 **PASS**。仍缺：真实公网 https IdP 的 token 交换（被自家 SSRF 防线挡住，属设计） |
 

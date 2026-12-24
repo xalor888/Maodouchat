@@ -28,8 +28,15 @@ HAZARD = re.compile(r'\$[A-Za-z_][A-Za-z0-9_]*[\u3000-\u303f\uff00-\uffef]')
 
 def main() -> int:
     hits: list[tuple[str, int, str]] = []
-    for p in sorted(ROOT.glob("scripts/*.sh")):
+    # **递归扫描 scripts/ 下所有 .sh**：第一版只 glob 顶层，于是
+    # `scripts/templates/single-file-stub.sh` 里的同一类隐患逃过了检查——
+    # 我随后真的在运行打包产物时踩到 `INSTALL_DIR（` 的 unbound variable。
+    for p in sorted(ROOT.rglob("scripts/**/*.sh")):
         for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            # 纯注释行跳过：注释里的示例（如"`$PORT（` 会被当成变量名"）本身不执行，
+            # 报它只会逼人写错注释。只检查**可能被执行**的行。
+            if line.lstrip().startswith("#"):
+                continue
             if HAZARD.search(line):
                 hits.append((p.name, i, line.strip()))
     for name, line_no, text in hits:

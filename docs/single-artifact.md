@@ -51,6 +51,29 @@ server/build/jpackage/maodouchat-server.app/Contents/MacOS/maodouchat-server
 - 单实例、单进程、单目录；SQLite 的等价物是 H2 嵌入式文件库（`LITE_EMBEDDED_H2=true` 是**显式 opt-in**，full 档或未 opt-in 时 `jdbc:h2:file:` 仍被拒绝，`jdbc:h2:mem:` 永远拒绝）。
 - 实时总线走 `LocalRealtimeBus`（`REDIS_URL` 留空），因此多实例水平扩展不适用——这是 lite 档的设计边界。
 
+## 打成**一个文件**（自解压 `.run`）
+
+```bash
+( cd server && ../gradlew jpackageImage )     # 3–5 分钟，产出 server/build/jpackage/maodouchat-server.app
+bash scripts/package-single-file.sh           # 产出 dist/maodouchat-server-<ver>-<os>.run（约 114MB）
+```
+
+`<os>.run` 是一个**可执行文件**：`bash` 存根 + 内嵌 `tar.gz` 载荷（按字节偏移切分，`tail -c` 取值）。
+首次运行展开到 `$HOME/.maodouchat/<name>-<ver>/`（约 224MB），之后直接 exec 启动器：
+
+```bash
+./maodouchat-server-<ver>-<os>.run                 # 展开（若未展开）并启动
+./maodouchat-server-<ver>-<os>.run --extract-only  # 只展开，打印安装目录
+./maodouchat-server-<ver>-<os>.run --where         # 打印安装目录
+MAODOUCHAT_HOME=/opt/maodouchat ./….run            # 自定义展开位置
+```
+
+冒烟：`bash scripts/smoke-single-file.sh`（打包 → 自解压 → 启动 → `/health/ready` 200 → 校验 `features` 存在，确保验的是**当前构建**而不是旧产物）。该阶段已接进 `verify-all`。
+
+**踩过的两个坑（都留在这里，别再踩）**：
+1. 存根里 `$VAR` 紧跟全角括号会被 bash 当成变量名的一部分 → `set -u` 下 `unbound variable`。本仓库有闸门 `scripts/check-shell-var-braces.py`，但它最初只扫 `scripts/*.sh` 顶层、**漏了 `scripts/templates/`**；现已改为递归扫描并跳过纯注释行。
+2. 偏移量写成**前导零**的数字时，`$((OFFSET + 1))` 会被当作**八进制**（`000000001544` → 十进制 868），于是 `tail` 从错误位置切包 → `tar: Unrecognized archive format`。存根里用 `$((10#…))` 强制十进制。
+
 ## 与「真正单文件二进制」的差距（如实记录）
 
 - jpackage `app-image` 是**目录**（launcher + runtime + lib），不是单文件；需要打包成压缩包或 `.dmg`/`.msi`/`.deb` 分发。

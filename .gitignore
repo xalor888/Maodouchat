@@ -93,3 +93,6 @@ reference/
 # 历史证据截图与渲染对比图（已保留在 pre-rescue-baseline 标签，不再膨胀主分支）
 docs/evidence/
 docs/screenshots/
+
+# 单文件分发产物（`scripts/package-single-file.sh` 的输出，百 MB 级，不入库）
+dist/

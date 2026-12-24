@@ -118,6 +118,12 @@ s_device_e2e()  {
 s_oidc_handoff(){ device_ready || return 3; bash scripts/oidc-browser-handoff-e2e.sh; }
 s_matrix_hs()   { docker info >/dev/null 2>&1 || return 3; bash scripts/matrix-homeserver-e2e.sh; }
 s_lite_compose(){ docker info >/dev/null 2>&1 || return 3; bash scripts/lite-compose-e2e.sh; }
+# 单文件自解压分发：需要 app-image（( cd server && ../gradlew jpackageImage )，约 3–5 分钟）。
+# 没构建就 SKIP（返回 3），不把"没条件验"记成失败。
+s_single_file(){
+  [[ -d server/build/jpackage/maodouchat-server.app || -d server/build/jpackage/maodouchat-server ]] || return 3
+  bash scripts/smoke-single-file.sh
+}
 
 FAILED=0
 stage "快检 20 项不变量"      s_fast
@@ -136,6 +142,7 @@ if [[ "${SKIP_DEVICE:-0}" != "1" ]]; then
   stage "OIDC 浏览器→App 回跳"   s_oidc_handoff
   stage "Matrix 真 homeserver"   s_matrix_hs
   stage "lite 单容器真部署"      s_lite_compose
+  stage "单文件自解压分发"        s_single_file
 fi
 
 printf '\n================ 汇总 ================\n'
