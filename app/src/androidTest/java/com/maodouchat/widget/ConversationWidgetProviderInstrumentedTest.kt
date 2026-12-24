@@ -183,7 +183,7 @@ class ConversationWidgetProviderInstrumentedTest {
             putExtra(ConversationWidgetContract.EXTRA_OWNER_USER_ID, ownerUserId)
             // 正例必须带上**本应用私有的 token**——这既是"合法投递"的凭据，也让反例
             // （外部广播伪造不出 token）与正例形成真正的对照。
-            putExtra(ConversationWidgetContract.EXTRA_INTENT_TOKEN, ConversationWidgetData.intentToken(context))
+            putExtra(com.maodouchat.security.InternalIntentToken.EXTRA, com.maodouchat.security.InternalIntentToken.token(context))
         }
 
     /**

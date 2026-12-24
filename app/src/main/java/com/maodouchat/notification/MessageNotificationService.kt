@@ -128,6 +128,8 @@ object MessageNotificationService {
             val markReadIntent = Intent(context, com.maodouchat.quickreply.NotificationQuickReplyReceiver::class.java).apply {
                 action = com.maodouchat.quickreply.NotificationQuickReplyReceiver.ACTION_MARK_READ
                 putExtra(com.maodouchat.quickreply.NotificationQuickReplyReceiver.EXTRA_CHAT_ID, chatId)
+                // 与 uid 无关的不可伪造凭据：该动作会改数据/发消息，只认本应用产出的 token
+                com.maodouchat.security.InternalIntentToken.attach(context, this)
                 data = NotificationSlotPolicy.markReadDataUri(chatId).toUri()
             }
             with(NotificationInfrastructure) { markReadIntent.putNotificationOwner(expectedUserId) }
@@ -154,6 +156,8 @@ object MessageNotificationService {
             val replyIntent = Intent(context, com.maodouchat.quickreply.NotificationQuickReplyReceiver::class.java).apply {
                 action = com.maodouchat.quickreply.NotificationQuickReplyReceiver.ACTION_REPLY
                 putExtra(com.maodouchat.quickreply.NotificationQuickReplyReceiver.EXTRA_CHAT_ID, chatId)
+                // 同上：快捷回复会真的发出一条消息，必须带 token
+                com.maodouchat.security.InternalIntentToken.attach(context, this)
                 data = NotificationSlotPolicy.quickReplyDataUri(chatId).toUri()
             }
             with(NotificationInfrastructure) { replyIntent.putNotificationOwner(expectedUserId) }

@@ -23,18 +23,6 @@ object ConversationWidgetContract {
     const val EXTRA_CHAT_ID = "maodouchat_widget_chat_id"
     const val EXTRA_OWNER_USER_ID = "maodouchat_widget_owner_user_id"
 
-    /**
-     * 行点击等「可拉起界面」动作的**不可伪造凭据**。
-     *
-     * 为什么需要：`ConversationWidgetProvider` 是 `exported=false`，本身是一道系统级门；
-     * 但实测（API 36，`ConversationWidgetProviderInstrumentedTest`）**shell uid 的显式广播
-     * 仍能送达**并拉起 MainActivity。同时 `getSentFromUid()` 只在发送方
-     * `setShareIdentityEnabled(true)` 时才给真实 uid，未 opt-in 时返回 -1，
-     * 于是"按 uid 判来源"天然是 **fail-open** 的。
-     * 所以再加一道**与 uid 无关**的门：由本应用随机生成、存在私有 prefs 里的 token，
-     * 外部发送者猜不到，也就伪造不出能拉起界面的广播。
-     */
-    const val EXTRA_INTENT_TOKEN = "maodouchat_widget_intent_token"
 
     // ---- 上限 ----
     const val MAX_ROWS = 4          // 标准布局最多显示行数

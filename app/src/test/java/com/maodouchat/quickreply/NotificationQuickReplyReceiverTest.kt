@@ -45,6 +45,9 @@ class NotificationQuickReplyReceiverTest {
 
     private val receiver = NotificationQuickReplyReceiver()
 
+    /** 与 setUp 里 prefs 桩一致的固定 token。 */
+    private val UNIT_TOKEN = "unit-test-token"
+
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -63,6 +66,11 @@ class NotificationQuickReplyReceiverTest {
         every { SecureSessionManager.isPurgeInProgress() } returns false
         every { NotificationIntentPolicy.belongsToCurrentAccount(any(), any(), any()) } returns true
         every { context.applicationContext } returns app
+        // InternalIntentToken 的凭据来自私有 prefs；这里把 prefs 固定成同一个值，
+        // 否则 relaxed mock 的 getString 恒 null → 每次调用都新生成 UUID → 永远不匹配。
+        val prefs = mockk<android.content.SharedPreferences>(relaxed = true)
+        every { prefs.getString(any(), any()) } returns UNIT_TOKEN
+        every { app.getSharedPreferences(any(), any()) } returns prefs
 
         every { app.applicationScope } returns CoroutineScope(Dispatchers.Unconfined)
         every { app.conversationReadReceiptCoordinator } returns coordinator
@@ -87,6 +95,7 @@ class NotificationQuickReplyReceiverTest {
         every { intent.action } returns actionName
         every { intent.getStringExtra(NotificationQuickReplyReceiver.EXTRA_CHAT_ID) } returns chatId
         every { intent.getStringExtra(NotificationIntents.EXTRA_NOTIFICATION_OWNER_USER_ID) } returns ownerUserId
+        every { intent.getStringExtra(com.maodouchat.security.InternalIntentToken.EXTRA) } returns UNIT_TOKEN
         return intent
     }
 

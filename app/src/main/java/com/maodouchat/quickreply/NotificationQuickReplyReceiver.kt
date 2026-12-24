@@ -55,6 +55,14 @@ class NotificationQuickReplyReceiver : BroadcastReceiver() {
             return
         }
 
+        // **与 uid 无关的第二道门**：本组件 exported=false，但实测（API 36）对 `am broadcast -n`
+        // 并不构成拦截——`ConversationWidgetProvider` 那边就抓到过伪造广播真的拉起界面的案例。
+        // 而快捷回复的副作用更重（**会发出一条消息**），所以必须要求只有本应用能产出的 token。
+        if (!com.maodouchat.security.InternalIntentToken.matches(context, intent)) {
+            android.util.Log.w("QuickReply", "丢弃缺少/错误 intent token 的通知动作：$action")
+            return
+        }
+
         val chatId = intent.getStringExtra(EXTRA_CHAT_ID).orEmpty()
         val expectedOwnerUserId = intent.getStringExtra(NotificationIntents.EXTRA_NOTIFICATION_OWNER_USER_ID).orEmpty()
         val currentUserId = com.maodouchat.network.TokenManager.getInstance(context).getUserId()
