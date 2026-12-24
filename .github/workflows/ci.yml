@@ -62,7 +62,7 @@ jobs:
             --jq '.[].filename' | sort -u > "$changed"
 
           # server 独立 build 及其真实输入；app/ 与 domain/ 刻意不在此列。
-          pattern='^(server/|core/model/src/main/kotlin/com/maodouchat/core/watermark/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
+          pattern='^(server/|core/model/src/main/kotlin/com/maodouchat/core/watermark/|gradle/|\.github/workflows/|scripts/(check-brand-terminology\.py|rehearse-pg-restore\.sh|admin-e2e\.mjs|website-e2e\.mjs|developer-e2e\.mjs|sync-http-e2e\.sh)$|docs/messaging-v2-architecture\.md$)|^(settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|gradle\.properties|package\.json|package-lock\.json)$'
 
           echo "Changed files: $(wc -l < "$changed" | tr -d ' ')"
           matched="$(grep -E "$pattern" "$changed" || true)"
@@ -230,6 +230,15 @@ jobs:
           npm run test:admin-e2e
           npm run test:website
           npm run test:developer-e2e
+
+      # Phase 4 统一事件流（/api/v2/sync + /api/v2/sync/ack）的**真 HTTP 端到端**：
+      # 脚本自带 installDist、起真服务端（H2 内存库 + 演示账号）、跑 51 条断言
+      # （含真实 WebSocket、真实 Bot、真实 libsignal 加解密、多设备独立游标、群哨兵 O(1) 扇出）。
+      # 复核意见曾指出"真机/真链路未纳入门禁"，这一条把其中**不依赖设备**的部分并入 CI。
+      - name: Sync v2 HTTP end-to-end
+        run: |
+          python3 -m pip install --quiet websockets
+          bash scripts/sync-http-e2e.sh
 
       - name: Upload admin E2E artifacts
         if: always()
