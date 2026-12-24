@@ -29,18 +29,18 @@ if [[ ! -d "$ROOT/server/build/jpackage/maodouchat-server.app" && ! -d "$ROOT/se
   exit 2
 fi
 
-echo "[single-file-smoke] 1/4 打包"
+echo "[single-file-smoke] 1/5 打包"
 APP_VERSION="smoke$$" bash "$ROOT/scripts/package-single-file.sh" >/dev/null
 RUN_FILE="$(ls -t "$ROOT"/dist/maodouchat-server-smoke*-*.run | head -1)"
 [[ -x "$RUN_FILE" ]] || { echo "[single-file-smoke] FAIL 打包产物不可执行" >&2; exit 1; }
 
-echo "[single-file-smoke] 2/4 展开到临时 HOME（验证首次运行自解压）"
+echo "[single-file-smoke] 2/5 展开到临时 HOME（验证首次运行自解压）"
 MAODOUCHAT_HOME="$WORK_HOME" "$RUN_FILE" --extract-only >/dev/null
 INSTALL_DIR="$(MAODOUCHAT_HOME="$WORK_HOME" "$RUN_FILE" --where)"
 [[ -d "$INSTALL_DIR" ]] || { echo "[single-file-smoke] FAIL 展开目录不存在：$INSTALL_DIR" >&2; exit 1; }
 echo "[single-file-smoke]    展开后 $(du -sm "$INSTALL_DIR" | cut -f1)MB"
 
-echo "[single-file-smoke] 3/4 从展开目录启动"
+echo "[single-file-smoke] 3/5 从展开目录启动"
 APP_ENV=development PORT="$PORT" \
   DATABASE_URL="jdbc:h2:mem:single-file-smoke;DB_CLOSE_DELAY=-1" DATABASE_DRIVER=org.h2.Driver \
   JWT_SECRET="single-file-smoke-secret-1234567890ab" SEED_DEMO_USERS=true \
@@ -61,7 +61,7 @@ if [[ "$ready" != "1" ]]; then
 fi
 echo "[single-file-smoke]    /health/ready -> 200"
 
-echo "[single-file-smoke] 4/4 校验它确实是**当前构建**（能力位由本仓库代码下发）"
+echo "[single-file-smoke] 4/5 校验它确实是**当前构建**（能力位由本仓库代码下发）"
 info="$(curl -fsS "http://127.0.0.1:$PORT/api/server/info")"
 if ! printf '%s' "$info" | grep -q '"features"'; then
   echo "[single-file-smoke] FAIL /api/server/info 没有 features —— 产物可能是旧构建" >&2
@@ -69,5 +69,34 @@ if ! printf '%s' "$info" | grep -q '"features"'; then
   exit 1
 fi
 echo "[single-file-smoke]    features 存在（说明跑的是含能力位的当前代码）"
+
+echo "[single-file-smoke] 5/5 并发首次展开（双击两次的场景）"
+CONC_HOME="$(mktemp -d)"
+MAODOUCHAT_HOME="$CONC_HOME" "$RUN_FILE" --extract-only >/dev/null 2>&1 &
+p1=$!
+MAODOUCHAT_HOME="$CONC_HOME" "$RUN_FILE" --extract-only >/dev/null 2>&1 &
+p2=$!
+wait "$p1" "$p2" || true
+CONC_DIR="$(MAODOUCHAT_HOME="$CONC_HOME" "$RUN_FILE" --where)"
+if [[ ! -d "$CONC_DIR" ]]; then
+  echo "[single-file-smoke] FAIL 并发展开后目录不存在：$CONC_DIR" >&2
+  rm -rf "$CONC_HOME"; exit 1
+fi
+if compgen -G "$CONC_DIR.lock" >/dev/null 2>&1 || [[ -d "$CONC_DIR.lock" ]]; then
+  echo "[single-file-smoke] FAIL 并发展开后有残留锁目录：$CONC_DIR.lock" >&2
+  rm -rf "$CONC_HOME"; exit 1
+fi
+# 完整性判据：展开后必须有启动器，且体积合理（>50MB，说明不是半截树）
+launcher_ok=0
+for cand in "$CONC_DIR"/*.app/Contents/MacOS/* "$CONC_DIR"/*/bin/*; do
+  [[ -f "$cand" ]] && launcher_ok=1 && break
+done
+size_mb=$(du -sm "$CONC_DIR" | cut -f1)
+if [[ "$launcher_ok" != "1" || "$size_mb" -lt 50 ]]; then
+  echo "[single-file-smoke] FAIL 并发展开的树不完整（launcher_ok=$launcher_ok size=${size_mb}MB）" >&2
+  rm -rf "$CONC_HOME"; exit 1
+fi
+echo "[single-file-smoke]    并发两路展开 → ${size_mb}MB、启动器在位、无残留锁"
+rm -rf "$CONC_HOME"
 
 echo "[single-file-smoke] PASS 单文件分发可用（$(du -m "$RUN_FILE" | cut -f1)MB，含内置 JRE，目标机无需装 JDK）"
