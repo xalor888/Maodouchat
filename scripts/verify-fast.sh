@@ -89,6 +89,38 @@ case "$ci_out" in
   *) printf '  FAIL  CI 工作流异常：%s\n' "$ci_out"; fail=$((fail+1));;
 esac
 
+echo "[verify-fast] 维护模式全局写拦截"
+# MaintenanceGate 只接在**一处**（Routing.kt 的全局 intercept）。它决定"维护模式下能不能写"，
+# 一旦被重构掉，145 条写路由里只有十几条还留着逐路由守卫——表现为"开了维护模式照样能发动态"。
+# 全量测试要 25 分钟才发现，这里用 grep 在 CI 秒级兜住。
+# 注意：**不能只 grep 字符串**。第一版写成 `grep -q 'MaintenanceGate.shouldBlock'`，
+# 结果把它改成 `if (false && MaintenanceGate.shouldBlock(...))` 之后仍然 PASS ——
+# 那是一条**永远抓不到禁用**的检查（本会话第 9 次注入式实测把它抓出来了）。
+# 现在要求：存在一行**真正生效**的调用——不整行被注释、也没有被 `false &&` 短路。
+gate_out=$(python3 - <<'PYEOF'
+import re, sys
+path = 'server/src/main/kotlin/com/maodouchat/server/plugins/Routing.kt'
+try:
+    lines = open(path, encoding='utf-8').read().splitlines()
+except OSError:
+    print('MISSING_FILE'); sys.exit(0)
+for line in lines:
+    if 'MaintenanceGate.shouldBlock' not in line:
+        continue
+    stripped = line.strip()
+    if stripped.startswith('//') or stripped.startswith('*'):
+        continue
+    if re.search(r'false\s*&&\s*MaintenanceGate', stripped):
+        continue
+    print('OK'); sys.exit(0)
+print('NOT_WIRED')
+PYEOF
+)
+case "$gate_out" in
+  OK) printf '  PASS  维护模式全局写拦截生效（Routing.kt 有未被注释/未短路的 MaintenanceGate.shouldBlock 调用）\n'; pass=$((pass+1));;
+  *) printf '  FAIL  维护模式全局写拦截被摘除/注释/短路（%s）；这会让"维护中"仍能写\n' "$gate_out"; fail=$((fail+1));;
+esac
+
 echo "[verify-fast] Git 结构性断言"
 # CI 的浅克隆可能没有该远端引用：先尝试按需 fetch，取不到则明确 SKIP（而不是静默通过）
 if ! git rev-parse --verify --quiet origin/Maodouchat_Matrix >/dev/null 2>&1; then
