@@ -28,6 +28,14 @@ BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
 [[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=${BOOT}）"; exit 2; }
 ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"
 
+# **浏览器前置**：这条用例验的是"真浏览器收到 302 后跨应用拉起 App"，没有浏览器就无从验起。
+# 返回 **3 = 环境不具备**（与 verify-all 的 SKIP 约定一致），而不是让它在 60 秒后假失败——
+# CI 的模拟器镜像不一定带 Chrome，这里必须区分"没验"和"验失败"。
+if ! adb shell pm list packages 2>/dev/null | grep -q "^package:com.android.chrome$"; then
+  echo "[oidc-e2e] SKIP 该镜像未安装 Chrome，无法验证浏览器跨应用回跳"
+  exit 3
+fi
+
 # **总是重装**，不只是"没装才装"：模拟器是复用的，老 APK 会一直待在上面，
 # 于是"浏览器→App 回跳 PASS"可能验的是几周前的客户端（Round 329 在 app-image 上刚踩过同一个坑）。
 # `adb install -r` 是幂等的，多花几秒。
