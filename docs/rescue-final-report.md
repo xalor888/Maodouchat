@@ -24,9 +24,9 @@
 **新增的机器闸门**（`verify-fast.sh` → **20 项**；另有 **8 例**闸门活性自检，每例都"注入违规必须变红"）：
 写端点限流棘轮、错误码测试覆盖棘轮、shell 变量花括号、辅助脚本语法、请求体限量、文档引用的仓库路径、报告快照新鲜度、**被忽略的测试必须写明理由**。
 
-**文档不再"自己证明自己"**：`check-doc-consistency.py` 除交叉比对外，还把 **9 个口径直接与产物/源码对账**——
+**文档不再"自己证明自己"**：`check-doc-consistency.py` 除交叉比对外，还把 **13 个口径直接与产物/源码对账**——
 server/app/core/domain/matrix 五套测试数（读 JUnit XML）、字符串 parity（跑检查器）、`/api` 运行时路由与非 `/api` 公开面（读冻结集合）、`bot/routes` 手写文件数（数磁盘）。
-这 11 项每一项都做过"改文档即变红"的变异验证。
+这 13 项每一项都做过"改文档即变红"的变异验证（数量由检查器在结论行自报，文档不再手写）。
 **注意覆盖面差异（如实）**：现实对账需要 `build/test-results/**` 等产物，而 CI 的 `fast-verify` job **只 checkout、不跑测试**，
 所以它那里的对账会**跳过**（本地 `verify-all` 跑完测试后才是全量）。为了让这一点**在 CI 日志里看得见**，
 检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1611/1459）**。
@@ -272,6 +272,6 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | bot 表驱动 | **30 个表文件**；`/api/bot/*` **运行时 247 条**（`ApiRouteSurfaceSnapshot` 冻结基线，机器可核）|
 | server / app / core / domain / matrix | **1611 / 6400 / 1459 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
-| 一键快检 | `bash scripts/verify-fast.sh` **11 项全 PASS**（已接入 CI `fast-verify` job） |
+| 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3184 = 3184**（含 plurals） |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |

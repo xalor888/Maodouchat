@@ -22,7 +22,7 @@
 
 | 脚本 | 作用 |
 |---|---|
-| `python3 scripts/check-doc-consistency.py` | 五份验收文档的指标必须同值 + **其中 8 项直接与产物/源码对账**（测试 XML、parity、冻结路由集合），另禁状态报告写轮次号 + 校验关键章节齐备（已接入 CI `docs-consistency` job） |
+| `python3 scripts/check-doc-consistency.py` | 五份验收文档的指标必须同值 + **其中 11 项直接与产物/源码对账**（五套 JUnit XML、字符串 parity、两组冻结路由集合、`bot/table` 与 `bot/routes` 的磁盘计数、三大重构文件行数、Net LOC），另禁状态报告写轮次号 + 校验关键章节齐备（已接入 CI `docs-consistency` job）；**结论行会明说覆盖面**（有跳过时打印「跳过了 N 项」） |
 | `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3184 = 3184（含 plurals）） |
 | `bash scripts/sync-http-e2e.sh` | Phase 4 实网端到端（当前 51 断言；`E2E_REBUILD=1` 重建服务端产物） |
 | `bash scripts/redis-integration.sh` | 真实 Redis 集成（自动起临时实例或复用 `REDIS_TEST_URL`） |

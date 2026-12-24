@@ -14,6 +14,8 @@ from __future__ import annotations
 # 被跳过的现实对账项（没有测试产物/找不到文件时）。它们意味着"这次验得比平时少"，
 # 必须在最终结论里**显式报出来**——否则 CI 上看不出覆盖面缩水。
 _SKIPPED: list[str] = []
+# 已实际执行对账的指标名（用于在结论行里**自报覆盖面**，避免文档里手写一个会过期的数字）
+_CHECKED: list[str] = []
 
 
 def _skip(name: str, reason: str) -> None:
@@ -162,6 +164,7 @@ def check_against_test_results() -> list[str]:
         return values
 
     def _report(metric: str, actual: int) -> None:
+        _CHECKED.append(metric)
         for value in sorted(_claimed(metric)):
             if value != actual:
                 problems.append(
@@ -191,6 +194,7 @@ def check_against_test_results() -> list[str]:
             _skip(f"{label} 行数", f"找不到 {filename}")
             continue
         actual_lines = len(found[0].read_text(encoding="utf-8").splitlines())
+        _CHECKED.append(f"{label} 行数")
         # `ChatDetailViewModel` 631→**570**  或  `WebRTCManager` 1189→395
         # 收紧：要求"大数 → 小数"（重构都是行数下降），否则像
         # "`ChatDetailViewModel` … 2930" 这类同段其它数字会被误当成行数。
@@ -232,6 +236,7 @@ def check_against_test_results() -> list[str]:
     )
     m = re.search(r"(\d+) insertions?\(\+\)(?:, (\d+) deletions?\(-\))?", diff.stdout)
     if m:
+        _CHECKED.append("Net LOC")
         net = int(m.group(1)) - int(m.group(2) or 0)
         claimed_net: set[int] = set()
         for _name, path in DOCS.items():
@@ -401,11 +406,13 @@ def main() -> int:
             print(f"FAIL: {f}", file=sys.stderr)
         print("[doc-consistency] 有未通过项", file=sys.stderr)
         return 1
+    # **自报覆盖面**：把"这次实际对账了几项"打出来。文档里不要再手写这个数字——
+    # 我刚刚就因为手写"11 项"而说错了（实际是 13 项：五套测试 + parity + 两组冻结集合 + bot 两处计数 + 三个文件行数 + Net LOC）。
     if _SKIPPED:
-        print(f"[doc-consistency] 全部通过（交叉核对全绿；现实对账**跳过了 {len(_SKIPPED)} 项**："
-              + "、".join(_SKIPPED) + "）")
+        print(f"[doc-consistency] 全部通过（交叉核对全绿；现实对账**{len(_CHECKED)} 项已对、"
+              f"跳过 {len(_SKIPPED)} 项**：" + "、".join(_SKIPPED) + "）")
     else:
-        print("[doc-consistency] 全部通过（含全部现实对账，无跳过）")
+        print(f"[doc-consistency] 全部通过（含全部现实对账 {len(_CHECKED)} 项，无跳过）")
     return 0
 
 
