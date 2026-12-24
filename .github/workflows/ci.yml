@@ -481,8 +481,9 @@ jobs:
             rm -rf app/build/outputs/androidTest-results-main
             cp -r app/build/outputs/androidTest-results app/build/outputs/androidTest-results-main
             bash scripts/two-device-http-e2e.sh
-            # 真浏览器 → App 回跳：镜像没有 Chrome 时脚本自己退出 3（SKIP），不会假失败。
-            bash scripts/oidc-browser-handoff-e2e.sh
+            # 真浏览器 → App 回跳：镜像没有 Chrome 时脚本退出 3（SKIP）。
+            # **必须把 3 当成通过**，否则 SKIP 会把整个 job 判红——那正是"没验"被误当成"验失败"。
+            bash scripts/oidc-browser-handoff-e2e.sh; rc=$?; [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]
 
       - name: Upload instrumented test reports
         if: always()
