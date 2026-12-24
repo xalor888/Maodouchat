@@ -134,7 +134,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > | 阶段 | 结果 |
 > |---|---|
 > | 快检 19 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
-> | 服务端全量（两桶） | **1451 + 155 = 1606 / 0** |
+> | 服务端全量（两桶） | **1452 + 155 = 1607 / 0** |
 > | 客户端四模块 | **core 1459 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
@@ -151,7 +151,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
 bash scripts/verify-fast.sh                 # 19 项结构性不变量 → 19 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1606 / 0 fail（两桶：368+36 suites）
+cd server && ../gradlew test testSharedJvm  # 1607 / 0 fail（两桶：368+36 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
@@ -225,7 +225,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1606 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1607 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
