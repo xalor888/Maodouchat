@@ -50,7 +50,8 @@ REG=$(curl -s -X POST -H 'Content-Type: application/json' \
   "http://127.0.0.1:$PORT/_matrix/client/v3/register" || true)
 if grep -q access_token <<<"$REG"; then ok "注册开放（拿到 access_token）"; else bad "注册被拒绝：${REG:0:120}"; fi
 
-adb wait-for-device >/dev/null 2>&1 || { bad "没有可用模拟器"; exit 2; }
+# `adb wait-for-device` 在没有设备时会**永久阻塞**，必须加超时（否则脚本看起来"还在跑"实际挂死）
+timeout 15 adb wait-for-device >/dev/null 2>&1 || { bad "没有可用模拟器"; exit 2; }
 for _ in $(seq 1 40); do b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [[ "$b" == "1" ]] && break; sleep 5; done
 [[ "$b" == "1" ]] && ok "模拟器就绪" || { bad "模拟器未启动"; exit 2; }
 

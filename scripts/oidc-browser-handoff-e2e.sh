@@ -22,7 +22,8 @@ ok()   { printf '  ok   %s\n' "$1"; }
 bad()  { printf '  FAIL %s\n' "$1"; FAIL=$((FAIL+1)); }
 
 command -v adb >/dev/null || { echo "[oidc-e2e] 找不到 adb"; exit 2; }
-adb wait-for-device >/dev/null 2>&1
+# 同上：无设备时 `adb wait-for-device` 会永久阻塞，必须限时
+timeout 15 adb wait-for-device >/dev/null 2>&1 || { echo "[oidc-e2e] 没有可用模拟器"; exit 2; }
 BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
 [[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=$BOOT）"; exit 2; }
 ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"

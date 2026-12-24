@@ -92,15 +92,21 @@ s_redis()       {
   return $rc
 }
 s_sync_e2e()    { bash scripts/sync-http-e2e.sh; }
+# 注意：**不要用 `adb wait-for-device`**——没有设备时它会**永久阻塞**，让整个脚本挂死
+# （本脚本第一版就踩了：设备阶段永远不返回，看起来像"还在跑"）。用非阻塞的 `adb get-state` 判活。
+device_ready() {
+  command -v adb >/dev/null 2>&1 || return 1
+  timeout 10 adb get-state 2>/dev/null | grep -q '^device$'
+}
 s_device_ui()   {
-  adb wait-for-device >/dev/null 2>&1 || return 3
+  device_ready || return 3
   ./gradlew :app:connectedDebugAndroidTest --console=plain -q $GRADLE_EXTRA
 }
 s_device_e2e()  {
-  adb wait-for-device >/dev/null 2>&1 || return 3
+  device_ready || return 3
   bash scripts/two-device-http-e2e.sh
 }
-s_oidc_handoff(){ adb wait-for-device >/dev/null 2>&1 || return 3; bash scripts/oidc-browser-handoff-e2e.sh; }
+s_oidc_handoff(){ device_ready || return 3; bash scripts/oidc-browser-handoff-e2e.sh; }
 s_matrix_hs()   { docker info >/dev/null 2>&1 || return 3; bash scripts/matrix-homeserver-e2e.sh; }
 s_lite_compose(){ docker info >/dev/null 2>&1 || return 3; bash scripts/lite-compose-e2e.sh; }
 
