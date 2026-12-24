@@ -9,6 +9,14 @@ check() { # name, command
   local name="$1"; shift
   if "$@" >/tmp/verify-fast.out 2>&1; then
     printf '  PASS  %s\n' "$name"; pass=$((pass+1))
+    # **把被测脚本自己的结论行也打出来**：`check-doc-consistency.py` 会在结论行里报
+    # "现实对账跳过了 N 项"（CI 无测试产物时就是这种），如果包装层只打一句固定文案，
+    # 这个覆盖面差异在 CI 日志里就完全看不见——这正是上一轮我"修了可见性"却没真正生效的原因。
+    local detail
+    detail="$(tail -1 /tmp/verify-fast.out 2>/dev/null || true)"
+    if [ -n "$detail" ] && [ "${detail#"$name"}" = "$detail" ]; then
+      printf '        %s\n' "$detail"
+    fi
   else
     printf '  FAIL  %s\n' "$name"; sed 's/^/        /' /tmp/verify-fast.out | tail -5; fail=$((fail+1))
   fi
