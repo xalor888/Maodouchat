@@ -17,6 +17,10 @@ SERVER_PID=""
 cleanup() {
   [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
   rm -rf "$WORK_HOME"
+  # **把本次生成的 .run 也删掉**：它 100MB+，冒烟跑几次就会把 dist/ 撑到几个 G
+  # （实测三次 341MB）。产物是"验证用的中间物"，不是交付物——要交付请手动跑
+  # `bash scripts/package-single-file.sh`。
+  [[ -n "$RUN_FILE" && -f "$RUN_FILE" ]] && rm -f "$RUN_FILE"
 }
 trap cleanup EXIT
 
