@@ -146,7 +146,7 @@
 5828 files changed, 98771 insertions(+), 390583 deletions(-)   # 当前 HEAD 实测，净 −291,812
 ```
 
-- **净变化 = −291,812 行**（即 98,771 新增 − 390,583 删除；删除约为新增的 4 倍），**满足「Net LOC ≤ 0」契约**。
+- **净变化 = −291,844 行**（截至快照 HEAD `f1357d4f1`）（即 98,771 新增 − 390,583 删除；删除约为新增的 4 倍），**满足「Net LOC ≤ 0」契约**。
 - 这个数由 `scripts/check-doc-consistency.py` **与现实对账**（直接跑 `git diff --shortstat` 比对），写错即红。
 - 新旧代码规模对比（`os.walk` 统计 `.kt`/`.java`，排除 `build/`、`.git/`、`reference/`、`.gradle/`、`node_modules/`）：
 

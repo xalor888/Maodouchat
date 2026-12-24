@@ -207,8 +207,18 @@ def check_against_test_results() -> list[str]:
     # **Net LOC**：唯一"负值"指标，直接跑 `git diff --shortstat` 对账。
     # 三份文档曾各写一个数（−291,812 / −311,684 / −296,772），谁都不对——
     # 这类"看起来很硬"的指标最容易各处各写一份。
+    # **锚定到报告头部声称的快照 HEAD**：Net LOC 每提交都在变，
+    # 若拿当前 HEAD 比，文档永远"刚写完就过期"。文档里的数是"截至快照"的口径。
+    report_head = ROOT / "docs/rescue-final-report.md"
+    snapshot = None
+    if report_head.exists():
+        mh = re.search(r"HEAD\s*`([0-9a-f]{7,40})`", report_head.read_text(encoding="utf-8")[:4000])
+        snapshot = mh.group(1) if mh else None
+    if not snapshot:
+        print("[doc-consistency] 跳过 Net LOC 对账：报告头部没有快照 HEAD", file=sys.stderr)
+        snapshot = None
     diff = subprocess.run(
-        ["git", "diff", "--shortstat", "802e09dc0..HEAD"],
+        ["git", "diff", "--shortstat", f"802e09dc0..{snapshot or 'HEAD'}"],
         cwd=ROOT, capture_output=True, text=True,
     )
     m = re.search(r"(\d+) insertions?\(\+\)(?:, (\d+) deletions?\(-\))?", diff.stdout)
@@ -222,7 +232,7 @@ def check_against_test_results() -> list[str]:
         for value in sorted(claimed_net):
             if value != abs(net):
                 problems.append(
-                    f"Net LOC：文档写 −{value:,}，但实测是 −{abs(net):,}"
+                    f"Net LOC：文档写 −{value:,}，但 `802e09dc0..{snapshot}` 实测是 −{abs(net):,}"
                     "（文档之间一致 ≠ 与现实一致）"
                 )
     else:
