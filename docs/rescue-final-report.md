@@ -52,21 +52,21 @@
 ### 4.2 用户愿景未做（Round 239 重写，此前版本已严重过期）
 | 项 | 状态 |
 |---|---|
-| 联邦 **S2S 投递** | ✅ **已完成**（26 片：验签/Digest/时钟/重放（跨实例落库）/取钥/Follow·Accept·Undo 双向/队列+worker+HTTP/启动装配；含**双实例端到端回路测试**）。剩余：频道侧「关注对端」入口（`followRemote` 已实现但无调用方） |
+| 联邦 **S2S 投递** | ✅ **已完成**（按能力列举：验签 / Digest / 时钟 / 重放（跨实例落库）/ 取钥 / Follow·Accept·Undo 双向 / 队列+worker+HTTP / 启动装配 / **频道侧关注入口** `POST /api/channels/{chatId}/federation-follow`（`01c60240a`，`followRemote` 已有生产调用方）/ **出站 SSRF 策略**；含**双实例端到端回路测试**） |
 | 水印**非对称签名** | ✅ **已完成**（B5：ECDSA P-256 原语 → `sw/1` 帧 → 密钥存储 → 发送签名 → 接收三档校验 → 三档徽标 UI） |
 | 讨论群**消息镜像** | ✅ **已完成**（B8：改为客户端手动「分享到讨论群」，全链路接线） |
 | 频道评论**角标 / 通知 / 实时刷新** | ✅ **已完成**（服务端 `total` + `CHANNEL_COMMENT` 事件 + 面板静默刷新） |
 | 频道评论 **@提及** | ✅ **已完成**（`core` 的 `MentionScanner` 单一实现 + 服务端 `CHANNEL_COMMENT` 通知 + 客户端主题色高亮） |
 | 管理员删除他人评论的 **UI 入口** | ✅ **已完成**（服务端在列表里返回 `canDelete` 裁定，客户端菜单按权限显示；编辑仍限作者） |
-| Matrix S2S / 跨实例身份映射 | ⬜ 未做 |
+| Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射仍未做** |
 | Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验已落地） |
-| 真单**文件**二进制 | ⬜ 未做（**需 GraalVM native-image，本机未安装**） |
+| 真单**文件**二进制 | ⬜ 未做（需 GraalVM native-image；**本机未安装但可安装**：`brew info --cask graalvm-jdk` → 25.0.5.1 可装。真正的成本在把 Ktor+Exposed+H2 做 native-image 适配，不在获取工具链） |
 | 插件 **WASM 沙箱** | ⬜ 仅设计稿（`docs/plugin-wasm-sandbox-design.md`）；现为声明式纯数据清单 + 签名校验，不执行第三方代码 |
-| 真机 OIDC / UI 冒烟（C1/C2） | ⬜ 未做（**本机无模拟器/真机**） |
+| 真机 OIDC / UI 冒烟（C1/C2） | ✅ **已在模拟器完成**（本机**有** emulator + 4 个 AVD，此前"无模拟器"是误判）：`connectedDebugAndroidTest` **350/0**；`bash scripts/oidc-browser-handoff-e2e.sh` → 浏览器→App 回跳 **PASS**。仍缺：真实公网 https IdP 的 token 交换（被自家 SSRF 防线挡住，属设计） |
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..HEAD` → `5777 files changed, 93783 insertions(+), 390555 deletions(-)`，**净约 −296,772 行**（Round 242 实测；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..HEAD` → `5795 files changed, 95908 insertions(+), 390561 deletions(-)`，**净约 −294,653 行**（Round 304 实测，重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 
