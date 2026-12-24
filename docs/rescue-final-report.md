@@ -111,7 +111,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > |---|---|
 > | 快检 18 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
 > | 服务端全量（两桶） | **1451 + 155 = 1606 / 0** |
-> | 客户端四模块 | **core 1459 / app 6397 / 0** |
+> | 客户端四模块 | **core 1459 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
 > | 模拟器 instrumented UI | **350 / 0**（56 skip 为 e2e 的 `Assume` 门控） |

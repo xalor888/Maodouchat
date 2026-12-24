@@ -236,7 +236,7 @@ fun GeneralSettingsScreen(
                 )
                 // lite 档自托管实例**没有** /api/bots 路由面 —— 能力位说不可用就不渲染入口，
                 // 否则用户点进去只能拿到 404（Round 310 记录的落差，此处按服务端 features 隐藏）。
-                if (com.maodouchat.network.ServerIdentity.current.collectAsState().value?.botFeaturesAvailable != false) {
+                if (shouldShowBotEntry(com.maodouchat.network.ServerIdentity.current.collectAsState().value)) {
                     MaodouListRow(
                         title = stringResource(R.string.developer_bots_entry),
                         subtitle = stringResource(R.string.developer_bots_desc),
@@ -332,3 +332,14 @@ fun GeneralSettingsScreen(
 private fun SettingsSubScreensPreview() {
     MaodouchatTheme { GeneralSettingsScreen(onBack = {}) }
 }
+
+/**
+ * 「我的机器人」入口是否展示。
+ *
+ * 抽成纯函数是为了**能被单测钉住**：真正的判断只有一行，但它决定"lite 用户会不会点进 404"，
+ * 埋在 Composable 里就只能靠人眼保证。语义：服务端明确说不可用（false）才隐藏；
+ * `null`（还没拉到 `/api/server/info`）或旧服务端缺字段（默认 true）都**照常展示**，
+ * 宁可显示后 404，也不要因为一次网络失败把功能藏起来。
+ */
+internal fun shouldShowBotEntry(info: com.maodouchat.core.model.ServerInfo?): Boolean =
+    info?.botFeaturesAvailable != false
