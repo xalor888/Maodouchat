@@ -88,6 +88,22 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 ```
 > 为什么表里一定要带用例数：Gradle 命中 `UP-TO-DATE` 时以 0 退出，**一行测试都没跑也算"通过"**。
 > `verify-all.sh` 的每个测试阶段都会回读 `build/test-results/**`，用例数低于阈值或失败数非 0 即判 FAIL。
+>
+> **最近一次完整实跑（14 阶段，模拟器 + docker 均在）**：
+>
+> | 阶段 | 结果 |
+> |---|---|
+> | 快检 12 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
+> | 服务端全量（两桶） | **1449 + 152 = 1601 / 0** |
+> | 客户端四模块 | **core 1459 / app 6397 / 0** |
+> | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
+> | Phase 4 实网 e2e | **51 断言 / 0** |
+> | 模拟器 instrumented UI | **350 / 0**（56 skip 为 e2e 的 `Assume` 门控） |
+> | 真客户端 ↔ 真服务端 e2e | **54 / 0** |
+> | OIDC 浏览器→App 回跳 | PASS（Chrome 302 → BROWSABLE → 0 FATAL） |
+> | Matrix 真 homeserver | **7 / 0 / 2**（2 skip 为上游 FFI 缺口） |
+> | lite 单容器真部署 | **10 ok / PASS** |
+> | **合计** | **14 PASS / 0 FAIL / 0 SKIP** |
 
 **逐条手动版本**：
 

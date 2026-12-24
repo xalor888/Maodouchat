@@ -88,6 +88,7 @@
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |
 | 文档一致性 | 九类指标同值 + 六处章节 + **已退役陈述黑名单** | `python3 scripts/check-doc-consistency.py` |
 | **一键快检** | **12 项全 PASS**（4 道门禁 + 模块数=4 + 表文件≥27 + 非 `/api`=54 + **维护模式全局写拦截** + ancestry） | `bash scripts/verify-fast.sh` |
+| 小组件伪造广播 | **已修并回归**：`exported=false` 在 API 36 上**挡不住 shell uid 的显式广播**（实测 `am broadcast` 送达并拉起 `MainActivity`），且 `getSentFromUid()` 未 opt-in 时返回 `-1` 使 uid 校验天然 fail-open。已加**不可伪造 token 门禁**（私有 prefs 里的随机值）：`ConversationWidgetProviderInstrumentedTest` 3/3（反例伪造不出 token 被丢、正例带 token 能过） | `ConversationWidgetProviderInstrumentedTest`、`ConversationWidgetContract.EXTRA_INTENT_TOKEN` |
 | 事件契约对齐 | `UserEventKind↔SyncEventKind`（5）+ `UserEventPayloadRef↔SyncPayloadRef`（4） | `python3 scripts/check-event-kind-alignment.py` |
 | Phase 4 实网 e2e | **51 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
 | lite 单容器 | **用仓库自带的 `deploy/docker-compose.lite.yml` 真起容器验证（可复跑）**：`bash scripts/lite-compose-e2e.sh` → `/health/ready` **200**、`/api/health` **200**、`/admin/stats` 与 `/admin` 与 `/api/bot/health` 均 **404**（档位按承诺关闭）、容器内 `/data/maodouchat.mv.db` **已创建**（嵌入式 H2，无 PostgreSQL/Redis）；脚本输出 9 个 ok + `[lite-e2e] PASS` | `bash scripts/lite-compose-e2e.sh`（前置 `./gradlew :server:installDist` + `colima start`） |
