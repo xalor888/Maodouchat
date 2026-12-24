@@ -90,7 +90,7 @@
 | **一键快检** | **12 项全 PASS**（4 道门禁 + 模块数=4 + 表文件≥27 + 非 `/api`=54 + **维护模式全局写拦截** + ancestry） | `bash scripts/verify-fast.sh` |
 | 事件契约对齐 | `UserEventKind↔SyncEventKind`（5）+ `UserEventPayloadRef↔SyncPayloadRef`（4） | `python3 scripts/check-event-kind-alignment.py` |
 | Phase 4 实网 e2e | **51 断言全 PASS**（E2EE 密文信封、1:1 解密回环、群哨兵 O(1) 扇出、多设备独立游标、群接收侧 GroupCipher 解密） | `bash scripts/sync-http-e2e.sh` |
-| lite 单容器 | 启动实测（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404、`maodou.mv.db` 生成） | `deploy/docker-compose.lite.yml` + `SERVER_PROFILE=lite` |
+| lite 单容器 | **用仓库自带的 `deploy/docker-compose.lite.yml` 真起容器验证（可复跑）**：`bash scripts/lite-compose-e2e.sh` → `/health/ready` **200**、`/api/health` **200**、`/admin/stats` 与 `/admin` 与 `/api/bot/health` 均 **404**（档位按承诺关闭）、容器内 `/data/maodouchat.mv.db` **已创建**（嵌入式 H2，无 PostgreSQL/Redis）；脚本输出 9 个 ok + `[lite-e2e] PASS` | `bash scripts/lite-compose-e2e.sh`（前置 `./gradlew :server:installDist` + `colima start`） |
 | 自包含单产物（自带 JRE） | **已落地并实测**：`jpackageImage` → 236MB app-image；`scripts/smoke-app-image.sh` 四行 PASS | `cd server && ../gradlew jpackageImage`；`bash scripts/smoke-app-image.sh` |
 
 ## H. 已知不稳定与限制（诚实记录）
