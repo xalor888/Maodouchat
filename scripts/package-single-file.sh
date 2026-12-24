@@ -14,8 +14,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="maodouchat-server"
 VERSION="${APP_VERSION:-$(cd "$ROOT" && git rev-parse --short HEAD 2>/dev/null || echo dev)}"
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
-SRC="$ROOT/server/build/jpackage/$APP_NAME.app"
-[[ -d "$SRC" ]] || SRC="$ROOT/server/build/jpackage/$APP_NAME"
+# 允许显式指定 app-image 目录：既方便跨平台打包（把别的机器上构建好的镜像拿过来打），
+# 也让"Linux 布局分支"可以在 macOS 上用一棵假目录树验证（本会话就是这么验的）。
+if [[ -n "${APP_IMAGE_SRC:-}" ]]; then
+  SRC="$APP_IMAGE_SRC"
+else
+  SRC="$ROOT/server/build/jpackage/$APP_NAME.app"
+  [[ -d "$SRC" ]] || SRC="$ROOT/server/build/jpackage/$APP_NAME"
+fi
 if [[ ! -d "$SRC" ]]; then
   echo "[single-file] 缺少 app-image，请先跑： ( cd server && ../gradlew jpackageImage )" >&2
   exit 2

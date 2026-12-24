@@ -70,6 +70,12 @@ MAODOUCHAT_HOME=/opt/maodouchat ./….run            # 自定义展开位置
 
 冒烟：`bash scripts/smoke-single-file.sh`（打包 → 自解压 → 启动 → `/health/ready` 200 → 校验 `features` 存在，确保验的是**当前构建**而不是旧产物）。该阶段已接进 `verify-all`。
 
+**跨平台说明（如实）**：打包脚本对 macOS（`…/Contents/MacOS/<name>`）与 Linux/Windows
+（`<name>/bin/<name>`）两种 app-image 布局都做了分支，并支持用 `APP_IMAGE_SRC=<目录>` 指定任意镜像。
+本会话**只在本机 macOS 上真实构建并运行过**；Linux 布局分支是用一棵**假目录树**
+（`APP_IMAGE_SRC=/tmp/fake-linux/maodouchat-server`）验证的——打包 → 展开 → 执行，确认启动器路径解析正确。
+真机 Linux 的 `jpackageImage` 产物未验证（需要一台 Linux 机器或容器内构建）。
+
 **踩过的两个坑（都留在这里，别再踩）**：
 1. 存根里 `$VAR` 紧跟全角括号会被 bash 当成变量名的一部分 → `set -u` 下 `unbound variable`。本仓库有闸门 `scripts/check-shell-var-braces.py`，但它最初只扫 `scripts/*.sh` 顶层、**漏了 `scripts/templates/`**；现已改为递归扫描并跳过纯注释行。
 2. 偏移量写成**前导零**的数字时，`$((OFFSET + 1))` 会被当作**八进制**（`000000001544` → 十进制 868），于是 `tail` 从错误位置切包 → `tar: Unrecognized archive format`。存根里用 `$((10#…))` 强制十进制。
