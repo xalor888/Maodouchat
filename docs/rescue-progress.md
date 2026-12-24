@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 3c3e1beac | **系统性审计"错误码契约 vs 测试覆盖"，并补两处高价值缺口**——写了个一次性扫描：把生产代码里 91 个 `code = "XXX"` 收集起来，看哪些**在任何测试文件里从未出现过**。结果 **39/91（43%）从未被测试提及**。这不等于"路径没被测"（很多用例只断状态码），但意味着**错误码这个客户端契约没有被钉住**：把 `code` 改错拼写不会有任何测试失败，而按码做分支的客户端会静默降级到通用兜底——Round 287 的 `RATE_LIMITED` 就是这么漏的。先补最要紧的两处（都在联邦关注入口）：① 非频道主的 **403 必须带 `CHANNEL_OWNER_REQUIRED`**；② 联邦关闭的 **503 必须带 `FEDERATION_DISABLED`**（客户端靠它区分"维护中"与"本机未开联邦"）。剩余 37 个多为参数校验码，按"收益/风险"暂不动，已在本行留底备查。 |
 | ca0a6b8e3 | **全量回归：1578 / 0**（联邦路由级 SSRF 补测之后）——`test` **363 suites / 1426 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。数字未变（在既有用例里追加断言，没有新增用例）。 |
 | d573d8460 | **同一个"修了但没测"模式，第二处：联邦关注入口的路由级 SSRF**——`ChannelFederationRoutes` 在调用 `followRemote` 之前先跑 `FederationOutboundGuard.rejectReason(remoteActorUri)`，命中就回 **400 + `ACTOR_URI_BLOCKED`**（Round 265 特意把它放在路由层，不然会落进传输层变成 502，与"对端宕机"不可区分）。但 `ACTOR_URI_BLOCKED` **全仓只出现在生产代码里、零测试引用**：把这一行删掉，所有用例仍然绿。已补进 `ChannelFederationFollowRouteTest`（在联邦开启的用例里追加）：目标 `https://127.0.0.1/users/bob` 必须 **400**，且响应体带 `ACTOR_URI_BLOCKED`。**负向实测**：把那行改成恒返回 null → 该用例 **FAILED**；恢复后绿。本会话第 6 次对验证设施做注入式实测。 |
 | 720bff0c5 | **全量确认 1578 / 0**（域名解析型 SSRF 补测之后）——`test` **363 suites / 1426 tests / 0 fail**（+1 suite / +4 tests）+ `testSharedJvm` **35 / 152 / 0**。五份文档同步为 **363/1426/1578**。`OidcResolvedHostGuardTest` 里的三条域名用例**会真的做一次 DNS 解析**（`localhost`），所以这套用例既验证了防线、也验证了它在**没有网络的情况下**照样工作（`localhost` 必然可解析）。 |

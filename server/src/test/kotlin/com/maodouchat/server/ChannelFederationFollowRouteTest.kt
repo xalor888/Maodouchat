@@ -62,6 +62,12 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
         }
         // 授权必须在功能开关之前：非频道主应拿到 403，而不是 503（那会泄露联邦已装配）
         assertEquals(HttpStatusCode.Forbidden, resp.status, "非频道主必须 403，实际：${resp.bodyAsText()}")
+        // **错误码也要钉住**：它是客户端契约的一部分。只断状态码时，把 code 改错/改拼写
+        // 不会有任何测试失败，而按码做分支的客户端会静默降级到通用兜底（Round 287 的 RATE_LIMITED 就是这样）。
+        assertTrue(
+            resp.bodyAsText().contains("CHANNEL_OWNER_REQUIRED"),
+            "403 必须带 CHANNEL_OWNER_REQUIRED：${resp.bodyAsText()}",
+        )
     }
 
     @Test
@@ -101,6 +107,10 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
             HttpStatusCode.ServiceUnavailable,
             resp.status,
             "联邦关闭时应 503（不得是 202，否则意味着关着也入队），实际 ${resp.status}：${resp.bodyAsText()}",
+        )
+        assertTrue(
+            resp.bodyAsText().contains("FEDERATION_DISABLED"),
+            "503 必须带 FEDERATION_DISABLED（客户端据此区分「维护中」与「本机未开联邦」）：${resp.bodyAsText()}",
         )
     }
 
