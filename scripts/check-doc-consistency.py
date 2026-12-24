@@ -128,6 +128,8 @@ def check_against_test_results() -> list[str]:
         ("server tests", ["server/build/test-results/test", "server/build/test-results/testSharedJvm"]),
         ("app tests", ["app/build/test-results/testDebugUnitTest"]),
         ("core tests", ["core/model/build/test-results/test"]),
+        ("domain tests", ["domain/core/build/test-results/test"]),
+        ("matrix tests", ["feature/matrix/build/test-results/testDebugUnitTest"]),
     ]
 
     def _claimed(metric: str) -> set[int]:
