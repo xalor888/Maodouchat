@@ -177,6 +177,15 @@ else
   printf '  FAIL  辅助脚本语法错误：\n%s\n' "$ss_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 文档引用的仓库路径"
+# 文档里写 `bot/routes/Xxx.kt` / `scripts/foo.sh` 这类路径，读的人会去打开它；
+# 文件被改名/删除后路径烂在文档里，会直接变成"文档不可信"。
+if dp_out=$(python3 scripts/check-doc-path-refs.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$dp_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  文档引用了不存在的仓库路径：\n%s\n' "$dp_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

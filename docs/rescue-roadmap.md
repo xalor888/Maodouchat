@@ -85,13 +85,13 @@ git status --short                            # → 空（工作区干净）
 
 | 路由 | 所在文件 | 共享前缀 |
 |---|---|---|
-| `POST /api/bot/sendChatAction` | `bot/routes/BotChatActionSendRoutes.kt` | 限流 → body/JSON → 成员校验 → 动作 |
-| `POST /api/bot/logEvent` | `bot/routes/BotMediaBehaviorRoutes.kt` | 限流 → body/JSON → 成员校验 → 记录 |
+| `POST /api/bot/sendChatAction` | `server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/BotActionTable.kt` | 限流 → body/JSON → 成员校验 → 动作 |
+| `POST /api/bot/logEvent` | `server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/BotActionTable.kt` | 限流 → body/JSON → 成员校验 → 记录 |
 | `POST /api/bot/deleteUpdates`（若仍在手写） | 同上 | 限流 → 成员校验 → 批量删 |
 
 **步骤**：
 
-1. 新建 `bot/table/BotXxxTable.kt`：`XxxSpec(path, command, parse, execute, respond)` + `init` 校验（path 以 `/api/bot/` 开头、command 非空）+ `validateXxxSpecs(specs)`（path/command 唯一）+ 注册器 `configureXxxTableRoutes(specs, ...)`；注册器里对必需依赖做 `requireNotNull` 快速失败。
+1. 新建 `server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/BotXxxTable.kt`（`Xxx` 为占位，实际文件见同目录 30 个表）：`XxxSpec(path, command, parse, execute, respond)` + `init` 校验（path 以 `/api/bot/` 开头、command 非空）+ `validateXxxSpecs(specs)`（path/command 唯一）+ 注册器 `configureXxxTableRoutes(specs, ...)`；注册器里对必需依赖做 `requireNotNull` 快速失败。
 2. 把原 `routes/` 文件里的**每一条**分支逐字搬进 `parse`/`execute`/`respond`（错误码、文案、`logCommand` 4 参、响应键序都不许改）。
 3. 删除已空的 `routes/` 文件；把 `assembly/` 里的调用改成直接注册新表（**若 assembly 文件变成纯委托，可在下一批一并删除，减少一层间接**）。
 4. 门禁三连：

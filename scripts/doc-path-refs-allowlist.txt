@@ -1,0 +1,16 @@
+# 文档路径引用白名单：每行 <路径>|<理由>
+#
+# 这里只登记**不该/不必**在仓库里存在的引用：
+#  - 未入库的开发工具配置（`.cursor/`）；
+#  - 历史证据文件（导出后未入库）；
+#  - 文档里**提到**某个"曾经不存在"的路径（用于说明教训），不是真的引用；
+#  - 占位符（`Xxx`）。
+# 能改成真实存在的路径的，一律去改文档，不要往这里加。
+.cursor/mcp.json|编辑器 MCP 配置，属个人开发环境，未入库
+docs/evidence/group-admin/run-isolated-server.sh|历史证据脚本（导出产物，未入库）
+docs/evidence/server-authz/red-audit-member-read.xml|历史证据文件（导出产物，未入库）
+scripts/postgres-integration.sh|Round 342 更正里**提到**该脚本从未存在（说明教训），非引用
+server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/BotXxxTable.kt|`Xxx` 为占位符，实际为同目录 30 个表文件
+server/src/test/kotlin/com/maodouchat/server/plugins/AdminModelsFuzzTest.kt|历史 checklist 文档提到，测试已迁至 `repository/` 下的多个 FuzzTest
+ui/screen/settings/FakeChatSettingsScreen.kt|历史 checklist 文档提到的已删除测试替身
+server/src/main/kotlin/com/maodouchat/server/db/CoreTables.kt|表已按域拆分为 db/ 下多个 *Tables.kt（历史文档保留原路径）

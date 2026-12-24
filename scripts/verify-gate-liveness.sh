@@ -79,6 +79,12 @@ CLEANUP+=("$TMP_BROKEN")
 expect_red "脚本语法检查" python3 scripts/check-script-syntax.py
 rm -f "$TMP_BROKEN"
 
+echo "[liveness] 文档路径引用检查"
+cp docs/rescue-acceptance-matrix.md /tmp/liveness-matrix2.bak
+printf '\n- 见 `scripts/__liveness_missing_path.sh`\n' >> docs/rescue-acceptance-matrix.md
+expect_red "文档路径引用检查" python3 scripts/check-doc-path-refs.py
+cp /tmp/liveness-matrix2.bak docs/rescue-acceptance-matrix.md
+
 echo "[liveness] shell 变量花括号检查"
 TMP_SH="scripts/__liveness_probe.sh"
 # 探针内容用 printf 拼出来：如果在**本文件里**直接写出那个隐患，检查器会先在本文件上报错
