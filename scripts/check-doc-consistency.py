@@ -166,6 +166,21 @@ def check_against_test_results() -> list[str]:
     else:
         print("[doc-consistency] 跳过 string parity 对账：检查器没有输出计数", file=sys.stderr)
 
+    # 非 /api 公开面：冻结集合的条目数（`FROZEN_NON_API_ROUTES`）
+    non_api = ROOT / "server/src/test/kotlin/com/maodouchat/server/NonApiSurfaceRouteInvarianceTest.kt"
+    if non_api.exists():
+        body = non_api.read_text(encoding="utf-8")
+        start = body.find("FROZEN_NON_API_ROUTES: Set<String> = setOf(")
+        if start >= 0:
+            tail = body[start:]
+            end = tail.find("\n    )")
+            block = tail[: end if end > 0 else len(tail)]
+            _report("non-api surface", len(re.findall(r'^\s+"', block, re.MULTILINE)))
+        else:
+            print("[doc-consistency] 跳过 non-api surface 对账：找不到冻结集合", file=sys.stderr)
+    else:
+        print("[doc-consistency] 跳过 non-api surface 对账：找不到该测试文件", file=sys.stderr)
+
     # /api 运行时路由：冻结快照的条目数
     snapshot = ROOT / "server/src/test/kotlin/com/maodouchat/server/ApiRouteSurfaceSnapshot.kt"
     if snapshot.exists():
