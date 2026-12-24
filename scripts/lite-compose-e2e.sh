@@ -57,6 +57,10 @@ done
 c=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" || true)
 [[ "$c" == "200" ]] && ok "/api/health 200（核心面仍开放）" || bad "/api/health 期望 200，实际 $c"
 
+# 频道评论是**用户功能**，lite 必须保留（此前被 isFullProfile 误裁，导致整块 404）。
+c=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/channels/ch_x/posts/p_x/comments" || true)
+[[ "$c" == "401" ]] && ok "频道评论路由在 lite 下已注册（401 需登录）" || bad "频道评论期望 401（路由存在），实际 $c"
+
 if docker compose -f docker-compose.lite.yml exec -T server sh -c 'ls /data/maodouchat.mv.db' >/dev/null 2>&1; then
   ok "嵌入式 H2 文件库已创建（/data/maodouchat.mv.db，无 PostgreSQL/Redis）"
 else
