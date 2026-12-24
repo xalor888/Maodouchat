@@ -61,8 +61,8 @@
 | 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
 | 频道讨论群 / 评论（全部） | **已完成**：绑定 v19 + 评论 v20 + 编辑时间 v21；客户端面板/CRUD/已编辑/评论数角标/`CHANNEL_COMMENT` 通知/面板静默刷新/**@提及**（`core` 的 `MentionScanner` 单一实现 + 通知 + 主题色高亮）/**服务端裁定的 `canDelete`**（管理员可删他人评论，编辑仍限作者）/讨论群镜像 B8 | `4d858e31b`、`849c211e2`、`23e41896e`、`ce5749e1a`、`34733e633`、`3a107b029`、`9c010a318`、`4fa6d295d`、`ad55d29d1`、`3f99fe3de`、`7d78816d4` |
 | 水印非对称签名 | **已完成**：ECDSA P-256 六步全链路（原语 → `sw/1` 帧 → 密钥存储 → 发送签名 → 接收三档校验 → 三档徽标） | `00759dd42`→`6e33ff715` |
-| ActivityPub S2S 联邦 | **已完成**：26 片（验签/Digest/时钟/重放跨实例落库/取钥/Follow·Accept·Undo 双向/队列+worker+HTTP/启动装配）+ **双实例端到端回路测试**；单开关 `FEDERATION_INBOUND_ENABLED` 默认关闭 | 见 `docs/b1-wiring-patch.md` |
-| **仍未做** | ① Bot Mini App **客户端容器**（WebApp initData 服务端已落地 `ff8c8be31`）；② **Matrix S2S**；③ 真单**文件**二进制（需 GraalVM native-image，本机未安装；自包含 app-image 已落地）；④ 插件 **WASM 沙箱**实现（仅 `docs/plugin-wasm-sandbox-design.md` 设计稿）；⑤ 真机 OIDC/UI 冒烟（本机无真机/模拟器）；⑥ B1 频道侧「关注对端」入口（协议 `followRemote` 已实现、无生产调用方） | — |
+| ActivityPub S2S 联邦 | **已完成**：30 片（验签/Digest/时钟/重放跨实例落库/取钥/Follow·Accept·Undo 双向/队列+worker+HTTP/启动装配/**频道侧主动关注入口** `POST /api/channels/{chatId}/federation-follow`/**出站 SSRF 策略** `FederationOutboundGuard`）+ **双实例端到端回路测试**；单开关 `FEDERATION_INBOUND_ENABLED` 默认关闭 | 见 `docs/b1-wiring-patch.md`、`01c60240a`、`fef1d4d4a` |
+| **仍未做** | ① Bot Mini App **客户端容器**（WebApp initData 服务端已落地 `ff8c8be31`）；② **Matrix S2S**；③ 真单**文件**二进制（需 GraalVM native-image，本机未安装；自包含 app-image 已落地）；④ 插件 **WASM 沙箱**实现（仅 `docs/plugin-wasm-sandbox-design.md` 设计稿）；⑤ 真机 OIDC/UI 冒烟（本机无真机/模拟器）；⑥ ~~B1 频道侧「关注对端」入口~~ **已完成**（`01c60240a`：`POST /api/channels/{chatId}/federation-follow`，`followRemote` 已有生产调用方） | — |
 
 ## F. Maodouchat_Matrix 分支
 
@@ -75,7 +75,7 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1582 tests / 0 failed**（349 + 35 suites） | `cd server && ../gradlew test` |
+| server 全量 | **1582 tests / 0 failed**（364 + 35 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6397 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
