@@ -180,7 +180,14 @@ internal fun Route.configureChannelPostCommentRoutes(
                     // `canDelete` 由服务端裁定，且**必须与 `deleteComment` 的判定同源**：
                     // 后者算的是「作者本人 ∪ 频道 OWNER/ADMIN ∪ 讨论群 OWNER/ADMIN」。
                     // 早先这里只取频道管理员，导致"讨论群管理员能被服务端放行、界面却看不到按钮"。
+                    // 失败时**降级为"谁都不能删"**（fail-closed，比对所有人放行安全），
+                    // 但必须留痕：否则"管理员看不到删除按钮"会变成一条查不出来的悬案
+                    // （本会话在通知分支修过同一类问题）。
                     val adminIds = runCatching { channelPostCommentRepo.commentAudience(channelId).moderators }
+                        .onFailure { error ->
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.ChannelComment")
+                                .warn("comment audience lookup failed for $channelId; canDelete degrades to false", error)
+                        }
                         .getOrDefault(emptySet<String>())
                     call.respond(
                         buildJsonObject {
