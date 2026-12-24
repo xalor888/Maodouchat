@@ -90,6 +90,10 @@ dependencies {
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // 插件 WASM 沙箱（B6）：**纯 JVM** 的 WebAssembly 运行时，零本地依赖/无 JNI。
+    // 选它而不是 Wasmtime/WAMR：那两者要引入平台原生库，与"单一自包含产物"的目标冲突。
+    implementation("com.dylibso.chicory:runtime:1.7.5")
+    implementation("com.dylibso.chicory:wasm:1.7.5")
 
     // Test
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")

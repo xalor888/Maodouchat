@@ -1,5 +1,19 @@
 # 插件 WASM 沙箱设计（B6 前置，尚未实现）
 
+> **状态（Round 305）**：设计稿里的**沙箱内核已实现并可执行** ——
+> `server/src/main/kotlin/com/maodouchat/server/plugins/wasm/PluginWasmSandbox.kt`，
+> 运行时选 **Chicory 1.7.5（纯 JVM、零 JNI）** 而非 Wasmtime/WAMR：后者要带平台原生库，
+> 与"自包含单产物"冲突。已实现的三条边界与对应测试（`PluginWasmSandboxTest`，8 条）：
+>
+> | 边界 | 做法 | 测试 |
+> |---|---|---|
+> | 能力隔离 | 模块声明的每个 import 必须命中白名单，否则**实例化前**拒绝 | `module requesting an unauthorized import is rejected before instantiation` |
+> | 内存上限 | 模块声明初始页 > 上限即拒绝 | `module without a memory section is not blocked by the page cap` |
+> | CPU 上限 | 调用跑在单线程执行器、超时即中断 | `infinite loop is cut off by the wall clock budget` + `the spinning vm thread is actually stopped after a timeout` |
+>
+> **仍未做**：把沙箱接进插件清单/加载器与执行链（当前插件仍是声明式纯数据 + 签名校验）。
+
+
 > 状态：**设计稿，零实现**。当前插件体系是**声明式**的（纯数据清单 + 装饰规则，显式禁止 `script`/`code`/`eval`/`wasm`/`dex` 等键）。
 > 本文只回答「如果要允许插件携带可执行逻辑，边界应该怎么划」，不改变任何现有行为。
 
