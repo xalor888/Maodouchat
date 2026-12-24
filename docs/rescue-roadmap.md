@@ -17,7 +17,7 @@
 | # | 事项 | 规模 | 现状 / 关键约束 | 验收标准 |
 |---|---|---|---|---|
 | B1 | 联邦 **S2S 投递**：入站验签/摘要/时钟/重放/取钥/活动解析 + 出站签名/队列/worker/HTTP 投递 + 启动装配与 30s 循环——**协议与接线均已完成（24 片，`0a54d86a4`→`94a91b7f8`，含 Follow↔Accept 双向）** | M | 互通已由 `ActivityPubTwoInstanceLoopTest`（`c1a34ab68`，进程内双实例全链路）证明；仅剩：主动 Follow 的**频道侧接口/UI**——`followRemote` 已有**双实例端到端覆盖**（`c0796b596` 的反方向回路用例），但**仍无生产调用方**（与 B8 早期同类：协议就绪、缺入口）、多实例共享重放存储**已完成** `6f565c82c`：票据落库、跨实例唯一 | 与本地第二个实例对打：Follow → Accept → 投递成功；签名错误被拒；重试有上限与退避 |
-| B2 | Matrix S2S / 跨实例身份映射 | L | 无任何代码；需先定身份映射模型 | 至少设计文档 + 一个可跑的桥接 PoC |
+| B2 | Matrix S2S / **跨实例身份映射** | L | **联邦本身已实现**（ActivityPub 投递/关注/收件箱、`FederationDeliveryQueue`、`FederationOutboundGuard`，并有真 homeserver 实测 7/0/2）；**唯独"本地用户 ↔ 对端 actor"的映射这一块没有代码**，需先定身份模型 | 至少设计文档 + 一个可跑的桥接 PoC |
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真**单文件**二进制（GraalVM `native-image`） | L | 本机未安装 `native-image`；Ktor + Exposed + HikariCP 需 reachability metadata | `native-image` 构建成功、`/health/ready` 200、lite 档可用 |
 | B5 | 水印**非对称签名**，解决「群内成员可伪造」 | **已完成（`00759dd42`→`6e33ff715`）** | 已落地 `core` 的 `WatermarkSignature`（ECDSA P-256、fail-closed、7 条测试）。全链路已闭环：原语 `00759dd42` → `sw/1` 帧 `89311d531` → 密钥存储 `73072d7c2` → 发送侧签名 `5e20f2ec1` → 接收侧验签 `f3b5d20ef` → 徽标三档呈现 `6e33ff715`。**剩余局限**：签名密钥未实现轮换；TOFU 首次见到公钥即信任（无带外核对 UI 之外的强制流程） | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
@@ -146,7 +146,14 @@ git status --short                            # → 空（工作区干净）
 
 如果将来仍要做，建议路径：先给 `bot/table` 的符号做一次**人工清单**（155–182 个顶层符号，按"仅表内部使用 / 被 routes 使用 / 被测试使用"分类），只为"被外部使用"的那部分建 import 映射，测试侧按模块分批改并每批跑定向测试。
 
-### B7/B8 之间的已知缺口：`payloadRef` 子类型客户端未消费（Round 149 实测）
+### ~~B7/B8 之间的缺口：`payloadRef` 子类型客户端未消费~~ **已闭合**
+
+> **更新**：这一节记录的是 Round 149 的实测结果，**现已不成立**——`core` 增加了 `SyncPayloadRef` 常量，
+> 客户端 `AppSyncEventListener.conversationSubtype(payloadRef)` 已按子类型映射，且
+> `scripts/check-event-kind-alignment.py` 在 CI 强制这些字符串与服务端 `UserEventPayloadRef` 逐字对齐（改名即红）。
+> 下面的原始记录保留作历史，但**不要**据此认为该缺口仍存在。复跑 `grep -rn "membership_changed\|metadata_changed" app/src/main/java core --include='*.kt'` 现在有 4 处命中。
+
+#### 原始记录（Round 149）
 
 服务端 `UserEventKind` 旁定义了一组 `payloadRef` 外部契约常量（`membership_changed` /
 `metadata_changed` / `presence`），KDoc 原写「客户端可通过 payloadRef 区分事件子类型」。实测：
