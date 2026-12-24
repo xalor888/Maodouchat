@@ -105,6 +105,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | 水印**非对称签名** | ✅ **已完成**（B5：ECDSA P-256 原语 → `sw/1` 帧 → 密钥存储 → 发送签名 → 接收三档校验 → 三档徽标 UI） |
 | 讨论群**消息镜像** | ✅ **已完成**（B8：改为客户端手动「分享到讨论群」，全链路接线） |
 | 频道评论**角标 / 通知 / 实时刷新** | ✅ **已完成**（服务端 `total` + `CHANNEL_COMMENT` 事件 + 面板静默刷新） |
+| **语音转文字** | ✅ **已落地**：语音气泡菜单 → `transcribeVoiceMessage` → `LocalAiGateway.transcribe` → `LocalAiFileTasks.transcribe`；三道守卫（密聊禁止 / AI 总开关 / 在途去重）；用例 `ChatAiOperationModelTest`。转写走 AI 提供方，服务端无独立 ASR 端点 |
 | 频道评论 **@提及** | ✅ **已完成**（`core` 的 `MentionScanner` 单一实现 + 服务端 `CHANNEL_COMMENT` 通知 + 客户端主题色高亮） |
 | 管理员删除他人评论的 **UI 入口** | ✅ **已完成**（服务端在列表里返回 `canDelete` 裁定，客户端菜单按权限显示；编辑仍限作者） |
 | Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射仍未做** |
