@@ -1,6 +1,6 @@
 # Maodouchat 拯救阶段状态报告
 
-> 更新时间：2026-12-23（独立复核整改 **Round 156**）。基线 `802e09dc0`；逐提交记录见 `docs/rescue-progress.md`（本文件只保留「当前状态」口径，历史轮次不再重复）。
+> 更新时间：2026-12-24（独立复核整改 **Round 285**）。基线 `802e09dc0`；逐提交记录见 `docs/rescue-progress.md`（本文件只保留「当前状态」口径，历史轮次不再重复）。
 >
 > **口径说明**：§2 的测试/断言/路由数字由 `python3 scripts/check-doc-consistency.py` 与四份验收文档强制同值，可直接信任；§1 的代码规模是**一次性全量扫描**的结果，复核时请用命令重算（`git ls-files '*.kt' '*.java'` 后按 `src/test` 分组统计），不要直接引用本表旧值。
 > 本文只记录有代码/测试证据的结果；**不代表** Phase 2–4 已全部完成。
@@ -9,21 +9,34 @@
 
 | 范围 | 文件 | 行数 |
 |---|---:|---:|
-| 生产 | 3,536（Round 98 扫描值，见上方口径说明） | 298,081 |
-| 测试 | 2,006 | 309,126 |
-| 合计 | 5,542 | 607,207 |
+| 生产 | 3,583 | 311,167 |
+| 测试 | 2,065 | 320,982 |
+| 合计 | 5,648 | 632,149 |
 
-- 以上为 Round 53 实测（`os.walk` 统计 `.kt`/`.java`，排除 `build/`、`.git/`、`reference/`、`.gradle/`、`node_modules/`）。
+- 以上为 **Round 285 实测**：`git ls-files '*.kt' '*.java'`，排除 `/build/` 与 `reference/`，逐文件计数。**重算命令**：
+  ```bash
+  python3 - <<'PY'
+  import subprocess
+  files = [f for f in subprocess.check_output(['git','ls-files','*.kt','*.java'], text=True).split('\n')
+           if f and '/build/' not in f and not f.startswith('reference/')]
+  prod = test = 0
+  for f in files:
+      n = sum(1 for _ in open(f, encoding='utf-8', errors='ignore'))
+      if '/src/test/' in f: test += n
+      else: prod += n
+  print(prod, test, prod + test)
+  PY
+  ```
 
 - 相对基线 `802e09dc0`：`3,334 files changed, +27,768 / -379,713`（净删约 35.2 万行，主要来自删除同义反复 FuzzTest、死代码与僵尸栈；新增代码集中在 OIDC、频道 @username/阅读数、presence-exceptions、主题包/预览等用户愿景功能）。
 - 截至 `3fcf98a35` 共 128 个提交（`802e09dc0..3fcf98a35`）；之后的复核整改提交见 `docs/rescue-progress.md`。
 
-## 2. 最新验证口径（2026-12-22，Round 53）
+## 2. 最新验证口径（2026-12-24，Round 285）
 
 - server `../gradlew test testSharedJvm`：**1574 tests / 0 failed**（`test` 362 suites / 1422 + `testSharedJvm` 35 suites / 152；含 v18 迁移、Bot 路由表驱动 41 批、lite 部署档、OIDC、Phase 4 事件流、B1 联邦八片）。
 - **真实 PostgreSQL 16.16 集成测试**：`postgresIntegrationTest` **26 suites / 73 tests / 0 failed / 0 skipped**（Round 59 本机实测 1m25s；含 v1→v18 迁移矩阵、旧库升级、数据保留、并发/租约/限流等 `@Tag("postgres")` 用例；本轮新增 `PostgresUserSyncCursorConcurrencyTest` 5 条：并发首次 ACK 唯一行+`23505` 重试、并发 ACK 不回退、多设备游标隔离、`purgeEventsOlderThan` 分批清理且不动水位、batchSize 越界拒绝）。
 - `:app:testDebugUnitTest`：**6397 tests / 0 failed / 1 skipped**（Round 46 Matrix phase-3 合入后实测；含 OIDC Android 登录/解绑、水印发送链路与用户开关、插件徽标、Matrix host 测试等）。
-- `:core:test`：**1459 tests / 0 failed**（Round 98 实测）。
+- `:core:test`：**1459 tests / 0 failed**（Round 285 实测）。
 - `:domain:core:test`：**6939 tests / 0 failed**（Round 30 合并后实测）。
 - `:feature:matrix:test`：**81 tests / 0 failed / 1 skipped**（Round 46 phase-3 合入后；skip 为需真实 homeserver 的 `MatrixLiveHomeserverTest`）。
 - `scripts/check-string-parity.py`：zh = en = **3181**，parity OK（**含 `<plurals>`**；Round 146 起门禁同时统计 string 与 plurals，此前只统计 string 会漏检 plurals）。
