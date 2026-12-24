@@ -18,15 +18,34 @@ PAYLOAD_OFFSET=$((10#__PAYLOAD_OFFSET__))   # `10#` 强制十进制：前导零�
 BASE_DIR="${MAODOUCHAT_HOME:-$HOME/.maodouchat}"
 INSTALL_DIR="$BASE_DIR/$APP_NAME-$APP_VERSION"
 MARKER="$INSTALL_DIR/.extracted"
+LOCK_DIR="$INSTALL_DIR.lock"
 
 extract() {
   if [[ -f "$MARKER" ]]; then
+    return 0
+  fi
+  mkdir -p "$BASE_DIR"
+  # **并发保护**：双击两次、或脚本里并行调用时，两个进程会同时往同一目录解压 → 文件交错损坏。
+  # 用 mkdir 的原子性做锁（POSIX 语义，不依赖 flock）；抢不到锁就等对方写完 MARKER。
+  # 用全局变量而不是 local：`trap … EXIT` 在函数返回后执行，local 那时已不在作用域
+  if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    for _ in $(seq 1 120); do
+      [[ -f "$MARKER" ]] && return 0
+      sleep 1
+    done
+    echo "[run] 另一个进程正在展开且 120s 未完成，请稍后重试（锁目录：${LOCK_DIR}）" >&2
+    return 5
+  fi
+  trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
+  if [[ -f "$MARKER" ]]; then   # 抢到锁后再确认一次
+    rmdir "$LOCK_DIR" 2>/dev/null || true
     return 0
   fi
   echo "[run] 首次运行，展开到 ${INSTALL_DIR}（约 $(du -m "$0" 2>/dev/null | cut -f1)MB 的解压量）" >&2
   mkdir -p "$INSTALL_DIR"
   tail -c +$((PAYLOAD_OFFSET + 1)) "$0" | tar -xzf - -C "$INSTALL_DIR"
   : > "$MARKER"
+  rmdir "$LOCK_DIR" 2>/dev/null || true
 }
 
 case "${1:-}" in
