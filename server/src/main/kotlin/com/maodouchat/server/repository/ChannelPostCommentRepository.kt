@@ -1,5 +1,6 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.service.SocialGraphService
 import com.maodouchat.server.db.ChannelDiscussionLinks
 import com.maodouchat.server.db.ChannelPostComments
 import com.maodouchat.server.db.ChatParticipants
@@ -9,10 +10,12 @@ import com.maodouchat.server.db.ServiceMessages
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatType
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.insert
@@ -204,9 +207,20 @@ class ChannelPostCommentRepository {
         }
 
         val clampedLimit = limit.coerceIn(1, MAX_LIMIT)
+        // **拉黑语义**：产品内其他面（动态 feed、群玩法读、动态事件扇出）都按双向拉黑过滤，
+        // 频道评论此前没有。这里对齐：只隐藏"双向拉黑"作者的评论，并且**同一套条件同时用于
+        // 分页查询与 total 计数**——否则会出现"显示 12 条、只列出 9 条"的新不一致。
+        val blockedUserIds = SocialGraphService.blockedEitherWayUserIds(viewerId)
+        // `notInList` 通过 `SqlExpressionBuilder.notInList` 扩展导入，可直接在列上调用。
+        val blockedCondition = if (blockedUserIds.isEmpty()) {
+            Op.TRUE
+        } else {
+            ChannelPostComments.authorId.notInList(blockedUserIds.toList())
+        }
         val baseCondition = (ChannelPostComments.channelId eq channelId) and
             (ChannelPostComments.postId eq postId) and
-            ChannelPostComments.deletedAt.isNull()
+            ChannelPostComments.deletedAt.isNull() and
+            blockedCondition
         val condition = when {
             before != null && beforeId != null -> baseCondition and (
                 (ChannelPostComments.createdAt less before) or
@@ -246,7 +260,8 @@ class ChannelPostCommentRepository {
             .where {
                 (ChannelPostComments.channelId eq channelId) and
                     (ChannelPostComments.postId eq postId) and
-                    ChannelPostComments.deletedAt.isNull()
+                    ChannelPostComments.deletedAt.isNull() and
+                    blockedCondition
             }
             .first()[ChannelPostComments.id.count()]
         ChannelPostCommentListResult.Page(comments = page, hasMore = hasMore, total = total)

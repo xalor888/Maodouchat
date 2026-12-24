@@ -325,6 +325,69 @@ class ChannelPostCommentRouteTest {
         assertEquals(2L, parseJson(page2.bodyAsText())["total"]!!.jsonPrimitive.long)
     }
 
+    /**
+     * 拉黑语义：**评论列表与 total 用同一套过滤**。
+     *
+     * 背景（Round 353 核实的不一致）：产品内其他面都按"双向拉黑"过滤——动态 feed
+     * （`Posts.authorId notInList blockedUserIds` + `isPostVisibleTo`）、群玩法读
+     * （`PollQueries`/`GroupChainQueries`/`GroupPkQueries`/`CheckinReads`）、动态事件扇出
+     * （`PostBroadcastVisibilityTest` 三条用例）——唯独频道评论列表此前不过滤。
+     *
+     * 本用例同时钉住两件事：① 被拉黑作者的评论**不再出现在列表里**；
+     * ② `total` **同步下降**。只做①会造出"显示 2 条、列出 1 条"的新不一致，那是更糟的 bug。
+     */
+    @Test
+    fun `blocked author comments are hidden from the list and from total`() = testApplication {
+        application {
+            moduleUnderTest()
+            seedFixtures()
+        }
+        val alice = client.login("alice@example.com")   // u2，讨论群成员
+        val elena = client.login("elena@example.com")   // u4，讨论群成员
+
+        // 两人各发一条
+        listOf(alice, elena).forEachIndexed { i, token ->
+            val resp = client.post("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"text":"c$i"}""")
+            }
+            assertEquals(HttpStatusCode.Created, resp.status, resp.bodyAsText())
+        }
+
+        val before = parseJson(
+            client.get("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $elena")
+            }.bodyAsText()
+        )
+        assertEquals(2, before["comments"]!!.jsonArray.size, "拉黑前应看到两条：${before}")
+        assertEquals(2L, before["total"]!!.jsonPrimitive.long, "拉黑前 total 应为 2：${before}")
+
+        // elena 拉黑 alice（u2）
+        val block = client.post("/api/users/block/u2") {
+            header(HttpHeaders.Authorization, "Bearer $elena")
+        }
+        assertEquals(HttpStatusCode.OK, block.status, "拉黑应成功：${block.bodyAsText()}")
+
+        val after = parseJson(
+            client.get("/api/channels/ch_bound/posts/post_1/comments") {
+                header(HttpHeaders.Authorization, "Bearer $elena")
+            }.bodyAsText()
+        )
+        val rows = after["comments"]!!.jsonArray
+        assertEquals(1, rows.size, "拉黑后应只剩 elena 自己那条：${after}")
+        assertEquals(
+            "u4",
+            rows[0].jsonObject["authorId"]!!.jsonPrimitive.content,
+            "剩下的必须是被拉黑者以外的那条：${after}",
+        )
+        assertEquals(
+            1L,
+            after["total"]!!.jsonPrimitive.long,
+            "**total 必须与列表同口径**（只过滤列表不过滤计数会造成\"显示 2 条、列出 1 条\"）：${after}",
+        )
+    }
+
     @Test
     fun `unbound channel returns 409 DISCUSSION_GROUP_NOT_BOUND`() = testApplication {
         application {
