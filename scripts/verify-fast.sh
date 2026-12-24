@@ -151,6 +151,15 @@ else
   printf '  FAIL  出现无测试引用的新错误码：\n%s\n' "$ec_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] shell 脚本变量花括号"
+# `$VAR` 紧跟全角标点会被 bash 当成变量名的一部分，在 set -u 下崩成 unbound variable——
+# 本会话踩过两次，且都只在"提示/错误分支"上触发（正常路径永远看不到）。
+if sh_out=$(python3 scripts/check-shell-var-braces.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$sh_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  shell 脚本存在 $VAR+全角标点隐患：\n%s\n' "$sh_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

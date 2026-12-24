@@ -107,7 +107,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 >
 > | 阶段 | 结果 |
 > |---|---|
-> | 快检 14 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
+> | 快检 15 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
 > | 服务端全量（两桶） | **1450 + 152 = 1602 / 0** |
 > | 客户端四模块 | **core 1459 / app 6397 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
@@ -124,7 +124,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-bash scripts/verify-fast.sh                 # 14 项结构性不变量 → 14 PASS / 0 FAIL
+bash scripts/verify-fast.sh                 # 15 项结构性不变量 → 15 PASS / 0 FAIL
 cd server && ../gradlew test testSharedJvm  # 1602 / 0 fail（两桶：367+35 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3181 = 3181

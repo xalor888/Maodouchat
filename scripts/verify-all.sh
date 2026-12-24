@@ -120,7 +120,7 @@ s_matrix_hs()   { docker info >/dev/null 2>&1 || return 3; bash scripts/matrix-h
 s_lite_compose(){ docker info >/dev/null 2>&1 || return 3; bash scripts/lite-compose-e2e.sh; }
 
 FAILED=0
-stage "快检 14 项不变量"      s_fast
+stage "快检 15 项不变量"      s_fast
 stage "文档一致性"            s_docs
 stage "字符串 parity"         s_parity
 stage "事件契约对齐"          s_events
