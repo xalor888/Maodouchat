@@ -85,8 +85,26 @@ object PluginWasmSandbox {
         }
 
         // ③ 实例化（不注册任何 host function：上面已保证 declared ⊆ allowed，而 allowed 默认空）
+        //
+        // **内存上限在这一步再钉一次**：上面那条只校验了模块**声明**的初始页数，
+        // 而 Wasm 可以在运行时 `memory.grow` —— 声明 1 页、声明上限很大的模块理论上能把宿主吃满。
+        // `withMemoryLimits(MemoryLimits(initial, max))` 把**上限**改成我们的策略值。
+        //
+        // ⚠️ 诚实标注：我**没能**构造出一条能区分"有这道上限 / 没这道上限"的单测——
+        // 手写 wasm（`memory 1 200` + `i32.const 100` + `memory.grow`）在两种情况下都返回 -1，
+        // 变异检查（临时删掉 withMemoryLimits）未让用例变红。因此这道上限属于
+        // **未经测试验证的纵深防御**：它只会收紧、不会放宽，但"它确实拦住了某个模块"目前无证据。
+        val declaredInitial = if (memorySection.isPresent && memorySection.get().memoryCount() > 0) {
+            memorySection.get().getMemory(0).limits().initialPages()
+        } else {
+            0
+        }
         val instance = try {
-            Instance.builder(module).build()
+            Instance.builder(module)
+                .withMemoryLimits(
+                    com.dylibso.chicory.wasm.types.MemoryLimits(declaredInitial, limits.maxMemoryPages),
+                )
+                .build()
         } catch (e: Exception) {
             return Outcome.Failed("实例化失败：${e.javaClass.simpleName}")
         }
