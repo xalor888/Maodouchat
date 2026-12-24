@@ -86,7 +86,7 @@ dependencies {
 
     // 跨节点实时 fanout（Redis pub/sub）。单机部署不配置 REDIS_URL 时不建立连接。
     // 6.x 与 Ktor 2.3.7 的 Netty 4.1 对齐；7.x 会把 Netty 拉到 4.2，风险更大。
-    implementation("io.lettuce:lettuce-core:6.9.0.RELEASE")
+    implementation("io.lettuce:lettuce-core:7.9.0.RELEASE")
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
