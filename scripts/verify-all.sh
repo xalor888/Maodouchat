@@ -17,20 +17,24 @@ GRADLE_EXTRA=""
 [[ "${FORCE:-0}" == "1" ]] && GRADLE_EXTRA="--rerun-tasks"
 
 RESULTS=(); FAILED=0; DETAIL=""
-record() { RESULTS+=("$1|$2|$3|$DETAIL"); [[ "$2" == "FAIL" ]] && FAILED=$((FAILED+1)); }
+record() { RESULTS+=("$1|$2|$3|$DETAIL"); [[ "$2" == "FAIL" ]] && FAILED=$((FAILED+1)); }  # SKIP 不计失败
 
 stage() {
   local name="$1"; shift
   DETAIL=""
   printf '\n=== %s\n' "$name"
-  local start=$(date +%s)
-  if "$@" > "/tmp/verify-all.$(echo "$name" | tr ' /' '__').log" 2>&1; then
-    record "$name" "PASS" "$(( $(date +%s) - start ))s"
-    printf '  PASS (%ss)\n' "$(( $(date +%s) - start ))"
-  else
-    record "$name" "FAIL" "$(( $(date +%s) - start ))s"
-    printf '  FAIL —— 见 /tmp/verify-all.%s.log\n' "$(echo "$name" | tr ' /' '__')"
-  fi
+  local start=$(date +%s) rc=0
+  "$@" > "/tmp/verify-all.$(echo "$name" | tr ' /' '__').log" 2>&1 || rc=$?
+  local took=$(( $(date +%s) - start ))s
+  case "$rc" in
+    0)  record "$name" "PASS" "$took"
+        printf '  PASS (%s)\n' "$took" ;;
+    # 约定：阶段函数返回 3 = 环境不具备（无模拟器 / 无 docker）。这是 SKIP，**不是通过也不是失败**。
+    3)  record "$name" "SKIP" "$took"
+        printf '  SKIP 环境不具备（无模拟器或无 docker）\n' ;;
+    *)  record "$name" "FAIL" "$took"
+        printf '  FAIL —— 见 /tmp/verify-all.%s.log\n' "$(echo "$name" | tr ' /' '__')" ;;
+  esac
 }
 
 s_fast()        { bash scripts/verify-fast.sh; }
