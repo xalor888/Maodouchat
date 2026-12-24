@@ -107,8 +107,12 @@ fun Application.configureAiMcpRouting(
                     return@post
                 }
 
-                val body = runCatching { call.receiveText() }.getOrElse { "" }
-                if (body.length > AI_MCP_MAX_BODY_CHARS) {
+                // **边读边截断**，不要先 `receiveText()` 再判长度：后者会先把整个请求体读进内存，
+                // 于是一个超大 body 在被拒绝之前就已经占满堆。而且全局那道体积检查只看 Content-Length，
+                // `Transfer-Encoding: chunked` 的请求根本没有这个头、直接绕过它（本会话核查发现）。
+                // 复用既有的 `receiveBoundedText`（按 maxChars×4 字节预算流式读取，超限返回 null）。
+                val body = call.receiveBoundedText(maxChars = AI_MCP_MAX_BODY_CHARS)
+                if (body == null) {
                     call.respondError(
                         HttpStatusCode.PayloadTooLarge,
                         "JSON-RPC body too large"

@@ -230,6 +230,26 @@ class AiMcpRouteTest {
         assertEquals(HttpStatusCode.Unauthorized, invalid.status, invalid.bodyAsText())
     }
 
+    /**
+     * 超大 body：必须 **413**，而不是"先整段读进内存再判长度"。
+     *
+     * 之前这里是 `runCatching { call.receiveText() }` + 事后判 `length`——一个超大请求体会在被拒绝
+     * 之前就完整占进堆；而全局那道体积检查只看 `Content-Length`，`Transfer-Encoding: chunked`
+     * 的请求没有这个头、直接绕过它。现在改为 `receiveBoundedText` 流式读取，超限立刻停。
+     */
+    @Test
+    fun `oversized body is rejected with 413 without buffering it whole`() = testApplication {
+        application { mcpModule() }
+        val token = loginJson()["token"]!!.jsonPrimitive.content
+        val oversized = "x".repeat(70_000) // > AI_MCP_MAX_BODY_CHARS(64KiB)
+        val response = rpc(token, """{"jsonrpc":"2.0","id":1,"method":"initialize","pad":"$oversized"}""")
+        assertEquals(
+            HttpStatusCode.PayloadTooLarge,
+            response.status,
+            "超过 64KiB 的 JSON-RPC body 必须 413：${response.bodyAsText().take(200)}",
+        )
+    }
+
     @Test
     fun `bad json returns parse error`() = testApplication {
         application { mcpModule() }
