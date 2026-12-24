@@ -48,7 +48,7 @@ internal fun Route.configureHealthMetricsRoutes() {
         val ip = call.remoteHost()
         if (!healthMetricsLimiter.acquire(ip, maxPerMinute = 30)) {
             call.response.headers.append(HttpHeaders.RetryAfter, "2")
-            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("too many requests", code = "rate_limited"))
+            call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("too many requests", code = "RATE_LIMITED"))
             return@get
         }
         val rt = Runtime.getRuntime()

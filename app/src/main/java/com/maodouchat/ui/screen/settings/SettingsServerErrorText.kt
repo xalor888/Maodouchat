@@ -21,9 +21,16 @@ import com.maodouchat.core.model.UserFacingErrorPolicy
  */
 internal object SettingsServerErrorText {
 
-    /** 服务端 error code → 本地化文案。code 稳定，优先于原文匹配。 */
+    /**
+     * 服务端 error code → 本地化文案。code 稳定，优先于原文匹配。
+     *
+     * **键一律大写，查找时也大写化**：服务端历史上对同一个语义存在两种拼写——
+     * `RateLimitInstall` 等两处发 `rate_limited`，其余六处发 `RATE_LIMITED`。
+     * 早先这里只写小写键、查找又区分大小写，于是**绝大多数 429 都匹配不上**，
+     * 落到"按原文精确匹配"那条更脆的路径上。现在两侧都不必再关心大小写。
+     */
     private val knownCodeIds: Map<String, Int> = mapOf(
-        "rate_limited" to R.string.settings_server_error_rate_limited,
+        "RATE_LIMITED" to R.string.settings_server_error_rate_limited,
         "WRONG_PASSWORD" to R.string.settings_server_error_wrong_password,
         "AUTH_INVALID" to R.string.settings_server_error_wrong_password,
         "TOTP_INVALID" to R.string.settings_server_error_totp_invalid,
@@ -79,7 +86,7 @@ internal object SettingsServerErrorText {
         knownStrings: (Int) -> String?,
     ): String {
         val api = error as? ApiException
-        val code = api?.serverCode?.trim().orEmpty()
+        val code = api?.serverCode?.trim()?.uppercase().orEmpty()
         if (code.isNotEmpty()) {
             knownCodeIds[code]?.let { id -> knownStrings(id)?.let { return it } }
         }

@@ -73,9 +73,16 @@ class SettingsServerErrorTextTest {
 
     @Test
     fun `known server code wins over the raw message`() {
+        // 服务端历史上同一语义有两种拼写（RateLimitInstall 发小写、其余六处发大写），
+        // 客户端必须两种都认——早先只写小写键且区分大小写，绝大多数 429 匹配不上。
         assertEquals(
             "EN:rate-limited",
             localize(apiException(message = "随便什么中文", code = "rate_limited"), 999999)
+        )
+        assertEquals(
+            "EN:rate-limited",
+            localize(apiException(message = "随便什么中文", code = "RATE_LIMITED"), 999999),
+            "大写的 RATE_LIMITED 同样必须命中——服务端主要发的是这一种",
         )
         assertEquals(
             "EN:wrong-password",

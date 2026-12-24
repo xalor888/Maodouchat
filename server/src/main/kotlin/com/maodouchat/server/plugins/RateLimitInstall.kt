@@ -94,7 +94,7 @@ fun Application.configureRateLimit() {
                 HttpStatusCode.TooManyRequests,
                 ErrorResponse(
                     "请求过于频繁，请稍后重试",
-                    code = "rate_limited",
+                    code = "RATE_LIMITED",
                     retryAfterSeconds = decision.retryAfterSeconds?.coerceAtLeast(1)
                 )
             )
