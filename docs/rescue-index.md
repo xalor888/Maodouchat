@@ -7,7 +7,7 @@
 | **复核的每条意见现在是什么状态、证据在哪** | `docs/rescue-acceptance-matrix.md` | A Phase 2 / B Phase 4 / C OIDC / D 生产库 / E 愿景 / F Matrix 分支 / G 测试门禁 / H 已知不稳定 / **I Net LOC 账目**。每条都给「状态 + 证据提交号 + 可复核命令」 |
 | **7 条必需缺陷的最终结论 + 全量门禁数字** | `docs/rescue-final-report.md` | §1 逐条结论、§2 统一时点全量门禁、§3 本轮自身错误、§4 未完成项、§5 规模账目、§5.1 路线指针、§6 最小核对路径、**§7 协作与验证纪律**、**§8 Round 100 里程碑** |
 | **还剩什么没做、怎么排期、接手要注意什么** | `docs/rescue-roadmap.md` | A 结构尾数 / B 愿景 / C 验证缺口 / D 推进顺序 / E 硬规则 / **F 交接状态与一次性核对命令**；每项标 S/M/L 与可验收标准 |
-| **当前实测数字看板（会被持续刷新）** | `docs/rescue-status-report.md` | §1 代码规模、§2 验证口径（各测试任务命令 + 数字 + 环境）、§4 仍未完成 |
+| **当前实测数字看板（会被持续刷新）** | `docs/rescue-status-report.md` | §1 代码规模、§2 **只给命令、不抄数字**（数字统一在 final-report §G，并由检查器与现实对账）、§4 仍未完成 |
 | **逐提交历史（谁在哪个 commit 做了什么）** | `docs/rescue-progress.md` | 按提交倒序，含每批的改动摘要与测试数字 |
 
 ## 支撑证据（不是主张，是实跑产物）
@@ -15,14 +15,14 @@
 | 文档 | 内容 |
 |---|---|
 | `docs/sync-http-e2e-evidence.md` | Phase 4 实网 e2e 的**完整实跑输出**（51 断言）：设备绑定、分页/续拉、PRESENCE、Bot 消息、E2EE 密文与解密回环、群哨兵 O(1) 扇出、群接收侧解密、多设备游标、同账号双设备同群 |
-| `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱设计稿**（B6 前置）：威胁模型、运行时选型对比与四项必验要求、零能力模型与授权、4 个宿主函数、熔断与静默降级、测试策略、五步落地顺序。**设计稿，实现未开始** |
+| `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱**：设计稿（威胁模型、运行时选型、零能力模型、4 个宿主函数、熔断与静默降级、五步落地顺序）**＋已实现的内核**（`plugins/wasm/PluginWasmSandbox.kt` + `PluginWasmPolicy.kt`，11 条单测）。**尚未接入任何执行链**——没有插件清单/注册/端点，所以"从插件到沙箱"这条路还不存在，如实记在路线图 B6 |
 | `docs/single-artifact.md` | 自包含产物（jpackage 236MB 内置 JRE）的构建命令、lite 档启动方式、与「真单文件」的差距 |
 
 ## 可复跑的检查脚本
 
 | 脚本 | 作用 |
 |---|---|
-| `python3 scripts/check-doc-consistency.py` | 四份验收文档九类指标必须同值 + 六处关键章节齐备（已接入 CI `docs-consistency` job） |
+| `python3 scripts/check-doc-consistency.py` | 五份验收文档的指标必须同值 + **其中 8 项直接与产物/源码对账**（测试 XML、parity、冻结路由集合），另禁状态报告写轮次号 + 校验关键章节齐备（已接入 CI `docs-consistency` job） |
 | `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3184 = 3184（含 plurals）） |
 | `bash scripts/sync-http-e2e.sh` | Phase 4 实网端到端（当前 51 断言；`E2E_REBUILD=1` 重建服务端产物） |
 | `bash scripts/redis-integration.sh` | 真实 Redis 集成（自动起临时实例或复用 `REDIS_TEST_URL`） |
