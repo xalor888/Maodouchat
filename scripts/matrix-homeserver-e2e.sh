@@ -24,7 +24,7 @@ if ! docker info >/dev/null 2>&1; then
   echo "[matrix-e2e] docker daemon 未就绪，尝试 colima start ..."
   colima start --cpu 2 --memory 4 --disk 20 >/dev/null 2>&1 || true
 fi
-docker info >/dev/null 2>&1 && ok "docker daemon 就绪" || { bad "docker daemon 起不来"; exit 2; }
+docker info >/dev/null 2>&1 && ok "docker daemon 就绪" || { bad "docker daemon 起不来（环境不具备）"; exit 3; }
 
 if ! docker image inspect "$IMG" >/dev/null 2>&1; then
   echo "[matrix-e2e] 拉取 $IMG ..."; docker pull "$IMG" >/dev/null 2>&1 || { bad "镜像拉取失败"; exit 2; }
@@ -61,9 +61,9 @@ REG=$(curl -s -X POST -H 'Content-Type: application/json' \
 if grep -q access_token <<<"$REG"; then ok "注册开放（拿到 access_token）"; else bad "注册被拒绝：${REG:0:120}"; fi
 
 # `adb wait-for-device` 在没有设备时会**永久阻塞**，必须加超时（否则脚本看起来"还在跑"实际挂死）
-timeout 15 adb wait-for-device >/dev/null 2>&1 || { bad "没有可用模拟器"; exit 2; }
+timeout 15 adb wait-for-device >/dev/null 2>&1 || { bad "SKIP 没有可用模拟器（环境不具备）"; exit 3; }
 for _ in $(seq 1 40); do b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [[ "$b" == "1" ]] && break; sleep 5; done
-[[ "$b" == "1" ]] && ok "模拟器就绪" || { bad "模拟器未启动"; exit 2; }
+[[ "$b" == "1" ]] && ok "模拟器就绪" || { bad "SKIP 模拟器未启动（环境不具备）"; exit 3; }
 
 adb reverse "tcp:$PORT" "tcp:$PORT" >/dev/null 2>&1 && ok "adb reverse $PORT 已建立" || bad "adb reverse 失败"
 

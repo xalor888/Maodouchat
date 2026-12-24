@@ -23,9 +23,9 @@ bad()  { printf '  FAIL %s\n' "$1"; FAIL=$((FAIL+1)); }
 
 command -v adb >/dev/null || { echo "[oidc-e2e] 找不到 adb"; exit 2; }
 # 同上：无设备时 `adb wait-for-device` 会永久阻塞，必须限时
-timeout 15 adb wait-for-device >/dev/null 2>&1 || { echo "[oidc-e2e] 没有可用模拟器"; exit 2; }
+timeout 15 adb wait-for-device >/dev/null 2>&1 || { echo "[oidc-e2e] SKIP 没有可用模拟器（环境不具备）"; exit 3; }
 BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-[[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=${BOOT}）"; exit 2; }
+[[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] SKIP 模拟器未就绪（sys.boot_completed=${BOOT}）"; exit 3; }
 ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"
 
 # **浏览器前置**：这条用例验的是"真浏览器收到 302 后跨应用拉起 App"，没有浏览器就无从验起。

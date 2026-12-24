@@ -20,7 +20,7 @@ FAIL=0
 ok()  { printf '  ok   %s\n' "$1"; }
 bad() { printf '  FAIL %s\n' "$1"; FAIL=$((FAIL+1)); }
 
-docker info >/dev/null 2>&1 || { echo "[lite-e2e] docker 未就绪（先 colima start）"; exit 2; }
+docker info >/dev/null 2>&1 || { echo "[lite-e2e] SKIP docker 未就绪（环境不具备）"; exit 3; }
 ok "docker 就绪"
 
 INSTALL="$ROOT/server/build/install/maodouchat-server"

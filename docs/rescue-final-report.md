@@ -120,6 +120,8 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 cd /Users/xalor/Documents/Maodouchat
 bash scripts/verify-all.sh                  # 9 个核心阶段，逐阶段回读 XML 用例数（表里带 "tests/fails"）
 FORCE=1 bash scripts/verify-all.sh          # 同上但给所有 Gradle 阶段加 --rerun-tasks，强制真跑
+# 约定：这些脚本的退出码 **0=通过 / 3=环境不具备（SKIP）/ 其它=失败**。
+# 直接调用时看到 3 表示"这台机器没条件验"，不是"验失败"。
 bash scripts/verify-gate-liveness.sh        # **闸门活性自检**：给每个静态检查制造一次真实违规，
                                             # 断言它确实会红（永远通过的闸门比没有闸门更危险）
 SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/无 docker 时）
