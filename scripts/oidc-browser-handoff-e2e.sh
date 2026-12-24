@@ -25,11 +25,11 @@ command -v adb >/dev/null || { echo "[oidc-e2e] 找不到 adb"; exit 2; }
 # 同上：无设备时 `adb wait-for-device` 会永久阻塞，必须限时
 timeout 15 adb wait-for-device >/dev/null 2>&1 || { echo "[oidc-e2e] 没有可用模拟器"; exit 2; }
 BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-[[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=$BOOT）"; exit 2; }
+[[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=${BOOT}）"; exit 2; }
 ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"
 
 if ! adb shell pm list packages 2>/dev/null | grep -q "^package:$PKG$"; then
-  echo "[oidc-e2e] 未安装 $PKG，先装 app-debug.apk"
+  echo "[oidc-e2e] 未安装 ${PKG}，先装 app-debug.apk"
   adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1 \
     || { echo "[oidc-e2e] 安装失败（先跑 ./gradlew :app:assembleDebug）"; exit 2; }
 fi

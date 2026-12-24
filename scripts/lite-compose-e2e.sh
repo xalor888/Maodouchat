@@ -48,7 +48,7 @@ for _ in $(seq 1 40); do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health/ready" || true)
   [[ "$CODE" == "200" ]] && break; sleep 3
 done
-[[ "$CODE" == "200" ]] && ok "/health/ready 200（单容器起来了）" || bad "/health/ready 未就绪（$CODE）"
+[[ "$CODE" == "200" ]] && ok "/health/ready 200（单容器起来了）" || bad "/health/ready 未就绪（${CODE}）"
 
 for path in /admin/stats /admin /api/bot/health; do
   c=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT$path" || true)

@@ -17,7 +17,7 @@ cd "$ROOT"
 
 JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 21 2>/dev/null || true)}"
 if [[ -z "${JAVA_HOME}" || ! -x "${JAVA_HOME}/bin/jpackage" ]]; then
-  echo "[app-image] FAIL: 需要带 jpackage 的 JDK 21（JAVA_HOME=$JAVA_HOME）" >&2
+  echo "[app-image] FAIL: 需要带 jpackage 的 JDK 21（JAVA_HOME=${JAVA_HOME}）" >&2
   exit 3
 fi
 export JAVA_HOME
@@ -40,7 +40,7 @@ if [[ -n "${E2E_REBUILD:-}" || -z "$LAUNCHER" ]]; then
     LAUNCHER="$APP_DIR/maodouchat-server/bin/maodouchat-server"
   fi
 fi
-[[ -x "$LAUNCHER" ]] || { echo "[app-image] FAIL: 未找到可执行 launcher（$LAUNCHER）" >&2; exit 4; }
+[[ -x "$LAUNCHER" ]] || { echo "[app-image] FAIL: 未找到可执行 launcher（${LAUNCHER}）" >&2; exit 4; }
 
 if [[ -n "${APP_IMAGE_PORT:-}" ]]; then
   PORT="$APP_IMAGE_PORT"

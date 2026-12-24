@@ -31,15 +31,22 @@ if ! docker image inspect "$IMG" >/dev/null 2>&1; then
 fi
 ok "镜像就绪：$IMG"
 
+VOL="maodou-synapse-data"
 if ! docker ps --format '{{.Names}}' | grep -qx "$NAME"; then
   docker rm -f "$NAME" >/dev/null 2>&1 || true
-  docker run -d --name "$NAME" -v /data -p "$PORT":8008 "$IMG" >/dev/null 2>&1 || { bad "容器启动失败"; exit 2; }
-  # 生成配置 + 打开注册（生成器默认 enable_registration: false，且最后一行无换行，追加时必须先补 \n）
-  docker exec "$NAME" sh -c 'test -f /data/homeserver.yaml || python3 -m synapse.app.homeserver --server-name localhost --config-path /data/homeserver.yaml --generate-config --report-stats=no' >/dev/null 2>&1
+  # 关键：**配置必须用镜像自带的 `generate` 子命令产出**。
+  # 早先我在这只里用 `python3 -m synapse.app.homeserver --generate-config`，该镜像的入口不这么走，
+  # 结果 homeserver.yaml 根本没生成，容器起来后直接退出（日志：Config file does not exist）。
+  # 配置与数据放在**具名卷**里，generate 容器与运行容器共享同一份。
+  docker volume create "$VOL" >/dev/null 2>&1 || true
+  docker run --rm -v "$VOL":/data -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no "$IMG" generate >/dev/null 2>&1 \
+    || { bad "Synapse 配置生成失败"; exit 2; }
+  docker run -d --name "$NAME" -v "$VOL":/data -p "$PORT":8008 "$IMG" >/dev/null 2>&1 || { bad "容器启动失败"; exit 2; }
+  # 打开注册：生成器默认 enable_registration: false，且文件末尾无换行，追加前必须先补 \n
   docker exec "$NAME" sh -c 'sed -i "s/^enable_registration:.*/enable_registration: true/" /data/homeserver.yaml; printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml' >/dev/null 2>&1
   docker restart "$NAME" >/dev/null 2>&1
 fi
-for _ in $(seq 1 30); do
+for _ in $(seq 1 45); do
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/_matrix/client/versions" || true)
   [[ "$code" == "200" ]] && break; sleep 2
 done

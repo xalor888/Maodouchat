@@ -75,11 +75,11 @@ if [[ "${E2E_DATABASE_URL:-}" == jdbc:postgresql:* ]]; then
   [[ "$pg_host" == "$pg_host_port" ]] && pg_port=5432
   pg_user="${E2E_DATABASE_USER:-$(id -un)}"
   if ! psql -h "$pg_host" -p "$pg_port" -U "$pg_user" -d "$pg_db" -c 'SELECT 1' >/dev/null 2>&1; then
-    echo "[e2e] FAIL: 连不上声明的 PostgreSQL（host=$pg_host port=$pg_port db=$pg_db user=$pg_user）" >&2
+    echo "[e2e] FAIL: 连不上声明的 PostgreSQL（host=$pg_host port=$pg_port db=$pg_db user=${pg_user}）" >&2
     echo "[e2e]       这不是矩阵失败，是环境配置失败——修好再跑，不要当成用例红" >&2
     exit 4
   fi
-  echo "[e2e] PostgreSQL 连通性预检通过（db=$pg_db）"
+  echo "[e2e] PostgreSQL 连通性预检通过（db=${pg_db}）"
 fi
 
 echo "[e2e] 启动真服务端 port=$PORT  log=$SERVER_LOG"
