@@ -53,6 +53,16 @@ internal fun Route.configureHealthInfoRoutes() {
             put("contactUrl", contactUrl)
             put("version", version)
             put("registrationOpen", ServerConfig.allowRegistration)
+            // **能力位**：lite 档不注册 /api/bots、/api/developer/*、/admin 这些路由面。
+            // 客户端据此隐藏入口，而不是让用户点进去拿到 404（Round 310 记录的落差，这里补齐协议侧）。
+            put(
+                "features",
+                buildJsonObject {
+                    put("bots", ServerConfig.isFullProfile)
+                    put("developer", ServerConfig.isFullProfile)
+                    put("admin", ServerConfig.isFullProfile)
+                },
+            )
             put("timestamp", System.currentTimeMillis())
         }
         call.response.headers.append(HttpHeaders.CacheControl, "public, max-age=60")

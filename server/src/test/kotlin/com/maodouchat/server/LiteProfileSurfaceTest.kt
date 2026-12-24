@@ -12,6 +12,7 @@ import com.maodouchat.server.repository.SignalingRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.createDefaultUsers
 import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.testing.testApplication
@@ -20,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * `SERVER_PROFILE=lite` 的**路由面契约**：lite 到底关了什么、留了什么。
@@ -77,6 +79,20 @@ class LiteProfileSurfaceTest {
                     "lite 档 $path 应为 404（路由不注册）；若是 401 说明管理/机器人路由面在 lite 下仍被注册",
                 )
             }
+            // **能力位**：`/api/server/info` 必须如实告诉客户端 lite 档没有 bots/developer/admin，
+            // 否则客户端只能"无条件渲染入口 + 用户点进去 404"（Round 310 记录的落差）。
+            val info = client.get("/api/server/info").bodyAsText()
+            val features = kotlinx.serialization.json.Json.parseToJsonElement(info)
+                .let { it as kotlinx.serialization.json.JsonObject }["features"]!!
+                .let { it as kotlinx.serialization.json.JsonObject }
+            assertEquals(
+                "false",
+                features["bots"]!!.toString(),
+                "lite 档必须是 features.bots=false，实际：$info",
+            )
+            assertEquals("false", features["developer"]!!.toString(), "lite 档 features.developer 应为 false：$info")
+            assertEquals("false", features["admin"]!!.toString(), "lite 档 features.admin 应为 false：$info")
+
             // 频道讨论群 / 评论是**用户功能**，lite 档必须保留（compose 承诺"仅保留核心 IM/E2EE/频道/…"）。
             // 断言"路由存在"用 401（需登录）而不是 404：404 说明根本没注册。
             assertEquals(
@@ -95,6 +111,11 @@ class LiteProfileSurfaceTest {
         try {
             application { moduleUnderTest() }
             assertEquals(HttpStatusCode.OK, client.code("/api/health"), "full 档核心健康检查必须在")
+            val info = client.get("/api/server/info").bodyAsText()
+            assertTrue(
+                info.contains("\"bots\":true"),
+                "full 档 features.bots 必须是 true（否则客户端会误隐藏机器人入口）：$info",
+            )
             // full 档下 /admin 是真实注册的路由：未登录时不得是 404（说明路由确实注册了）
             val admin = client.code("/admin")
             assertEquals(

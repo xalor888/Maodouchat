@@ -234,12 +234,16 @@ fun GeneralSettingsScreen(
                     leadingIcon = Icons.Outlined.Security,
                     onClick = onOpenWatermarkForensic,
                 )
-                MaodouListRow(
-                    title = stringResource(R.string.developer_bots_entry),
-                    subtitle = stringResource(R.string.developer_bots_desc),
-                    leadingIcon = Icons.Outlined.SmartToy,
-                    onClick = onOpenDeveloperBots,
-                )
+                // lite 档自托管实例**没有** /api/bots 路由面 —— 能力位说不可用就不渲染入口，
+                // 否则用户点进去只能拿到 404（Round 310 记录的落差，此处按服务端 features 隐藏）。
+                if (com.maodouchat.network.ServerIdentity.current.collectAsState().value?.botFeaturesAvailable != false) {
+                    MaodouListRow(
+                        title = stringResource(R.string.developer_bots_entry),
+                        subtitle = stringResource(R.string.developer_bots_desc),
+                        leadingIcon = Icons.Outlined.SmartToy,
+                        onClick = onOpenDeveloperBots,
+                    )
+                }
                 MaodouListRow(
                     title = stringResource(R.string.general_about),
                     subtitle = stringResource(R.string.general_about_summary),
