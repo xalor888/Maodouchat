@@ -47,7 +47,7 @@ xml_tests() {  # $1 = 目录, 输出 "suites tests fails"
   python3 - "$1" <<'PYX'
 import glob, sys, xml.etree.ElementTree as ET
 d = sys.argv[1]
-ps = glob.glob(f'{d}/TEST-*.xml')
+ps = glob.glob(f'{d}/**/TEST-*.xml', recursive=True)
 t = f = 0
 for p in ps:
     r = ET.parse(p).getroot()
