@@ -182,6 +182,26 @@ def check_against_test_results() -> list[str]:
     else:
         _skip("string parity", "检查器没有输出计数")
 
+    # `/api/bot/*` 运行时条数（文档写 247）：直接数冻结快照里含 " /api/bot/" 的行
+    snap = ROOT / "server/src/test/kotlin/com/maodouchat/server/ApiRouteSurfaceSnapshot.kt"
+    if snap.exists():
+        bot_routes = sum(1 for line in snap.read_text(encoding="utf-8").splitlines() if " /api/bot/" in line)
+        _CHECKED.append("bot runtime routes")
+        claimed_bot: set[int] = set()
+        for _name, path in DOCS.items():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if any(m in line for m in ("当时", "历史", "此前", "曾 ", "baseline")):
+                    continue
+                for mm in re.finditer(r"`/api/bot/\*` \*\*(\d+) 条\*\*", line):
+                    claimed_bot.add(int(mm.group(1)))
+        for value in sorted(claimed_bot):
+            if value != bot_routes:
+                problems.append(
+                    f"`/api/bot/*` 运行时条数：文档写 {value}，实测 {bot_routes}（文档之间一致 ≠ 与现实一致）"
+                )
+    else:
+        _skip("bot runtime routes", "找不到冻结快照")
+
     # 三大重构文件的"当前行数"：**按文件名锚定**提取（同一行可能并排放三个指标，
     # 通用的 METRICS 机制会张冠李戴——第一版就是这么错的，报出"WebRTCManager 写了 570"）。
     for label, filename, search_dir in (
