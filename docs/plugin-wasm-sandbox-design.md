@@ -11,7 +11,12 @@
 > | 内存上限 | 模块声明初始页 > 上限即拒绝 | `module without a memory section is not blocked by the page cap` |
 > | CPU 上限 | 调用跑在单线程执行器、超时即中断 | `infinite loop is cut off by the wall clock budget` + `the spinning vm thread is actually stopped after a timeout` |
 >
-> **仍未做**：把沙箱接进插件清单/加载器与执行链（当前插件仍是声明式纯数据 + 签名校验）。
+> **仍未做**：把沙箱接进插件清单/加载器与执行链。
+>
+> **定位澄清（重要）**：这个内核是给**服务端**插件逻辑用的（例如规则过滤、webhook 变换这类
+> 跑在**服务端数据**上的计算）。它**不能**用来放开客户端插件的原生执行——本文 §1 的论证依然成立：
+> 客户端插件运行在**解密后的明文**上下文里，一旦能执行任意代码就能读全部会话内容，
+> 而 Android 上没有廉价的强隔离。**服务端沙箱化 ≠ 客户端可以运行代码**，两者不要混为一谈。
 
 
 > 状态：**设计稿，零实现**。当前插件体系是**声明式**的（纯数据清单 + 装饰规则，显式禁止 `script`/`code`/`eval`/`wasm`/`dex` 等键）。

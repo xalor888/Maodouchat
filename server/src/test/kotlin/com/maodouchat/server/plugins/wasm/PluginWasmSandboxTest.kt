@@ -113,4 +113,38 @@ class PluginWasmSandboxTest {
         }
         assertTrue(!alive, "超时后 Wasm 线程必须已结束（否则每次超时都泄漏一个占满 CPU 的线程）")
     }
+
+    // ---------- 策略层：把"安全参数"从可选入参变成不可绕过的上限 ----------
+
+    @Test
+    fun `policy clamps caller-supplied limits instead of trusting them`() {
+        val verdict = PluginWasmPolicy.vet(
+            moduleBytes = 1024,
+            requestedPages = 999_999,
+            requestedTimeoutMs = 999_999L,
+        )
+        assertTrue(verdict is PluginWasmPolicy.Verdict.Allowed, "应放行并夹紧：$verdict")
+        val limits = (verdict as PluginWasmPolicy.Verdict.Allowed).limits
+        assertEquals(PluginWasmPolicy.MAX_MEMORY_PAGES, limits.maxMemoryPages, "页数必须被夹到上限")
+        assertEquals(PluginWasmPolicy.MAX_TIMEOUT_MS, limits.timeoutMs, "超时必须被夹到上限")
+    }
+
+    @Test
+    fun `policy rejects an oversized module`() {
+        val verdict = PluginWasmPolicy.vet(moduleBytes = PluginWasmPolicy.MAX_MODULE_BYTES + 1)
+        assertTrue(verdict is PluginWasmPolicy.Verdict.Denied, "超大模块必须拒绝：$verdict")
+        val empty = PluginWasmPolicy.vet(moduleBytes = 0)
+        assertTrue(empty is PluginWasmPolicy.Verdict.Denied, "空模块必须拒绝：$empty")
+    }
+
+    @Test
+    fun `policy entry point always runs with no host imports`() {
+        // 策略入口不接受调用方传 imports，所以"忘了限制"这件事在类型上就不可能发生。
+        val ok = PluginWasmPolicy.run(addModule, "add", longArrayOf(20L, 22L))
+        assertTrue(ok is PluginWasmSandbox.Outcome.Ok, "纯计算应通过：$ok")
+        assertEquals(42L, (ok as PluginWasmSandbox.Outcome.Ok).results[0])
+
+        val denied = PluginWasmPolicy.run(importingModule, "noop")
+        assertTrue(denied is PluginWasmSandbox.Outcome.Rejected, "策略入口下导入一律被拒：$denied")
+    }
 }
