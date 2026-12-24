@@ -114,6 +114,19 @@
   | 消息 / 附件下载 | 双向拉黑查询 |
   | **频道帖子评论列表** | **本轮补上**：SQL `notInList`，且 `total` 与分页同条件 |
 
+- **封禁（`suspendedUntil`）审计方法与结论（Round 358）**——**第一次审错了**：我先按列名 grep `suspendedUntil`，
+  看到"消息发送 / 发动态 / 传附件 三个文件 0 处"就以为漏了。实际上封禁有**三条**执行路径，只 grep 列名会漏掉后两条：
+
+  | 机制 | 位置 | 覆盖 |
+  |---|---|---|
+  | `rejectIfSuspended(userRepo, userId)` | `RouteGuards.kt:18` | 直接调用点（频道评论、群管理、好友请求、poll 等）|
+  | `rejectIfMessageRestricted` / `rejectIfPostRestricted` | `RouteGuards.kt:40/48`，**内部先调 `rejectIfSuspended`** | 附件上传、动态发布/编辑/评论/点赞 |
+  | `MessageAdmissionPolicy`（服务层） | `messaging/v2/MessageAdmissionPolicy.kt:49` 检查 `suspendedUntil` | 消息发送（路由层确实没有守卫，但服务层拦得住）|
+
+  按**守卫函数名**重扫：**86 个调用点 / 51 个文件**，四个高影响写（消息、动态、评论、附件）全部覆盖。
+  **方法论教训**：审计横切规则要按**执行路径**枚举，而不是按列名 grep ——
+  这是本会话第五次踩到"提取器比现实窄"，只不过这次提取器是我临时敲的那条 grep。
+
 - **软删（`deletedAt`）逐表核对（Round 356）**——四张带软删的表，读路径都带过滤，无泄漏：
 
   | 表 / 面 | 核对结果 |
