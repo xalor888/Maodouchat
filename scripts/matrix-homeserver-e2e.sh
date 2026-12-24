@@ -52,8 +52,11 @@ for _ in $(seq 1 45); do
 done
 [[ "$code" == "200" ]] && ok "Synapse 在 127.0.0.1:$PORT 就绪" || { bad "Synapse 未就绪"; exit 2; }
 
+# 用户名必须**每次唯一**：容器数据存在具名卷里，固定名字第二次跑就会 `M_USER_IN_USE`，
+# 于是"注册开放"这条检查会假失败（本轮真实踩到）。
+PROBE="e2e_probe_$(date +%s)_$$"
 REG=$(curl -s -X POST -H 'Content-Type: application/json' \
-  -d '{"username":"e2e_probe","password":"e2e_probe_pass","auth":{"type":"m.login.dummy"}}' \
+  -d "{\"username\":\"$PROBE\",\"password\":\"e2e_probe_pass\",\"auth\":{\"type\":\"m.login.dummy\"}}" \
   "http://127.0.0.1:$PORT/_matrix/client/v3/register" || true)
 if grep -q access_token <<<"$REG"; then ok "注册开放（拿到 access_token）"; else bad "注册被拒绝：${REG:0:120}"; fi
 

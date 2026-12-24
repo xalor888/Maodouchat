@@ -98,9 +98,18 @@ device_ready() {
   command -v adb >/dev/null 2>&1 || return 1
   timeout 10 adb get-state 2>/dev/null | grep -q '^device$'
 }
+# 设备阶段的结果目录会被**下一个设备阶段覆盖**（都写 app/build/outputs/androidTest-results/connected），
+# 于是"前一个阶段失败了但看不到是哪条用例"——本轮真实踩到。所以每个阶段跑完先**快照 + 摘要**。
+snapshot_device_results() {  # $1 = 标签
+  local dst="/tmp/verify-all.device-$1"
+  rm -rf "$dst"; mkdir -p "$dst"
+  cp -R app/build/outputs/androidTest-results/connected/* "$dst"/ 2>/dev/null || true
+  require_xml "$dst" 1 "$1" || return 1
+}
 s_device_ui()   {
   device_ready || return 3
-  ./gradlew :app:connectedDebugAndroidTest --console=plain -q $GRADLE_EXTRA
+  ./gradlew :app:connectedDebugAndroidTest --console=plain -q $GRADLE_EXTRA || { snapshot_device_results instrumented-ui && return 1; }
+  snapshot_device_results instrumented-ui
 }
 s_device_e2e()  {
   device_ready || return 3
