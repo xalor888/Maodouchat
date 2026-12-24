@@ -147,6 +147,14 @@ jobs:
         run: ../gradlew compileKotlin test --no-daemon --console=plain
         working-directory: server
 
+      # **在 CI 里也做"文档 vs 现实"对账**：`check-doc-consistency.py` 的 14 项对账里
+      # 有 5 项要读 JUnit XML，而独立的 `docs-consistency` job 是纯 checkout、没有产物，
+      # 那几项在那里只会"跳过"。放在测试跑完之后这一步，server 侧的指标就是真对账。
+      # （app 的指标要等 android job，那边同样加了这一步。）
+      - name: Verify acceptance docs match real server test results
+        run: python3 scripts/check-doc-consistency.py
+        working-directory: .
+
       # 失败时把 JUnit XML 拿上来：`BUILD FAILED` 只给出「类名 > 用例名 + 行号」，
       # 拿不到断言消息；偶发红的归因（哪个 expect、实际状态码/响应体）必须看 XML。
       # 绿的时候也保留（体积很小），便于逐用例核对数量，与 postgres 结果同样的口径。
@@ -333,6 +341,10 @@ jobs:
 
       - name: Compile and test Android
         run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon --console=plain
+
+      # 同 server job：在 app 单测产物就位后做一次"文档 vs 现实"对账（app/core 两项指标在这里才是真对账）。
+      - name: Verify acceptance docs match real app test results
+        run: python3 scripts/check-doc-consistency.py
 
       - name: Architecture check (A01 module dependency gate)
         run: ./gradlew checkArchitecture --no-daemon --console=plain
