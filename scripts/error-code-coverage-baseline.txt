@@ -4,6 +4,11 @@
 #  - 这一行不该成为"以后都不用测"的许可证。新增 code 若进不来这里，就必须有测试引用；
 #  - 给某个 code 补了测试后，它会变成"过期"并让检查失败——届时请从本文件删掉它；
 #  - 若确认某个 code 永远不需要测试（例如纯内部信号的透传码），在本行后写 `| 理由`。
+#
+# 注意：错误码有两种写法——命名参数 `code = "X"` 与**位置参数** `Rejected(status, msg, "X")`。
+# 第一版提取只认前者，漏了一整类（`CALL_SIGNAL_STALE`、`SENDER_MUTED` 等都是位置参数传的），
+# 于是把 8 个真实存在的码当成"不存在"，也让客户端那侧看起来像在比较"服务端从不发出的码"。
+# 现在两种写法都提取；下面这批就是补提后新暴露出来的协议校验码。
 
 BOT_UNAVAILABLE
 CHANNEL_NOT_MEMBER
@@ -24,3 +29,12 @@ METRICS_UNAUTHORIZED
 OIDC_TOTP_REQUIRED
 REMOTE_INBOX_UNRESOLVED
 WS_RATE_LIMITED
+INVALID_ACK
+INVALID_CONVERSATION_ID
+INVALID_PROTOCOL_MESSAGE
+INVALID_SYNC_ACK
+INVALID_SYNC_CURSOR
+PAYLOAD_TOO_LARGE
+SENDER_RESTRICTED
+
+SENDER_MUTED

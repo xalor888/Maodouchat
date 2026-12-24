@@ -32,13 +32,33 @@ TEST_ROOTS = [
     ROOT / "domain",
 ]
 
+# 命名参数形式：code = "X"
 CODE_RE = re.compile(r'code\s*=\s*"([A-Z][A-Z0-9_]{2,})"')
+
+# **位置参数形式**也必须算进来：`Rejected(status, message, "CALL_SIGNAL_STALE")` 这类写法
+# 在仓库里很常见。第一版只抓 `code = "X"`，于是把 `CALL_SIGNAL_STALE` / `CALL_INVITE_RATE_LIMITED`
+# 误判成"客户端在比较一个服务端从不发出的码"——**统计口径漏了一整个构造方式**。
+POSITIONAL_CTORS = ("Rejected(", "ErrorResponse(", "sendError(", "Problem(", "ApiError(")
+UPPER_LITERAL_RE = re.compile(r'"([A-Z][A-Z0-9_]{2,})"')
 
 
 def main() -> int:
     codes: set[str] = set()
     for p in SERVER.rglob("*.kt"):
-        codes |= set(CODE_RE.findall(p.read_text(encoding="utf-8")))
+        src = p.read_text(encoding="utf-8")
+        codes |= set(CODE_RE.findall(src))
+        for ctor in POSITIONAL_CTORS:
+            for m in re.finditer(re.escape(ctor), src):
+                depth, i = 0, m.end() - 1
+                while i < len(src):
+                    if src[i] == "(":
+                        depth += 1
+                    elif src[i] == ")":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    i += 1
+                codes |= set(UPPER_LITERAL_RE.findall(src[m.end():i]))
 
     test_text = ""
     for root in TEST_ROOTS:
