@@ -79,6 +79,16 @@ CLEANUP+=("$TMP_BROKEN")
 expect_red "脚本语法检查" python3 scripts/check-script-syntax.py
 rm -f "$TMP_BROKEN"
 
+echo "[liveness] 报告快照新鲜度"
+cp docs/rescue-final-report.md /tmp/liveness-report.bak
+python3 - <<'PYX'
+import pathlib, re
+p = pathlib.Path('docs/rescue-final-report.md'); s = p.read_text(encoding='utf-8')
+p.write_text(re.sub(r'HEAD\s*`[0-9a-f]{7,40}`', 'HEAD `0000000`', s, count=1), encoding='utf-8')
+PYX
+expect_red "报告快照新鲜度" python3 scripts/check-doc-snapshot-freshness.py
+cp /tmp/liveness-report.bak docs/rescue-final-report.md
+
 echo "[liveness] 文档路径引用检查"
 cp docs/rescue-acceptance-matrix.md /tmp/liveness-matrix2.bak
 printf '\n- 见 `scripts/__liveness_missing_path.sh`\n' >> docs/rescue-acceptance-matrix.md

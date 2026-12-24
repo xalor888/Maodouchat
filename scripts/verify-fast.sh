@@ -186,6 +186,14 @@ else
   printf '  FAIL  文档引用了不存在的仓库路径：\n%s\n' "$dp_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 报告快照新鲜度"
+# 最终报告头部写着"快照 HEAD xxxxx"，本会话发现它还停在 300+ 提交之前——打开第一屏就在说谎。
+if sf_out=$(python3 scripts/check-doc-snapshot-freshness.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$sf_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  %s\n' "$sf_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
