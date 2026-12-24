@@ -53,6 +53,10 @@ internal fun Route.configureChannelPostCommentRoutes(
 ) {
     authenticate("auth-jwt") {
         post("/api/channels/{channelId}/posts/{postId}/comments") {
+            // 维护态拦截：与同文件的 PUT/DELETE 保持一致。
+            // 早先只有后两者有，于是"维护中"依然能**新建**评论（写），只是不能改/删——
+            // 这种不一致比"全都拦"或"全都不拦"更难解释，也让维护模式失去意义。
+            if (call.rejectIfMaintenance()) return@post
             val userId = call.requireUserId()
             if (call.rejectIfSuspended(userRepo, userId)) return@post
             if (!rateLimiter.acquire("post-comment:$userId", maxPerMinute = POST_COMMENT_RATE_LIMIT_PER_MIN)) {
