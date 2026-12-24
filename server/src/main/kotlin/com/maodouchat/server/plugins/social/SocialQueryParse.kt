@@ -6,9 +6,15 @@ import io.ktor.http.Parameters
 internal fun parseSocialFeedBefore(params: Parameters): Long? =
     params["before"]?.toLongOrNull()
 
-// 群玩法（签到榜/接龙/PK/投票同步）的 limit：无钳制，缺省/非法回默认，沿用原语义。
+/**
+ * 群玩法（签到榜/接龙/PK/投票同步）的 limit。
+ *
+ * 早期这里**不钳制**，靠四个下游仓储各自 `.limit(limit.coerceIn(1, 100))` 兜住 —— 确实兜住了，
+ * 但那意味着"新加一个消费方时忘了钳制"就会直接吃 `?limit=1000000`。四个调用点无一例外都钳到
+ * 同一个区间 1..100，所以在这里钳一次**不改变任何现有行为**，只是把"每个下游都要记得"换成"源头就安全"。
+ */
 internal fun parseGroupPlayLimit(params: Parameters, defaultLimit: Int = 30): Int =
-    params["limit"]?.toIntOrNull() ?: defaultLimit
+    (params["limit"]?.toIntOrNull() ?: defaultLimit).coerceIn(1, 100)
 
 // 好友请求列表（incoming/outgoing）的 status：两处内联都是缺键回 "PENDING"，空串原样透传。
 internal fun parseFriendRequestStatus(params: Parameters): String =
