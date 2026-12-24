@@ -21,7 +21,7 @@
 | 功能 | lite 档 `/api/bots` 不存在，客户端却无条件渲染「我的机器人」 | 点进去 404 → 下发能力位 + 客户端据此隐藏（`shouldShowBotEntry` 三分支单测）|
 | 隐私 | **频道帖子评论不按"双向拉黑"过滤**，而动态 feed / 动态评论 / 动态详情 / 事件扇出 / 群玩法读 / 消息附件**六个面都过滤** | 拉黑后仍能看到对方评论 → 补过滤，**分页与 `total` 同条件**（只过滤列表会造出"显示 2 条、列出 1 条"），用例做变异验证 |
 
-**新增的机器闸门**（`verify-fast.sh` → **19 项**；另有 **8 例**闸门活性自检，每例都"注入违规必须变红"）：
+**新增的机器闸门**（`verify-fast.sh` → **20 项**；另有 **8 例**闸门活性自检，每例都"注入违规必须变红"）：
 写端点限流棘轮、错误码测试覆盖棘轮、shell 变量花括号、辅助脚本语法、请求体限量、文档引用的仓库路径、报告快照新鲜度。
 
 **文档不再"自己证明自己"**：`check-doc-consistency.py` 除交叉比对外，还把 **9 个口径直接与产物/源码对账**——
@@ -137,7 +137,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 >
 > | 阶段 | 结果 |
 > |---|---|
-> | 快检 19 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
+> | 快检 20 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
 > | 服务端全量（两桶） | **1452 + 155 = 1607 / 0** |
 > | 客户端四模块 | **core 1459 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
@@ -154,7 +154,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-bash scripts/verify-fast.sh                 # 19 项结构性不变量 → 19 PASS / 0 FAIL
+bash scripts/verify-fast.sh                 # 20 项结构性不变量 → 19 PASS / 0 FAIL
 cd server && ../gradlew test testSharedJvm  # 1607 / 0 fail（两桶：368+36 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3184 = 3184

@@ -89,6 +89,13 @@ PYX
 expect_red "报告快照新鲜度" python3 scripts/check-doc-snapshot-freshness.py
 cp /tmp/liveness-report.bak docs/rescue-final-report.md
 
+echo "[liveness] 忽略测试的理由检查"
+TMP_IGN="server/src/test/kotlin/__LivenessBareIgnoreTest.kt"
+printf 'package com.maodouchat.liveness\nimport org.junit.Ignore\nclass L {\n    @Ignore\n    fun x() {}\n}\n' > "$TMP_IGN"
+CLEANUP+=("$TMP_IGN")
+expect_red "忽略测试理由检查" python3 scripts/check-ignored-tests-have-reasons.py
+rm -f "$TMP_IGN"
+
 echo "[liveness] 文档路径引用检查"
 cp docs/rescue-acceptance-matrix.md /tmp/liveness-matrix2.bak
 printf '\n- 见 `scripts/__liveness_missing_path.sh`\n' >> docs/rescue-acceptance-matrix.md

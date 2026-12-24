@@ -194,6 +194,13 @@ else
   printf '  FAIL  %s\n' "$sf_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 被忽略的测试必须写明理由"
+if ig_out=$(python3 scripts/check-ignored-tests-have-reasons.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$ig_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  %s\n' "$ig_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

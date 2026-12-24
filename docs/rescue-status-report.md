@@ -41,7 +41,7 @@
 | 范围 | 命令 |
 |---|---|
 | 全量 14 阶段（推荐） | `bash scripts/verify-all.sh`（设备/容器相关的阶段没条件时自动 SKIP） |
-| 快检 19 项不变量 | `bash scripts/verify-fast.sh` |
+| 快检 20 项不变量 | `bash scripts/verify-fast.sh` |
 | 服务端两桶 | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" cd server && ../gradlew postgresIntegrationTest` |
 | 真实 Redis | `bash scripts/redis-integration.sh` |
