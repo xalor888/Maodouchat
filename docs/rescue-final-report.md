@@ -92,6 +92,25 @@ bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpa
 cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 ```
 
+**设备/容器侧的验证（都是"环境受限"结论被证伪后新增的可复跑脚本）**：
+
+```bash
+# ① 真机 UI 冒烟：本机有 emulator + 4 个 AVD（kd2/kd3/matrixshots/test）
+~/Library/Android/sdk/emulator/emulator -avd kd2 -no-window -no-audio -no-snapshot &
+./gradlew :app:connectedDebugAndroidTest          # 350 / 0（56 skip 是 e2e 的 Assume 门控）
+bash scripts/two-device-http-e2e.sh               # 真客户端 ↔ 真服务端：54 / 0
+
+# ② OIDC「浏览器 → App 回跳」（模拟器内 Chrome 收 302 后跨应用拉起 App）
+bash scripts/oidc-browser-handoff-e2e.sh          # 7 个 ok + PASS
+
+# ③ Matrix 真 homeserver E2EE（colima + docker + Synapse + adb reverse）
+colima start && bash scripts/matrix-homeserver-e2e.sh   # 7 用例 / 0 失败 / 2 跳过（@Ignore：上游 FFI 缺口）
+
+# ④ lite 单容器真部署（仓库自带 compose）
+cd server && ../gradlew installDist && cd ..
+colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS
+```
+
 ## 7. 协作与验证纪律（本轮踩坑后固化）
 
 本节记录**执行层面的规则**，目的是让后续复用这份仓库的人（或下一轮 agent）不再重复同样的浪费与误判。
