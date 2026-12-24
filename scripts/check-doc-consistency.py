@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -128,6 +129,51 @@ def check_against_test_results() -> list[str]:
         ("app tests", ["app/build/test-results/testDebugUnitTest"]),
         ("core tests", ["core/model/build/test-results/test"]),
     ]
+
+    def _claimed(metric: str) -> set[int]:
+        """把文档里该指标出现的所有取值收集出来（跳过历史语境行与组合行）。"""
+        values: set[int] = set()
+        for _name, path in DOCS.items():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if any(marker in line for marker in ("当时", "历史", "此前", "曾 ", "baseline")):
+                    continue
+                if len(re.findall(r"\*\*\d+ (?:tests|断言)", line)) > 1:
+                    continue
+                for label_re, value_re in METRICS[metric]:
+                    if re.search(label_re, line):
+                        m = re.search(value_re, line)
+                        if m:
+                            values.add(int(m.group(1)))
+        return values
+
+    def _report(metric: str, actual: int) -> None:
+        for value in sorted(_claimed(metric)):
+            if value != actual:
+                problems.append(
+                    f"{metric}：文档写 {value}，但实测是 {actual}（文档之间一致 ≠ 与现实一致）"
+                )
+
+    # 字符串 parity：直接跑检查器，解析 `zh=N`
+    parity = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/check-string-parity.py")],
+        capture_output=True, text=True, cwd=ROOT,
+    )
+    m = re.search(r"zh=(\d+)", parity.stdout + parity.stderr)
+    if m:
+        _report("string parity", int(m.group(1)))
+    else:
+        print("[doc-consistency] 跳过 string parity 对账：检查器没有输出计数", file=sys.stderr)
+
+    # /api 运行时路由：冻结快照的条目数
+    snapshot = ROOT / "server/src/test/kotlin/com/maodouchat/server/ApiRouteSurfaceSnapshot.kt"
+    if snapshot.exists():
+        count = sum(
+            1 for line in snapshot.read_text(encoding="utf-8").splitlines()
+            if re.match(r'^\s{4}"', line)
+        )
+        _report("api runtime routes", count)
+    else:
+        print("[doc-consistency] 跳过 api runtime routes 对账：找不到冻结快照", file=sys.stderr)
     for metric, dirs in targets:
         existing = [d for d in dirs if (ROOT / d).is_dir()]
         if not existing:
@@ -145,22 +191,7 @@ def check_against_test_results() -> list[str]:
             print(f"[doc-consistency] 跳过 {metric} 对账：XML 里没有用例", file=sys.stderr)
             continue
 
-        claimed: set[int] = set()
-        for _name, path in DOCS.items():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if any(marker in line for marker in ("当时", "历史", "此前", "曾 ", "baseline")):
-                    continue
-                for label_re, value_re in METRICS[metric]:
-                    if re.search(label_re, line):
-                        m = re.search(value_re, line)
-                        if m:
-                            claimed.add(int(m.group(1)))
-        for value in sorted(claimed):
-            if value != actual:
-                problems.append(
-                    f"{metric}：文档写 {value}，但 build/test-results 里实际是 {actual}"
-                    "（文档之间一致 ≠ 与现实一致）"
-                )
+        _report(metric, actual)
     return problems
 
 

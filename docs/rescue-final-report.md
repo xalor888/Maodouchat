@@ -65,7 +65,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail**（Round 230 复跑） |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip**（Round 230 复跑；skip 为需真实 homeserver 的 opt-in 用例） |
 | app | `./gradlew :app:testDebugUnitTest` | **550 suites / 6400 tests / 0 fail / 1 skip**（Round 244 复跑） |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3181 en=3181 only_zh=0 only_en=0`（Round 146，含 plurals） |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3184 en=3184 only_zh=0 only_en=0`（Round 146，含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；**Round 237 在 B1 二十六片 + 两张新表 + 启动装配之后复跑，仍 51/0**） |
 | 自包含产物 | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` | 236MB app-image（内置 JRE），4 行 PASS |
 | 路由不变量 | `ServerAuthzSurfaceRouteTest` / `ApiRouteSetInvarianceTest` / `NonApiSurfaceRouteInvarianceTest` / `RouteRegistrySplitTest` | `/api` 运行时 **595**、源码字面量 **242**、非 `/api` 公开面 **54**、注册表拆分 6/6 全绿（Round 227 / 233 复跑） |
@@ -153,7 +153,7 @@ cd /Users/xalor/Documents/Maodouchat
 bash scripts/verify-fast.sh                 # 19 项结构性不变量 → 19 PASS / 0 FAIL
 cd server && ../gradlew test testSharedJvm  # 1607 / 0 fail（两桶：368+36 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
-python3 scripts/check-string-parity.py      # 3181 = 3181
+python3 scripts/check-string-parity.py      # 3184 = 3184
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
 bash scripts/redis-integration.sh           # 1 PASS
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
@@ -241,5 +241,5 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | server / app / core / domain / matrix | **1607 / 6400 / 1459 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **11 项全 PASS**（已接入 CI `fast-verify` job） |
-| 字符串 parity | **3181 = 3181**（含 plurals） |
+| 字符串 parity | **3184 = 3184**（含 plurals） |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |
