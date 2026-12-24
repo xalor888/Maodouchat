@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| cfbbf8bef | **复核必需缺陷 #7 的"新鲜证据"：真 PostgreSQL 与真 Redis 各重跑一次**——复核明确要求"不要把已经存在实现或测试通过直接当作完成"，所以我这轮不引用旧数字，而是**当场重跑**：真 PG 16（本机 5432）`postgresIntegrationTest` → **26 suites / 73 tests / 0 fail**；真 Redis（临时起 `redis-server :6379`，跑完 `shutdown nosave` 关掉）`redisIntegrationTest` → **1 suite / 1 test / 0 fail**。**过程中有个值得记的插曲**：Redis 那一条第一次是 **FAILED**，报 `Unable to connect to 127.0.0.1:6379`——因为 Redis 进程当时没在跑。这类失败**看起来像代码回归，实际是环境没就绪**；如果直接把它记成"测试挂了"或反过来"跳过不跑"，都不会得到真结论。正确做法是：**把依赖起起来、重跑、再关掉**，并在记录里写明这一步。 |
 | e3d4e99f0 | **全量回归：1574 / 0**（`canDelete` 降级留痕之后）——`test` **362 suites / 1422 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。数字未变。改动只在 `runCatching` 上加了 `onFailure`，控制流不变；跑全量确认没有测试依赖"异常被完全吞掉"。 |
 | 0d2a92171 | **本轮最后一处静默降级：`canDelete` 查库失败时不留痕**——列表路由里 `runCatching { commentAudience(...).moderators }.getOrDefault(emptySet())`：**降级方向是对的**（失败时"谁都不能删"，比对所有人放行安全），但**失败什么都不记**。后果：管理员突然发现删除按钮消失，日志里一片安静——与 Round 274 修过的通知分支是同一类。补 `.onFailure { warn(...) }`，日志明确写出"canDelete 降级为 false"，让现象与原因能对上。20/20 绿（4m12s）。**这条也把本文件的三处 `runCatching` 收敛成"要么带 onFailure、要么是可选的逐项解析"**：92 行（通知）已有、124 行（单个用户名解析，失败即跳过属预期）、183 行（本次补上）。 |
 | 74be2614d | **全量回归：1574 / 0**（`trustProxyHeaders` 惰性化之后）——`test` **362 suites / 1422 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。数字未变。**这次全量的针对性**：把 `get()` 换成 `by lazy` 会改变"什么时候读环境变量"——如果任何测试在类初始化之后才用 `System.setProperty` 覆盖 `TRUST_PROXY_HEADERS`，就会看到冻结值。0 失败即确认没有这种用法（此前已 grep 确认 0 处）。 |
