@@ -9,7 +9,10 @@
 #      deploy/docker-compose.selfhost.yml（Caddy + PostgreSQL 16 + Server）。
 #   3. SERVER_PROFILE=lite 会关闭主管理后台（/admin/*）、开发者平台
 #      （/api/developer/*、/api/developer-account/*）及机器人路由面
-#      （/api/bot/* 与 bot 用户路由），仅保留核心 IM/E2EE/频道/隐私/OIDC/附件等。
+#      （/api/bot/*、/api/bots 与 bot 用户路由），仅保留核心 IM/E2EE/频道（含讨论群与评论）/隐私/OIDC/附件等。
+#      **客户端注意**：Android App 的设置页目前**会**显示「我的机器人」入口，
+#      在 lite 实例上点进去会得到 404（服务端确实没注册该面）。这是已知的 UX 落差，
+#      不是故障；若要彻底消除，需要服务端在某个 lite 可用的端点里公布能力位、客户端据此隐藏入口。
 #   4. 本文件直接映射 8080 端口（无内置 TLS）。公网部署建议自行置于
 #      TLS 反向代理（Caddy/Nginx/Cloudflare Tunnel）之后，并令 BASE_URL=https://...。
 #      注意：APP_ENV=production 时 ServerConfig.validate() 会强制校验 BASE_URL 必须以 https:// 开头。
