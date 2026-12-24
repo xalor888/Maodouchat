@@ -60,6 +60,18 @@ CLEANUP+=("$TMP_CODE")
 expect_red "错误码棘轮" python3 scripts/check-error-code-coverage.py
 rm -f "$TMP_CODE"
 
+echo "[liveness] 请求体限量检查"
+TMP_BODY="server/src/main/kotlin/com/maodouchat/server/plugins/__LivenessProbeBody.kt"
+cat > "$TMP_BODY" <<'KT'
+package com.maodouchat.server.plugins
+// 活性探针：用无界方式读请求体，检查器必须报它。
+internal suspend fun livenessProbeBody(call: io.ktor.server.application.ApplicationCall) =
+    call.receiveText()
+KT
+CLEANUP+=("$TMP_BODY")
+expect_red "请求体限量检查" python3 scripts/check-unbounded-body-reads.py
+rm -f "$TMP_BODY"
+
 echo "[liveness] shell 变量花括号检查"
 TMP_SH="scripts/__liveness_probe.sh"
 # 探针内容用 printf 拼出来：如果在**本文件里**直接写出那个隐患，检查器会先在本文件上报错

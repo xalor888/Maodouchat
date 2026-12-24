@@ -160,6 +160,14 @@ else
   printf '  FAIL  shell 脚本存在 $VAR+全角标点隐患：\n%s\n' "$sh_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 请求体读取限量"
+# 全局体积拦截只看 Content-Length，chunked 请求可绕过；真正的防线是"读的时候限量"。
+if br_out=$(python3 scripts/check-unbounded-body-reads.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$br_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  出现无界请求体读取：\n%s\n' "$br_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
