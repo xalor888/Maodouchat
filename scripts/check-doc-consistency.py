@@ -11,6 +11,15 @@
 """
 from __future__ import annotations
 
+# 被跳过的现实对账项（没有测试产物/找不到文件时）。它们意味着"这次验得比平时少"，
+# 必须在最终结论里**显式报出来**——否则 CI 上看不出覆盖面缩水。
+_SKIPPED: list[str] = []
+
+
+def _skip(name: str, reason: str) -> None:
+    _SKIPPED.append(f"{name}（{reason}）")
+    print(f"[doc-consistency] 跳过 {name} 对账：{reason}", file=sys.stderr)
+
 import re
 import subprocess
 import sys
@@ -168,7 +177,7 @@ def check_against_test_results() -> list[str]:
     if m:
         _report("string parity", int(m.group(1)))
     else:
-        print("[doc-consistency] 跳过 string parity 对账：检查器没有输出计数", file=sys.stderr)
+        _skip("string parity", "检查器没有输出计数")
 
     # 三大重构文件的"当前行数"：**按文件名锚定**提取（同一行可能并排放三个指标，
     # 通用的 METRICS 机制会张冠李戴——第一版就是这么错的，报出"WebRTCManager 写了 570"）。
@@ -179,7 +188,7 @@ def check_against_test_results() -> list[str]:
     ):
         found = list(search_dir.rglob(filename))
         if not found:
-            print(f"[doc-consistency] 跳过 {label} 行数对账：找不到 {filename}", file=sys.stderr)
+            _skip(f"{label} 行数", f"找不到 {filename}")
             continue
         actual_lines = len(found[0].read_text(encoding="utf-8").splitlines())
         # `ChatDetailViewModel` 631→**570**  或  `WebRTCManager` 1189→395
@@ -215,7 +224,7 @@ def check_against_test_results() -> list[str]:
         mh = re.search(r"HEAD\s*`([0-9a-f]{7,40})`", report_head.read_text(encoding="utf-8")[:4000])
         snapshot = mh.group(1) if mh else None
     if not snapshot:
-        print("[doc-consistency] 跳过 Net LOC 对账：报告头部没有快照 HEAD", file=sys.stderr)
+        _skip("Net LOC", "报告头部没有快照 HEAD")
         snapshot = None
     diff = subprocess.run(
         ["git", "diff", "--shortstat", f"802e09dc0..{snapshot or 'HEAD'}"],
@@ -236,14 +245,14 @@ def check_against_test_results() -> list[str]:
                     "（文档之间一致 ≠ 与现实一致）"
                 )
     else:
-        print("[doc-consistency] 跳过 Net LOC 对账：git diff 没有输出", file=sys.stderr)
+        _skip("Net LOC", "git diff 没有输出")
 
     # bot/routes 手写装配文件：直接数磁盘
     bot_routes = ROOT / "server/src/main/kotlin/com/maodouchat/server/plugins/bot/routes"
     if bot_routes.is_dir():
         _report("bot route files", len(list(bot_routes.glob("*.kt"))))
     else:
-        print("[doc-consistency] 跳过 bot route files 对账：目录不存在", file=sys.stderr)
+        _skip("bot route files", "目录不存在")
 
     # 非 /api 公开面：冻结集合的条目数（`FROZEN_NON_API_ROUTES`）
     non_api = ROOT / "server/src/test/kotlin/com/maodouchat/server/NonApiSurfaceRouteInvarianceTest.kt"
@@ -256,9 +265,9 @@ def check_against_test_results() -> list[str]:
             block = tail[: end if end > 0 else len(tail)]
             _report("non-api surface", len(re.findall(r'^\s+"', block, re.MULTILINE)))
         else:
-            print("[doc-consistency] 跳过 non-api surface 对账：找不到冻结集合", file=sys.stderr)
+            _skip("non-api surface", "找不到冻结集合")
     else:
-        print("[doc-consistency] 跳过 non-api surface 对账：找不到该测试文件", file=sys.stderr)
+        _skip("non-api surface", "找不到该测试文件")
 
     # /api 运行时路由：冻结快照的条目数
     snapshot = ROOT / "server/src/test/kotlin/com/maodouchat/server/ApiRouteSurfaceSnapshot.kt"
@@ -269,11 +278,11 @@ def check_against_test_results() -> list[str]:
         )
         _report("api runtime routes", count)
     else:
-        print("[doc-consistency] 跳过 api runtime routes 对账：找不到冻结快照", file=sys.stderr)
+        _skip("api runtime routes", "找不到冻结快照")
     for metric, dirs in targets:
         existing = [d for d in dirs if (ROOT / d).is_dir()]
         if not existing:
-            print(f"[doc-consistency] 跳过 {metric} 对账：没有测试结果目录", file=sys.stderr)
+            _skip(metric, "没有测试结果目录")
             continue
         actual = 0
         for d in existing:
@@ -284,7 +293,7 @@ def check_against_test_results() -> list[str]:
                     continue
                 actual += int(root.get("tests", 0))
         if actual == 0:
-            print(f"[doc-consistency] 跳过 {metric} 对账：XML 里没有用例", file=sys.stderr)
+            _skip(metric, "XML 里没有用例")
             continue
 
         _report(metric, actual)
@@ -385,7 +394,11 @@ def main() -> int:
             print(f"FAIL: {f}", file=sys.stderr)
         print("[doc-consistency] 有未通过项", file=sys.stderr)
         return 1
-    print("[doc-consistency] 全部通过")
+    if _SKIPPED:
+        print(f"[doc-consistency] 全部通过（交叉核对全绿；现实对账**跳过了 {len(_SKIPPED)} 项**："
+              + "、".join(_SKIPPED) + "）")
+    else:
+        print("[doc-consistency] 全部通过（含全部现实对账，无跳过）")
     return 0
 
 
