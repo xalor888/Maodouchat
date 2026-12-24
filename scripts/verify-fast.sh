@@ -143,6 +143,14 @@ else
   printf '  FAIL  出现未登记的无限流写端点：\n%s\n' "$lim_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 错误码测试覆盖棘轮"
+# 错误码是对外契约（客户端按 code 分支）。新 code 没有测试引用即失败，除非在基线里显式登记。
+if ec_out=$(python3 scripts/check-error-code-coverage.py 2>&1); then
+  printf '  PASS  错误码覆盖棘轮未松动（%s）\n' "$(printf '%s' "$ec_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  出现无测试引用的新错误码：\n%s\n' "$ec_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
