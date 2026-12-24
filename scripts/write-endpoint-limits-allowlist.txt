@@ -22,3 +22,5 @@ plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/announcement|�
 plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/name|群管动作，需管理员权限；一次改名产生 1 条服务消息（扇出=1）
 plugins/group/GroupAdminProfileTextRoutes.kt|/api/chats/{chatId}/username|群管动作，需管理员权限；一次改名产生 1 条服务消息（扇出=1）
 plugins/signal/SignalKeyDeviceManageRoutes.kt|/api/keys/devices/{deviceId}/name|自身设备改名，单行写入，无扇出
+plugins/UserTagCrudRoutes.kt|/api/admin/user-tags|管理后台动作，需管理员权限；单行写入，无扇出
+plugins/UserTagCrudRoutes.kt|/api/admin/user-tags/{id}|管理后台动作，需管理员权限；单行写入，无扇出

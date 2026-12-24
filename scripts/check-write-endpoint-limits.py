@@ -24,8 +24,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "server/src/main/kotlin"
 ALLOWLIST = ROOT / "scripts/write-endpoint-limits-allowlist.txt"
 
-ROUTE_RE = re.compile(r'\b(post|put|delete)\s*\(\s*"(/api[^"]*)"\s*\)\s*\{')
-NEXT_ROUTE_RE = re.compile(r'\n\s*(post|put|delete|get)\s*\(\s*"')
+# 路由声明有两种形态，第一版只认第一种，于是**漏掉了所有嵌套声明**
+# （`route("/api/v2") { post("/messages") }` 里的 `post` 路径不带 /api，正则直接跳过；
+#   仓库里有 11 处 `route("/api...")` 前缀）。这里改成按行扫描 + 维护 route 前缀栈。
+METHOD_RE = re.compile(r'\b(post|put|delete|patch)\s*\(\s*"([^"]*)"')
+ROUTE_PREFIX_RE = re.compile(r'\broute\s*\(\s*"([^"]*)"\s*\)\s*\{')
+NEXT_ROUTE_RE = re.compile(r'\n\s*(post|put|delete|patch|get)\s*\(\s*"')
 LIMITER_RE = re.compile(r"rateLimit|acquire\(|RateLimiter")
 WRITES_RE = re.compile(
     r"insert|update|recordEvent|sendMail|sendCode|deliver|enqueue|create\w*\(|deleteWhere|upsert"
@@ -36,14 +40,30 @@ def scan() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for path in sorted(SRC.rglob("*.kt")):
         src = path.read_text(encoding="utf-8")
-        for m in ROUTE_RE.finditer(src):
-            start = m.end()
-            nxt = NEXT_ROUTE_RE.search(src, start)
-            seg = src[start: nxt.start() if nxt else start + 4000]
-            if LIMITER_RE.search(seg) or not WRITES_RE.search(seg):
-                continue
-            rel = str(path.relative_to(ROOT / "server/src/main/kotlin/com/maodouchat/server"))
-            found.append((rel, m.group(2)))
+        depth = 0
+        prefix_stack: list[tuple[int, str]] = []  # (进入该 route 块时的 depth, 前缀)
+        pos = 0
+        for line in src.split("\n"):
+            pm = ROUTE_PREFIX_RE.search(line)
+            if pm:
+                prefix_stack.append((depth, pm.group(1)))
+            merged = "".join(p for _, p in prefix_stack)
+            for m in METHOD_RE.finditer(line):
+                verb, sub = m.group(1), m.group(2)
+                full = (merged + sub) if sub.startswith("/") else sub
+                if not full.startswith("/api"):
+                    continue
+                start = pos + m.end()
+                nxt = NEXT_ROUTE_RE.search(src, start)
+                seg = src[start: nxt.start() if nxt else start + 4000]
+                if LIMITER_RE.search(seg) or not WRITES_RE.search(seg):
+                    continue
+                rel = str(path.relative_to(ROOT / "server/src/main/kotlin/com/maodouchat/server"))
+                found.append((rel, full))
+            depth += line.count("{") - line.count("}")
+            while prefix_stack and depth < prefix_stack[-1][0]:
+                prefix_stack.pop()
+            pos += len(line) + 1
     return found
 
 
