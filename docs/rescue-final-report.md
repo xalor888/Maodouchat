@@ -117,6 +117,19 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**未做**：接进插件清单与执行链 |
 | 真机 OIDC / UI 冒烟（C1/C2） | ✅ **已在模拟器完成**（本机**有** emulator + 4 个 AVD，此前"无模拟器"是误判）：`connectedDebugAndroidTest` **350/0**；`bash scripts/oidc-browser-handoff-e2e.sh` → 浏览器→App 回跳 **PASS**。仍缺：真实公网 https IdP 的 token 交换（被自家 SSRF 防线挡住，属设计） |
 
+### 4.3 「未做」四项的**可复核反证**（不是"我们觉得没做"）
+
+四项都给了**能证明"确实没有"**的命令，而不是只写一句"未做"：
+
+| 项 | 反证命令 | 期望输出 |
+|---|---|---|
+| B2 跨实例身份映射 | `grep -rn "federation_actor\|remote_actor\|actor_link\|identity_map" server/src/main/kotlin --include="*.kt"` | **零命中**（联邦本体有，但"本地用户 ↔ 对端 actor"的表/字段不存在） |
+| B4 真 native 单二进制 | `grep -rn "native-image\|graalvm\|nativeImage" server/build.gradle.kts gradle.properties` | **只在注释里出现**，没有任何 native 构建配置 |
+| B6 沙箱接线 | `grep -rln "PluginWasmSandbox" server/src core domain app` | 只有 `plugins/wasm/` 自身 + 它的单测——**没有任何生产消费方** |
+| Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
+
+> 这四条在 **Round 387** 全部重跑确认。写"未做"容易，**证明"未做"**需要给出能返回空的命令。
+
 ## 5. 规模账目（Net LOC ≤ 0）
 
 `git diff --shortstat 802e09dc0..a202a7a6e` → `5828 files changed, 98807 insertions(+), 390583 deletions(-)`，**净约 −291,776 行**（截至快照 HEAD `a202a7a6e`）（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
