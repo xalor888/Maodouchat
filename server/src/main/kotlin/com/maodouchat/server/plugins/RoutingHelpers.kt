@@ -100,9 +100,23 @@ internal class BoundedRateLimiter(
 internal fun hasContentModerationAccess(userRepo: com.maodouchat.server.repository.UserRepository, userId: String): Boolean =
     com.maodouchat.server.service.AdminIdentityResolver.resolve(userId, userRepo).hasContentModerationAccess
 
+/**
+ * 把「限制到某时刻」渲染成**带合适单位**的剩余时间。
+ *
+ * 早先一律用分钟：管理员最长可封 **3650 天**（`DispositionService.MAX_BAN_DAYS`），
+ * 于是十年封禁会显示成「约 5,256,000 分钟后恢复」——数字正确但**读起来像坏了**，
+ * 用户也无法判断这是一周还是一辈子。改为按量级切换单位：
+ * 不足 1 小时用分钟（保留原来"至少 1 分钟"的行为，已有 WS 用例断言 29/30/31 分钟）、
+ * 不足 48 小时用小时、再长用天。
+ */
 internal fun restrictionMessage(until: Long, action: String): String {
-    val remainingMinutes = ((until - System.currentTimeMillis()).coerceAtLeast(0) + 59_999L) / 60_000L
-    return "$action，约 ${remainingMinutes.coerceAtLeast(1)} 分钟后恢复"
+    val remainingMs = (until - System.currentTimeMillis()).coerceAtLeast(0)
+    val minutes = (remainingMs + 59_999L) / 60_000L
+    return when {
+        minutes <= 60L -> "$action，约 ${minutes.coerceAtLeast(1)} 分钟后恢复"
+        remainingMs < 48L * 3_600_000L -> "$action，约 ${(remainingMs + 3_599_999L) / 3_600_000L} 小时后恢复"
+        else -> "$action，约 ${(remainingMs + 86_399_999L) / 86_400_000L} 天后恢复"
+    }
 }
 
 /** 通用 {"status":"ok"} 应答。收敛各路由文件的私有 `respondOk` 拷贝。 */
