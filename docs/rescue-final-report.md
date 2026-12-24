@@ -125,7 +125,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 |---|---|---|
 | B2 跨实例身份映射 | `grep -rn "federation_actor\|remote_actor\|actor_link\|identity_map" server/src/main/kotlin --include="*.kt"` | **零命中**（联邦本体有，但"本地用户 ↔ 对端 actor"的表/字段不存在） |
 | B4 真 native 单二进制 | `grep -rn "native-image\|graalvm\|nativeImage" server/build.gradle.kts gradle.properties` | **只在注释里出现**，没有任何 native 构建配置 |
-| B6 沙箱接线 | `grep -rln "PluginWasmSandbox" server/src core domain app` | 只有 `plugins/wasm/` 自身 + 它的单测——**没有任何生产消费方** |
+| B6 **执行链**接线 | `grep -rln "PluginWasmSandbox" server/src/main/kotlin` | 现在有 **1 个生产消费方**（`plugins/PluginWasmDryRunRoutes.kt` 的管理员干跑端点）；**仍没有**任何"插件清单 → 加载 → 执行"的链路（除干跑端点外无第二处引用） |
 | Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
 
 > 这四条在 **Round 387** 全部重跑确认。写"未做"容易，**证明"未做"**需要给出能返回空的命令。
