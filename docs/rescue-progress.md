@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| df6dce394 | **全量回归：1573 / 0**（`commentAudience` 合并查询之后）——`test` **361 suites / 1421 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。这次必须跑全量：改动把两个仓储方法换成一个、并**同时改了创建与列表两条路径**，属于数据访问层重构。数字未变（删了两个方法、加了一个，测试数不变），五份文档无需修改。 |
 | 6c5da5027 | **合并重复查询：`commentAudience` 一次事务取代两个方法**——Round 271/273 为了把通知对象收敛到"读得到的人"，引入了 `discussionGroupMemberIds` 与 `commentModeratorIds` 两个仓储方法。它们**各自**都先查 `ChannelDiscussionLinks` 拿讨论群 id、再查 `ChatParticipants`，而创建评论的路径**两个都要用**：同一个请求打 4 次库，其中 2 次查的是同一行。合并成 `commentAudience(channelId)` 返回 `readers` + `moderators`（一次查关联表、一次查参与者表，在内存里分桶），创建路径 4 次 → **2 次**；列表路径（只需要 moderators）也改用它。**净删 7 行**（+30/−37），符合"多复用少造新抽象"。20/20 绿（4m07s）。 |
 | 328a9eb8c | **全量确认 1573 / 0**（维护标志惰性求值之后）——`test` **361 suites / 1421 tests / 0 fail** + `testSharedJvm` **35 / 152 / 0**。+1 条（惰性求值的计数器测试）。改动落在**每个请求都会经过的 intercept** 上，全量是确认没有测试依赖"GET 也会读配置"这一副作用。五份文档同步为 **361/1421/1573**。 |
 | d57833936 | **修 `MaintenanceGate` 的一个热路径开销：维护标志改成惰性求值**——首版签名是 `shouldBlock(method, path, maintenanceOn: Boolean)`，调用方在主 `intercept` 里写 `maintenanceOn = RuntimeConfigService.isMaintenanceMode()`。Kotlin **先求值实参再进函数**，所以**每个请求（包括所有 GET）都会读一次运行时配置**——那是全站最热的一行。改成 `maintenanceOn: () -> Boolean`，并在函数内**先做方法/路径的廉价判定**，只有确实可能是写请求时才去读配置。新增 1 条测试用计数器钉住：`GET /api/posts` 与 `POST /assets/app.js` 必须**一次都不读**。`MaintenanceGateTest` 8/8 绿（3m24s）。**这是"功能正确但代价放错位置"的第三次**（前两次：入站 inbox 的阻塞 JDBC、DNS 校验没切 IO 线程）。 |
