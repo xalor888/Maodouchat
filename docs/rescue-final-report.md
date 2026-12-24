@@ -10,13 +10,27 @@
 |---|---|---|---|
 | 1 | Phase 2 核心重构未完成（12 模块 / 手动串联 261 路由 / 无 SERVER_PROFILE / 三大文件 / 插件体系） | **已完成主体，剩余为非同构尾数** | 模块 **4**（`./gradlew -q projects`）；bot 表驱动 **30 表 / 178 spec**、admin 20 条 / 3 表；`SERVER_PROFILE=lite\|full`（`bb49e5589`）；`ChatDetailViewModel` 631→**570**（当前实测）+ 三 Store；`WebRTCManager` 1189→395 + 三控制器；`MaodouchatApp` 663→599 + `AppGraph`/`AccountSessionComponent`；plugins 物理子包（313 文件 R100） |
 | 2 | Phase 4 统一事件流协议未实现 | **已完成并在实网验证** | 迁移 v17/v18：`user_events`（id 即 pts）+ `user_sync_points` + 保留窗口清理 + `(created_at,id)` 索引（真库 468×）；`GET /api/v2/sync`、`POST /api/v2/sync/ack`；历史 **47 断言**（当时；现总 **51 断言**）（含 E2EE 双向解密、群哨兵 O(1) 扇出、多设备独立游标） |
-| 3 | 多项用户愿景缺失 | **大部分落地，少量明确未做** | 见 §4；插件（声明式 + ECDSA 签名 + TOFU + 重固定 UI）、水印（`mw/1` + `kw/1` 密钥分发 + 轮换/撤销 + 接收侧徽标）、Inline Query（服务端 + 客户端）、WebApp initData、频道评论（服务端 + 客户端）、联邦**发现层**、**lite 单容器（已用仓库自带 compose 真起容器验证：`scripts/lite-compose-e2e.sh` → 9 ok / PASS）** + 自包含产物 |
+| 3 | 多项用户愿景缺失 | **大部分落地，少量明确未做** | 见 §4；插件（声明式 + ECDSA 签名 + TOFU + 重固定 UI）、水印（`mw/1` + `kw/1` 密钥分发 + 轮换/撤销 + 接收侧徽标）、Inline Query（服务端 + 客户端）、WebApp initData、频道评论（服务端 + 客户端）、联邦**发现层**、**lite 单容器（已用仓库自带 compose 真起容器验证：`scripts/lite-compose-e2e.sh` → **10 ok / PASS**）** + 自包含产物 |
 | 4 | Matrix 分支未收尾 | **已完成：真实 merge 收尾，ancestry 已闭合** | `3ff1aeca8`：`git merge --no-ff origin/Maodouchat_Matrix`（分支领先 16 提交、落后 368），3 处冲突取我方已合并模块版本后**合并树与 main 零差异**；`git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD` → **exit 0** |
 | 5 | OIDC 只校验字面量 IP / JWKS 强刷无冷却 | **已修** | `JdkOidcHttpTransport` 发请求前 `InetAddress.getAllByName` 解析 + 任一地址命中回环/私网/链路本地/未指定/组播/CGNAT/ULA 即拒；`jwksForceRefreshCooldownMs` 默认 30s（`d3f950517`） |
 | 6 | Android OIDC 回调状态不可跨进程恢复 | **已修** | `OidcCallbackBus` 持久化（仅 baseUrl+startedAt，一次性消费）；`OidcCallbackBusPersistenceTest`（`290a62300` / `1f2eb9980`） |
 | 7 | 生产数据库与关键链路验证不足 | **已补** | 真实 PG 16.16：`postgresIntegrationTest` **26 suites / 73 tests / 0 fail**；真实 Redis 8.12.2：`redisIntegrationTest` **1 suite / 1 test / 0 fail**；CI 亦有 postgres/redis service |
 
-## 2. 全量门禁（2026-12-23 Round 98 统一复跑，所有数字同一时点有效）
+**逐条复跑（对应上表 1–7）**：
+
+```bash
+grep -oE '":[:a-z]+"' settings.gradle.kts | sort -u   # 1：模块数 = 4（注意**不要**用 `gradlew -q projects | grep Project`：
+                                                     #     它会把标题行也算进去，数出 9）
+ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt | wc -l   # 1：bot 表驱动文件数 = 30
+bash scripts/sync-http-e2e.sh                   # 2：Phase 4 实网 e2e（51 断言）
+bash scripts/lite-compose-e2e.sh                # 3：lite 单容器真部署（10 ok）
+git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # 4：0 = 已并入
+cd server && ../gradlew test --tests '*OidcResolvedHostGuardTest' --tests '*OidcJwks*'   # 5：OIDC 两道防线
+./gradlew :app:testDebugUnitTest --tests '*OidcCallbackBusPersistenceTest'               # 6：跨进程恢复
+bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 FORCE=1 强制重跑）
+```
+
+## 2. 全量门禁（最近一次：`FORCE=1 bash scripts/verify-all.sh` 全 14 阶段强制重跑，所有数字同一时点有效）
 
 > **时点说明（Round 252 更新）**：下表所有门禁都在**最近十轮内**于当前代码树上实测，没有"以前跑过所以应该还行"的项——server 与真 PG 在 **Round 252**、app 在 Round 244、core/domain/matrix 在 Round 230、真实 Redis 在 Round 248、实网 e2e 在 Round 237、路由不变量在 Round 227/233。每行都附可复跑命令；数字与代码不一致时以命令输出为准。
 
