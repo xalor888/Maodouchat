@@ -53,7 +53,6 @@ if [[ -z "${E2E_REBUILD:-}" ]]; then
     echo "[app-image] WARN 要验证当前 HEAD 请用：E2E_REBUILD=1 bash scripts/smoke-app-image.sh" >&2
   fi
 fi
-fi
 
 if [[ -n "${APP_IMAGE_PORT:-}" ]]; then
   PORT="$APP_IMAGE_PORT"

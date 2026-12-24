@@ -72,6 +72,13 @@ CLEANUP+=("$TMP_BODY")
 expect_red "请求体限量检查" python3 scripts/check-unbounded-body-reads.py
 rm -f "$TMP_BODY"
 
+echo "[liveness] 辅助脚本语法检查"
+TMP_BROKEN="scripts/__liveness_broken.sh"
+printf '#!/usr/bin/env bash\nif true; then\n  echo x\n' > "$TMP_BROKEN"   # 故意少一个 fi
+CLEANUP+=("$TMP_BROKEN")
+expect_red "脚本语法检查" python3 scripts/check-script-syntax.py
+rm -f "$TMP_BROKEN"
+
 echo "[liveness] shell 变量花括号检查"
 TMP_SH="scripts/__liveness_probe.sh"
 # 探针内容用 printf 拼出来：如果在**本文件里**直接写出那个隐患，检查器会先在本文件上报错

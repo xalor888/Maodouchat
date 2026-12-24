@@ -168,6 +168,15 @@ else
   printf '  FAIL  出现无界请求体读取：\n%s\n' "$br_out"; fail=$((fail+1))
 fi
 
+echo "[verify-fast] 辅助脚本语法"
+# scripts/ 下的 sh/py 至少得能通过 bash -n / py_compile —— 本会话里"提示分支写坏"的脚本
+# 曾静默存在约十轮没人发现（smoke-app-image.sh 多了一个 fi）。
+if ss_out=$(python3 scripts/check-script-syntax.py 2>&1); then
+  printf '  PASS  %s\n' "$(printf '%s' "$ss_out" | tail -1)"; pass=$((pass+1))
+else
+  printf '  FAIL  辅助脚本语法错误：\n%s\n' "$ss_out"; fail=$((fail+1))
+fi
+
 echo
 printf '[verify-fast] 通过 %d 项，失败 %d 项\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
