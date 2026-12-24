@@ -27,7 +27,7 @@ if [ -z "$(git status --porcelain)" ]; then printf '  PASS  工作区干净\n'; 
 else printf '  FAIL  工作区有未提交改动\n'; git status --short | head -5; fail=$((fail+1)); fi
 
 echo "[verify-fast] 文档与契约门禁"
-check "文档一致性（九类指标 + 已退役陈述黑名单）" python3 scripts/check-doc-consistency.py
+check "文档一致性（跨文档同值 + 与现实对账 + 章节齐备）" python3 scripts/check-doc-consistency.py
 check "zh/en string + plurals parity" python3 scripts/check-string-parity.py
 check "事件契约对齐（kind + payloadRef 两组）" python3 scripts/check-event-kind-alignment.py
 
