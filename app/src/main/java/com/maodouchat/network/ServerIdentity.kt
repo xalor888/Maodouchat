@@ -83,10 +83,9 @@ object ServerIdentity {
                 contactUrl = json.optString("contactUrl", "").take(300),
                 version = json.optString("version", "").take(40),
                 registrationOpen = json.optBoolean("registrationOpen", true),
-                // 旧服务端没有 features → 全部按可用处理（不能因为字段缺失就隐藏功能）
+                // 旧服务端没有 features → 按可用处理（不能因为字段缺失就隐藏功能）。
+                // 只取 `bots`：另外两位客户端暂无消费方，解析了也是死字段。
                 botFeaturesAvailable = json.optJSONObject("features")?.optBoolean("bots", true) ?: true,
-                developerFeaturesAvailable = json.optJSONObject("features")?.optBoolean("developer", true) ?: true,
-                adminFeaturesAvailable = json.optJSONObject("features")?.optBoolean("admin", true) ?: true,
                 baseUrl = normalized
             )
         } finally {
