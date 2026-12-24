@@ -102,6 +102,18 @@
 - `PushKeepAliveServiceTest` 曾在一次全量运行中出现 1 条 MockK 顺序抖动失败，独立复跑与后续全量均通过（既有测试，与本轮改动无关）。
 - server 全量 stderr 偶见异步 Exposed 协程栈（`Please call Database.connect()…`），未导致任何测试失败。
 - 零宽字符水印不抗主动裁剪；群聊中 `kw/1` 对称密钥对所有成员可见（伪造水印的前提），若要不可抵赖需改非对称签名。
+- **拉黑语义逐面核对（Round 354–355）**——七个面全部一致，其中频道评论是最后补上的：
+
+  | 面 | 过滤位置 |
+  |---|---|
+  | 动态 feed | SQL `Posts.authorId notInList blockedUserIds` + `isPostVisibleTo` |
+  | 动态单条 | 同上 `isPostVisibleTo`（列表与详情同口径） |
+  | 动态评论列表 | 内存 `filter { it.author.id !in blockedUserIds }`（该面无 total，故无计数口径问题） |
+  | 动态事件扇出 | 通知目标过滤（`PostBroadcastVisibilityTest` 三条用例） |
+  | 群玩法读（签到/接龙/PK/投票同步） | SQL |
+  | 消息 / 附件下载 | 双向拉黑查询 |
+  | **频道帖子评论列表** | **本轮补上**：SQL `notInList`，且 `total` 与分页同条件 |
+
 - ~~产品语义待定（Round 353 核实）~~ **已修（Round 354）**：`ChannelPostCommentRepository.listComments` 现在按双向拉黑过滤，且**分页查询与 `total` 计数用同一套条件**（只过滤列表会造成"显示 2 条、列出 1 条"）。用例 `blocked author comments are hidden from the list and from total` 覆盖两条断言，并做了**变异验证**（把 `blockedCondition` 换成 `Op.TRUE` 后该用例如实变红）。以下是当时的核实记录：已核实的产品内其他面**都尊重拉黑**——动态 feed 在查询里 `Posts.authorId notInList blockedUserIds` + `isPostVisibleTo(...)`（`service/FeedPostReads.kt:36,70,80`）、群玩法读（`PollQueries` / `GroupChainQueries` / `GroupPkQueries` / `CheckinReads` 各 2–3 处）、动态事件扇出（`PostBroadcastVisibilityTest` 三条用例明确"public post events exclude users blocked either way"）。**唯独频道帖子评论列表不做拉黑过滤**：`ChannelPostCommentRepository.listComments` 只按 channel/post/游标过滤，客户端 `ChannelCommentsController` 也不过滤。**没有改的原因**：评论列表的 `total` 是服务端算的，若只过滤列表而不过滤计数，会出现"显示 12 条评论但只列出 9 条"的新不一致；要改需要同时决定计数口径（TG 的做法是连计数一起降）。这属于产品决策而非实现缺陷，因此**如实登记而不是单方面改行为**。
 
 ## I. Net LOC 账目（`Net LOC ≤ 0` 契约）
