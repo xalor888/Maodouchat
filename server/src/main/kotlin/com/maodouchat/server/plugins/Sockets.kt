@@ -83,8 +83,6 @@ fun Application.configureSockets(
 
             // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
             // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
-            // 限流插件（Plugins 阶段）为了按用户分桶已经验过这个 header：命中缓存时只做一次
-            // HMAC，未命中（限流跳过的装配、畸形头）才真正验签。失败/篡改不进缓存。
             val decodedJwt = call.verifyAccessTokenOnce(rawAuthorization, token)
             if (decodedJwt == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "未认证"))
