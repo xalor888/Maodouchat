@@ -190,7 +190,19 @@ object ServerConfig {
      */
     val metricsToken: String get() = env("METRICS_TOKEN", "")
     /** Trust proxy-supplied client IP headers only when the Ktor port is isolated behind a known proxy. */
-    val trustProxyHeaders: Boolean get() = env("TRUST_PROXY_HEADERS", "false").toBooleanStrictOrNull() ?: false
+    /**
+      * 是否信任 `X-Real-IP` / `X-Forwarded-For`。
+      *
+      * **用 `by lazy` 而不是 `get()`**：它由 [com.maodouchat.server.plugins.remoteHost] 在**每个
+      * 受 IP 限流的请求**上读一次，而 `env()` 每次都要走 `System.getenv` +
+      * `System.getProperty`——后者是 `Properties`（继承 `Hashtable`）上的 **synchronized** 查找，
+      * 多事件循环线程下会产生全局锁竞争。部署期常量没必要按请求重算。
+      *
+      * 保留 `by lazy` 而非直接 `= env(...)`：类初始化时不读环境，测试仍能在首次访问前用系统属性覆盖。
+      */
+     val trustProxyHeaders: Boolean by lazy {
+         env("TRUST_PROXY_HEADERS", "false").toBooleanStrictOrNull() ?: false
+     }
 
     /** Maximum allowed size for Base64 avatar/post image uploads (in characters). ~2 MB decoded. */
     val maxBase64ImageChars: Int get() = env("MAX_BASE64_IMAGE_CHARS", "2800000").toIntOrNull()?.coerceIn(100_000, 10_000_000) ?: 2_800_000
