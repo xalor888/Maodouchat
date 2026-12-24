@@ -130,6 +130,25 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
             }
             assertEquals(HttpStatusCode.BadRequest, badUri.status, "非 https 必须 400：${badUri.bodyAsText()}")
 
+            // SSRF：目标解析到回环/私网必须在**路由层**被拒，并给独立错误码
+            // ——否则会落进传输层变成 502，与"对端宕机"不可区分（Round 265 的教训）。
+            // 这条此前**没有任何测试**：把路由里的 `FederationOutboundGuard.rejectReason` 删掉，
+            // 全部用例仍然绿（与 Round 292 的 OIDC 域名分支同构）。
+            val blockedUri = client.post("/api/channels/$withUsername/federation-follow") {
+                header(HttpHeaders.Authorization, bearer(token))
+                contentType(ContentType.Application.Json)
+                setBody("""{"actorUri":"https://127.0.0.1/users/bob"}""")
+            }
+            assertEquals(
+                HttpStatusCode.BadRequest,
+                blockedUri.status,
+                "回环目标必须 400，实际 ${blockedUri.status}：${blockedUri.bodyAsText()}",
+            )
+            assertTrue(
+                blockedUri.bodyAsText().contains("ACTOR_URI_BLOCKED"),
+                "必须给独立错误码 ACTOR_URI_BLOCKED（不能退化成 502/网络错误）：${blockedUri.bodyAsText()}",
+            )
+
             val noUsername = client.post("/api/channels/$withoutUsername/federation-follow") {
                 header(HttpHeaders.Authorization, bearer(token))
                 contentType(ContentType.Application.Json)
