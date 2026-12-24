@@ -2,7 +2,7 @@
 
 > 本文件是**最近一次全量复跑后**的验收快照：每条命令都是实际执行、结果取自 `build/test-results/**` 的 JUnit XML 汇总（不是引用旧轮次数字）。
 > 逐条意见对账见 `docs/rescue-acceptance-matrix.md`；逐提交历史见 `docs/rescue-progress.md`；状态看板见 `docs/rescue-status-report.md`。
-> 快照时间：**2026-12-25（HEAD `cde603d1a`）**。**任何一项都可按同行命令原样复跑。**
+> 快照时间：**2026-12-25（HEAD `f1357d4f1`）**。**任何一项都可按同行命令原样复跑。**
 
 ## 0. 自上次复核以来的净变化（一屏概览）
 

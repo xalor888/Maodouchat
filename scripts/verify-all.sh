@@ -142,8 +142,11 @@ if [[ "${SKIP_DEVICE:-0}" != "1" ]]; then
   stage "OIDC 浏览器→App 回跳"   s_oidc_handoff
   stage "Matrix 真 homeserver"   s_matrix_hs
   stage "lite 单容器真部署"      s_lite_compose
-  stage "单文件自解压分发"        s_single_file
 fi
+
+# 单文件分发**不需要设备也不需要 docker**（只要 app-image）；放在设备块之外，
+# 否则 SKIP_DEVICE=1 会把一条本可以跑的阶段一起跳掉。
+stage "单文件自解压分发"        s_single_file
 
 printf '\n================ 汇总 ================\n'
 printf '%-28s %-6s %-6s %s\n' "阶段" "结果" "耗时" "用例/失败"
