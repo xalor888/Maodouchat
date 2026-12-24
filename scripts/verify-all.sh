@@ -16,11 +16,12 @@ export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 21 2>/dev/null || ech
 GRADLE_EXTRA=""
 [[ "${FORCE:-0}" == "1" ]] && GRADLE_EXTRA="--rerun-tasks"
 
-RESULTS=(); FAILED=0
-record() { RESULTS+=("$1|$2|$3"); [[ "$2" == "FAIL" ]] && FAILED=$((FAILED+1)); }
+RESULTS=(); FAILED=0; DETAIL=""
+record() { RESULTS+=("$1|$2|$3|$DETAIL"); [[ "$2" == "FAIL" ]] && FAILED=$((FAILED+1)); }
 
 stage() {
   local name="$1"; shift
+  DETAIL=""
   printf '\n=== %s\n' "$name"
   local start=$(date +%s)
   if "$@" > "/tmp/verify-all.$(echo "$name" | tr ' /' '__').log" 2>&1; then
@@ -53,6 +54,7 @@ PYX
 require_xml() {  # $1 = 目录, $2 = 最少用例数, $3 = 说明
   read -r suites tests fails <<< "$(xml_tests "$1")"
   printf '  %s: %s suites / %s tests / %s fails\n' "$3" "$suites" "$tests" "$fails"
+  DETAIL="${DETAIL}${DETAIL:+ · }$3 $tests/$fails fail"
   [[ "$tests" -ge "$2" && "$fails" -eq 0 ]]
 }
 
@@ -118,10 +120,10 @@ if [[ "${SKIP_DEVICE:-0}" != "1" ]]; then
 fi
 
 printf '\n================ 汇总 ================\n'
-printf '%-28s %-6s %s\n' "阶段" "结果" "耗时"
+printf '%-28s %-6s %-6s %s\n' "阶段" "结果" "耗时" "用例/失败"
 for row in "${RESULTS[@]}"; do
-  IFS='|' read -r n r t <<< "$row"
-  printf '%-28s %-6s %s\n' "$n" "$r" "$t"
+  IFS='|' read -r n r t d <<< "$row"
+  printf '%-28s %-6s %-6s %s\n' "$n" "$r" "$t" "${d:--}"
 done
 printf '======================================\n'
 if [[ "$FAILED" -eq 0 ]]; then echo "[verify-all] 全部通过"; else echo "[verify-all] 失败 $FAILED 个阶段"; fi
