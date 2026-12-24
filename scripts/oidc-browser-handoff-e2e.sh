@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# OIDC「浏览器 → App 回跳」在真实 Android 运行时上的端到端验证。
+#
+# 复核意见曾指出：「OIDC 也未做**真机浏览器到 App** 的端到端验证」，而单测（Robolectric）
+# 证明不了这一段——它验的是**系统级的 Intent 分发**。本脚本把它变成可复跑的一条命令：
+#
+#   起一个本地假 IdP（/authorize 直接 302 到 maodouchat://oidc?oidc_code=…）
+#     → 在模拟器里用 Chrome 打开 authorize URL
+#     → Chrome 收到 302 后**跨应用**拉起 com.maodouchat/.MainActivity（BROWSABLE）
+#     → 断言 logcat 里出现该 Intent，且全程无 FATAL
+#
+# 前置：一台已启动的模拟器（`emulator -avd kd2 -no-window …`）与已安装的 app-debug.apk。
+# 用法：bash scripts/oidc-browser-handoff-e2e.sh
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+PKG="com.maodouchat"
+FAIL=0
+ok()   { printf '  ok   %s\n' "$1"; }
+bad()  { printf '  FAIL %s\n' "$1"; FAIL=$((FAIL+1)); }
+
+command -v adb >/dev/null || { echo "[oidc-e2e] 找不到 adb"; exit 2; }
+adb wait-for-device >/dev/null 2>&1
+BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+[[ "$BOOT" == "1" ]] || { echo "[oidc-e2e] 模拟器未就绪（sys.boot_completed=$BOOT）"; exit 2; }
+ok "模拟器就绪（$(adb shell getprop ro.build.version.sdk | tr -d '\r') / $(adb shell getprop ro.product.cpu.abi | tr -d '\r')）"
+
+if ! adb shell pm list packages 2>/dev/null | grep -q "^package:$PKG$"; then
+  echo "[oidc-e2e] 未安装 $PKG，先装 app-debug.apk"
+  adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1 \
+    || { echo "[oidc-e2e] 安装失败（先跑 ./gradlew :app:assembleDebug）"; exit 2; }
+fi
+ok "${PKG} 已安装"
+
+# Chrome 首次运行会卡在 FirstRunActivity，导致根本走不到 302。写命令行开关跳过 FRE。
+adb root >/dev/null 2>&1; sleep 2
+adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' >/dev/null 2>&1
+adb shell am force-stop com.android.chrome >/dev/null 2>&1
+ok "Chrome 首次运行已跳过"
+
+PORT="$(python3 - <<'PYPORT'
+import socket
+s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()
+PYPORT
+)"
+IDP_LOG="$ROOT/build/oidc-e2e-idp.log"; mkdir -p "$(dirname "$IDP_LOG")"
+python3 - "$PORT" > "$IDP_LOG" 2>&1 <<'PYIDP' &
+import http.server, socketserver, sys, urllib.parse
+PORT = int(sys.argv[1])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/authorize":
+            q = urllib.parse.parse_qs(u.query)
+            state = q.get("state", [""])[0]
+            target = "maodouchat://oidc?oidc_code=HANDOFF123"
+            if state: target += f"&state={state}"
+            self.send_response(302); self.send_header("Location", target); self.end_headers()
+        else:
+            self.send_response(200); self.send_header("Content-Type","text/plain"); self.end_headers()
+            self.wfile.write(b"fake idp")
+    def log_message(self, *a): pass
+socketserver.TCPServer.allow_reuse_address = True
+with socketserver.TCPServer(("0.0.0.0", PORT), H) as s: s.serve_forever()
+PYIDP
+IDP_PID=$!
+cleanup() { kill "$IDP_PID" 2>/dev/null || true; }
+trap cleanup EXIT
+sleep 2
+ok "假 IdP 已在 10.0.2.2:$PORT 就绪"
+
+adb logcat -c >/dev/null 2>&1
+adb shell am start -a android.intent.action.VIEW -d "http://10.0.2.2:$PORT/authorize?state=e2e" >/dev/null 2>&1
+ok "已在 Chrome 中打开 authorize URL，等待跨应用回跳"
+
+HANDOFF=""
+for _ in $(seq 1 30); do
+  HANDOFF=$(adb logcat -d 2>/dev/null | grep -E "ActivityTaskManager: START.*BROWSABLE.*maodouchat://oidc.*cmp=$PKG/" | tail -1)
+  [[ -n "$HANDOFF" ]] && break
+  sleep 2
+done
+
+if [[ -n "$HANDOFF" ]]; then
+  ok "logcat 出现浏览器 → App 的 BROWSABLE 回跳：cmp=$PKG/.MainActivity"
+else
+  bad "未观察到浏览器 → App 的回跳（Chrome 可能仍停在首次运行或未加载 302）"
+fi
+
+FATAL=$(adb logcat -d 2>/dev/null | grep -c "FATAL EXCEPTION" || true)
+if [[ "$FATAL" == "0" ]]; then ok "全程无 FATAL EXCEPTION"; else bad "出现 $FATAL 条 FATAL EXCEPTION"; fi
+
+echo
+if [[ "$FAIL" -eq 0 ]]; then echo "[oidc-e2e] PASS"; else echo "[oidc-e2e] FAIL ($FAIL)"; fi
+[[ "$FAIL" -eq 0 ]]

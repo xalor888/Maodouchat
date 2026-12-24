@@ -30,7 +30,7 @@
 
 | # | 事项 | 规模 | 阻塞原因 | 可行替代 |
 |---|---|---|---|---|
-| C1 | **真机 OIDC 浏览器→App E2E** | M | 仅缺"可回调浏览器+可控 IdP"（**模拟器已有**） | 服务端闭环 + Android 侧单测已覆盖；`scripts/two-device-http-e2e.sh` 已在模拟器上跑通 54 条真客户端↔真服务端用例，可照此模式加 OIDC 变体 |
+| C1 | **真机 OIDC 浏览器→App E2E** | M | 无（模拟器 + Chrome + 本地假 IdP 均已具备） | **已完成「浏览器→App 回跳」**：`bash scripts/oidc-browser-handoff-e2e.sh` → `PASS`；仍缺真实 IdP 的 token 交换链路 |
 | C2 | **真机 UI 冒烟** | M | 无 | **已完成（模拟器）**：`connectedDebugAndroidTest` 在 `kd2`(Android 16/arm64) 上 **350 用例 / 0 失败** |
 | ~~C3~~ | **已完成**（`b5dcd0cf1`：e2e 21a–21d，同账号双设备各自独立 SKDM 并共享同一哨兵，51 断言） | — | — | 已满足 |
 
