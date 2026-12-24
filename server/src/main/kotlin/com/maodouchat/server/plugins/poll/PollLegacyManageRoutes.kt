@@ -42,6 +42,13 @@ internal fun Route.configurePollLegacyManageRoutes(userRepo: UserRepository) {
             if (com.maodouchat.server.repository.PollRepository.isMuted(chatId, userId)) {
                 return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("你已被禁言，暂时无法参与群玩法"))
             }
+            // 限流放在**成员/禁言校验之后**：非成员不该消耗自己对该群的配额
+            //（同文件同类端点 `PollCheckinRoutes` 的既有口径）。创建投票是本模块最贵的动作
+            // ——一条投票会生成消息并扇出广播给全群成员，而此前它是三个写端点里**唯一没有限流的**
+            //（chain_create 10 / pk_create 10 / checkin 20 都有）。
+            if (!pollRateLimiter.acquire("$userId:$chatId:poll_create", maxPerMinute = 10)) {
+                return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("创建投票过于频繁，请稍后再试"))
+            }
             val poll = com.maodouchat.server.repository.PollRepository.createPoll(
                 chatId, userId, fields.question, fields.options, fields.multi, fields.anonymous, fields.closesAt
             ) ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("无法创建投票"))
@@ -63,6 +70,10 @@ internal fun Route.configurePollLegacyManageRoutes(userRepo: UserRepository) {
             // 用户发送垃圾数据却按子集成功投票）。任一元素非非负整数即整体拒绝。
             val indexes = parsePollLegacyVoteOrNull(obj)
                 ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("投票选项无效"))
+            // 与 pk_vote / chain_join 同量级（30/min）
+            if (!pollRateLimiter.acquire("$userId:$pollId:poll_vote", maxPerMinute = 30)) {
+                return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("投票过于频繁，请稍后再试"))
+            }
             com.maodouchat.server.repository.PollRepository.getPoll(pollId, userId)?.let { existing ->
                 if (com.maodouchat.server.repository.PollRepository.isMuted(existing.chatId, userId)) {
                     return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("你已被禁言，暂时无法参与群玩法"))
@@ -82,6 +93,10 @@ internal fun Route.configurePollLegacyManageRoutes(userRepo: UserRepository) {
             // 封禁用户不得关闭投票（同 polls 创建口径）
             if (call.rejectIfSuspended(userRepo, userId)) return@post
             val pollId = call.requirePathParamOr400("pollId", "missing pollId") ?: return@post
+            // 关闭也是一次全员扇出（结果广播），与创建同量级
+            if (!pollRateLimiter.acquire("$userId:$pollId:poll_close", maxPerMinute = 10)) {
+                return@post call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("关闭投票过于频繁，请稍后再试"))
+            }
             val poll = com.maodouchat.server.repository.PollRepository.closePoll(pollId, userId)
                 ?: return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("无法关闭投票"))
             call.respond(poll)
