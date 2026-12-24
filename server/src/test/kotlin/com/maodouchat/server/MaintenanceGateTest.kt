@@ -63,4 +63,23 @@ class MaintenanceGateTest {
     fun `non api paths are out of scope`() {
         assertFalse(MaintenanceGate.shouldBlock("POST", "/assets/app.js", maintenanceOn = true))
     }
+
+    @Test
+    fun `allowlisted prefix matches both bare and nested paths`() {
+        // `/api/admin` 本身与 `/api/admin/settings` 都必须放行——早先前缀带结尾斜杠时裸路径会被拦。
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/api/admin/settings", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/health", maintenanceOn = true))
+        assertFalse(MaintenanceGate.shouldBlock("POST", "/health/ready", maintenanceOn = true))
+    }
+
+    @Test
+    fun `prefix matching does not leak to lookalike paths`() {
+        // `/api/administrator` 不是 `/api/admin` 的子路径，必须被拦。
+        assertTrue(
+            MaintenanceGate.shouldBlock("POST", "/api/administrator", maintenanceOn = true),
+            "裸 startsWith 会把 /api/administrator 误放行——必须按 / 分段匹配",
+        )
+        assertTrue(MaintenanceGate.shouldBlock("POST", "/api/authx", maintenanceOn = true))
+    }
 }

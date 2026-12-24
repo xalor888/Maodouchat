@@ -26,13 +26,19 @@ internal object MaintenanceGate {
 
     private val WRITE_METHODS = setOf("POST", "PUT", "PATCH", "DELETE")
 
+    /**
+     * 放行前缀。**不带结尾斜杠**——判定时按「等于该前缀 或 以 `前缀/` 开头」，
+     * 这样 `/api/admin` 与 `/api/admin/settings` 都能放行。
+     * （早先写成 `/api/admin/` 加 `startsWith`，会让 `/api/admin` 本身被拦——
+     * 目前恰好没有这条路由，但那是运气，不是设计。）
+     */
     private val ALLOW_PREFIXES = listOf(
-        "/api/admin/",
-        "/admin/",
-        "/api/auth/",
-        "/api/internal/",
+        "/api/admin",
+        "/admin",
+        "/api/auth",
+        "/api/internal",
         "/health",
-        "/ap/",
+        "/ap",
     )
 
     /** 该请求是否应被维护模式拦下。 */
@@ -41,7 +47,7 @@ internal object MaintenanceGate {
         if (method.uppercase() !in WRITE_METHODS) return false
         if (!path.startsWith("/api/") && !path.startsWith("/admin/")) return false
         return ALLOW_PREFIXES.none { allowed ->
-            path == allowed || path.startsWith(allowed)
+            path == allowed || path.startsWith("$allowed/")
         }
     }
 }
