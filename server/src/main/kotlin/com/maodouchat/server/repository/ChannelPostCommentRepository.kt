@@ -74,6 +74,9 @@ sealed interface ChannelPostCommentListResult {
  * 校验顺序故意先判「已绑定讨论群 + 调用者是讨论群成员」，再判 `postId` 是否属于该频道且未删除，
  * 与 `ChannelViewRepository` 保持一致，避免非讨论群成员枚举私有频道的帖子 ID。
  */
+/** 评论的通知受众：谁能读（讨论群成员）与谁能管理（频道/讨论群 OWNER·ADMIN）。 */
+data class CommentAudience(val readers: Set<String>, val moderators: Set<String>)
+
 class ChannelPostCommentRepository {
 
     suspend fun createComment(
@@ -309,47 +312,37 @@ class ChannelPostCommentRepository {
         ?.get(ChannelPostComments.authorId)
 
     /**
-     * 列出**能读到该频道评论的人**（= 绑定讨论群的成员）。
+     * 频道的评论**读者集**与**管理者集**——一次事务查出来。
      *
-     * 为什么不是"频道订阅者"：评论的读权限由 `validateAccessInTx` 定义，判的是**讨论群成员**。
-     * 用频道订阅者会两头错——漏掉"在讨论群但没订阅频道"的合法读者，同时把评论 id
-     * 推给"订阅了频道但不在讨论群"的人（他们根本打不开这条评论）。
+     * ## 为什么合并
+     * 原先分成 `discussionGroupMemberIds` 与 `commentModeratorIds` 两个方法，各自：
+     * 查一次 `ChannelDiscussionLinks` 拿讨论群 id，再查一次 `ChatParticipants`。
+     * 创建评论的路径两个都要用，于是**同一个请求打了 4 次库、其中 2 次查的是同一行**。
+     * 合并后是 2 次，且两个集合天然同源。
      *
-     * @return 未绑定讨论群时返回空集。
+     * ## 两个集合的语义（与权限判定对齐）
+     * - `readers`：**绑定讨论群的成员**——评论读权限由 `validateAccessInTx` 定义，判的就是这个。
+     *   不能用"频道订阅者"：会漏掉"在讨论群但没订阅频道"的合法读者，又把评论 id
+     *   推给"订阅了频道但不在讨论群"的人（他们打不开这条评论）。
+     * - `moderators`：频道 OWNER/ADMIN ∪ 讨论群 OWNER/ADMIN——与 `deleteComment` 放行条件同源。
+     *
+     * 未绑定讨论群时 `readers` 为空；`moderators` 仍含频道管理员（与旧行为一致）。
      */
-    suspend fun discussionGroupMemberIds(channelId: String): Set<String> = serverTransaction {
-        val groupId = ChannelDiscussionLinks.select(ChannelDiscussionLinks.groupId)
-            .where { ChannelDiscussionLinks.channelId eq channelId }
-            .limit(1)
-            .firstOrNull()
-            ?.get(ChannelDiscussionLinks.groupId)
-            ?: return@serverTransaction emptySet()
-        ChatParticipants.select(ChatParticipants.userId)
-            .where { ChatParticipants.chatId eq groupId }
-            .map { it[ChatParticipants.userId] }
-            .toSet()
-    }
-
-    /**
-     * 列出**可以删除他人评论的人** = 频道 OWNER/ADMIN ∪ 绑定讨论群 OWNER/ADMIN。
-     *
-     * 必须与 `deleteComment` 里的判定**同源**：那里算的是
-     * `authorId == actorId || isOwnerOrAdmin(channelId) || isOwnerOrAdmin(discussionGroupId)`。
-     * 列表一次性返回这个并集，客户端才能得到与服务端一致的 `canDelete`——
-     * 否则会出现"界面不显示删除按钮、但直接调接口能删"这种反向不一致。
-     */
-    suspend fun commentModeratorIds(channelId: String): Set<String> = serverTransaction {
+    suspend fun commentAudience(channelId: String): CommentAudience = serverTransaction {
         val groupId = ChannelDiscussionLinks.select(ChannelDiscussionLinks.groupId)
             .where { ChannelDiscussionLinks.channelId eq channelId }
             .limit(1)
             .firstOrNull()
             ?.get(ChannelDiscussionLinks.groupId)
         val scopes = listOfNotNull(channelId, groupId).distinct()
-        ChatParticipants
-            .select(ChatParticipants.userId)
-            .where { (ChatParticipants.chatId inList scopes) and (ChatParticipants.role inList ADMIN_ROLES) }
-            .map { it[ChatParticipants.userId] }
-            .toSet()
+        val rows = ChatParticipants
+            .select(ChatParticipants.chatId, ChatParticipants.userId, ChatParticipants.role)
+            .where { ChatParticipants.chatId inList scopes }
+            .map { Triple(it[ChatParticipants.chatId], it[ChatParticipants.userId], it[ChatParticipants.role]) }
+        CommentAudience(
+            readers = if (groupId == null) emptySet() else rows.filter { it.first == groupId }.map { it.second }.toSet(),
+            moderators = rows.filter { it.third in ADMIN_ROLES }.map { it.second }.toSet(),
+        )
     }
 
     private fun isOwnerOrAdminInTx(chatId: String, userId: String): Boolean =

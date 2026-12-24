@@ -94,10 +94,10 @@ internal fun Route.configureChannelPostCommentRoutes(
                         // 且**读得到这条评论**（讨论群成员，见 `validateAccessInTx`）。
                         // 早先只取频道管理员：一个不在讨论群里的频道 OWNER 会收到事件，
                         // 却打不开这条评论——与 @提及侧修掉的是**同一类泄露**（事件带 conversationId + payloadRef）。
-                        val readerIds = channelPostCommentRepo.discussionGroupMemberIds(channelId)
-                        val adminIds = channelPostCommentRepo
-                            .commentModeratorIds(channelId)
-                            .filter { it in readerIds }
+                        // 一次事务查出「谁能读」与「谁能管」，两个集合天然同源。
+                        val audience = channelPostCommentRepo.commentAudience(channelId)
+                        val readerIds = audience.readers
+                        val adminIds = audience.moderators.filter { it in readerIds }
                         adminIds
                             .filter { it != userId }
                             .forEach { adminId ->
@@ -180,8 +180,8 @@ internal fun Route.configureChannelPostCommentRoutes(
                     // `canDelete` 由服务端裁定，且**必须与 `deleteComment` 的判定同源**：
                     // 后者算的是「作者本人 ∪ 频道 OWNER/ADMIN ∪ 讨论群 OWNER/ADMIN」。
                     // 早先这里只取频道管理员，导致"讨论群管理员能被服务端放行、界面却看不到按钮"。
-                    val adminIds = runCatching { channelPostCommentRepo.commentModeratorIds(channelId) }
-                        .getOrDefault(emptySet())
+                    val adminIds = runCatching { channelPostCommentRepo.commentAudience(channelId).moderators }
+                        .getOrDefault(emptySet<String>())
                     call.respond(
                         buildJsonObject {
                             put(
