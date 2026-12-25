@@ -24,6 +24,7 @@ object BotRepository {
         description = this[BotApps.description],
         tokenPrefix = this[BotApps.tokenPrefix],
         webhookUrl = this[BotApps.webhookUrl],
+        webAppUrl = this[BotApps.webAppUrl],
         commandsJson = this[BotApps.commandsJson],
         enabled = this[BotApps.enabled],
         createdAt = this[BotApps.createdAt],

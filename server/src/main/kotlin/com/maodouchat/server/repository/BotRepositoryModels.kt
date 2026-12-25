@@ -11,6 +11,8 @@ data class BotDto(
     val description: String? = null,
     val tokenPrefix: String,
     val webhookUrl: String? = null,
+    /** Mini App 入口 URL（https）；null = 该 bot 没有小程序。 */
+    val webAppUrl: String? = null,
     val commandsJson: String? = null,
     val enabled: Boolean,
     val createdAt: Long,

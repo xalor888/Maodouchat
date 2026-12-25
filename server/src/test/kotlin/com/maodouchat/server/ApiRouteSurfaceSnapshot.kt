@@ -424,6 +424,7 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "POST /api/bots/{botId}/token",
     "POST /api/bots/{botId}/webapp-session",
     "PUT /api/bots/{botId}/webhook",
+    "PUT /api/bots/{botId}/webapp-url",
     "GET /api/calls/ice-config",
     "GET /api/chains/{chainId}",
     "POST /api/chains/{chainId}/entries",

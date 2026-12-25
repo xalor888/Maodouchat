@@ -458,5 +458,28 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 22
+            override val description = "Add web_app_url column on bot_apps for Mini App entry URL"
+
+            override fun apply() {
+                // 新库由 Exposed 建表（BotApps 已含 webAppUrl），v22 只补既有库。
+                // 与 v10 同样的守卫：极简夹具库（只建了 auth_sessions / signaling_watermarks 等）
+                // 没有 bot_apps，直接 ALTER 会抛 "Table BOT_APPS not found"。表不存在 = 无事可做
+                //（真库的 bot_apps 由 v1 基线建，必然存在）。
+                val hasTable = TransactionManager.current().exec(
+                    "SELECT COUNT(*) FROM information_schema.tables " +
+                        "WHERE table_schema = CURRENT_SCHEMA " +
+                        "AND LOWER(table_name) = 'bot_apps'",
+                ) { rs ->
+                    rs.next()
+                    rs.getInt(1)
+                } ?: 0
+                if (hasTable == 0) return
+                TransactionManager.current().exec(
+                    "ALTER TABLE bot_apps ADD COLUMN IF NOT EXISTS web_app_url VARCHAR(500) NULL"
+                )
+            }
+        },
     )
 }

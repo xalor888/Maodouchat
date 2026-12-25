@@ -374,6 +374,7 @@ class ApiRouteSetInvarianceTest {
             "PUT /api/attachment-uploads/{id}",
             "PUT /api/bots/{botId}/enabled",
             "PUT /api/bots/{botId}/webhook",
+            "PUT /api/bots/{botId}/webapp-url",
             "PUT /api/channels/{channelId}/posts/{postId}/comments/{commentId}",
             "PUT /api/channels/{chatId}/discussion-group",
             "PUT /api/chat-folders",

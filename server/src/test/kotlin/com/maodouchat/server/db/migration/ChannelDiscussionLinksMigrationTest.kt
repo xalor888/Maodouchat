@@ -40,7 +40,7 @@ class ChannelDiscussionLinksMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS channel_discussion_links")
             assertFalse(tableExists("channel_discussion_links"))
         }
-        assertEquals(listOf(19, 20, 21), runDatabaseMigrations(), "既有 v18 库应补跑 v19/v20/v21")
+        assertEquals(listOf(19, 20, 21, 22), runDatabaseMigrations(), "既有 v18 库应补跑 v19/v20/v21/v22")
         assertEquals(emptyList(), runDatabaseMigrations(), "v19/v20/v21 迁移必须幂等")
         // 直接重跑 v19 apply()，验证 CREATE TABLE IF NOT EXISTS 自身幂等。
         transaction {
@@ -55,9 +55,9 @@ class ChannelDiscussionLinksMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..21).toList(), runDatabaseMigrations())
-        assertEquals(21, expectedMigrationVersion())
-        assertEquals(21, appliedMigrationVersion())
+        assertEquals((1..22).toList(), runDatabaseMigrations())
+        assertEquals(22, expectedMigrationVersion())
+        assertEquals(22, appliedMigrationVersion())
         transaction {
             assertTrue(tableExists("channel_discussion_links"))
             assertEquals(

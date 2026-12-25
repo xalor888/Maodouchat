@@ -20,7 +20,7 @@ class ChatMemberLimitMigrationTest {
         transaction {
             TransactionManager.current().exec("ALTER TABLE chats DROP COLUMN member_limit")
         }
-        assertEquals(listOf(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21), runDatabaseMigrations(), "既有库应补跑 v8/v9/v10/v11/v12/v13/v14/v15/v16/v17/v18/v19/v20/v21")
+        assertEquals(listOf(8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22), runDatabaseMigrations(), "既有库应补跑 v8/v9/v10/v11/v12/v13/v14/v15/v16/v17/v18/v19/v20/v21/v22")
         assertEquals(emptyList(), runDatabaseMigrations(), "迁移必须幂等")
         transaction {
             assertTrue(columnExists("chats", "member_limit"))
@@ -31,9 +31,9 @@ class ChatMemberLimitMigrationTest {
     @Test
     fun `a fresh database reaches v9 with the column present`() {
         connectDatabase()
-        assertEquals((1..21).toList(), runDatabaseMigrations())
-        assertEquals(21, expectedMigrationVersion())
-        assertEquals(21, appliedMigrationVersion())
+        assertEquals((1..22).toList(), runDatabaseMigrations())
+        assertEquals(22, expectedMigrationVersion())
+        assertEquals(22, appliedMigrationVersion())
         transaction { assertTrue(columnExists("chats", "member_limit")) }
     }
 

@@ -94,6 +94,9 @@ internal fun Route.configureBotWebAppSessionRoutes(
                     put("expiresAt", issued.payload.exp)
                     put("botId", issued.payload.botId)
                     put("userId", issued.payload.userId)
+                    // Mini App 入口：客户端拿到 initData 后要打开的就是这个地址。
+                    // 未设置时给 null（不是空串）——客户端据此决定是否显示"打开小程序"。
+                    put("webAppUrl", bot.webAppUrl)
                 },
             )
         }

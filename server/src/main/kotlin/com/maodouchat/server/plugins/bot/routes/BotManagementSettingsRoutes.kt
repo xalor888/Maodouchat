@@ -8,6 +8,8 @@ import com.maodouchat.server.repository.isAllowedWebhookUrl
 import com.maodouchat.server.repository.regenerateToken
 import com.maodouchat.server.repository.setEnabled
 import com.maodouchat.server.repository.setWebhook
+import com.maodouchat.server.repository.setWebAppUrl
+import com.maodouchat.server.repository.isAllowedWebAppUrl
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
 import io.ktor.server.response.respond
@@ -43,6 +45,21 @@ internal fun Route.configureBotManagementSettingsRoutes(
             return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("webhook 无效"))
         }
         val bot = com.maodouchat.server.repository.BotRepository.setWebhook(botId, userId, url)
+            ?: return@put call.respondBotUnavailable()
+        call.respond(bot)
+    }
+    put("/api/bots/{botId}/webapp-url") {
+        if (call.rejectIfMaintenance()) return@put
+        val userId = call.requireUserId()
+        if (call.rejectIfSuspended(userRepo, userId)) return@put
+        val botId = call.requirePathParamOr400("botId", "missing botId") ?: return@put
+        val body = call.receiveBoundedTextOrEmpty()
+        // 与 webhook 同一个解析（`{"url":"https://..."}`）；空/null → 清除小程序入口。
+        val url = com.maodouchat.server.repository.parseWebAppUrlBody(body)
+        if (url != null && url.isNotBlank() && !com.maodouchat.server.repository.BotRepository.isAllowedWebAppUrl(url)) {
+            return@put call.respond(HttpStatusCode.BadRequest, ErrorResponse("webapp url 无效（需 https 绝对地址）"))
+        }
+        val bot = com.maodouchat.server.repository.BotRepository.setWebAppUrl(botId, userId, url)
             ?: return@put call.respondBotUnavailable()
         call.respond(bot)
     }

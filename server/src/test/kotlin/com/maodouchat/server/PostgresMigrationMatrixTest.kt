@@ -96,7 +96,7 @@ class PostgresMigrationMatrixTest {
         // v19 新增 channel_discussion_links（频道讨论群绑定关系）。
         // v20 新增 channel_post_comments（频道帖子评论独立存储）。
         // v21 新增 channel_post_comments.edited_at（频道帖子评论编辑时间落库）。
-        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21), runDatabaseMigrations())
+        assertEquals(listOf(4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22), runDatabaseMigrations())
         assertEquals(expectedMigrationVersion(), appliedMigrationVersion())
     }
 

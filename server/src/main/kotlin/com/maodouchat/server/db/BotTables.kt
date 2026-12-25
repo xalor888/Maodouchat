@@ -13,6 +13,8 @@ object BotApps : Table("bot_apps") {
     val tokenHash = varchar("token_hash", 128)
     val tokenPrefix = varchar("token_prefix", 16)
     val webhookUrl = varchar("webhook_url", 500).nullable()
+    /** Mini App 入口 URL（https）；null = 该 bot 没有小程序。 */
+    val webAppUrl = varchar("web_app_url", 500).nullable()
     val commandsJson = text("commands_json").nullable()
     val enabled = bool("enabled").default(true)
     val createdAt = long("created_at")

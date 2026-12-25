@@ -24,12 +24,12 @@ class ChannelPostCommentEditedAtMigrationTest {
     }
 
     @Test
-    fun `a fresh database reaches v21 with edited_at column present`() {
+    fun `a fresh database reaches v22 with edited_at column present`() {
         verifyFreshDatabase(postgresMode = false)
     }
 
     @Test
-    fun `a fresh database in PostgreSQL compatibility mode reaches v21 with edited_at column present`() {
+    fun `a fresh database in PostgreSQL compatibility mode reaches v22 with edited_at column present`() {
         verifyFreshDatabase(postgresMode = true)
     }
 
@@ -45,7 +45,7 @@ class ChannelPostCommentEditedAtMigrationTest {
                     "VALUES ('cmt_legacy', 'ch_1', 'post_1', 'u_1', 'legacy comment', 1700000000000, NULL)",
             )
         }
-        assertEquals(listOf(21), runDatabaseMigrations(), "既有 v20 库应补跑 v21")
+        assertEquals(listOf(21, 22), runDatabaseMigrations(), "既有 v20 库应补跑 v21/v22")
         assertEquals(emptyList(), runDatabaseMigrations(), "v21 迁移必须幂等")
         transaction {
             verifyColumns()
@@ -62,9 +62,9 @@ class ChannelPostCommentEditedAtMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..21).toList(), runDatabaseMigrations())
-        assertEquals(21, expectedMigrationVersion())
-        assertEquals(21, appliedMigrationVersion())
+        assertEquals((1..22).toList(), runDatabaseMigrations())
+        assertEquals(22, expectedMigrationVersion())
+        assertEquals(22, appliedMigrationVersion())
         transaction { verifyColumns() }
     }
 
