@@ -85,6 +85,19 @@ class FederationFollowerRepository {
         }
     }
 
+    /**
+     * 该频道的**真实订阅条数**。
+     *
+     * 为什么必须单独有它：`list()` 有显示上限（默认 200），而每频道允许记录到
+     * `MAX_FOLLOWERS_PER_CHANNEL`。若 `OrderedCollection.totalItems` 取 `list().size`，
+     * 订阅者超过上限时会**少报**——那正是本会话一直在抓的"安静地说假话"。
+     */
+    suspend fun count(channelActorUri: String): Long = serverTransaction {
+        FederationFollowers.selectAll()
+            .where { FederationFollowers.channelActorUri eq channelActorUri }
+            .count()
+    }
+
     suspend fun list(channelActorUri: String, limit: Int = 200): List<FederationFollower> = serverTransaction {
         FederationFollowers.selectAll()
             .where { FederationFollowers.channelActorUri eq channelActorUri }

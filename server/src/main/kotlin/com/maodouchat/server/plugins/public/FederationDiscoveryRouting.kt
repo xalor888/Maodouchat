@@ -226,8 +226,13 @@ internal fun Route.configureFederationDiscoveryRoutes(
         val base = baseUrlProvider().trimEnd('/')
         val actorId = "$base/ap/channels/$username"
         // 读表要切 IO：Exposed 的 `serverTransaction` 是阻塞 JDBC。
-        val followers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.maodouchat.server.repository.FederationFollowerRepository().list(actorId)
+        val repo = com.maodouchat.server.repository.FederationFollowerRepository()
+        val (followers, total) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // **`totalItems` 必须取 `count()`，不能取 `list().size`**：`list()` 有显示上限
+            // （默认 200），而每频道允许记录到 `MAX_FOLLOWERS_PER_CHANNEL`（10000）。
+            // 用 `list().size` 时订阅者超过 200 就会**少报**——那正是本会话一直在抓的
+            // "安静地说假话"：JSON 结构合法、数字看起来合理，只是不是真的。
+            repo.list(actorId) to repo.count(actorId)
         }
         call.respondText(
             text = buildJsonObject {
@@ -236,7 +241,7 @@ internal fun Route.configureFederationDiscoveryRoutes(
                 }
                 put("id", "$actorId/followers")
                 put("type", "OrderedCollection")
-                put("totalItems", followers.size)
+                put("totalItems", total)
                 putJsonArray("orderedItems") {
                     followers.forEach { add(it.actorUri) }
                 }

@@ -2,6 +2,7 @@ package com.maodouchat.server
 
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.FederationFollowers
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.plugins.FederationActorKey
 import io.ktor.client.request.get
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.security.KeyFactory
@@ -320,6 +322,43 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
         val secondBody = client.get("/ap/channels/real_followers/followers").bodyAsText()
         assertTrue(secondBody.contains("\"totalItems\":1"), "解绑后应只剩一条：$secondBody")
         assertTrue(!secondBody.contains("https://b.test/users/bob"), secondBody)
+    }
+
+    /**
+     * **`totalItems` 必须是真实条数，不是"这一页有几条"**。
+     *
+     * 这条用例刻意让订阅数**超过 `list()` 的显示上限（200）**——只有这样才能区分
+     * `count()` 与 `list().size` 两种实现。此前我用的是后者：订阅者超过 200 时会**少报**，
+     * 而 JSON 结构完全合法、数字看起来也合理，只是不是真的。
+     *
+     * 断言：`totalItems = 205`（真实），`orderedItems` 只有 200 条（显示上限）。
+     */
+    @Test
+    fun `followers totalItems reports true count beyond the display limit`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("many_followers")
+        val actor = "${ServerConfig.baseUrl.trimEnd('/')}/ap/channels/many_followers"
+        // 批量直插：205 条走 `record()` 的话是 205 个事务，太慢；这里只是造数据。
+        transaction {
+            repeat(205) { i ->
+                FederationFollowers.insert {
+                    it[id] = "fedf_test_$i"
+                    it[channelActorUri] = actor
+                    it[actorUri] = "https://b.test/users/u$i"
+                    it[actorName] = "U$i"
+                    it[inboxUri] = null
+                    it[createdAt] = 1_000L + i
+                }
+            }
+        }
+
+        val resp = client.get("/ap/channels/many_followers/followers")
+        val body = resp.bodyAsText()
+        assertEquals(HttpStatusCode.OK, resp.status, body)
+        assertTrue(body.contains("\"totalItems\":205"), "totalItems 必须是真实条数 205：$body")
+        val items = bodyJson(body)["orderedItems"]!!.jsonArray
+        assertEquals(200, items.size, "orderedItems 受显示上限约束（200）")
     }
 
     @Test
