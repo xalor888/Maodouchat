@@ -9,7 +9,7 @@
 | 复核意见 | 当前状态 | 证据 / 复核命令 |
 |---|---|---|
 | 模块 12 个，目标 4 个 | **已达成：4 个** | `./gradlew -q projects` → `:app` `:core` `:domain:core` `:feature:matrix` |
-| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **30 个表文件**（表内 `path = ` 字面量 113 条，逐条可 grep；运行时候选 `ApiRouteSurfaceSnapshot` 中 `/api/bot/*` **247 条**），admin 另 20 条 / 3 张表；`bot/routes/` 仍有 **46 个**非同构路由文件（多数已只是薄装配或单路由）；运行时 `/api/bot/*` **247 条** | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l` → **30**；`ls …/bot/routes/*.kt \| wc -l` → **46**；`grep -c ' /api/bot/' ApiRouteSurfaceSnapshot.kt` → **247**；运行时基线 `ApiRouteSurfaceSnapshot.kt` **597**（含 Inline Query / WebApp / 频道评论等真实新端点） |
+| `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **30 个表文件**（表内 `path = ` 字面量 113 条，逐条可 grep；运行时候选 `ApiRouteSurfaceSnapshot` 中 `/api/bot/*` **247 条**），admin 另 20 条 / 3 张表；`bot/routes/` 仍有 **46 个**非同构路由文件（多数已只是薄装配或单路由）；运行时 `/api/bot/*` **247 条** | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l` → **30**；`ls …/bot/routes/*.kt \| wc -l` → **46**；`grep -c ' /api/bot/' ApiRouteSurfaceSnapshot.kt` → **247**；运行时基线 `ApiRouteSurfaceSnapshot.kt` **598**（含 Inline Query / WebApp / 频道评论等真实新端点） |
 | admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
 | 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
 | `ChatDetailViewModel` 631 行 | **已拆：570 行（当前实测）+ AI/已读/位置三 Store**<br>`wc -l app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt` | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
@@ -76,7 +76,7 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1628 tests / 0 failed**（368 + 36 suites） | `cd server && ../gradlew test` |
+| server 全量 | **1630 tests / 0 failed**（368 + 36 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6400 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
@@ -84,7 +84,7 @@
 | `:domain:core:test` | **6939 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3184** | `python3 scripts/check-string-parity.py` |
-| 路由集合不变量 | `/api` 运行时 **597**、源码字面量 **243**、**非 `/api` 公开面 54 条**、bot 表驱动 **30 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
+| 路由集合不变量 | `/api` 运行时 **598**、源码字面量 **244**、**非 `/api` 公开面 54 条**、bot 表驱动 **30 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
 | Phase 4 实网 e2e | **51 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |
 | 文档一致性 | 九类指标同值 + 六处章节 + **已退役陈述黑名单** | `python3 scripts/check-doc-consistency.py` |

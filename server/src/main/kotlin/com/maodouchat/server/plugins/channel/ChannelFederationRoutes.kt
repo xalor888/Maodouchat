@@ -106,6 +106,55 @@ internal fun Route.configureChannelFederationRoutes(
             )
         }
 
+        // **出站方向的读取面**：我的频道关注了谁、对端接受了没有。
+        // 与 `GET .../federation-followers`（对端关注我）**方向相反**，分组也相反：
+        // 同一对 `(channel, actor)` 两个方向可以同时存在。
+        get("/api/channels/{chatId}/federation-following") {
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@get
+            val chatId = call.requirePathParamOr400("chatId", "缺少频道 ID") ?: return@get
+            if (!conversationParticipantRepo.isChannelOwner(chatId, userId)) {
+                return@get call.respond(
+                    HttpStatusCode.Forbidden,
+                    ErrorResponse("需要频道主权限", code = "CHANNEL_OWNER_REQUIRED"),
+                )
+            }
+            val base = baseUrlProvider().trimEnd('/')
+            val username = channelSubscriptionRepo.findChannelUsername(chatId)
+                ?: return@get call.respond(
+                    HttpStatusCode.Conflict,
+                    ErrorResponse("频道未设置 @username，无法作为联邦 actor", code = "CHANNEL_USERNAME_REQUIRED"),
+                )
+            // 读表必须切 IO：`serverTransaction` 是阻塞 JDBC。
+            val rows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.maodouchat.server.repository.FederationFollowingRepository()
+                    .list("$base/ap/channels/$username")
+            }
+            call.respond(
+                buildJsonObject {
+                    put("channelActorUri", "$base/ap/channels/$username")
+                    put(
+                        "following",
+                        buildJsonArray {
+                            rows.forEach { row ->
+                                add(
+                                    buildJsonObject {
+                                        put("id", row.id)
+                                        put("actorUri", row.actorUri)
+                                        // `PENDING` = 已发出 Follow、**尚未**收到对端 Accept；
+                                        // `ACCEPTED` = 对端已接受（入站 Accept 置的）。
+                                        put("status", row.status)
+                                        put("followedAt", row.createdAt)
+                                        row.acceptedAt?.let { put("acceptedAt", it) }
+                                    },
+                                )
+                            }
+                        },
+                    )
+                },
+            )
+        }
+
         post("/api/channels/{chatId}/federation-follow") {
             // 顺序很重要：**先鉴权与授权，再看功能开关**。
             // 若把 503 放在最前面，非成员探测这个端点会拿到 503 而不是 403——

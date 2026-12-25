@@ -1,5 +1,7 @@
 package com.maodouchat.server
 
+import com.maodouchat.server.db.Chats
+import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.FederationFollowerRepository
 import java.util.UUID
@@ -9,6 +11,8 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import org.jetbrains.exposed.sql.Database
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -145,5 +149,63 @@ class ChannelFederationFollowersRouteTest : ServerAuthzMatrixSupport() {
         }
         // 非频道主 → 403（授权先于功能开关：不能泄露"这个实例装了联邦"）
         assertEquals(HttpStatusCode.Forbidden, resp.status, resp.bodyAsText())
+    }
+}
+
+
+/**
+ * 出站读取面：`GET /api/channels/{chatId}/federation-following`。
+ *
+ * 与 `GET .../federation-followers`（对端关注我）**方向相反**——同一对
+ * `(channel, actor)` 两个方向可以同时存在，所以两组端点和两张表都不能合并。
+ */
+class ChannelFederationFollowingRouteTest : ServerAuthzMatrixSupport() {
+
+    private fun seedChannelWithUsername(username: String): String {
+        val chatId = seedGroup(emptyList(), creatorId = "u1", name = "Fed Channel", chatType = ChatType.CHANNEL)
+        transaction {
+            Chats.update({ Chats.id eq chatId }) { it[channelUsername] = username }
+        }
+        return chatId
+    }
+
+    @Test
+    fun `non owner cannot read the following list`() = io.ktor.server.testing.testApplication {
+        application { moduleUnderTest() }
+        // **必须显式启动**：`application{}` 只是登记模块，不启动它就不会建库。
+        // 少了这一步，后续 seed 会落到"上一个测试的 H2"里（本类第一版就是这么 403 的）。
+        startApplication()
+        // elena 不是 ch_bound 的频道主 → 403（授权先于功能开关，不泄露实例是否装了联邦）
+        val token = client.login("elena@example.com")
+        val resp = client.get("/api/channels/ch_bound/federation-following") {
+            header(HttpHeaders.Authorization, bearer(token))
+        }
+        assertEquals(HttpStatusCode.Forbidden, resp.status, resp.bodyAsText())
+    }
+
+    @Test
+    fun `owner sees pending and accepted rows`() = io.ktor.server.testing.testApplication {
+        application { moduleUnderTest() }
+        // 同上：先启动，再 seed，再写库。
+        startApplication()
+        val chatId = seedChannelWithUsername("following_news")
+        val base = com.maodouchat.server.config.ServerConfig.baseUrl.trimEnd('/')
+        val actor = "$base/ap/channels/following_news"
+        val repo = com.maodouchat.server.repository.FederationFollowingRepository()
+        runBlocking {
+            repo.recordPending(channelActorUri = actor, actorUri = "https://b.test/users/bob", nowMs = 1000)
+            repo.recordPending(channelActorUri = actor, actorUri = "https://c.test/users/carol", nowMs = 2000)
+            repo.markAccepted(channelActorUri = actor, actorUri = "https://c.test/users/carol", nowMs = 3000)
+        }
+
+        val token = client.login("alex@example.com")   // u1，频道主
+        val resp = client.get("/api/channels/$chatId/federation-following") {
+            header(HttpHeaders.Authorization, bearer(token))
+        }
+        assertEquals(HttpStatusCode.OK, resp.status, resp.bodyAsText())
+        val body = resp.bodyAsText()
+        assertTrue(body.contains("https://b.test/users/bob"), body)
+        assertTrue(body.contains("PENDING"), "未收到 Accept 的那条必须是 PENDING：$body")
+        assertTrue(body.contains("ACCEPTED"), "收到 Accept 的那条必须是 ACCEPTED：$body")
     }
 }
