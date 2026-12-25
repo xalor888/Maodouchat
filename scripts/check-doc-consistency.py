@@ -394,6 +394,9 @@ STALE_CLAIMS: list[tuple[str, str]] = [
     ("未做：频道侧「关注对端」入口", "POST /api/channels/{chatId}/federation-follow 早已落地"),
     # 2026-12-25：频道联邦关注客户端 UI 已落地（ChannelFederationScreen + ChannelFederationPolicy）
     ("客户端 UI 入口仍未做", "ChannelFederationScreen 已落地（群编辑页「联邦关注」入口）"),
+    # 2026-12-25：Mini App 页面 → 宿主的最小 postMessage bridge 已落地（MiniAppBridgePolicy）
+    ("页面无法回调宿主", "MaodouchatMiniApp.postMessage bridge 已落地（close/setTitle 白名单）"),
+    ("postMessage` bridge（当前页面无法回调宿主）", "同上"),
 ]
 
 

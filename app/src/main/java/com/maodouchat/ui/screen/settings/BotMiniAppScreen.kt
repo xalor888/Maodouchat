@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.maodouchat.R
 import com.maodouchat.core.model.BotMiniAppPolicy
+import com.maodouchat.core.model.MiniAppBridgePolicy
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,8 @@ fun BotMiniAppScreen(
     onBack: () -> Unit,
 ) {
     var phase by remember(botId) { mutableStateOf<MiniAppPhase>(MiniAppPhase.Loading) }
+    // 页面可通过 bridge 的 `setTitle` 改标题；null = 用 bot 名（或默认标题）。
+    var titleOverride by remember(botId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(botId) {
         phase = MiniAppPhase.Loading
@@ -93,7 +96,7 @@ fun BotMiniAppScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(botName.ifBlank { stringResource(R.string.bot_miniapp_title) }) },
+                title = { Text(titleOverride ?: botName.ifBlank { stringResource(R.string.bot_miniapp_title) }) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -167,6 +170,29 @@ fun BotMiniAppScreen(
                                     return !BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, target)
                                 }
                             }
+                            // **页面 → 宿主的最小 `postMessage` bridge**：只认 `close` 与 `setTitle`
+                            // （`MiniAppBridgePolicy` 白名单 + 消毒），不回传任何宿主数据。
+                            // 回调跑在 WebView 的 JavaBridge 线程上 → 切回主线程再改 Compose 状态。
+                            val host = this
+                            addJavascriptInterface(
+                                object {
+                                    @android.webkit.JavascriptInterface
+                                    fun postMessage(raw: String?) {
+                                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                            // 来源校验：只认顶层文档仍在入口 host 上的消息
+                                            if (!BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, host.url)) {
+                                                return@post
+                                            }
+                                            when (val msg = MiniAppBridgePolicy.parseHostMessage(raw)) {
+                                                is MiniAppBridgePolicy.HostMessage.Close -> onBack()
+                                                is MiniAppBridgePolicy.HostMessage.SetTitle -> titleOverride = msg.title
+                                                null -> Unit
+                                            }
+                                        }
+                                    }
+                                },
+                                MiniAppBridgePolicy.BRIDGE_NAME,
+                            )
                         }
                     },
                     update = { web ->
