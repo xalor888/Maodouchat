@@ -150,7 +150,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 ```bash
 cd /Users/xalor/Documents/Maodouchat
-bash scripts/verify-all.sh                  # 15 个阶段，逐阶段回读 XML 用例数（表里带 "tests/fails"）
+bash scripts/verify-all.sh                  # 逐阶段回读 XML 用例数；**结果见 §2，本节不抄数字**
 FORCE=1 bash scripts/verify-all.sh          # 同上但给所有 Gradle 阶段加 --rerun-tasks，强制真跑
 # 约定：这些脚本的退出码 **0=通过 / 3=环境不具备（SKIP）/ 其它=失败**。
 # 直接调用时看到 3 表示"这台机器没条件验"，不是"验失败"。
@@ -182,12 +182,12 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-bash scripts/verify-fast.sh                 # 20 项结构性不变量 → 20 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1611 / 0 fail（两桶：369+36 suites）
+bash scripts/verify-fast.sh                 # 结果行自报项数；**见 §2**
+cd server && ../gradlew test testSharedJvm  # **结果见 §2**
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3184 = 3184
-bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
-bash scripts/redis-integration.sh           # 1 PASS
+bash scripts/sync-http-e2e.sh               # **断言数见 §2**
+bash scripts/redis-integration.sh           # **见 §2**
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
 # PG：pg_ctl 起本地实例后
 cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
@@ -198,8 +198,8 @@ cd server && POSTGRES_TEST_DATABASE_URL=... ../gradlew postgresIntegrationTest
 ```bash
 # ① 真机 UI 冒烟：本机有 emulator + 4 个 AVD（kd2/kd3/matrixshots/test）
 ~/Library/Android/sdk/emulator/emulator -avd kd2 -no-window -no-audio -no-snapshot &
-./gradlew :app:connectedDebugAndroidTest          # 350 / 0（56 skip 是 e2e 的 Assume 门控）
-bash scripts/two-device-http-e2e.sh               # 真客户端 ↔ 真服务端：54 / 0
+./gradlew :app:connectedDebugAndroidTest          # **见 §2**（56 skip 是 e2e 的 Assume 门控）
+bash scripts/two-device-http-e2e.sh               # 真客户端 ↔ 真服务端；**见 §2**
 
 # ② OIDC「浏览器 → App 回跳」（模拟器内 Chrome 收 302 后跨应用拉起 App）
 bash scripts/oidc-browser-handoff-e2e.sh          # 7 个 ok + PASS

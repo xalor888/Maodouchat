@@ -348,6 +348,29 @@ def check_round_numbers() -> list[str]:
     return problems
 
 
+# `## 6.` 是"最小核对路径"——复核者会照着敲的**命令块**。它行尾注释里的数字
+# （"20 PASS"、"15 个阶段"、"1611 / 0"）此前不被任何对账覆盖，我一次就写错了三处。
+# **规矩：这一节的行尾注释不许写会过期的数字，一律指向 §2 的权威表。**
+VERIFICATION_PATH_DIGIT = re.compile(r"#.*?(?:\d+\s*(?:PASS|个阶段|项\b)|\b\d+\s*/\s*\d+)")
+
+
+def check_verification_path_comments() -> list[str]:
+    report = ROOT / "docs/rescue-final-report.md"
+    if not report.exists():
+        return []
+    problems: list[str] = []
+    in_section = False
+    for lineno, line in enumerate(report.read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith("## 6."):
+            in_section = True
+            continue
+        if in_section and line.startswith("## 7."):
+            break
+        if in_section and VERIFICATION_PATH_DIGIT.search(line):
+            problems.append(f"docs/rescue-final-report.md:{lineno} §6 的行尾注释里写了会过期的数字：{line.strip()[:80]}")
+    return problems
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -362,6 +385,12 @@ def main() -> int:
     reality_problems = check_against_test_results()
     if reality_problems:
         for f in reality_problems:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    vp_problems = check_verification_path_comments()
+    if vp_problems:
+        for f in vp_problems:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
 
