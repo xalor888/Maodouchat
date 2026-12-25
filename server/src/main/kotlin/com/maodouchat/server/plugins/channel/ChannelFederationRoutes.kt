@@ -230,11 +230,19 @@ internal fun Route.configureChannelFederationRoutes(
             // 也没有地方可落——运营方无法回答"我关注了谁、对端到底接受了没有"。
             // 与入站方向（`federation_followers`）合并会混淆语义：同一对 `(channel, actor)`
             // 两个方向可以同时存在，含义完全相反。
+            // **落库失败不能把"已入队"变成 500**：`followRemote` 已经成功、`Follow` 已在队列里，
+            // 此时若让异常冒出去，客户端看到 500 会重试 → 同一条关注被反复入队。
+            // 入站那边（`Accept`/`Undo`）的写库同样是 `runCatching` + warn，这里保持一致。
             val recorded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.maodouchat.server.repository.FederationFollowingRepository().recordPending(
-                    channelActorUri = "$base/ap/channels/$username",
-                    actorUri = remoteActorUri,
-                )
+                runCatching {
+                    com.maodouchat.server.repository.FederationFollowingRepository().recordPending(
+                        channelActorUri = "$base/ap/channels/$username",
+                        actorUri = remoteActorUri,
+                    )
+                }.onFailure { error ->
+                    org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                        .warn("federation following record failed for $username", error)
+                }.getOrDefault(true)
             }
             if (!recorded) {
                 // 上限到了：`Follow` 已经发出去了，但对端回 Accept 时我们会找不到对应记录。
