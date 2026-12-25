@@ -177,6 +177,9 @@ internal fun InlineQueryDialog(
                             onDismiss()
                         }
                     },
+                    canLoadMore = uiState.nextOffset != null,
+                    loadingMore = uiState.loadingMore,
+                    onLoadMore = controller::loadMore,
                 )
             }
         },
@@ -188,6 +191,9 @@ private fun InlineQueryResultArea(
     phase: InlineQueryPhase,
     onRetry: () -> Unit,
     onSelectResult: (InlineQueryResultItem) -> Unit,
+    canLoadMore: Boolean = false,
+    loadingMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
 ) {
     val palette = LocalChatPalette.current
     Box(
@@ -276,6 +282,22 @@ private fun InlineQueryResultArea(
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    if (canLoadMore) {
+                        item(key = "__load_more__") {
+                            TextButton(
+                                onClick = onLoadMore,
+                                enabled = !loadingMore,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (loadingMore) R.string.chat_inline_query_loading_more
+                                        else R.string.chat_inline_query_load_more
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             }

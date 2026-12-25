@@ -343,4 +343,69 @@ class BotInlineQueryRoutesTest : ServerAuthzMatrixSupport() {
             if (previous == null) System.clearProperty("SERVER_PROFILE") else System.setProperty("SERVER_PROFILE", previous)
         }
     }
+
+    @Test
+    fun `offset is forwarded to the bot and nextOffset is returned on READY`() = testApplication {
+        application { moduleUnderTest() }
+        val userToken = client.login("alex@example.com")
+        val chatId = seedGroup(listOf("u2"), name = "Inline Offset Group")
+        val (bot, botToken) = createBot(username = "inline_offset_bot")
+
+        val postResp = client.postJson(
+            "/api/chats/$chatId/inline-query",
+            userToken,
+            """{"botId":"${bot.id}","query":"paged","offset":"cursor-1"}""",
+        )
+        client.expect(postResp, HttpStatusCode.OK, "user POST inline-query with offset")
+        val iqId = assertNotNull(bodyJson(postResp.bodyAsText()).string("inlineQueryId"))
+
+        val updates = bodyJson(
+            client.get("/api/bot/getUpdates") { header("X-Bot-Token", botToken) }.bodyAsText()
+        )["updates"]?.jsonArray.orEmpty()
+        val iqPayload = updates.single().jsonObject["payload"]?.jsonObject?.get("inline_query")?.jsonObject
+        assertEquals("cursor-1", iqPayload?.string("offset"), "bot 必须收到客户端带来的 offset")
+
+        val answerResp = client.post("/api/bot/answerInlineQuery") {
+            header("X-Bot-Token", botToken)
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"inlineQueryId":"$iqId","nextOffset":"cursor-2","results":[{"id":"r1","title":"R1","inputMessageText":"M1"}]}"""
+            )
+        }
+        client.expect(answerResp, HttpStatusCode.OK, "bot answer with nextOffset")
+
+        val ready = bodyJson(client.getAuth("/api/chats/$chatId/inline-query/$iqId", userToken).bodyAsText())
+        assertEquals("READY", ready.string("status"))
+        assertEquals("cursor-2", ready.string("nextOffset"), "READY 响应必须带回 nextOffset")
+
+        // 没给 nextOffset 的应答 → 响应里不应出现该键（客户端据此判断"没有下一页"）
+        val post2 = client.postJson(
+            "/api/chats/$chatId/inline-query",
+            userToken,
+            """{"botId":"${bot.id}","query":"paged-2"}""",
+        )
+        val iqId2 = assertNotNull(bodyJson(post2.bodyAsText()).string("inlineQueryId"))
+        client.post("/api/bot/answerInlineQuery") {
+            header("X-Bot-Token", botToken)
+            contentType(ContentType.Application.Json)
+            setBody("""{"inlineQueryId":"$iqId2","results":[{"id":"r1","title":"R1","inputMessageText":"M1"}]}""")
+        }
+        val ready2 = bodyJson(client.getAuth("/api/chats/$chatId/inline-query/$iqId2", userToken).bodyAsText())
+        assertEquals("READY", ready2.string("status"))
+        assertEquals(null, ready2.string("nextOffset"), "未给 nextOffset 时响应不应带该键")
+
+        // 非法类型 / 超长 → 400
+        val badType = client.postJson(
+            "/api/chats/$chatId/inline-query",
+            userToken,
+            """{"botId":"${bot.id}","query":"x","offset":123}""",
+        )
+        assertEquals(HttpStatusCode.BadRequest, badType.status, "offset 非字符串必须 400")
+        val tooLong = client.postJson(
+            "/api/chats/$chatId/inline-query",
+            userToken,
+            """{"botId":"${bot.id}","query":"x","offset":"${"a".repeat(65)}"}""",
+        )
+        assertEquals(HttpStatusCode.BadRequest, tooLong.status, "offset 超长必须 400")
+    }
 }

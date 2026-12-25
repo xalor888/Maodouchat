@@ -397,6 +397,8 @@ STALE_CLAIMS: list[tuple[str, str]] = [
     # 2026-12-25：Mini App 页面 → 宿主的最小 postMessage bridge 已落地（MiniAppBridgePolicy）
     ("页面无法回调宿主", "MaodouchatMiniApp.postMessage bridge 已落地（close/setTitle 白名单）"),
     ("postMessage` bridge（当前页面无法回调宿主）", "同上"),
+    # 2026-12-25：Inline Query offset 翻页已落地（服务端 offset/nextOffset + 客户端 loadMore）
+    ("行内触发、offset 翻页", "offset 翻页已落地（offset/nextOffset + loadMore）"),
 ]
 
 

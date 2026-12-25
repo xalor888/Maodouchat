@@ -62,14 +62,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3206 en=3206 → parity OK
+python3 scripts/check-string-parity.py       # zh=3208 en=3208 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1637 / app 6400 / core 1475 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3206 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
+- **全量门禁数字**：server 1638 / app 6402 / core 1475 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3208 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做

@@ -15,6 +15,8 @@ internal object BotInlineQueryRegistry {
     const val MAX_TITLE_CHARS = 200
     const val MAX_DESCRIPTION_CHARS = 500
     const val MAX_INPUT_MESSAGE_TEXT_CHARS = 4096
+    /** `offset` / `nextOffset` 的长度上限（Telegram 同字段也是 64 字节级）。 */
+    const val MAX_OFFSET_CHARS = 64
 
     enum class Status { PENDING, READY }
 
@@ -35,6 +37,8 @@ internal object BotInlineQueryRegistry {
         val status: Status,
         val results: List<ResultItem>?,
         val cacheTime: Int = 0,
+        /** bot 在 `answerInlineQuery` 里给的 `nextOffset`；null = 没有下一页。 */
+        val nextOffset: String? = null,
     )
 
     sealed class AnswerOutcome {
@@ -94,6 +98,7 @@ internal object BotInlineQueryRegistry {
         botId: String,
         results: List<ResultItem>?,
         cacheTime: Int = 0,
+        nextOffset: String? = null,
     ): AnswerOutcome = synchronized(lock) {
         pruneExpiredLocked(clock())
         val existing = entries[id] ?: return@synchronized AnswerOutcome.NotFound
@@ -106,6 +111,7 @@ internal object BotInlineQueryRegistry {
             status = Status.READY,
             results = safeResults,
             cacheTime = cacheTime.coerceAtLeast(0),
+            nextOffset = nextOffset?.takeIf { it.isNotBlank() }?.take(MAX_OFFSET_CHARS),
         )
         AnswerOutcome.Ok(safeResults.size)
     }

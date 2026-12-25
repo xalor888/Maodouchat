@@ -3404,4 +3404,6 @@
     <string name="channel_federation_status_accepted">Accepted</string>
     <string name="channel_federation_status_pending">Waiting for the peer to accept</string>
     <string name="group_detail_federation_entry">Federation following</string>
+    <string name="chat_inline_query_load_more">Load more</string>
+    <string name="chat_inline_query_loading_more">Loading…</string>
 </resources>

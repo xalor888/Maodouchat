@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,8 +36,11 @@ class InlineQueryTest {
         var onPoll: suspend (token: String, chatId: String, inlineQueryId: String) -> InlineQueryOutcome<InlineQueryPollOutcome> = { _, _, _ ->
             InlineQueryOutcome.Success(InlineQueryPollOutcome.Pending)
         },
+        /** 带 offset 的启动（分页）；为空则回退到 [onStart]。 */
+        var onStartWithOffset: (suspend (token: String, chatId: String, botId: String, query: String, offset: String) -> InlineQueryOutcome<String>)? = null,
     ) : InlineQueryApi {
         val startCalls = mutableListOf<Triple<String, String, String>>()
+        val startOffsets = mutableListOf<String>()
         val pollCalls = mutableListOf<Pair<String, String>>()
 
         override suspend fun startInlineQuery(
@@ -44,9 +48,12 @@ class InlineQueryTest {
             chatId: String,
             botId: String,
             query: String,
+            offset: String,
         ): InlineQueryOutcome<String> {
             startCalls += Triple(chatId, botId, query)
-            return onStart(token, chatId, botId, query)
+            startOffsets += offset
+            val withOffset = onStartWithOffset
+            return if (withOffset != null) withOffset(token, chatId, botId, query, offset) else onStart(token, chatId, botId, query)
         }
 
         override suspend fun pollInlineQuery(
@@ -379,5 +386,89 @@ class InlineQueryTest {
             execute = { throw CancellationException("cancelled") },
         )
         client.startInlineQuery("tok", "chat_1", "bot_1", "hi")
+    }
+
+    @Test
+    fun `loadMore requests the next page with nextOffset and appends deduped results`() = runTest {
+        val page1 = listOf(
+            InlineQueryResultItem(id = "r1", title = "One", inputMessageText = "1"),
+            InlineQueryResultItem(id = "r2", title = "Two", inputMessageText = "2"),
+        )
+        val page2 = listOf(
+            // bot 把上一页尾部也带回来了：按 id 去重
+            InlineQueryResultItem(id = "r2", title = "Two", inputMessageText = "2"),
+            InlineQueryResultItem(id = "r3", title = "Three", inputMessageText = "3"),
+        )
+        val api = FakeInlineQueryApi(
+            onStartWithOffset = { _, _, _, _, offset ->
+                InlineQueryOutcome.Success(if (offset.isEmpty()) "iq_page_1" else "iq_page_2")
+            },
+            onPoll = { _, _, id ->
+                if (id == "iq_page_1") {
+                    InlineQueryOutcome.Success(InlineQueryPollOutcome.Ready(page1, nextOffset = "cursor-2"))
+                } else {
+                    InlineQueryOutcome.Success(InlineQueryPollOutcome.Ready(page2, nextOffset = null))
+                }
+            },
+        )
+        val controller = InlineQueryController(
+            chatId = "chat_1",
+            api = api,
+            tokenProvider = { "tok_1" },
+            scope = this,
+            debounceMs = 300L,
+            pollIntervalMs = 300L,
+            maxPollAttempts = 10,
+        )
+
+        controller.onBotInputChange("bot_1")
+        advanceTimeBy(300L)
+        runCurrent()
+        assertEquals(listOf(""), api.startOffsets)
+        assertEquals("cursor-2", controller.state.value.nextOffset)
+
+        controller.loadMore()
+        runCurrent()
+        assertEquals("第二次必须带上一页的 nextOffset", listOf("", "cursor-2"), api.startOffsets)
+        val ready = controller.state.value.phase as InlineQueryPhase.Ready
+        assertEquals("追加且按 id 去重", listOf("r1", "r2", "r3"), ready.results.map { it.id })
+        assertNull("没有下一页后 nextOffset 必须清空", controller.state.value.nextOffset)
+        assertEquals(false, controller.state.value.loadingMore)
+
+        // 没有 nextOffset 时 loadMore 是空操作
+        controller.loadMore()
+        runCurrent()
+        assertEquals(listOf("", "cursor-2"), api.startOffsets)
+    }
+
+    @Test
+    fun `api client sends offset in the body and parses nextOffset from READY`() = runTest {
+        val capturedRequests = mutableListOf<Request>()
+        var nextResult: Result<String> = Result.success("""{"ok":true,"inlineQueryId":"iq_1"}""")
+        val client = InlineQueryApiClient(
+            baseUrl = { "https://example.test" },
+            execute = { req -> capturedRequests += req; nextResult },
+        )
+
+        client.startInlineQuery("tok", "chat_1", "bot_1", "hi", offset = "cursor-2")
+        val body = capturedRequests.last().let { req ->
+            val buffer = okio.Buffer()
+            req.body!!.writeTo(buffer)
+            buffer.readUtf8()
+        }
+        assertTrue("请求体必须带 offset：$body", body.contains("\"offset\":\"cursor-2\""))
+
+        nextResult = Result.success(
+            """{"status":"READY","results":[{"id":"r1","title":"T","inputMessageText":"M"}],"count":1,"nextOffset":"cursor-3"}"""
+        )
+        val poll = client.pollInlineQuery("tok", "chat_1", "iq_1")
+        val ready = (poll as InlineQueryOutcome.Success).value as InlineQueryPollOutcome.Ready
+        assertEquals("cursor-3", ready.nextOffset)
+
+        nextResult = Result.success(
+            """{"status":"READY","results":[{"id":"r1","title":"T","inputMessageText":"M"}],"count":1}"""
+        )
+        val poll2 = client.pollInlineQuery("tok", "chat_1", "iq_1")
+        assertNull(((poll2 as InlineQueryOutcome.Success).value as InlineQueryPollOutcome.Ready).nextOffset)
     }
 }

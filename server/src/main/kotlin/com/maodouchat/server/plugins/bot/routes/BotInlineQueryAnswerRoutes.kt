@@ -44,8 +44,19 @@ internal fun Route.configureBotInlineQueryAnswerRoutes(
             else -> return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid cacheTime"))
         }
 
+        // `nextOffset`（可选）：给了就原样回给客户端，客户端据此发起下一页查询。
+        val nextOffsetElem = obj["nextOffset"]
+        val nextOffset: String? = when {
+            nextOffsetElem == null || nextOffsetElem is JsonNull -> null
+            nextOffsetElem is JsonPrimitive && nextOffsetElem.isString -> nextOffsetElem.content.trim()
+            else -> return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid nextOffset"))
+        }
+        if (nextOffset != null && nextOffset.length > BotInlineQueryRegistry.MAX_OFFSET_CHARS) {
+            return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("nextOffset too long"))
+        }
+
         val parsedResults = parseInlineQueryResults(obj["results"])
-        when (val outcome = BotInlineQueryRegistry.answer(inlineQueryId, bot.id, parsedResults, cacheTime)) {
+        when (val outcome = BotInlineQueryRegistry.answer(inlineQueryId, bot.id, parsedResults, cacheTime, nextOffset)) {
             is BotInlineQueryRegistry.AnswerOutcome.Ok -> {
                 BotRepository.logCommand(bot.id, null, null, "answerInlineQuery")
                 call.respond(

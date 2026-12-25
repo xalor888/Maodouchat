@@ -3362,4 +3362,6 @@
     <string name="channel_federation_status_accepted">已接受</string>
     <string name="channel_federation_status_pending">待对端接受</string>
     <string name="group_detail_federation_entry">联邦关注</string>
+    <string name="chat_inline_query_load_more">加载更多</string>
+    <string name="chat_inline_query_loading_more">加载中…</string>
 </resources>

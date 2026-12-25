@@ -17,6 +17,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 data class InlineQueryRequestBody(
     val botId: String,
     val query: String,
+    /** 上一页 bot 给的 `nextOffset`；空 = 第一页。 */
+    val offset: String = "",
 )
 
 @Serializable
@@ -38,6 +40,8 @@ data class InlineQueryPollResponse(
     val status: String,
     val results: List<InlineQueryResultItem> = emptyList(),
     val count: Int = 0,
+    /** 有下一页时由 bot 的 `nextOffset` 原样带回；null = 没有下一页。 */
+    val nextOffset: String? = null,
 )
 
 /**
@@ -61,7 +65,10 @@ sealed class InlineQueryError {
 
 sealed class InlineQueryPollOutcome {
     data object Pending : InlineQueryPollOutcome()
-    data class Ready(val results: List<InlineQueryResultItem>) : InlineQueryPollOutcome()
+    data class Ready(
+        val results: List<InlineQueryResultItem>,
+        val nextOffset: String? = null,
+    ) : InlineQueryPollOutcome()
 }
 
 sealed class InlineQueryOutcome<out T> {
@@ -75,6 +82,7 @@ interface InlineQueryApi {
         chatId: String,
         botId: String,
         query: String,
+        offset: String = "",
     ): InlineQueryOutcome<String>
 
     suspend fun pollInlineQuery(
@@ -102,12 +110,13 @@ class InlineQueryApiClient(
         chatId: String,
         botId: String,
         query: String,
+        offset: String,
     ): InlineQueryOutcome<String> {
         val url = buildInlineQueryUrl(baseUrl(), chatId, inlineQueryId = null)
             ?: return InlineQueryOutcome.Failure(InlineQueryError.BadRequest("invalid base url"))
         val payload = json.encodeToString(
             InlineQueryRequestBody.serializer(),
-            InlineQueryRequestBody(botId = botId.trim(), query = query),
+            InlineQueryRequestBody(botId = botId.trim(), query = query, offset = offset.trim()),
         )
         val req = Request.Builder()
             .url(url)
@@ -162,7 +171,9 @@ class InlineQueryApiClient(
             val parsed = json.decodeFromString(InlineQueryPollResponse.serializer(), body)
             when (parsed.status) {
                 STATUS_PENDING -> InlineQueryOutcome.Success(InlineQueryPollOutcome.Pending)
-                STATUS_READY -> InlineQueryOutcome.Success(InlineQueryPollOutcome.Ready(parsed.results.toList()))
+                STATUS_READY -> InlineQueryOutcome.Success(
+                    InlineQueryPollOutcome.Ready(parsed.results.toList(), parsed.nextOffset?.takeIf { it.isNotBlank() })
+                )
                 else -> InlineQueryOutcome.Failure(
                     InlineQueryError.Network(message = "unexpected inline query status: ${parsed.status}")
                 )

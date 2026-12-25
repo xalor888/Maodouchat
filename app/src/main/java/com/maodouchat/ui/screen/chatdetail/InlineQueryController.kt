@@ -36,6 +36,10 @@ data class InlineQueryUiState(
     val botInput: String = "",
     val query: String = "",
     val phase: InlineQueryPhase = InlineQueryPhase.Idle,
+    /** 上一页 bot 给的 `nextOffset`；null = 没有下一页（不显示「加载更多」）。 */
+    val nextOffset: String? = null,
+    /** 正在加载下一页（按钮置灰，防连点）。 */
+    val loadingMore: Boolean = false,
 ) {
     val results: List<InlineQueryResultItem>
         get() = (phase as? InlineQueryPhase.Ready)?.results ?: emptyList()
@@ -95,6 +99,19 @@ class InlineQueryController(
         launchQuery(botId = botId, query = snapshot.query, debounce = false)
     }
 
+    /**
+     * 「加载更多」：用上一页 bot 给的 `nextOffset` 再发一次查询，结果**追加**到当前列表
+     * （按 id 去重——bot 可能把上一页尾部也带回来）。没有 `nextOffset` 或正在加载时是空操作。
+     */
+    fun loadMore() {
+        val snapshot = _state.value
+        val next = snapshot.nextOffset?.takeIf { it.isNotBlank() } ?: return
+        if (snapshot.loadingMore) return
+        if (snapshot.phase !is InlineQueryPhase.Ready) return
+        val botId = resolveBotId(snapshot.botInput, knownBots) ?: return
+        launchQuery(botId = botId, query = snapshot.query, debounce = false, offset = next, append = true)
+    }
+
     fun selectResult(item: InlineQueryResultItem, onSendText: (String) -> Unit) {
         val text = item.inputMessageText
         if (text.isBlank()) return
@@ -121,11 +138,20 @@ class InlineQueryController(
         launchQuery(botId = botId, query = snapshot.query, debounce = true)
     }
 
-    private fun launchQuery(botId: String, query: String, debounce: Boolean) {
+    private fun launchQuery(
+        botId: String,
+        query: String,
+        debounce: Boolean,
+        offset: String = "",
+        append: Boolean = false,
+    ) {
         cancelActiveJob()
         val generation = ++requestGeneration
-        if (debounce) {
-            _state.update { it.copy(phase = InlineQueryPhase.Loading) }
+        if (append) {
+            // 追加模式：保留当前列表，只把 loadingMore 置位（不切 Loading，否则列表会被清掉）
+            _state.update { it.copy(loadingMore = true) }
+        } else if (debounce) {
+            _state.update { it.copy(phase = InlineQueryPhase.Loading, nextOffset = null) }
         }
         activeJob = scope.launch {
             try {
@@ -133,13 +159,20 @@ class InlineQueryController(
                     delay(debounceMs)
                 }
                 if (generation != requestGeneration) return@launch
-                _state.update { it.copy(phase = InlineQueryPhase.Loading) }
+                if (!append) {
+                    _state.update { it.copy(phase = InlineQueryPhase.Loading, nextOffset = null) }
+                }
 
                 val token = tokenProvider()
-                when (val start = api.startInlineQuery(token = token, chatId = chatId, botId = botId, query = query)) {
+                when (val start = api.startInlineQuery(token = token, chatId = chatId, botId = botId, query = query, offset = offset)) {
                     is InlineQueryOutcome.Failure -> {
                         if (generation != requestGeneration) return@launch
-                        _state.update { it.copy(phase = InlineQueryPhase.Error(start.error)) }
+                        if (append) {
+                            // 追加失败：保留已有列表，只把 loadingMore 复位（不清空用户已经看到的结果）
+                            _state.update { it.copy(loadingMore = false) }
+                        } else {
+                            _state.update { it.copy(phase = InlineQueryPhase.Error(start.error), loadingMore = false) }
+                        }
                         return@launch
                     }
                     is InlineQueryOutcome.Success -> {
@@ -153,20 +186,31 @@ class InlineQueryController(
                             )) {
                                 is InlineQueryOutcome.Failure -> {
                                     if (generation != requestGeneration) return@launch
-                                    _state.update { it.copy(phase = InlineQueryPhase.Error(poll.error)) }
+                                    if (append) {
+                                        _state.update { it.copy(loadingMore = false) }
+                                    } else {
+                                        _state.update { it.copy(phase = InlineQueryPhase.Error(poll.error), loadingMore = false) }
+                                    }
                                     return@launch
                                 }
                                 is InlineQueryOutcome.Success -> when (val outcome = poll.value) {
                                     is InlineQueryPollOutcome.Ready -> {
                                         if (generation != requestGeneration) return@launch
                                         val immutableSnapshot = outcome.results.toList()
-                                        _state.update {
-                                            it.copy(
-                                                phase = if (immutableSnapshot.isEmpty()) {
+                                        _state.update { current ->
+                                            val merged = if (append) {
+                                                (current.results + immutableSnapshot).distinctBy { it.id }
+                                            } else {
+                                                immutableSnapshot
+                                            }
+                                            current.copy(
+                                                phase = if (merged.isEmpty()) {
                                                     InlineQueryPhase.Empty
                                                 } else {
-                                                    InlineQueryPhase.Ready(immutableSnapshot)
-                                                }
+                                                    InlineQueryPhase.Ready(merged)
+                                                },
+                                                nextOffset = outcome.nextOffset,
+                                                loadingMore = false,
                                             )
                                         }
                                         return@launch
@@ -180,7 +224,11 @@ class InlineQueryController(
                             }
                         }
                         if (generation != requestGeneration) return@launch
-                        _state.update { it.copy(phase = InlineQueryPhase.Timeout) }
+                        if (append) {
+                            _state.update { it.copy(loadingMore = false) }
+                        } else {
+                            _state.update { it.copy(phase = InlineQueryPhase.Timeout, loadingMore = false) }
+                        }
                     }
                 }
             } catch (error: CancellationException) {

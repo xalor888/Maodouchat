@@ -69,6 +69,17 @@ internal fun Route.configureBotInlineQueryRoutes(
                 return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("query too long"))
             }
 
+            // `offset`（可选）：上一页 bot 给的 `nextOffset`，原样带给 bot 决定下一页取哪段。
+            val offsetElem = obj["offset"]
+            val offset: String = when {
+                offsetElem == null || offsetElem is JsonNull -> ""
+                offsetElem is JsonPrimitive && offsetElem.isString -> offsetElem.content
+                else -> return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid offset"))
+            }
+            if (offset.length > BotInlineQueryRegistry.MAX_OFFSET_CHARS) {
+                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("offset too long"))
+            }
+
             val bot = BotRepository.get(botId)
                 ?: return@post call.respond(HttpStatusCode.NotFound, ErrorResponse("bot not found"))
             if (!bot.enabled) {
@@ -83,6 +94,8 @@ internal fun Route.configureBotInlineQueryRoutes(
                     put("from", JsonPrimitive(userId))
                     put("chatId", JsonPrimitive(chatId))
                     put("query", JsonPrimitive(query))
+                    // 只有非空才带 `offset`：老 bot 的解析器不认识这个键时不会被空串干扰。
+                    if (offset.isNotEmpty()) put("offset", JsonPrimitive(offset))
                 })
             }.toString()
             if (updateJson.length > MAX_INLINE_QUERY_UPDATE_JSON_CHARS) {
@@ -152,6 +165,8 @@ internal fun Route.configureBotInlineQueryRoutes(
                     put("status", "READY")
                     put("results", resultsArray)
                     put("count", items.size)
+                    // 有下一页才带 `nextOffset`；没有时客户端不应显示"加载更多"。
+                    entry.nextOffset?.let { put("nextOffset", it) }
                 }
             )
         }
