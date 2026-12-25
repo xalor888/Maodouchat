@@ -361,11 +361,22 @@ internal fun Route.configureFederationDiscoveryRoutes(
                 // 关系表里那一行永远留着——运营方会看到一个已经退订的 actor 挂在订阅列表上。
                 // 与被撤销的 `Follow` 对称：`followObjectUri` 就是本实例频道 actor。
                 val undo = outcome.undo
+                // **与 `Follow` 对称：撤销的目标必须是收件路径上那个频道**。
+                // 否则"发给 A 的撤销、投到 B 的收件箱"会去解绑 A 的订阅关系——
+                // 跨频道写别人的状态，和上面 `Follow` 的 `OBJECT_MISMATCH` 是同一类问题。
+                if (undo != null && undo.followObjectUri != "${baseUrlProvider().trimEnd('/')}/ap/channels/$username") {
+                    return@post call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse(error = "undo target does not match this inbox", code = "OBJECT_MISMATCH"),
+                    )
+                }
                 if (undo != null) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
                             com.maodouchat.server.repository.FederationFollowerRepository().remove(
-                                channelActorUri = undo.followObjectUri,
+                                // 用路径上的频道（已校验与 `followObjectUri` 相同），语义上更明确：
+                                // 解绑的是"这个收件箱所属频道"的关系，不是 body 里声称的那个。
+                                channelActorUri = "${baseUrlProvider().trimEnd('/')}/ap/channels/$username",
                                 actorUri = undo.actorUri,
                             )
                         }.onFailure { error ->

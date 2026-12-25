@@ -91,6 +91,61 @@ class FederationFollowerUndoRouteTest {
      * **路径里的 username**。于是"发给 A、投到 B 的收件箱"会被记成 B 的订阅者——
      * 关系与对端真实意图不符，`followers` 集合也就不可信了。
      */
+    /**
+     * **撤销的目标必须就是收件路径上那个频道**（与 `Follow` 的 `OBJECT_MISMATCH` 对称）。
+     *
+     * 否则"发给 A 的撤销、投到 B 的收件箱"会去解绑 **A** 的订阅关系——跨频道写别人的状态。
+     */
+    @Test
+    fun `undo targeting another channel is rejected and leaves rows intact`() = runBlocking {
+        repo.record(channelActorUri = channelActor, actorUri = actorB, nowMs = now)
+        val keyB = newKey()
+        val processor = ActivityPubInboxProcessor(
+            localBaseUrl = base,
+            resolveKey = { id ->
+                if (id == keyIdB) {
+                    Result.success(ActivityPubRemoteKeyResolver.ResolvedKey(keyIdB, actorB, pemOf(keyB)))
+                } else {
+                    Result.failure(IllegalStateException("unknown key $id"))
+                }
+            },
+            clock = { now },
+        )
+        // 撤销目标是**另一个**频道，但投到 news 的收件箱
+        val body = """{"type":"Undo","actor":"$actorB","object":{"type":"Follow","actor":"$actorB","object":"$base/ap/channels/other"}}"""
+            .toByteArray()
+
+        testApplication {
+            application {
+                configureSerialization()
+                routing {
+                    configureFederationDiscoveryRoutes(
+                        rateLimiter = BoundedRateLimiter(),
+                        baseUrlProvider = { base },
+                        inboxProcessor = processor,
+                    )
+                }
+            }
+            val signed = ActivityPubOutboundSigner.buildSignedHeaders(
+                method = "POST",
+                path = "/ap/channels/news/inbox",
+                host = "localhost",
+                dateHeader = date,
+                body = body,
+                keyId = keyIdB,
+                privateKey = keyB.private,
+            )
+            val resp = client.post("/ap/channels/news/inbox") {
+                contentType(ContentType.parse("application/activity+json"))
+                header(HttpHeaders.Host, "localhost")
+                signed.forEach { (k, v) -> if (k != "host") header(k, v) }
+                setBody(body)
+            }
+            assertEquals(HttpStatusCode.BadRequest, resp.status, resp.bodyAsText())
+        }
+        assertEquals(1, repo.list(channelActor).size, "错目标的撤销不应删掉本频道的订阅")
+    }
+
     @Test
     fun `follow addressed to another channel is rejected`() = runBlocking {
         val keyB = newKey()
