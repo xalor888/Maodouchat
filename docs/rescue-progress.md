@@ -5,6 +5,7 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 4b7047f3d | **快照刷新（28/80 → 0/80）**：`802e09dc0..4b7047f3d` → `5845 files changed, 101671 insertions(+), 390586 deletions(-)`，**净 −288,915 行**（上一快照 −289,702：本轮联邦出站闭环 + Mini App 全链路 + 导航白名单的新增代码让净删略减，仍远在 0 以下）。同步改 `rescue-final-report.md` 的快照 HEAD 行与 `rescue-acceptance-matrix.md` 的 §I 净变化行；`check-doc-snapshot-freshness` 0/80。 |
 | b45e904cc | **把刚证伪的措辞加进 `STALE_CLAIMS` 禁令**：`Mini App 客户端 WebView 容器仍未做` / `Mini App 客户端容器仍未做` / `客户端容器没有` / `客户端容器仍未做`（`BotMiniAppScreen` + `BotMiniAppPolicy` 已落地）、`未做：频道侧「关注对端」入口`（`POST /api/channels/{chatId}/federation-follow` 早已落地）。<br>这些句子今天刚被从状态报告/验收矩阵里改掉——**只改文字不加禁令，下一个人会再写回来**。禁令让检查器在它们复活时立刻报"已被证伪的措辞"。全量文档扫描通过（当前 0 命中）。 |
 | b5f397b0a | **同 host 导航白名单后的整链认证：15 阶段全 PASS**——快检 20、文档一致性（14 项现实对账无跳过）、parity **3192**、事件契约、server **1482+155=1637 / 0**、core **1467** / app **6400**、真 PG **73**、真 Redis **1**、Phase 4 e2e、instrumented **350**、two-device **54**、OIDC 回跳、Matrix **7/0/2**、lite **10 ok**、单文件 **28s**。`[verify-all] 全部通过`。设备/容器已清理。 |
 | c9a927c71 | **Mini App 容器内导航此前只判 `https://` 前缀 → 任意第三方 https 页面都能在带着会话的容器里打开**。新增 `BotMiniAppPolicy.isNavigationAllowed(entryUrl, targetUrl)`：目标必须是 https、解析得出 host、且 **host 与入口相同**（大小写不敏感）；`shouldOverrideUrlLoading` 改用它，外链/异域/明文 http/`javascript:`/`file:` 一律拦下。<br>**写测试时抓到了自己的疏漏**：第一版 `isNavigationAllowed` 只比 host，`http://mini.example.com/app`（同 host 但明文降级）被放行——测试断言失败后补了「目标也必须是 https」。用例 `BotMiniAppNavigationPolicyTest` 3 例 → core **1464→1467**；app 6400/0 复跑通过。 |
