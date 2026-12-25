@@ -31,7 +31,7 @@ server/app/core/domain/matrix 五套测试数（读 JUnit XML）、字符串 par
 所以它那里的对账会**跳过**（本地 `verify-all` 跑完测试后才是全量）。为了让这一点**在 CI 日志里看得见**，
 检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1616/1459）**。
 
-**仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：**B2** 跨实例身份映射、**B4** 真 native 单二进制（**单文件自解压分发已实现**，见 §4.2）、**B6** 沙箱接进插件清单与执行链（**管理员干跑端点已实现**，见 §4.2）、**Mini App** 客户端 WebView 容器。每项的"证明未做"命令见 §4.3。
+**仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：**B4** 真 native 单二进制（**单文件自解压分发已实现**，见 §4.2）、**B6** 沙箱接进插件清单与执行链（**管理员干跑端点已实现**，见 §4.2）、**Mini App** 客户端 WebView 容器。每项的"证明未做"命令见 §4.3。
 
 ## 1. 复核的 7 条必需缺陷 — 逐条处置结论
 
@@ -111,7 +111,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | **语音转文字** | ✅ **已落地**：语音气泡菜单 → `transcribeVoiceMessage` → `LocalAiGateway.transcribe` → `LocalAiFileTasks.transcribe`；三道守卫（密聊禁止 / AI 总开关 / 在途去重）；用例 `ChatAiOperationModelTest`。转写走 AI 提供方，服务端无独立 ASR 端点 |
 | 频道评论 **@提及** | ✅ **已完成**（`core` 的 `MentionScanner` 单一实现 + 服务端 `CHANNEL_COMMENT` 通知 + 客户端主题色高亮） |
 | 管理员删除他人评论的 **UI 入口** | ✅ **已完成**（服务端在列表里返回 `canDelete` 裁定，客户端菜单按权限显示；编辑仍限作者） |
-| Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射仍未做** |
+| Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射已落地（最小可用）**：`federation_followers` 表 + `FederationFollowerRepository`（幂等 `record` / `list` / `remove`）+ 入站 `Follow` 通过验签后落库 + 频道主读取端点 `GET /api/channels/{chatId}/federation-followers`。**范围如实**：映射的是「频道 actor ↔ 对端 actor」的订阅关系，**不是**"对端用户在我们这里有账号" |
 | Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验已落地） |
 | 单文件分发 / 真单二进制 | 🟡 **单文件自解压分发已实现**：`bash scripts/package-single-file.sh` → `dist/maodouchat-server-<ver>-<os>.run`（约 **114MB**，内嵌 jpackage app-image + JRE），`--extract-only` / `--where` / 直接运行三种用法；`bash scripts/smoke-single-file.sh` 端到端验证「打包 → 首次自解压（224MB）→ 启动 → `/health/ready` 200 → `/api/server/info` 带能力位（证明跑的是当前构建）」，并已接进 `verify-all` 第 15 阶段。<br>⬜ **真 native 单二进制仍未做**（需 GraalVM native-image；`brew info --cask graalvm-jdk` → 25.0.5.1 可装，成本在 Ktor+Exposed+H2 的反射适配） |
 | 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**已有第一个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`（`auth-jwt` + `AdminAccess.isAdmin`，10/min 限流，按**解码后字节**判 512KB 上限，审计 `PLUGIN_WASM_DRY_RUN`），4 条路由测试覆盖 ok/403/400/413；**未做**：接进插件清单与执行链 |
@@ -123,7 +123,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 | 项 | 反证命令 | 期望输出 |
 |---|---|---|
-| B2 跨实例身份映射 | `grep -rn "federation_actor\|remote_actor\|actor_link\|identity_map" server/src/main/kotlin --include="*.kt"` | **零命中**（联邦本体有，但"本地用户 ↔ 对端 actor"的表/字段不存在） |
+| ~~B2 跨实例身份映射~~ **已做** | `ls server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowerRepository.kt` 且 `grep -c federation_followers server/src/main/kotlin/com/maodouchat/server/db/FederationTables.kt` | 文件存在、计数 1；**注意**：本行原来那条 grep（`federation_actor\|remote_actor`）**至今仍返回零命中**——因为实现用的是 `federation_followers`。这正是"反证会过期"的第二个实例：命令没变、结论反了 |
 | B4 真 native 单二进制 | `grep -rn "native-image\|graalvm\|nativeImage" server/build.gradle.kts gradle.properties` | **只在注释里出现**，没有任何 native 构建配置 |
 | B6 **执行链**接线 | `grep -rln "PluginWasmSandbox" server/src/main/kotlin` | 现在有 **1 个生产消费方**（`plugins/PluginWasmDryRunRoutes.kt` 的管理员干跑端点）；**仍没有**任何"插件清单 → 加载 → 执行"的链路（除干跑端点外无第二处引用） |
 | Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
