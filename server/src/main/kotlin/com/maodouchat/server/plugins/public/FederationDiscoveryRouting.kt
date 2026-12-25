@@ -140,9 +140,15 @@ internal fun Route.configureFederationDiscoveryRoutes(
         call.respondText(payload.toString(), ACTIVITY_JSON_CONTENT_TYPE, HttpStatusCode.OK)
     }
 
-    // ActivityPub 发现层的 outbox 集合：当前频道内容走 E2EE，服务端不含可公开投递的条目，
-    // 因此固定返回空的 OrderedCollection（totalItems=0）。这不是占位实现，而是**如实表达**：
-    // 联邦投递（delivery/Follow/签名）尚未实现，见 docs/rescue-roadmap.md B1。
+    // ActivityPub 发现层的 outbox 集合：固定返回空 OrderedCollection（totalItems=0）。
+    //
+    // **原因只有一个，而且它没变**：频道消息走 E2EE，服务端只存每设备一份的 `ciphertext`
+    // （`MessagingV2Envelopes`），**没有任何可公开投递的明文条目**。所以"空"是内容模型的
+    // 必然结果，不是没实现。
+    //
+    // 这条注释此前把原因写成"联邦投递（delivery/Follow/签名）尚未实现"——**那句现在是假的**：
+    // 签名、队列、worker、Follow/Accept、重放票据都已落地并有双实例回路测试。
+    // 若照旧读，会让人以为"把投递补上 outbox 就有内容了"，而实际补上之后仍然是空的。
     get("/ap/channels/{username}/outbox") {
         if (!rateLimiter.acquire("ap_outbox:${call.remoteHost()}", maxPerMinute = 60)) {
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
