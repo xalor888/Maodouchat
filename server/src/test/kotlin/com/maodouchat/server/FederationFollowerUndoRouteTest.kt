@@ -84,6 +84,64 @@ class FederationFollowerUndoRouteTest {
         database = null
     }
 
+    /**
+     * **`Follow` 的 `object` 必须正好是收件路径上那个频道**。
+     *
+     * `parseFollow` 只校验"指向本实例的某个频道"，不校验是不是这一个；而落库用的是
+     * **路径里的 username**。于是"发给 A、投到 B 的收件箱"会被记成 B 的订阅者——
+     * 关系与对端真实意图不符，`followers` 集合也就不可信了。
+     */
+    @Test
+    fun `follow addressed to another channel is rejected`() = runBlocking {
+        val keyB = newKey()
+        val processor = ActivityPubInboxProcessor(
+            localBaseUrl = base,
+            resolveKey = { id ->
+                if (id == keyIdB) {
+                    Result.success(
+                        ActivityPubRemoteKeyResolver.ResolvedKey(keyIdB, actorB, pemOf(keyB)),
+                    )
+                } else {
+                    Result.failure(IllegalStateException("unknown key $id"))
+                }
+            },
+            clock = { now },
+        )
+        // object 指向**另一个**频道，但投到 news 的收件箱
+        val body = """{"type":"Follow","actor":"$actorB","object":"$base/ap/channels/other"}""".toByteArray()
+
+        testApplication {
+            application {
+                configureSerialization()
+                routing {
+                    configureFederationDiscoveryRoutes(
+                        rateLimiter = BoundedRateLimiter(),
+                        baseUrlProvider = { base },
+                        inboxProcessor = processor,
+                    )
+                }
+            }
+            val signed = ActivityPubOutboundSigner.buildSignedHeaders(
+                method = "POST",
+                path = "/ap/channels/news/inbox",
+                host = "localhost",
+                dateHeader = date,
+                body = body,
+                keyId = keyIdB,
+                privateKey = keyB.private,
+            )
+            val resp = client.post("/ap/channels/news/inbox") {
+                contentType(ContentType.parse("application/activity+json"))
+                header(HttpHeaders.Host, "localhost")
+                signed.forEach { (k, v) -> if (k != "host") header(k, v) }
+                setBody(body)
+            }
+            assertEquals(HttpStatusCode.BadRequest, resp.status, resp.bodyAsText())
+            assertTrue(resp.bodyAsText().contains("OBJECT_MISMATCH"), resp.bodyAsText())
+        }
+        assertTrue(repo.list(channelActor).isEmpty(), "被拒的 Follow 不应落库")
+    }
+
     @Test
     fun `inbound Undo unbinds the follower and leaves other actors alone`() = runBlocking {
         // 两条订阅：只有 bob 会被 Undo 解绑

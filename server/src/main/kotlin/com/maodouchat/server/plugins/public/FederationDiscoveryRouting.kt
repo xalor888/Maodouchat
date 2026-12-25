@@ -287,6 +287,17 @@ internal fun Route.configureFederationDiscoveryRoutes(
             is ActivityPubInboxProcessor.Outcome.Accepted -> {
                 // 回执失败不影响入站结果：已经验签通过的 Follow 不该因为一次 enqueue 失败而重投。
                 val follow = outcome.follow
+                // **`object` 必须正好是"收件路径上那个频道"**。`parseFollow` 只校验
+                // "指向本实例的某个频道"，不校验是不是这一个——于是"发给 A、投到 B 的收件箱"
+                // 会被记成 B 的订阅者（我们按路径里的 username 落库）。
+                // 这种不一致不会让攻击者多得到什么（他本来就能正常关注 B），但会让
+                // `followers` 集合与对端真实关系对不上，排查时是一团迷雾。
+                if (follow != null && follow.objectUri != "${baseUrlProvider().trimEnd('/')}/ap/channels/$username") {
+                    return@post call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse(error = "follow object does not match this inbox", code = "OBJECT_MISMATCH"),
+                    )
+                }
                 if (follow != null && onFollowAccepted != null) {
                     // 把**路由自己解析出的 base** 传给回调，而不是让回调去读 ServerConfig：
                     // 测试里 baseUrlProvider 常被换成随机端口，读 ServerConfig 会生成
