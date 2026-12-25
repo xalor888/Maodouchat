@@ -76,7 +76,7 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1620 tests / 0 failed**（368 + 36 suites） | `cd server && ../gradlew test` |
+| server 全量 | **1623 tests / 0 failed**（368 + 36 suites） | `cd server && ../gradlew test` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
 | `:app:testDebugUnitTest` | **6400 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |

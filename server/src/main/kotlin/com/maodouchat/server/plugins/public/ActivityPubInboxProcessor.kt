@@ -35,6 +35,8 @@ internal class ActivityPubInboxProcessor(
         KEY_UNRESOLVED,
         SIGNATURE_INVALID,
         REPLAYED,
+        /** 签名钥的属主与活动里的 `actor` 不一致（伪造身份）。 */
+        ACTOR_KEY_MISMATCH,
         UNSUPPORTED_ACTIVITY,
     }
 
@@ -94,11 +96,36 @@ internal class ActivityPubInboxProcessor(
         if (!replayGuard.accept(guardKey)) return Outcome.Rejected(RejectReason.REPLAYED)
 
         val payload = body.toString(Charsets.UTF_8)
-        ActivityPubActivities.parseFollow(payload, localBaseUrl)?.let { return Outcome.Accepted(follow = it) }
-        ActivityPubActivities.parseUndo(payload, localBaseUrl)?.let { return Outcome.Accepted(undo = it) }
-        ActivityPubActivities.parseAccept(payload, localBaseUrl)?.let { return Outcome.Accepted(accept = it) }
+        ActivityPubActivities.parseFollow(payload, localBaseUrl)?.let {
+            if (!actorMatchesKey(it.actorUri, resolved)) return Outcome.Rejected(RejectReason.ACTOR_KEY_MISMATCH)
+            return Outcome.Accepted(follow = it)
+        }
+        ActivityPubActivities.parseUndo(payload, localBaseUrl)?.let {
+            if (!actorMatchesKey(it.actorUri, resolved)) return Outcome.Rejected(RejectReason.ACTOR_KEY_MISMATCH)
+            return Outcome.Accepted(undo = it)
+        }
+        ActivityPubActivities.parseAccept(payload, localBaseUrl)?.let {
+            if (!actorMatchesKey(it.actorUri, resolved)) return Outcome.Rejected(RejectReason.ACTOR_KEY_MISMATCH)
+            return Outcome.Accepted(accept = it)
+        }
         return Outcome.Rejected(RejectReason.UNSUPPORTED_ACTIVITY)
     }
+
+    /**
+     * **签名钥的属主必须就是活动里的 `actor`**。
+     *
+     * 验签只证明"这把钥的持有者签了这段内容"，**不能**证明"这个 actor 发了它"：
+     * 任何实例都可以用自己的钥签名，却在 body 里把 `actor` 写成别人的 URI。
+     * 没有这一步，攻击者就能伪造任意 actor 的 `Follow`——而 `federation_followers`
+     * 正是按 `actor` 落库的，于是"伪造订阅者"变成一条只改 body 的攻击。
+     *
+     * 比较采用**逐字相等**（不是忽略大小写）：URI 里的 host 大小写不敏感、path 敏感，
+     * 而本仓的 actor URI 全部由己方按固定格式产出，逐字比较最不容易被绕过。
+     */
+    private fun actorMatchesKey(
+        actorUri: String,
+        resolved: ActivityPubRemoteKeyResolver.ResolvedKey,
+    ): Boolean = actorUri == resolved.ownerUri
 
     private fun replayKey(keyId: String, signature: String): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
