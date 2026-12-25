@@ -102,6 +102,7 @@ private fun createSchemaTablesUnlocked() {
             FederationDeliveryQueue,
             // B1 联邦入站重放票据（跨实例去重；进程内实现仅用于单实例/测试）
             FederationReplayKeys,
+            FederationFollowers,
             RateLimitStatsSnapshots, DeviceEventSequences, DeviceEventConsistencyLog,
             // V2 messaging owns durable per-device delivery. WebSocket is notification only.
             MessagingV2Messages, MessagingV2Envelopes, ServiceMessages, ServiceMessageReactions,

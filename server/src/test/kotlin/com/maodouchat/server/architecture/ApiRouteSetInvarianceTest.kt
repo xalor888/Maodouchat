@@ -211,6 +211,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bots",
             "GET /api/calls/ice-config",
             "GET /api/chains/{chainId}",
+            "GET /api/channels/{chatId}/federation-followers",
             "GET /api/channels/{channelId}/posts/{postId}/comments",
             "GET /api/channels/{chatId}/discussion-group",
             "GET /api/channels/{chatId}/messages/{messageId}/views",

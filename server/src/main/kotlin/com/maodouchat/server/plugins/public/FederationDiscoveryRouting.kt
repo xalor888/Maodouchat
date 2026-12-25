@@ -252,6 +252,19 @@ internal fun Route.configureFederationDiscoveryRoutes(
                     // 那里的 `queue.enqueue` 是 `DbActivityPubDeliveryQueue` 的**阻塞 JDBC 事务**。
                     // 只把 `processor.process` 包进 IO 是不够的——回执这一半也会占住事件循环。
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        // **跨实例身份映射**：把这段订阅关系落库（此前只回 Accept 就忘掉了）。
+                        // 放在**路由层**而不是 `ActivityPubFederationService`：service 是纯装配门面、
+                        // 单测里不建库，把 DB 写入塞进去会让那些用例等在事务上直接挂住
+                        // （本轮就是先这么写、`ActivityPubFederationServiceTest` 挂死才发现）。
+                        runCatching {
+                            com.maodouchat.server.repository.FederationFollowerRepository().record(
+                                channelActorUri = "${baseUrlProvider().trimEnd('/')}/ap/channels/$username",
+                                actorUri = follow.actorUri,
+                            )
+                        }.onFailure { error ->
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                .warn("federation follower record failed for $username", error)
+                        }
                         runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
                             .onFailure { error ->
                                 org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")

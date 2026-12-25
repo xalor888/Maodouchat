@@ -11,8 +11,10 @@ import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -59,6 +61,51 @@ internal fun Route.configureChannelFederationRoutes(
     rateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
+        // **跨实例身份映射的读取面**：我的频道在别的实例上被谁订阅了。
+        // 与 `POST .../federation-follow` 对称：那边是"我关注对端"，这边是"对端关注我"。
+        get("/api/channels/{chatId}/federation-followers") {
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@get
+            val chatId = call.requirePathParamOr400("chatId", "缺少频道 ID") ?: return@get
+            if (!conversationParticipantRepo.isChannelOwner(chatId, userId)) {
+                return@get call.respond(
+                    HttpStatusCode.Forbidden,
+                    ErrorResponse("需要频道主权限", code = "CHANNEL_OWNER_REQUIRED"),
+                )
+            }
+            val base = baseUrlProvider().trimEnd('/')
+            val username = channelSubscriptionRepo.findChannelUsername(chatId)
+                ?: return@get call.respond(
+                    HttpStatusCode.Conflict,
+                    ErrorResponse("频道未设置 @username，无法作为联邦 actor", code = "CHANNEL_USERNAME_REQUIRED"),
+                )
+            // 关涉数据库读取（Exposed 阻塞 JDBC），必须在 IO 上跑。
+            val rows = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.maodouchat.server.repository.FederationFollowerRepository()
+                    .list("$base/ap/channels/$username")
+            }
+            call.respond(
+                buildJsonObject {
+                    put("channelActorUri", "$base/ap/channels/$username")
+                    put(
+                        "followers",
+                        buildJsonArray {
+                            rows.forEach { row ->
+                                add(
+                                    buildJsonObject {
+                                        put("id", row.id)
+                                        put("actorUri", row.actorUri)
+                                        row.actorName?.let { put("actorName", it) }
+                                        put("followedAt", row.createdAt)
+                                    },
+                                )
+                            }
+                        },
+                    )
+                },
+            )
+        }
+
         post("/api/channels/{chatId}/federation-follow") {
             // 顺序很重要：**先鉴权与授权，再看功能开关**。
             // 若把 503 放在最前面，非成员探测这个端点会拿到 503 而不是 403——

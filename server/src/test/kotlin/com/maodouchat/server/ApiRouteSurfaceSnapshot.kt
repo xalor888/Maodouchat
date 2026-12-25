@@ -428,6 +428,7 @@ internal val FROZEN_RUNTIME_API_ROUTES: Set<String> = setOf(
     "GET /api/chains/{chainId}",
     "POST /api/chains/{chainId}/entries",
     "DELETE /api/channels/{chatId}/discussion-group",
+    "GET /api/channels/{chatId}/federation-followers",
     "GET /api/channels/{chatId}/discussion-group",
     "PUT /api/channels/{chatId}/discussion-group",
     "GET /api/channels/{chatId}/messages/{messageId}/views",
