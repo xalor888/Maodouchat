@@ -354,6 +354,27 @@ def check_round_numbers() -> list[str]:
 VERIFICATION_PATH_DIGIT = re.compile(r"#.*?(?:\d+\s*(?:PASS|个阶段|项\b)|\b\d+\s*/\s*\d+)")
 
 
+# "现实对账 **13 项**" 这类**自指**计数：它描述的是检查器自己的覆盖面，
+# 只能由检查器报（结论行里），文档里写死必过期。我上一轮就在索引页写了"13 项"（实际 14）。
+COVERAGE_CLAIM = re.compile(r"现实对账[^。\n]{0,12}?\*{0,2}(\d+)\s*项")
+
+
+def check_coverage_claims() -> list[str]:
+    problems: list[str] = []
+    # **索引页也要扫**：我上一轮写死"13 项"就是在 `rescue-index.md` 里，而它不在 `DOCS` 里，
+    # 第一版规则因此完全没覆盖到犯错的那个文件（变异测试才暴露）。
+    targets = list(DOCS.values()) + [ROOT / "docs/rescue-index.md"]
+    for path in targets:
+        if not path.exists():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if COVERAGE_CLAIM.search(line):
+                problems.append(
+                    f"{path.relative_to(ROOT)}:{lineno} 在文档里写死了「现实对账 N 项」（该数由检查器自报）：{line.strip()[:80]}"
+                )
+    return problems
+
+
 def check_verification_path_comments() -> list[str]:
     report = ROOT / "docs/rescue-final-report.md"
     if not report.exists():
@@ -385,6 +406,12 @@ def main() -> int:
     reality_problems = check_against_test_results()
     if reality_problems:
         for f in reality_problems:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    cov_problems = check_coverage_claims()
+    if cov_problems:
+        for f in cov_problems:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
 
