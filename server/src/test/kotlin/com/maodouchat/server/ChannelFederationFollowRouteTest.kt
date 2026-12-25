@@ -139,6 +139,11 @@ class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
                 setBody("""{"actorUri":"http://insecure.test/u/bob"}""")
             }
             assertEquals(HttpStatusCode.BadRequest, badUri.status, "非 https 必须 400：${badUri.bodyAsText()}")
+            // 钉住错误码本身：客户端按 code 分支，拼写变了要红（Round 296 的教训）。
+            assertTrue(
+                badUri.bodyAsText().contains("INVALID_ACTOR_URI"),
+                "必须给独立错误码 INVALID_ACTOR_URI：${badUri.bodyAsText()}",
+            )
 
             // SSRF：目标解析到回环/私网必须在**路由层**被拒，并给独立错误码
             // ——否则会落进传输层变成 502，与"对端宕机"不可区分（Round 265 的教训）。
