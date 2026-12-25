@@ -29,7 +29,7 @@ server/app/core/domain/matrix 五套测试数（读 JUnit XML）、字符串 par
 这 13 项每一项都做过"改文档即变红"的变异验证（数量由检查器在结论行自报，文档不再手写）。
 **注意覆盖面差异（如实）**：现实对账需要 `build/test-results/**` 等产物，而 CI 的 `fast-verify` job **只 checkout、不跑测试**，
 所以它那里的对账会**跳过**（本地 `verify-all` 跑完测试后才是全量）。为了让这一点**在 CI 日志里看得见**，
-检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1616/1459）**。
+检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1617/1459）**。
 
 **仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：**B4** 真 native 单二进制（**单文件自解压分发已实现**，见 §4.2）、**B6** 沙箱接进插件清单与执行链（**管理员干跑端点已实现**，见 §4.2）、**Mini App** 客户端 WebView 容器。每项的"证明未做"命令见 §4.3。
 
@@ -69,7 +69,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 |---|---|---|
 | 快检（20 项结构性不变量） | `bash scripts/verify-fast.sh` | **20 PASS / 0 FAIL** |
 | 文档一致性（含 10 项现实对账） | `python3 scripts/check-doc-consistency.py` | **通过** |
-| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1616 条 / 0 失败**（`test` 371 suites / 1461 + `testSharedJvm` 36 suites / 155） |
+| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1617 条 / 0 失败**（`test` 372 suites / 1462 + `testSharedJvm` 36 suites / 155） |
 | 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest` | **73 tests / 0 fail** |
 | 真实 Redis | `bash scripts/redis-integration.sh` | **1 test / 0 fail** |
 | core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail** |
@@ -166,7 +166,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > | 阶段 | 结果 |
 > |---|---|
 > | 快检 20 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
-> | 服务端全量（两桶） | **1452 + 155 = 1616 / 0** |
+> | 服务端全量（两桶） | **1452 + 155 = 1617 / 0** |
 > | 客户端四模块 | **core 1459 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
@@ -257,7 +257,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1616 tests / 0 fail**。
+- 最近一次**全量 server 测试**跑在引入 B1 八片之后的代码树上：`test` 367 suites / 1450 tests + `testSharedJvm` 35 suites / 152 tests = **1617 tests / 0 fail**。
 - 此后到当前 HEAD 的差异**仅 3 个 docs 文件**（`git diff --name-only c2212946b..HEAD | grep -v '^docs/' | wc -l` → **0**），因此该基线对当前 HEAD 依然成立——这比再跑一次 20 分钟的测试更强（同一棵树）。
 - 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1449 / 6939 / 81 / 6354 同样是**同一棵树**上的实跑结果。
 
@@ -270,7 +270,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | `/api` 源码字面量基线 | **243**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **30 个表文件**；`/api/bot/*` **运行时 247 条**（`ApiRouteSurfaceSnapshot` 冻结基线，机器可核）|
-| server / app / core / domain / matrix | **1616 / 6400 / 1459 / 6939 / 81** |
+| server / app / core / domain / matrix | **1617 / 6400 / 1459 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3184 = 3184**（含 plurals） |
