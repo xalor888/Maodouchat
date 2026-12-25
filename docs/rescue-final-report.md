@@ -2,7 +2,7 @@
 
 > 本文件是**最近一次全量复跑后**的验收快照：每条命令都是实际执行、结果取自 `build/test-results/**` 的 JUnit XML 汇总（不是引用旧轮次数字）。
 > 逐条意见对账见 `docs/rescue-acceptance-matrix.md`；逐提交历史见 `docs/rescue-progress.md`；状态看板见 `docs/rescue-status-report.md`。
-> 快照时间：**2026-12-25（HEAD `3c1ae3dfc`）**。**任何一项都可按同行命令原样复跑。**
+> 快照时间：**2026-12-25（HEAD `a7b8251d9`）**。**任何一项都可按同行命令原样复跑。**
 
 ## 0. 自上次复核以来的净变化（一屏概览）
 
@@ -134,7 +134,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..3c1ae3dfc` → `5830 files changed, 99165 insertions(+), 390583 deletions(-)`，**净约 −291,418 行**（截至快照 HEAD `3c1ae3dfc`）（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..a7b8251d9` → `5836 files changed, 100881 insertions(+), 390583 deletions(-)`，**净约 −289,702 行**（截至快照 HEAD `a7b8251d9`）（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 
