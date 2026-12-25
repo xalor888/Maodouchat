@@ -3348,4 +3348,18 @@
     <string name="bot_miniapp_failed_bad_url">无法打开小程序：入口地址不可用</string>
     <string name="bot_miniapp_failed_network">无法打开小程序：网络错误</string>
     <string name="developer_bots_open_miniapp">打开小程序</string>
+    <string name="channel_federation_title">联邦关注</string>
+    <string name="channel_federation_actor_label">远端 actor URI（https://…）</string>
+    <string name="channel_federation_follow_action">关注</string>
+    <string name="channel_federation_invalid_uri">请输入 https:// 开头的 actor 地址</string>
+    <string name="channel_federation_follow_failed">关注失败</string>
+    <string name="channel_federation_load_failed">加载联邦关注列表失败</string>
+    <string name="channel_federation_follow_sent">已发出关注，等待对端接受</string>
+    <string name="channel_federation_followers_title">订阅者（对端关注本频道）</string>
+    <string name="channel_federation_followers_empty">暂无远端订阅者</string>
+    <string name="channel_federation_following_title">本频道关注的对端</string>
+    <string name="channel_federation_following_empty">尚未关注任何对端</string>
+    <string name="channel_federation_status_accepted">已接受</string>
+    <string name="channel_federation_status_pending">待对端接受</string>
+    <string name="group_detail_federation_entry">联邦关注</string>
 </resources>

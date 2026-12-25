@@ -7,11 +7,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun GroupEditScreen(
     onBack: () -> Unit,
     onDissolved: () -> Unit,
+    onOpenFederation: () -> Unit = {},
     viewModel: GroupDetailViewModel = viewModel()
 ) {
     com.maodouchat.ui.screen.chatdetail.group.GroupEditScreen(
         onBack = onBack,
         onDissolved = onDissolved,
+        onOpenFederation = onOpenFederation,
         viewModel = viewModel,
     )
 }

@@ -173,6 +173,15 @@ interface ApiSurface : SocialApi {
     /** Mini App 会话签发：返回 `{ok, initData, expiresAt, botId, userId, webAppUrl}`。 */
     suspend fun createBotWebAppSession(token: String, botId: String): Result<String>
 
+    /** 频道联邦：对端 → 我（谁订阅了本频道）。 */
+    suspend fun listChannelFederationFollowers(token: String, chatId: String): Result<String>
+
+    /** 频道联邦：我 → 对端（本频道关注了谁）。 */
+    suspend fun listChannelFederationFollowing(token: String, chatId: String): Result<String>
+
+    /** 频道联邦：发起对远端 actor 的关注。 */
+    suspend fun followChannelRemoteActor(token: String, chatId: String, actorUri: String): Result<String>
+
     suspend fun listChatBotCommands(token: String, chatId: String): Result<String>
 
     suspend fun postBotInbox(token: String, chatId: String, text: String, botId: String? = null): Result<String>

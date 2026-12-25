@@ -3390,4 +3390,18 @@
     <string name="bot_miniapp_failed_bad_url">Unable to open Mini App: entry URL unusable</string>
     <string name="bot_miniapp_failed_network">Unable to open Mini App: network error</string>
     <string name="developer_bots_open_miniapp">Open Mini App</string>
+    <string name="channel_federation_title">Federation following</string>
+    <string name="channel_federation_actor_label">Remote actor URI (https://…)</string>
+    <string name="channel_federation_follow_action">Follow</string>
+    <string name="channel_federation_invalid_uri">Enter an actor address starting with https://</string>
+    <string name="channel_federation_follow_failed">Follow failed</string>
+    <string name="channel_federation_load_failed">Failed to load federation list</string>
+    <string name="channel_federation_follow_sent">Follow sent; waiting for the peer to accept</string>
+    <string name="channel_federation_followers_title">Followers (peers following this channel)</string>
+    <string name="channel_federation_followers_empty">No remote followers yet</string>
+    <string name="channel_federation_following_title">Peers this channel follows</string>
+    <string name="channel_federation_following_empty">Not following any peer yet</string>
+    <string name="channel_federation_status_accepted">Accepted</string>
+    <string name="channel_federation_status_pending">Waiting for the peer to accept</string>
+    <string name="group_detail_federation_entry">Federation following</string>
 </resources>

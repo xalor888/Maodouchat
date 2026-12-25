@@ -392,6 +392,8 @@ STALE_CLAIMS: list[tuple[str, str]] = [
     ("客户端容器仍未做", "同上"),
     # 2026-12-25：联邦出站方向已闭环（federation_following + 入站 Accept 置 ACCEPTED）
     ("未做：频道侧「关注对端」入口", "POST /api/channels/{chatId}/federation-follow 早已落地"),
+    # 2026-12-25：频道联邦关注客户端 UI 已落地（ChannelFederationScreen + ChannelFederationPolicy）
+    ("客户端 UI 入口仍未做", "ChannelFederationScreen 已落地（群编辑页「联邦关注」入口）"),
 ]
 
 

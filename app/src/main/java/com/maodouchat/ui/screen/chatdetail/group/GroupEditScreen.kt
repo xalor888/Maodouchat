@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +64,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 fun GroupEditScreen(
     onBack: () -> Unit,
     onDissolved: () -> Unit,
+    onOpenFederation: () -> Unit = {},
     viewModel: GroupDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -218,6 +220,23 @@ fun GroupEditScreen(
                                 enabled = !state.isUpdating,
                                 onClick = { showMemberLimitDialog = true },
                             )
+                        }
+                    }
+                    if (state.isChannel && state.isOwner) {
+                        item(key = "edit_federation", contentType = "setting") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = onOpenFederation)
+                                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.group_detail_federation_entry),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
                     item(key = "edit_nickname", contentType = "setting") {

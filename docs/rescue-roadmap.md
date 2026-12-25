@@ -41,7 +41,7 @@
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
 | A1 尾数（20 个单路由文件） | 无 | 纯收益但边际很低（每文件仅省 20–60 行），可最后一次扫尾 |
-| B1 频道侧「关注对端」入口 | — | **已完成**（`01c60240a`：`POST /api/channels/{chatId}/federation-follow`，授权先于功能开关；4 条 route 测试）；客户端 UI 入口仍未做 |
+| B1 频道侧「关注对端」入口 | — | **已完成（含客户端 UI）**（`01c60240a`：`POST /api/channels/{chatId}/federation-follow`，授权先于功能开关；4 条 route 测试）。**客户端**：`ChannelFederationScreen`（频道主在群编辑页「联邦关注」进入）列出订阅者 / 我关注的（PENDING/ACCEPTED）+ 输入 actor URI 发起关注；`ChannelFederationPolicy` 纯逻辑 5 例 |
 | B2 Matrix S2S | — | **本机可跑**：colima+docker+Synapse，`bash scripts/matrix-homeserver-e2e.sh` → 7 用例 / 0 失败 |
 | B3 Mini App 客户端容器 | 最小容器已落地（含同 host 导航白名单）；bridge 待定 | 本机无真机；bridge 攻击面仍需设计 |
 | B4 真单**文件**二进制 | **需 GraalVM native-image** | 本机未安装 |
@@ -62,14 +62,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3192 en=3192 → parity OK
+python3 scripts/check-string-parity.py       # zh=3206 en=3206 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1637 / app 6400 / core 1467 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3192 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
+- **全量门禁数字**：server 1637 / app 6400 / core 1472 / domain:core 6939 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3206 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做

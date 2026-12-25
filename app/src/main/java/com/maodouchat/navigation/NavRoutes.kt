@@ -14,6 +14,8 @@ object Routes {
     const val CHAT_DETAIL = "chat_detail/{chatId}?messageId={messageId}"
     const val GROUP_DETAIL = "group_detail/{chatId}"
     const val GROUP_EDIT = "group_detail/{chatId}/edit"
+    /** 频道联邦关注（订阅者 / 我关注的）。 */
+    const val CHANNEL_FEDERATION = "channel_federation/{chatId}"
     const val GROUP_INVITE = "group_detail/{chatId}/invite"
     /** 外部/QR 邀请 token 落地：加入群后跳转会话。 */
     const val JOIN_GROUP_INVITE = "join_group_invite/{inviteCode}"
@@ -83,6 +85,7 @@ object Routes {
     fun botMiniApp(botId: String, name: String = "") =
         "bot_miniapp/${Uri.encode(botId)}?name=${Uri.encode(name)}"
     fun groupDetail(chatId: String) = "group_detail/${Uri.encode(chatId)}"
+    fun channelFederation(chatId: String) = "channel_federation/${Uri.encode(chatId)}"
     fun groupEdit(chatId: String) = "group_detail/${Uri.encode(chatId)}/edit"
     fun groupInvite(chatId: String) = "group_detail/${Uri.encode(chatId)}/invite"
     fun joinGroupInvite(inviteCode: String) = "join_group_invite/${Uri.encode(inviteCode)}"

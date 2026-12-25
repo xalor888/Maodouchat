@@ -78,6 +78,7 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         val groupChatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")
         GroupEditScreen(
             onBack = { navController.popBackStack() },
+            onOpenFederation = { navController.navigate(Routes.channelFederation(groupChatId)) },
             onDissolved = {
                 chatListViewModel.removeDissolvedChat(groupChatId)
                 if (!navController.popBackStack(Routes.MAIN, inclusive = false)) {
@@ -85,6 +86,17 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
                 }
             },
             viewModel = groupViewModel
+        )
+    }
+
+    composable(
+        route = Routes.CHANNEL_FEDERATION,
+        arguments = listOf(navArgument("chatId") { type = NavType.StringType })
+    ) { entry ->
+        val federationChatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")
+        com.maodouchat.ui.screen.chatdetail.group.ChannelFederationScreen(
+            chatId = federationChatId,
+            onBack = { navController.popBackStack() },
         )
     }
 
