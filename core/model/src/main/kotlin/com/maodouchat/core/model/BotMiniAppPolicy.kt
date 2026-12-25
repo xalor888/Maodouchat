@@ -48,6 +48,39 @@ object BotMiniAppPolicy {
     }
 
     /**
+     * **容器内导航是否放行**：只允许与入口**同一 host** 的 https 地址。
+     *
+     * 此前 `shouldOverrideUrlLoading` 只判 `https://` 前缀——等于任何第三方 https 页面都能在
+     * 容器里打开：页面里一个外链就能把用户带进一个没有入口约束的网页，而容器是带着会话打开的。
+     * 同 host 判定把"容器"收回到 bot 自己的站点：外链一律拦下（返回 false 让 WebView 保持当前页）。
+     *
+     * 规则：目标必须是 https、解析得出 host、且 host 与入口 host 相同（大小写不敏感）。
+     * 端口不参与比较（入口与目标走同一套默认端口；显式非默认端口属异常配置，按 host 判即可）。
+     */
+    fun isNavigationAllowed(entryUrl: String?, targetUrl: String?): Boolean {
+        if (!isLaunchableUrl(entryUrl) && !isHttpsWithHost(entryUrl)) return false
+        // **目标也必须是 https**：只比 host 会放行 `http://同一host`（明文降级）。
+        if (!isHttpsWithHost(targetUrl)) return false
+        val entryHost = hostOf(entryUrl) ?: return false
+        val targetHost = hostOf(targetUrl) ?: return false
+        return entryHost.equals(targetHost, ignoreCase = true)
+    }
+
+    private fun isHttpsWithHost(url: String?): Boolean {
+        val u = url?.trim().orEmpty()
+        return u.startsWith("https://", ignoreCase = true) && hostOf(u) != null
+    }
+
+    private fun hostOf(url: String?): String? {
+        val u = url?.trim().orEmpty()
+        if (u.isEmpty()) return null
+        val authority = u.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#')
+        if (authority.isEmpty()) return null
+        val host = authority.substringAfterLast('@').substringBefore(':')
+        return host.takeIf { it.isNotBlank() }
+    }
+
+    /**
      * 拼出 WebView 要加载的地址：`<webAppUrl>#initData=<urlencoded>`。
      *
      * 入口不可用（非 https / 过长 / 自带 fragment）或 `initData` 为空 → null。

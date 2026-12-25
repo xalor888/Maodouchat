@@ -155,14 +155,16 @@ fun BotMiniAppScreen(
                         WebView(context).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            // 只允许在容器内导航：外部 scheme 交给系统会绕开容器（javascript:/file: 等）
+                            // **容器内只允许同 host 的 https 导航**（`BotMiniAppPolicy.isNavigationAllowed`）：
+                            // 此前只判 `https://` 前缀，任何第三方 https 页面都能在带着会话的容器里打开。
+                            // 外链一律拦下（返回 true = 由宿主接管；宿主不打开，保持当前页）。
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView?,
                                     request: android.webkit.WebResourceRequest?,
                                 ): Boolean {
-                                    val target = request?.url?.toString().orEmpty()
-                                    return !target.startsWith("https://", ignoreCase = true)
+                                    val target = request?.url?.toString()
+                                    return !BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, target)
                                 }
                             }
                         }

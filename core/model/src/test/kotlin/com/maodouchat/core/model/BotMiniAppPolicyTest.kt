@@ -54,3 +54,31 @@ class BotMiniAppPolicyTest {
         assertNull(BotMiniAppPolicy.buildLaunchUrl(null, "abc"))
     }
 }
+
+class BotMiniAppNavigationPolicyTest {
+
+    @Test
+    fun `same host https navigation is allowed`() {
+        val entry = "https://mini.example.com/app#initData=abc"
+        assertTrue(BotMiniAppPolicy.isNavigationAllowed(entry, "https://mini.example.com/app/next"))
+        assertTrue(BotMiniAppPolicy.isNavigationAllowed(entry, "https://MINI.example.com/x?y=1"))
+    }
+
+    @Test
+    fun `other hosts and non https targets are blocked`() {
+        val entry = "https://mini.example.com/app"
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, "https://evil.example.com/"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, "https://mini.example.com.evil.com/"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, "http://mini.example.com/app"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, "javascript:alert(1)"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, "file:///etc/passwd"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, ""))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(entry, null))
+    }
+
+    @Test
+    fun `bad entry url never allows navigation`() {
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed(null, "https://mini.example.com/"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed("http://mini.example.com/", "http://mini.example.com/x"))
+    }
+}
