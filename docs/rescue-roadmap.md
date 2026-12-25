@@ -21,7 +21,7 @@
 | B3 | Mini App **客户端容器**（WebView + `postMessage` bridge + initData 注入） | M | 服务端 initData 签发/校验已就绪（`ff8c8be31`）；客户端需新容器与安全边界（禁本地文件访问、白名单域名） | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真单文件二进制 | L | 🟡 **单文件自解压分发已实现**（`scripts/package-single-file.sh` + `smoke-single-file.sh`，已接 `verify-all`）；**native 单二进制未做**（需 GraalVM 反射适配） | 见 §B4 验收标准 |
 | B5 | 水印**非对称签名**，解决「群内成员可伪造」 | **已完成（`00759dd42`→`6e33ff715`）** | 已落地 `core` 的 `WatermarkSignature`（ECDSA P-256、fail-closed、7 条测试）。全链路已闭环：原语 `00759dd42` → `sw/1` 帧 `89311d531` → 密钥存储 `73072d7c2` → 发送侧签名 `5e20f2ec1` → 接收侧验签 `f3b5d20ef` → 徽标三档呈现 `6e33ff715`。**剩余局限**：签名密钥未实现轮换；TOFU 首次见到公钥即信任（无带外核对 UI 之外的强制流程） | 群内非发送方无法伪造可验证水印；旧 `mw/1` 仍可解码 |
-| B6 | 插件 **WASM 沙箱**（设计稿见 `docs/plugin-wasm-sandbox-design.md`，实现未开始） | L | 现为纯声明式清单 + ECDSA 签名 + TOFU；沙箱需 wasm 运行时与能力白名单 | 沙箱内插件只能调用白名单 import；越权被拒并被记录 |
+| B6 | 插件 **WASM 沙箱**（**内核已实现**：`plugins/wasm/PluginWasmSandbox.kt`，Chicory 1.7.5 **纯 JVM 零 JNI**，11 条边界单测；**已有 1 个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`）。**未做**：插件清单 → 加载 → 执行那条链 | M | 运行时已选定并落地，无需原生库 | 沙箱内插件只能调用白名单 import（**已满足**：未授权导入在实例化前被拒，有测试）；"越权被记录"待执行链接线后补 |
 | B7 | 频道评论 **@提及 / 评论数角标 / 通知 / 实时刷新 / 管理员删他人评论** | — | **全部已完成**（角标 `34733e633`+`bb0314b28`；通知 `3a107b029`+`00ff405a9`；实时刷新 `9c010a318`；@提及 `4fa6d295d`+`ad55d29d1`；`canDelete` 裁定 `3f99fe3de`） | 见各提交的测试 |
 | B8 | 讨论群**消息镜像** | M | 刻意未做：讨论群走客户端 E2EE，服务端不伪造群内密文；需要客户端在发送时附带镜像语义 | 频道发帖后讨论群出现指向帖子的消息；非成员不可见 |
 | ~~B9~~ | **已完成**（服务端 `7a0b94fb5`：迁移 v21 + GET 返回 `editedAt`；客户端 `756a1eeb1`：解析并显示「已编辑」） | — | — | 已满足 |
@@ -45,7 +45,7 @@
 | B2 Matrix S2S | — | **本机可跑**：colima+docker+Synapse，`bash scripts/matrix-homeserver-e2e.sh` → 7 用例 / 0 失败 |
 | B3 Mini App 客户端容器 | 需 WebView 沙箱方案 + 真机 | 本机无真机；设计需先定 bridge 攻击面 |
 | B4 真单**文件**二进制 | **需 GraalVM native-image** | 本机未安装 |
-| B6 插件 WASM 沙箱实现 | 需选定运行时（Wasmer/Wasmtime/WAMR） | 设计稿已就绪（`docs/plugin-wasm-sandbox-design.md`） |
+| ~~B6 插件 WASM 沙箱实现~~ | ~~需选定运行时~~ **已选 Chicory 1.7.5（纯 JVM，零 JNI/零原生库）并实现内核** | 内核 11 条单测 + 干跑端点 4 条用例；**剩执行链** |
 | C1/C2 真机 OIDC / UI 冒烟 | — | C2 **已在模拟器完成**（350/0）；C1 仍缺可回调浏览器 |
 
 **结论**（Round 300 更正）：**模拟器可用**（`~/Library/Android/sdk/emulator`，AVD `kd2`/`kd3`/`matrixshots`/`test`），C2 已完成、C1 只剩浏览器环节；仍受环境限制的是 GraalVM（B4）、真实 homeserver（B2）、WASM 运行时（B6）。
@@ -217,7 +217,7 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
 | **B2 Matrix S2S** | 需可连的真实 homeserver 或可选 federation 测试床 | 3–4 轮 | ⚠️ 部分（无 homeserver 只能做静态约定） |
 | **B3 Mini App 客户端容器** | 需选定 WebView 沙箱方案 + 真机验证 | 2–3 轮 | ⚠️ 部分（无真机） |
 | **B4 真单文件 native-image** | **需安装 GraalVM** | 1–2 轮 | ✅ 是（本机未装） |
-| **B6 插件 WASM 沙箱** | 需选定 WASM 运行时（设计稿已给出四项必验要求） | 3–5 轮 | ⚠️ 部分（需引入原生库） |
+| **B6 插件 WASM 沙箱** | ~~需选定 WASM 运行时~~ **已完成**：Chicory 纯 JVM，无原生库 | — | ✅ 内核 + 干跑端点；执行链另计 |
 | **C1 真机 OIDC E2E** | 需可回调的浏览器 + 可控 IdP | — | ⚠️ 部分（模拟器已有，缺浏览器/IdP） |
 | **C2 真机 UI 冒烟** | 无 | — | ❌ 否（**已在模拟器完成 350/0**） |
 

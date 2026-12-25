@@ -375,6 +375,41 @@ def check_coverage_claims() -> list[str]:
     return problems
 
 
+# **已被证伪的措辞禁令**：这些句子曾经是真的，现在都已被代码推翻。
+# 它们不会被任何"跨文档同值"或"现实对账"抓到——因为它们是**叙述**，不是数字。
+# 一旦有人（包括我）从旧文档里复制回来，这里立刻失败。
+STALE_CLAIMS: list[tuple[str, str]] = [
+    ("实现未开始", "沙箱内核与干跑端点都已落地（见 roadmap B6 行）"),
+    ("尚未接入任何执行链", "已有 1 个生产消费方：POST /api/plugins/wasm/dry-run"),
+    ("没传 `inboxProcessor`", "AuthRoutesAssembly 已传 inboxProcessor = federationService?.inbox()"),
+    ("inbox 仍是 501", "仅在 FEDERATION_INBOUND_ENABLED 关闭时才是 501"),
+    ("联邦投递（Follow/签名）尚未实现", "签名/队列/worker/Follow·Accept/重放票据都已落地"),
+    ("联邦投递（delivery/Follow/签名）尚未实现", "同上"),
+]
+
+
+def check_stale_claims() -> list[str]:
+    """扫描全部验收文档 + 索引页，禁止已被代码推翻的措辞"""
+
+    problems: list[str] = []
+    targets = list(DOCS.values()) + [
+        ROOT / "docs/rescue-index.md",
+        ROOT / "docs/b1-wiring-patch.md",
+        # 交接文档同样是"下一个人会照着读"的入口，必须一起扫
+        ROOT / "docs/handoff-next-hour.md",
+    ]
+    for path in targets:
+        if not path.exists():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for phrase, why in STALE_CLAIMS:
+                if phrase in line:
+                    problems.append(
+                        f"{path.relative_to(ROOT)}:{lineno} 含已被证伪的措辞「{phrase}」——{why}"
+                    )
+    return problems
+
+
 def check_verification_path_comments() -> list[str]:
     report = ROOT / "docs/rescue-final-report.md"
     if not report.exists():
@@ -406,6 +441,12 @@ def main() -> int:
     reality_problems = check_against_test_results()
     if reality_problems:
         for f in reality_problems:
+            print(f"FAIL: {f}", file=sys.stderr)
+        return 1
+
+    stale_problems = check_stale_claims()
+    if stale_problems:
+        for f in stale_problems:
             print(f"FAIL: {f}", file=sys.stderr)
         return 1
 
