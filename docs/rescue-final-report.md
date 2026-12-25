@@ -150,7 +150,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 ```bash
 cd /Users/xalor/Documents/Maodouchat
-bash scripts/verify-all.sh                  # 9 个核心阶段，逐阶段回读 XML 用例数（表里带 "tests/fails"）
+bash scripts/verify-all.sh                  # 15 个阶段，逐阶段回读 XML 用例数（表里带 "tests/fails"）
 FORCE=1 bash scripts/verify-all.sh          # 同上但给所有 Gradle 阶段加 --rerun-tasks，强制真跑
 # 约定：这些脚本的退出码 **0=通过 / 3=环境不具备（SKIP）/ 其它=失败**。
 # 直接调用时看到 3 表示"这台机器没条件验"，不是"验失败"。
@@ -182,8 +182,8 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 ```bash
 cd /Users/xalor/Documents/Maodouchat
 ./gradlew -q projects | grep Project        # 4 个模块
-bash scripts/verify-fast.sh                 # 20 项结构性不变量 → 19 PASS / 0 FAIL
-cd server && ../gradlew test testSharedJvm  # 1611 / 0 fail（两桶：368+36 suites）
+bash scripts/verify-fast.sh                 # 20 项结构性不变量 → 20 PASS / 0 FAIL
+cd server && ../gradlew test testSharedJvm  # 1611 / 0 fail（两桶：369+36 suites）
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
 python3 scripts/check-string-parity.py      # 3184 = 3184
 bash scripts/sync-http-e2e.sh               # 51 PASS / 0 FAIL
