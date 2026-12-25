@@ -31,7 +31,7 @@ server/app/core/domain/matrix 五套测试数（读 JUnit XML）、字符串 par
 所以它那里的对账会**跳过**（本地 `verify-all` 跑完测试后才是全量）。为了让这一点**在 CI 日志里看得见**，
 检查器的结论行会写明覆盖面：有跳过时会打印 `全部通过（… 现实对账跳过了 N 项：…）`，无跳过时打印 `含全部现实对账，无跳过`。上线过程中它们抓到的真问题：**app 6397（实际 6400）、parity 3181（实际 3184）、汇总行 1601/1451（实际 1637/1459）**。
 
-**仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：**B4** 真 native 单二进制（**单文件自解压分发已实现**，见 §4.2）、**B6** 沙箱接进插件清单与执行链（**管理员干跑端点已实现**，见 §4.2）、**Mini App** 客户端 WebView 容器。每项的"证明未做"命令见 §4.3。
+**仍然未做**（大工程，非收尾量级，理由见 §4/§5.1）：**B4** 真 native 单二进制（**单文件自解压分发已实现**，见 §4.2）、**B6** 沙箱接进插件清单与执行链（**管理员干跑端点已实现**，见 §4.2）。每项的"证明未做"命令见 §4.3。
 
 ## 1. 复核的 7 条必需缺陷 — 逐条处置结论
 
@@ -72,11 +72,11 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | server 全量 | `cd server && ../gradlew test testSharedJvm` | **1637 条 / 0 失败**（`test` 377 suites / 1482 + `testSharedJvm` 36 suites / 155） |
 | 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest` | **73 tests / 0 fail** |
 | 真实 Redis | `bash scripts/redis-integration.sh` | **1 test / 0 fail** |
-| core | `./gradlew :core:test` | **166 suites / 1459 tests / 0 fail** |
+| core | `./gradlew :core:test` | **167 suites / 1464 tests / 0 fail** |
 | domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip** |
 | app | `./gradlew :app:testDebugUnitTest` | **551 suites / 6400 tests / 0 fail / 1 skip** |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3184 en=3184 only_zh=0 only_en=0`（含 plurals） |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3192 en=3192 only_zh=0 only_en=0`（含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；CI 也跑） |
 | 模拟器 instrumented UI | `./gradlew :app:connectedDebugAndroidTest` | **350 / 0** |
 | 真客户端↔真服务端 e2e | `bash scripts/two-device-http-e2e.sh` | **54 / 0** |
@@ -112,7 +112,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | 频道评论 **@提及** | ✅ **已完成**（`core` 的 `MentionScanner` 单一实现 + 服务端 `CHANNEL_COMMENT` 通知 + 客户端主题色高亮） |
 | 管理员删除他人评论的 **UI 入口** | ✅ **已完成**（服务端在列表里返回 `canDelete` 裁定，客户端菜单按权限显示；编辑仍限作者） |
 | Matrix S2S / 跨实例身份映射 | 🟡 **真 homeserver 侧已跑通**：`bash scripts/matrix-homeserver-e2e.sh`（colima+docker 起 Synapse → `adb reverse` → 模拟器）→ `:feature:matrix:connectedDebugAndroidTest` **7 用例 / 0 失败 / 2 跳过**，含 `MatrixE2eeLiveTest` 两账号文本+图片真加密解密；2 条跳过是 matrix-rust-components 0.4.59 的 FFI 缺口。**跨实例身份映射已落地（最小可用）**：`federation_followers` 表 + `FederationFollowerRepository`（幂等 `record` / `list` / `remove`）+ 入站 `Follow` 通过验签后落库 + **入站 `Undo` 真解绑**（此前 `undo` 只出现在响应的 `type` 字段里、关系表那行永远留着）+ **AP `followers` 集合读表**（此前恒回 `totalItems:0`，注释还写着"如实返回空"——表落地后那就是谎报；**隐私取舍已写进代码注释**：集合只对设了 `@username` 的频道生效、只含对端 actor URI、不含本地订阅者）+ 频道主读取端点 `GET /api/channels/{chatId}/federation-followers`；**出站方向（我 → 对端）**：表 `federation_following`（`PENDING`/`ACCEPTED` 两态；`ACCEPTED` 不会被重复 Follow 打回 `PENDING`）+ `FederationFollowingRepository`（`recordPending` / `markAccepted` / `list`，每频道上限 10000）+ 出站 `Follow` 入队后记 `PENDING` + **入站 `Accept` 置 `ACCEPTED`**（此前 `grep outcome.accept` 为 0：Accept 能解析、响应也回 `"type":"Accept"`，但没有任何落库）+ 读取端点 `GET /api/channels/{chatId}/federation-following`。**两个方向不能合并**：同一对 `(channel, actor)` 两向可同时存在、含义相反。用例：`FederationFollowerMappingTest` 5 例（含幂等/上限）+ `FederationFollowerUndoRouteTest` 3 例（**路由级**：真签名 → 202 → 只删该 actor；错目标的 Undo 被拒）+ `ChannelFederationFollowersRouteTest` 1 例（403）+ `FederationFollowingAcceptRouteTest` 2 例（PENDING → Accept → ACCEPTED；无对应记录不凭空造行）+ `ChannelFederationFollowingRouteTest` 2 例（403；频道主能看到两种状态）。**范围如实**：映射的是「频道 actor ↔ 对端 actor」的订阅关系，**不是**"对端用户在我们这里有账号" |
-| Mini App **客户端容器**（WebView/bridge） | ⬜ 未做（服务端 initData 签发/校验 + **入口 URL 设置/带出**已落地：`PUT /api/bots/{botId}/webapp-url` → `webapp-session` 响应 `webAppUrl`） |
+| Mini App **客户端容器**（WebView） | ✅ **已落地**：`BotMiniAppScreen`（`AndroidView + WebView`）→ `POST /api/bots/{botId}/webapp-session` → `BotMiniAppPolicy.buildLaunchUrl` 把 `initData` 放进 **fragment**（`#initData=…`，不进请求/日志）→ 加载；入口只认 https；未配置入口与签发失败分开提示。入口：开发者中心 bot 卡片的「打开小程序」（仅 `webAppUrl` 非空时显示）。服务端：`PUT /api/bots/{botId}/webapp-url` 设置 `bot_apps.web_app_url`（v22 迁移），`webapp-session` 响应带出 `webAppUrl`。用例 `BotMiniAppPolicyTest` 5 例 |
 | 单文件分发 / 真单二进制 | 🟡 **单文件自解压分发已实现**：`bash scripts/package-single-file.sh` → `dist/maodouchat-server-<ver>-<os>.run`（约 **114MB**，内嵌 jpackage app-image + JRE），`--extract-only` / `--where` / 直接运行三种用法；`bash scripts/smoke-single-file.sh` 端到端验证「打包 → 首次自解压（224MB）→ 启动 → `/health/ready` 200 → `/api/server/info` 带能力位（证明跑的是当前构建）」，并已接进 `verify-all` 第 15 阶段。<br>⬜ **真 native 单二进制仍未做**（需 GraalVM native-image；`brew info --cask graalvm-jdk` → 25.0.5.1 可装，成本在 Ktor+Exposed+H2 的反射适配） |
 | 插件 **WASM 沙箱** | 🟡 **沙箱内核已落地**：`PluginWasmSandbox`（Chicory 1.7.5，纯 JVM 零 JNI）+ **11 条**边界测试（纯计算/未授权导入拒绝/死循环超时/**超时后线程确实结束**/垃圾字节/导出缺失/返回值形态/上限钳制等），并已用 `withMemoryLimits` 钉住 `memory.grow` 上限（**该条无测试能区分，代码注释里标为"未经测试验证的纵深防御"**）；**已有第一个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`（`auth-jwt` + `AdminAccess.isAdmin`，10/min 限流，按**解码后字节**判 512KB 上限，审计 `PLUGIN_WASM_DRY_RUN`），4 条路由测试覆盖 ok/403/400/413；**未做**：接进插件清单与执行链——**且这不是纯排期问题**：客户端 `PluginManifest.FORBIDDEN_KEYS` 明确含 `wasm`/`script`/`dex`，声明式插件**刻意不加载可执行内容**；要接线必须先决定"沙箱服务于服务端本地插件"还是"放宽客户端声明式边界" |
 | 真机 OIDC / UI 冒烟（C1/C2） | ✅ **已在模拟器完成**（本机**有** emulator + 4 个 AVD，此前"无模拟器"是误判）：`connectedDebugAndroidTest` **350/0**；`bash scripts/oidc-browser-handoff-e2e.sh` → 浏览器→App 回跳 **PASS**。仍缺：真实公网 https IdP 的 token 交换（被自家 SSRF 防线挡住，属设计） |
@@ -126,7 +126,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | ~~B2 跨实例身份映射~~ **已做（双向）** | `ls server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowerRepository.kt server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowingRepository.kt` 且 `grep -c "federation_followers\|federation_following" server/src/main/kotlin/com/maodouchat/server/db/FederationTables.kt` | 两个仓库文件都在、表对象计数 **2**（入站 `federation_followers` + 出站 `federation_following`）；**注意**：本行原来那条 grep（`federation_actor\|remote_actor`）**至今仍返回零命中**——因为实现用的是 `federation_followers`/`federation_following`。这正是"反证会过期"的第二个实例：命令没变、结论反了 |
 | B4 真 native 单二进制 | `grep -rn "native-image\|graalvm\|nativeImage" server/build.gradle.kts gradle.properties` | **只在注释里出现**，没有任何 native 构建配置 |
 | B6 **执行链**接线 | `grep -rln "PluginWasmSandbox" server/src/main/kotlin` | 现在有 **1 个生产消费方**（`plugins/PluginWasmDryRunRoutes.kt` 的管理员干跑端点）；**仍没有**任何"插件清单 → 加载 → 执行"的链路（除干跑端点外无第二处引用） |
-| Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
+| ~~Mini App 客户端容器~~ **已做** | `grep -rln "WebView\|initData" app/src/main/java` | **不再零命中**：`ui/screen/settings/BotMiniAppScreen.kt`（WebView 容器）与 `core/model/.../BotMiniAppPolicy.kt` 命中。此前该行写的是"零命中"——**反证也会过期**，这是第三个实例 |
 
 > 这四条在 **Round 387** 全部重跑确认；其中 **B6 那条在 Round 388 就变了**（我给它接上了第一个生产消费方：管理员干跑端点），
 > 所以第 3 行的判据改成了"生产代码里仍只有干跑端点这一处引用"。**这一格的改动本身是个例子**：
@@ -167,7 +167,7 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > |---|---|
 > | 快检 20 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
 > | 服务端全量（两桶） | **1452 + 155 = 1637 / 0** |
-> | 客户端四模块 | **core 1459 / app 6400 / 0** |
+> | 客户端四模块 | **core 1464 / app 6400 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
 > | 模拟器 instrumented UI | **350 / 0**（56 skip 为 e2e 的 `Assume` 门控） |
@@ -185,7 +185,7 @@ cd /Users/xalor/Documents/Maodouchat
 bash scripts/verify-fast.sh                 # 结果行自报项数；**见 §2**
 cd server && ../gradlew test testSharedJvm  # **结果见 §2**
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
-python3 scripts/check-string-parity.py      # 3184 = 3184
+python3 scripts/check-string-parity.py      # 3192 = 3192
 bash scripts/sync-http-e2e.sh               # **断言数见 §2**
 bash scripts/redis-integration.sh           # **见 §2**
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
@@ -270,8 +270,8 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | `/api` 源码字面量基线 | **245**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **54**（独立冻结门禁） |
 | bot 表驱动 | **30 个表文件**；`/api/bot/*` **运行时 247 条**（`ApiRouteSurfaceSnapshot` 冻结基线，机器可核）|
-| server / app / core / domain / matrix | **1637 / 6400 / 1459 / 6939 / 81** |
+| server / app / core / domain / matrix | **1637 / 6400 / 1464 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
-| 字符串 parity | **3184 = 3184**（含 plurals） |
+| 字符串 parity | **3192 = 3192**（含 plurals） |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |

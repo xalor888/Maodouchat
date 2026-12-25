@@ -39,6 +39,8 @@ object Routes {
     const val PROFILE = "profile"
     const val WATERMARK_FORENSIC = "watermark_forensic"
     const val DEVELOPER_BOTS = "developer_bots"
+    /** Bot Mini App 容器（WebView）。 */
+    const val BOT_MINI_APP = "bot_miniapp/{botId}?name={name}"
     const val MY_QR_CODE = "my_qr_code"
     const val SCAN = "scan"
     const val NEARBY = "nearby"
@@ -78,6 +80,8 @@ object Routes {
         val base = "chat_detail/${Uri.encode(chatId)}"
         return messageId?.takeIf(String::isNotBlank)?.let { "$base?messageId=${Uri.encode(it)}" } ?: base
     }
+    fun botMiniApp(botId: String, name: String = "") =
+        "bot_miniapp/${Uri.encode(botId)}?name=${Uri.encode(name)}"
     fun groupDetail(chatId: String) = "group_detail/${Uri.encode(chatId)}"
     fun groupEdit(chatId: String) = "group_detail/${Uri.encode(chatId)}/edit"
     fun groupInvite(chatId: String) = "group_detail/${Uri.encode(chatId)}/invite"

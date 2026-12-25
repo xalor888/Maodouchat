@@ -71,6 +71,6 @@ bash scripts/sync-http-e2e.sh                           # 预期 passed=51 faile
 - 愿景：B5 ✅ 全链路、B7 ✅ **含 @提及**、B8 ✅ **已接线**（讨论群镜像）、
   B1 ✅ **含入站/出站/队列/worker/投递循环**、**B2 ✅ 跨实例身份映射（最小可用）**、
   B6 🟡 **沙箱内核 + 管理员干跑端点已落地，执行链未做**
-- 仍缺：**B4 真 native 单二进制**（需 GraalVM）、**B6 执行链**、**Mini App 客户端容器**
+- 仍缺：**B4 真 native 单二进制**（需 GraalVM）、**B6 执行链**；Mini App 客户端容器已落地最小版（WebView + initData fragment 注入），仍缺 `postMessage` bridge 与域名白名单
 - 门禁：快检 **20** 项 + 活性自检 **9** 例 + 现实对账 **14** 项 + 验收 **15** 阶段
   （已接入 5 个 CI job；一键 `bash scripts/verify-all.sh`）

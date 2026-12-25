@@ -3340,4 +3340,12 @@
     <string name="channel_comments_share_to_discussion">分享到讨论群</string>
     <string name="channel_comments_share_sent">已分享到讨论群</string>
     <string name="channel_post_mirror_text">📣 新帖：{preview}</string>
+    <string name="bot_miniapp_title">小程序</string>
+    <string name="bot_miniapp_loading">正在打开小程序…</string>
+    <string name="bot_miniapp_no_entry">该机器人未配置小程序入口</string>
+    <string name="bot_miniapp_failed_session">无法打开小程序：会话不可用</string>
+    <string name="bot_miniapp_failed_parse">无法打开小程序：返回内容无法识别</string>
+    <string name="bot_miniapp_failed_bad_url">无法打开小程序：入口地址不可用</string>
+    <string name="bot_miniapp_failed_network">无法打开小程序：网络错误</string>
+    <string name="developer_bots_open_miniapp">打开小程序</string>
 </resources>

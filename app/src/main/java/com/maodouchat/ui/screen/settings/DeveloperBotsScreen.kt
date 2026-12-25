@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 @Composable
 // 资源字符串均在回调/协程内读取，非组合作用域
 @SuppressLint("LocalContextGetResourceValueCall")
-fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
+fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}, onOpenMiniApp: (String, String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val copiedLabel = stringResource(R.string.chat_copied)
@@ -394,6 +394,20 @@ fun DeveloperBotsScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit = {}) {
                                 ) {
                                     Text(
                                         stringResource(R.string.developer_bots_delete),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            // Mini App 入口：只有服务端配了 `webAppUrl` 的 bot 才显示。
+                            if (bot.webAppUrl.isNotBlank()) {
+                                Button(
+                                    onClick = { onOpenMiniApp(bot.id, bot.name) },
+                                    enabled = !creating && activeBotActionId == null,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        stringResource(R.string.developer_bots_open_miniapp),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )

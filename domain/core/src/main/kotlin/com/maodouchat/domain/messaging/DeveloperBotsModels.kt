@@ -7,5 +7,7 @@ data class BotUi(
     val tokenPrefix: String,
     val webhookUrl: String,
     val enabled: Boolean,
-    val tokenOnce: String = ""
+    val tokenOnce: String = "",
+    /** Mini App 入口 URL（https）；空串 = 该 bot 未配置小程序。 */
+    val webAppUrl: String = ""
 )

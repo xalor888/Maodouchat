@@ -129,6 +129,7 @@ override suspend fun listBots(token: String): Result<String> = ApiBotEndpoints.l
 override suspend fun createBot(token: String, name: String, username: String, description: String?): Result<String> = ApiBotEndpoints.createBot(token, name, username, description)
 override suspend fun setBotWebhook(token: String, botId: String, url: String?): Result<String> = ApiBotEndpoints.setBotWebhook(token, botId, url)
 override suspend fun regenerateBotToken(token: String, botId: String): Result<String> = ApiBotEndpoints.regenerateBotToken(token, botId)
+override suspend fun createBotWebAppSession(token: String, botId: String): Result<String> = ApiBotEndpoints.createBotWebAppSession(token, botId)
 override suspend fun listChatBotCommands(token: String, chatId: String): Result<String> = ApiBotEndpoints.listChatBotCommands(token, chatId)
 override suspend fun postBotInbox(token: String, chatId: String, text: String, botId: String?): Result<String> = ApiBotEndpoints.postBotInbox(token, chatId, text, botId)
 override suspend fun openBotDirectChat(token: String, botId: String): Result<ChatDto> = ApiBotEndpoints.openBotDirectChat(token, botId)

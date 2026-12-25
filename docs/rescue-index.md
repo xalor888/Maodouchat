@@ -38,7 +38,7 @@ CI 里没有测试产物时后者会出现，**这代表"这次验得比平时�
 | 脚本 | 作用 |
 |---|---|
 | `python3 scripts/check-doc-consistency.py` | 五份验收文档的指标必须同值 + **其中一批直接与产物/源码对账**（五套 JUnit XML、字符串 parity、两组冻结路由集合、`bot/table` 与 `bot/routes` 的磁盘计数、三大重构文件行数、Net LOC）——**具体项数由检查器在结论行自报，本文不写死**（写死必过期：这里曾写「11 项」而当时已是 14 项）；另禁状态报告写轮次号 + 校验关键章节齐备（已接入 CI `docs-consistency` job）；**结论行会明说覆盖面**（有跳过时打印「跳过了 N 项」） |
-| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3184 = 3184（含 plurals）） |
+| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3192 = 3192（含 plurals）） |
 | `bash scripts/sync-http-e2e.sh` | Phase 4 实网端到端（当前 51 断言；`E2E_REBUILD=1` 重建服务端产物） |
 | `bash scripts/redis-integration.sh` | 真实 Redis 集成（自动起临时实例或复用 `REDIS_TEST_URL`） |
 | `bash scripts/smoke-app-image.sh` | 自包含产物冒烟（先 `cd server && ../gradlew jpackageImage`） |

@@ -24,6 +24,8 @@ internal class BotNetworkRepository(
         { token, botId, enabled -> ApiService.setBotEnabled(token, botId, enabled) },
     private val setWebhookApi: suspend (String, String, String?) -> Result<String> =
         { token, botId, url -> ApiService.setBotWebhook(token, botId, url) },
+    private val webAppSessionApi: suspend (String, String) -> Result<String> =
+        { token, botId -> ApiService.createBotWebAppSession(token, botId) },
     private val openDirectChatApi: suspend (String, String) -> Result<ChatDto> =
         { token, botId -> ApiService.openBotDirectChat(token, botId) },
     private val inviteToChatApi: suspend (String, String, String) -> Result<String> =
@@ -52,6 +54,10 @@ internal class BotNetworkRepository(
 
     suspend fun setWebhook(token: String? = null, botId: String, url: String?): Result<String> =
         setWebhookApi(token ?: currentAccessToken(), botId, url)
+
+    /** 为当前用户打开该 bot 的 Mini App 签发会话（原始 JSON：`initData` / `webAppUrl` / `expiresAt`）。 */
+    suspend fun createWebAppSession(token: String? = null, botId: String): Result<String> =
+        webAppSessionApi(token ?: currentAccessToken(), botId)
 
     suspend fun openDirectChat(token: String? = null, botId: String): Result<ChatDto> = openDirectChatApi(token ?: currentAccessToken(), botId)
 

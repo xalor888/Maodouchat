@@ -3382,4 +3382,12 @@
     <string name="channel_comments_share_to_discussion">Share to discussion group</string>
     <string name="channel_comments_share_sent">Shared to discussion group</string>
     <string name="channel_post_mirror_text">📣 New post: {preview}</string>
+    <string name="bot_miniapp_title">Mini App</string>
+    <string name="bot_miniapp_loading">Opening Mini App…</string>
+    <string name="bot_miniapp_no_entry">This bot has no Mini App entry</string>
+    <string name="bot_miniapp_failed_session">Unable to open Mini App: session unavailable</string>
+    <string name="bot_miniapp_failed_parse">Unable to open Mini App: unrecognised response</string>
+    <string name="bot_miniapp_failed_bad_url">Unable to open Mini App: entry URL unusable</string>
+    <string name="bot_miniapp_failed_network">Unable to open Mini App: network error</string>
+    <string name="developer_bots_open_miniapp">Open Mini App</string>
 </resources>

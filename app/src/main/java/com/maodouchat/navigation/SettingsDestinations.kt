@@ -101,7 +101,25 @@ fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
                 navController.navigate(Routes.chatDetail(chatId)) {
                     launchSingleTop = true
                 }
+            },
+            onOpenMiniApp = { botId, name ->
+                navController.navigate(Routes.botMiniApp(botId, name))
             }
+        )
+    }
+    composable(
+        route = Routes.BOT_MINI_APP,
+        arguments = listOf(
+            androidx.navigation.navArgument("botId") { type = androidx.navigation.NavType.StringType },
+            androidx.navigation.navArgument("name") { type = androidx.navigation.NavType.StringType; defaultValue = "" }
+        )
+    ) { entry ->
+        val botId = android.net.Uri.decode(entry.arguments?.getString("botId") ?: "")
+        val name = android.net.Uri.decode(entry.arguments?.getString("name") ?: "")
+        com.maodouchat.ui.screen.settings.BotMiniAppScreen(
+            botId = botId,
+            botName = name,
+            onBack = { navController.popBackStack() }
         )
     }
 }

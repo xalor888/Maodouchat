@@ -46,7 +46,10 @@ fun parseBots(raw: String): List<BotUi> {
                     tokenPrefix = o.optString("tokenPrefix"),
                     webhookUrl = o.optString("webhookUrl"),
                     enabled = o.optBoolean("enabled", true),
-                    tokenOnce = o.optString("tokenOnce")
+                    tokenOnce = o.optString("tokenOnce"),
+                    // 服务端未配置时字段可能是 JSON null；optString 会给出字符串 "null"，
+                    // 所以要显式判 isNull，否则界面上会冒出一个叫 "null" 的入口。
+                    webAppUrl = if (o.isNull("webAppUrl")) "" else o.optString("webAppUrl").trim()
                 )
             )
         }

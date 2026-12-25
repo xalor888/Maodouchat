@@ -46,6 +46,16 @@ suspend fun setBotWebhook(token: String, botId: String, url: String?): Result<St
     return executeForText(req, "bot_webhook")
 }
 
+/** 为当前用户打开指定 bot 的 Mini App 签发会话（`POST /api/bots/{botId}/webapp-session`）。 */
+suspend fun createBotWebAppSession(token: String, botId: String): Result<String> {
+    val req = Request.Builder()
+        .url("${ApiConfig.BASE_URL}/api/bots/$botId/webapp-session")
+        .header("Authorization", "Bearer $token")
+        .post("{}".toRequestBody("application/json".toMediaType()))
+        .build()
+    return executeForText(req, "bot_webapp_session")
+}
+
 suspend fun regenerateBotToken(token: String, botId: String): Result<String> {
     val req = Request.Builder()
         .url("${ApiConfig.BASE_URL}/api/bots/$botId/token")
