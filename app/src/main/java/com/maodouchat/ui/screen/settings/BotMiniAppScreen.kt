@@ -144,29 +144,37 @@ fun BotMiniAppScreen(
                 onAction = onBack,
             )
 
-            is MiniAppPhase.Ready -> AndroidView(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                factory = { context ->
-                    WebView(context).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        // 只允许在容器内导航：外部 scheme 交给系统会绕开容器（javascript:/file: 等）
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: android.webkit.WebResourceRequest?,
-                            ): Boolean {
-                                val target = request?.url?.toString().orEmpty()
-                                return !target.startsWith("https://", ignoreCase = true)
+            is MiniAppPhase.Ready -> {
+                // **只加载一次**：不能用 `web.url != launchUrl` 判断——页面内跳转/重定向后
+                // `web.url` 会变，那样每次重组都会把用户拽回入口页（来回弹）。
+                // 用 remembered 的 `loadedUrl` 记住"已经为哪个地址调用过 loadUrl"。
+                val loadedUrl = remember { mutableStateOf<String?>(null) }
+                AndroidView(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    factory = { context ->
+                        WebView(context).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            // 只允许在容器内导航：外部 scheme 交给系统会绕开容器（javascript:/file: 等）
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: android.webkit.WebResourceRequest?,
+                                ): Boolean {
+                                    val target = request?.url?.toString().orEmpty()
+                                    return !target.startsWith("https://", ignoreCase = true)
+                                }
                             }
                         }
-                        loadUrl(current.launchUrl)
-                    }
-                },
-                update = { web ->
-                    if (web.url != current.launchUrl) web.loadUrl(current.launchUrl)
-                },
-            )
+                    },
+                    update = { web ->
+                        if (loadedUrl.value != current.launchUrl) {
+                            loadedUrl.value = current.launchUrl
+                            web.loadUrl(current.launchUrl)
+                        }
+                    },
+                )
+            }
         }
     }
 }
