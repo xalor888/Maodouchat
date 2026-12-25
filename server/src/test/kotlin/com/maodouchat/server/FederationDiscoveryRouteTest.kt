@@ -289,6 +289,39 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
     }
 
 
+    /**
+     * **订阅关系落库后，followers 集合必须反映它**。
+     *
+     * 这条用例覆盖的正是本轮修掉的那句过时注释：`federation_followers` 落地之前，
+     * 端点回 `totalItems:0` 是"如实"（确实没有订阅者）；落地之后仍是 0 就成了**谎报**。
+     * 断言：记两条订阅 → 集合里出现两个 actor URI、计数为 2；
+     * 解绑一条 → 只剩一个。
+     */
+    @Test
+    fun `followers collection reflects recorded remote subscribers`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("real_followers")
+        val repo = com.maodouchat.server.repository.FederationFollowerRepository()
+        val actor = "${ServerConfig.baseUrl.trimEnd('/')}/ap/channels/real_followers"
+        kotlinx.coroutines.runBlocking {
+            repo.record(channelActorUri = actor, actorUri = "https://b.test/users/bob")
+            repo.record(channelActorUri = actor, actorUri = "https://c.test/users/carol")
+        }
+
+        val first = client.get("/ap/channels/real_followers/followers")
+        val firstBody = first.bodyAsText()
+        assertEquals(HttpStatusCode.OK, first.status, firstBody)
+        assertTrue(firstBody.contains("\"totalItems\":2"), "应反映两条订阅：$firstBody")
+        assertTrue(firstBody.contains("https://b.test/users/bob"), firstBody)
+        assertTrue(firstBody.contains("https://c.test/users/carol"), firstBody)
+
+        kotlinx.coroutines.runBlocking { repo.remove(actor, "https://b.test/users/bob") }
+        val secondBody = client.get("/ap/channels/real_followers/followers").bodyAsText()
+        assertTrue(secondBody.contains("\"totalItems\":1"), "解绑后应只剩一条：$secondBody")
+        assertTrue(!secondBody.contains("https://b.test/users/bob"), secondBody)
+    }
+
     @Test
     fun `followers collection is empty for a public channel`() = testApplication {
         application { moduleUnderTest() }

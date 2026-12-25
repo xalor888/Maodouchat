@@ -174,8 +174,11 @@ internal fun Route.configureFederationDiscoveryRoutes(
         )
     }
 
-    // followers 集合：与 outbox 同理，联邦投递（Follow/Accept）未实现前没有任何跟随者，
-    // 因此如实返回空 OrderedCollection，而不是伪造计数。
+    // followers 集合：**返回真实的远端订阅者**。
+    // 这条注释此前写的是"联邦投递未实现前没有任何跟随者，因此如实返回空"——那句在
+    // `federation_followers` 落地之后就成了**假话**：我们确实记下了订阅关系，
+    // 却仍然对任何来查的实例回 `totalItems: 0`。现在改成读表。
+    // 注意：集合里放的是**对端 actor URI**（远端实例上的身份），不是本实例的用户。
     get("/ap/channels/{username}/followers") {
         if (!rateLimiter.acquire("ap_followers:${call.remoteHost()}", maxPerMinute = 60)) {
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
@@ -191,15 +194,22 @@ internal fun Route.configureFederationDiscoveryRoutes(
             return@get
         }
         val base = baseUrlProvider().trimEnd('/')
+        val actorId = "$base/ap/channels/$username"
+        // 读表要切 IO：Exposed 的 `serverTransaction` 是阻塞 JDBC。
+        val followers = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.maodouchat.server.repository.FederationFollowerRepository().list(actorId)
+        }
         call.respondText(
             text = buildJsonObject {
                 putJsonArray("@context") {
                     add("https://www.w3.org/ns/activitystreams")
                 }
-                put("id", "$base/ap/channels/$username/followers")
+                put("id", "$actorId/followers")
                 put("type", "OrderedCollection")
-                put("totalItems", 0)
-                putJsonArray("orderedItems") { }
+                put("totalItems", followers.size)
+                putJsonArray("orderedItems") {
+                    followers.forEach { add(it.actorUri) }
+                }
             }.toString(),
             contentType = ACTIVITY_JSON_CONTENT_TYPE,
             status = HttpStatusCode.OK,
