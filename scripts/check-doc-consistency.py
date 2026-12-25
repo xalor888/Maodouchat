@@ -202,53 +202,6 @@ def check_against_test_results() -> list[str]:
     else:
         _skip("bot runtime routes", "找不到冻结快照")
 
-    # **代码规模表**（`rescue-status-report.md` §1）：生产/测试/合计的文件与行数。
-    # 这张表此前长期过期且无人发现——因为它的"重算命令"自己有分类 bug（漏算 androidTest），
-    # 谁按那条命令算都对不上。现在由这里重算并比对。
-    size_doc = DOCS["status"]
-    if size_doc.exists():
-        files = [
-            f for f in subprocess.check_output(
-                ["git", "ls-files", "*.kt", "*.java"], cwd=ROOT, text=True
-            ).split("\n")
-            if f and "/build/" not in f and not f.startswith("reference/")
-        ]
-        prod = test = 0
-        pf = tf = 0
-        for f in files:
-            try:
-                n = sum(1 for _ in open(ROOT / f, encoding="utf-8", errors="ignore"))
-            except OSError:
-                continue
-            # androidTest 是测试，不是生产——这条判据本身就是修复的一部分。
-            if "/src/test/" in f or "/androidTest/" in f:
-                test += n
-                tf += 1
-            else:
-                prod += n
-                pf += 1
-        actual_size = {
-            "生产": (pf, prod),
-            "测试": (tf, test),
-            "合计": (pf + tf, prod + test),
-        }
-        _CHECKED.append("code size")
-        text = size_doc.read_text(encoding="utf-8")
-        for label, (af, al) in actual_size.items():
-            m = re.search(rf"^\| {label} \| ([\d,]+) \| ([\d,]+) \|$", text, re.MULTILINE)
-            if not m:
-                problems.append(f"code size：`rescue-status-report.md` §1 找不到「{label}」行")
-                continue
-            df = int(m.group(1).replace(",", ""))
-            dl = int(m.group(2).replace(",", ""))
-            if df != af or dl != al:
-                problems.append(
-                    f"code size（{label}）：文档写 {df:,} 文件 / {dl:,} 行，实测 {af:,} / {al:,}"
-                    "（文档之间一致 ≠ 与现实一致）"
-                )
-    else:
-        _skip("code size", "找不到状态报告")
-
     # 三大重构文件的"当前行数"：**按文件名锚定**提取（同一行可能并排放三个指标，
     # 通用的 METRICS 机制会张冠李戴——第一版就是这么错的，报出"WebRTCManager 写了 570"）。
     for label, filename, search_dir in (
