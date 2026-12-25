@@ -123,7 +123,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 | 项 | 反证命令 | 期望输出 |
 |---|---|---|
-| ~~B2 跨实例身份映射~~ **已做** | `ls server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowerRepository.kt` 且 `grep -c federation_followers server/src/main/kotlin/com/maodouchat/server/db/FederationTables.kt` | 文件存在、计数 1；**注意**：本行原来那条 grep（`federation_actor\|remote_actor`）**至今仍返回零命中**——因为实现用的是 `federation_followers`。这正是"反证会过期"的第二个实例：命令没变、结论反了 |
+| ~~B2 跨实例身份映射~~ **已做（双向）** | `ls server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowerRepository.kt server/src/main/kotlin/com/maodouchat/server/repository/FederationFollowingRepository.kt` 且 `grep -c "federation_followers\|federation_following" server/src/main/kotlin/com/maodouchat/server/db/FederationTables.kt` | 两个仓库文件都在、表对象计数 **2**（入站 `federation_followers` + 出站 `federation_following`）；**注意**：本行原来那条 grep（`federation_actor\|remote_actor`）**至今仍返回零命中**——因为实现用的是 `federation_followers`/`federation_following`。这正是"反证会过期"的第二个实例：命令没变、结论反了 |
 | B4 真 native 单二进制 | `grep -rn "native-image\|graalvm\|nativeImage" server/build.gradle.kts gradle.properties` | **只在注释里出现**，没有任何 native 构建配置 |
 | B6 **执行链**接线 | `grep -rln "PluginWasmSandbox" server/src/main/kotlin` | 现在有 **1 个生产消费方**（`plugins/PluginWasmDryRunRoutes.kt` 的管理员干跑端点）；**仍没有**任何"插件清单 → 加载 → 执行"的链路（除干跑端点外无第二处引用） |
 | Mini App 客户端容器 | `grep -rln "WebView\|initData" app/src/main/java` | **零命中**（服务端 initData 已落地，客户端容器没有） |
