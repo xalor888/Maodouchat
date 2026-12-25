@@ -151,9 +151,17 @@ internal object ActivityPubActivities {
     /** 已通过校验的入站 `Accept`（对端接受了**我们**发出的 Follow）。 */
     data class AcceptActivity(
         val activityId: String?,
+        /** 发 `Accept` 的一方（对端 actor）。 */
         val actorUri: String,
-        /** 被接受的 Follow 指向的 actor（应为本实例的某个频道 actor）。 */
+        /** 被接受的 `Follow` 的 `object`——即**对端** actor（我们关注的那个）。 */
         val followObjectUri: String,
+        /**
+         * 被接受的 `Follow` 的 `actor`——即**本实例的频道 actor**（发起关注的一方）。
+         *
+         * 这个字段此前只在 `parseAccept` 里被校验、**随后丢弃**，于是入站 `Accept` 虽然能
+         * 通过解析，路由层却不知道该把哪条出站关系置为已接受（`grep outcome.accept` 为 0）。
+         */
+        val followerUri: String,
     )
 
     /**
@@ -190,6 +198,7 @@ internal object ActivityPubActivities {
             activityId = obj.string("id")?.takeIf { isHttpsUri(it) },
             actorUri = actor,
             followObjectUri = target,
+            followerUri = follower,
         )
     }
 

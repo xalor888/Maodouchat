@@ -177,6 +177,26 @@ internal fun Route.configureChannelFederationRoutes(
                     ErrorResponse("无法解析对端 inbox，未入队", code = "REMOTE_INBOX_UNRESOLVED"),
                 )
             }
+            // **记下这条出站关注**：此前 `Follow` 入队后返回 202 就再无痕迹，对端回 `Accept`
+            // 也没有地方可落——运营方无法回答"我关注了谁、对端到底接受了没有"。
+            // 与入站方向（`federation_followers`）合并会混淆语义：同一对 `(channel, actor)`
+            // 两个方向可以同时存在，含义完全相反。
+            val recorded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.maodouchat.server.repository.FederationFollowingRepository().recordPending(
+                    channelActorUri = "$base/ap/channels/$username",
+                    actorUri = remoteActorUri,
+                )
+            }
+            if (!recorded) {
+                // 上限到了：`Follow` 已经发出去了，但对端回 Accept 时我们会找不到对应记录。
+                // 这种情况必须留痕，否则"对端接受了但我们认为没关注"是不可查的。
+                org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                    .warn(
+                        "federation following not recorded for {}: per-channel cap reached (actor={})",
+                        username,
+                        remoteActorUri,
+                    )
+            }
             call.respond(
                 HttpStatusCode.Accepted,
                 buildJsonObject {

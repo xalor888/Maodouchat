@@ -385,6 +385,36 @@ internal fun Route.configureFederationDiscoveryRoutes(
                         }
                     }
                 }
+                // **入站 `Accept`：把出站关系置为已接受**。
+                // 此前 `parseAccept` 能通过、`type` 字段也会回 "Accept"，但**没有任何落库动作**
+                // （`grep outcome.accept` 为 0）：运营方主动关注对端后，永远不知道对端到底接受了没有。
+                val accept = outcome.accept
+                if (accept != null) {
+                    val marked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            com.maodouchat.server.repository.FederationFollowingRepository().markAccepted(
+                                // `followerUri` 是「被接受的 Follow 的 actor」，即**本实例的频道 actor**
+                                // （`parseAccept` 已校验它的 host 与本实例一致）。
+                                channelActorUri = accept.followerUri,
+                                // `actorUri` 是发 Accept 的对端，也就是我们关注的那个 actor。
+                                actorUri = accept.actorUri,
+                            )
+                        }.onFailure { error ->
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                .warn("federation following accept failed for $username", error)
+                        }.getOrDefault(false)
+                    }
+                    // **没有对应记录必须留痕**：可能是本实例重启前发出的关注，也可能是对端
+                    // 在回一个我们从未发出过的 Accept。静默忽略会让"关系状态对不上"无法排查。
+                    if (!marked) {
+                        org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                            .warn(
+                                "federation accept without matching pending follow (channel={}, actor={})",
+                                accept.followerUri,
+                                accept.actorUri,
+                            )
+                    }
+                }
                 call.respond(
                     HttpStatusCode.Accepted,
                     buildJsonObject {

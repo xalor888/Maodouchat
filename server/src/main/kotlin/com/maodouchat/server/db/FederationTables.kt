@@ -90,3 +90,42 @@ object FederationFollowers : Table("federation_followers") {
         index("idx_federation_followers_channel_created", false, channelActorUri, createdAt)
     }
 }
+
+/**
+ * **出站方向的跨实例订阅**：本实例的频道关注了哪些对端 actor。
+ *
+ * ## 为什么必须落库
+ * `POST /api/channels/{chatId}/federation-follow` 会把 `Follow` 排进待发队列并返回 202，
+ * 但对端回 `Accept` 之后，**我们这边什么都没有**——运营方无法回答"我关注了谁、对端到底接受了没有"。
+ * `Accept` 入站解析出来后同样无处置可放（`grep outcome.accept` 为 0）。这张表补的就是这一段。
+ *
+ * ## 状态机（只有两态，刻意不设 FAILED）
+ * - `PENDING`：`Follow` 已入队/已发出，**尚未**收到 `Accept`；
+ * - `ACCEPTED`：收到 `Accept` 且验签通过。
+ *
+ * 不设 `FAILED` 的理由：投递失败由 `federation_delivery_queue` 自己的退避与放弃逻辑负责，
+ * 这里记的是"关系"，不是"投递尝试"。把两者混在一张表里会让"重试中"与"关系已建立"无法区分。
+ *
+ * ## 与 `federation_followers` 的方向
+ * - `federation_followers`：对端 → 我（别人关注我的频道）；
+ * - `federation_following`：我 → 对端（我的频道关注别人）。
+ * 两张表**不能合并**：同一对 `(channel, actor)` 两个方向可以同时存在，语义完全相反。
+ */
+object FederationFollowing : Table("federation_following") {
+    val id = varchar("id", 64)
+    /** 本实例频道 actor 的 URI（发起关注的一方）。 */
+    val channelActorUri = varchar("channel_actor_uri", 512)
+    /** 对端 actor URI（被关注的一方）。 */
+    val actorUri = varchar("actor_uri", 512)
+    /** `PENDING` / `ACCEPTED`。 */
+    val status = varchar("status", 16)
+    val createdAt = long("created_at")
+    val acceptedAt = long("accepted_at").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+        uniqueIndex("uq_federation_following_channel_actor", channelActorUri, actorUri)
+        index("idx_federation_following_channel_created", false, channelActorUri, createdAt)
+    }
+}
