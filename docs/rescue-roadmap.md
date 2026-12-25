@@ -246,16 +246,19 @@ ls app/src/main/java/com/maodouchat/ui/screen/chatdetail | grep -i channel
      并用既有的 `postgresIntegrationTest` 标签补一条真库用例（参照 `PostgresMigrationMatrixTest` 的写法）。
 - 写完后 `InMemoryActivityPubDeliveryQueue` 保留给测试，KDoc 已写明它「仅单实例可用」。
 
-**仍未做**：worker 的定时调度（`ActivityPubDeliveryWorker.runOnce()` 目前只能手动/测试调用）。
+**定时调度：已完成**——`Routing.kt` 在 `aiSummaryCleanupScope` 里起了 `while (isActive) { service.pumpDeliveries(); delay(FEDERATION_PUMP_INTERVAL_MS) }`，随 `ApplicationStopped` 一并取消；单轮异常只记日志不退出循环。
 
-**最后一段接线的确切位置（Round 211 勘察）**：`server/src/main/kotlin/com/maodouchat/server/plugins/auth/AuthRoutesAssembly.kt:35` 的
-`configureFederationDiscoveryRoutes(rateLimiter = publicProfileRateLimiter)` —— 目前**没传** `inboxProcessor`，所以 inbox 仍是 501。
-接线要在这一处做三件事（约 20 行）：
+**最后一段接线：已完成（不是待办）**。`AuthRoutesAssembly.kt` 已传
+`inboxProcessor = federationService?.inbox()` 与 `onFollowAccepted`；`Routing.kt` 在
+`FEDERATION_INBOUND_ENABLED` 为真时构造 `ActivityPubFederationFactory.build(...)`（含
+`DbActivityPubDeliveryQueue` + `ActivityPubHttpSender` + worker）并在同一 scope 里起
+`pumpDeliveries()` 循环。**因此"默认 501"只发生在开关关闭时**，是刻意的诚实降级，不是缺接线。
+下面三步留着当**历史设计记录**（它们描述的就是上面这段代码）：
 
 1. 构造 `DbActivityPubDeliveryQueue()` + `ActivityPubHttpSender(...)`（keyId 用 `FederationActorKey` 的派生密钥 id、
    `post` 接到项目既有 HTTP 客户端）+ `ActivityPubDeliveryWorker(...)` → `ActivityPubFederationService(...)`；
 2. 把 `federationService.inbox()` 作为 `inboxProcessor` 传进上面这次调用；
-3. 在服务启动处起一个周期性循环调 `pumpDeliveries()`（服务端已有类似的维护循环可仿照），并**在配置里加开关**（**已完成** `d251a151d`：`FEDERATION_INBOUND_ENABLED`，默认 false）。
+3. 起一个周期性循环调 `pumpDeliveries()`，并加开关 `FEDERATION_INBOUND_ENABLED`（默认 false）。
 
 注意：`DbActivityPubDeliveryQueue` 每个方法各自开事务，因此**必须在 DB 初始化完成后**才允许 `pumpDeliveries()` 被调用。
 

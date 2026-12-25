@@ -1,7 +1,19 @@
-# B1 最后一段接线：可直接照抄的代码（未应用）
+# B1 最后一段接线：**已应用**（保留作历史记录）
 
-> 状态：**第 1 节的装配点已落地（`7a859fc2d`：`configureAuthRoutes` 接受可选 `federationService`，默认 null 保持 501）**；剩下只差在启动处调用工厂并把结果传入。B1 协议层（11 个类）已完成并有 17 个测试类，
-> 缺的只是「在服务启动处把对象装配起来」。本文把那 20 行写成可复制的形式，避免下一位重新摸索。
+> **状态：全部三节都已落地，不要照着再写一遍。**
+>
+> - 装配点：`AuthRoutesAssembly.kt` 传了 `inboxProcessor = federationService?.inbox()` 与 `onFollowAccepted`；
+> - 工厂与队列：`Routing.kt` 在 `FEDERATION_INBOUND_ENABLED` 为真时用 `ActivityPubFederationFactory.build(...)`
+>   构造（内部含 `DbActivityPubDeliveryQueue` + `ActivityPubHttpSender` + worker）；
+> - 投递循环：同文件的 `aiSummaryCleanupScope.launch { while (isActive) { service.pumpDeliveries(); delay(...) } }`。
+>
+> **本文此前长期标着"未应用"**，而代码早已接线完成——这会让下一个维护者照着补丁**重复实现一遍**。
+> 现在改成历史记录：下面的代码片段只用于**对照现状**，不是待办。
+>
+> 验证方式（任选其一）：
+> - `grep -n "inboxProcessor = federationService" server/src/main/kotlin/com/maodouchat/server/plugins/auth/AuthRoutesAssembly.kt`
+> - `cd server && ../gradlew test --tests '*ActivityPubTwoInstanceLoopTest*'`（双实例回路：真签名、真队列、真投递）
+> - `grep -n "pumpDeliveries" server/src/main/kotlin/com/maodouchat/server/plugins/Routing.kt`
 
 ## 1. 在 `AuthRoutesAssembly.kt:35` 传入处理器
 

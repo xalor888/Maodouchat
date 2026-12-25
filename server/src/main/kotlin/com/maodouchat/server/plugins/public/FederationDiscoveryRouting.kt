@@ -41,17 +41,31 @@ private fun parseAcctResource(raw: String?): AcctResource? {
 }
 
 /**
- * 轻量联邦发现层路由（仅只读发现，不做 S2S 投递）：
+ * 联邦**发现层 + 入站**路由表面：
  * 1. `GET /.well-known/webfinger?resource=acct:<username>@<host>`（`application/jrd+json`）
  * 2. `GET /ap/channels/{username}`（ActivityPub `Group` actor，`application/activity+json`）
- * 3. `POST /ap/channels/{username}/inbox`（固定返回 `501`，显式标出 S2S inbox 尚未实现）
+ * 3. `POST /ap/channels/{username}/inbox`（**已实现**：签名/Digest/时钟/取钥/重放/解析全链）
+ * 4. `GET /ap/channels/{username}/outbox`（恒空——E2EE 下服务端无明文，见该路由注释）
+ * 5. `GET /ap/channels/{username}/followers`（读 `federation_followers` 表，返回真实远端订阅者）
+ *
+ * ## 这份 KDoc 此前写错了三处（都已改正，留作教训）
+ * - 说"**仅只读发现，不做 S2S 投递**"——入站处理与出站签名/队列/worker 都已落地；
+ * - 说 inbox "**固定返回 501，S2S inbox 尚未实现**"——只在**未注入处理器**时才是 501
+ *   （那是个刻意的诚实降级），注入后走完整验签流水线；
+ * - 说 inbox "对存在和不存在的频道统一返回 501"——**它根本不检查频道是否存在**，
+ *   所以没有 `404`/`501` 的差异可言。这条"隐私说明"描述的是一个不存在的行为。
  *
  * 公钥派生说明：actor 的 `publicKeyPem` 通过 [FederationActorKey] 从 [ServerConfig.jwtSecret]
  * 经 `HKDF-SHA256(salt="maodou-federation", info="actor-ed25519-seed")` 派生而来，
  * **派生而非独立轮换，轮换 JWT_SECRET 会改变 actor 公钥**。
  *
- * 隐私说明：`POST /ap/channels/{username}/inbox` 对存在和不存在的频道统一返回 `501`，
- * 不通过 `404`/`501` 差异暴露频道是否存在。
+ * 隐私说明（可核实的三条）：
+ * 1. 四条读路由在查库前都先做用户名格式校验，**格式非法根本不触库**；
+ * 2. 频道不存在时返回 `404`，与"存在但无内容"（outbox/followers 空集合）**可区分**——
+ *    这是刻意的：ACtivityPub 客户端需要知道 actor 是否存在；
+ * 3. **没有"私有频道"这一档**：`findPublicChannel` 只按 `chatType=CHANNEL` + `@username` 过滤，
+ *    因此**任何设置了 @username 的频道都可被联邦发现**。这是设计现状，不是漏洞，但运营方
+ *    需要知道——想不公开就不要设 @username。
  */
 internal fun Route.configureFederationDiscoveryRoutes(
     rateLimiter: BoundedRateLimiter,
