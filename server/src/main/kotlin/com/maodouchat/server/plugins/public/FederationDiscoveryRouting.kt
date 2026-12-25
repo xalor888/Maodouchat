@@ -286,7 +286,7 @@ internal fun Route.configureFederationDiscoveryRoutes(
                         // 放在**路由层**而不是 `ActivityPubFederationService`：service 是纯装配门面、
                         // 单测里不建库，把 DB 写入塞进去会让那些用例等在事务上直接挂住
                         // （本轮就是先这么写、`ActivityPubFederationServiceTest` 挂死才发现）。
-                        runCatching {
+                        val recorded = runCatching {
                             com.maodouchat.server.repository.FederationFollowerRepository().record(
                                 channelActorUri = "${baseUrlProvider().trimEnd('/')}/ap/channels/$username",
                                 actorUri = follow.actorUri,
@@ -294,6 +294,18 @@ internal fun Route.configureFederationDiscoveryRoutes(
                         }.onFailure { error ->
                             org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
                                 .warn("federation follower record failed for $username", error)
+                        }.getOrDefault(true)
+                        // **返回 false 必须留痕**：它表示"到了每频道订阅上限、这条没登记"。
+                        // 而对端**仍然会收到 Accept**（下方照常回执），于是双方认知不一致：
+                        // 对端以为订阅成功，我们的 followers 集合里却没有它。
+                        // 静默吞掉会让这种不一致在排查时完全不可见——所以是 warn 而非 debug。
+                        if (!recorded) {
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                .warn(
+                                    "federation follower not recorded for {}: per-channel cap reached (actor={})",
+                                    username,
+                                    follow.actorUri,
+                                )
                         }
                         runCatching { onFollowAccepted.invoke(follow, username, baseUrlProvider().trimEnd('/')) }
                             .onFailure { error ->
