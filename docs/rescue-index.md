@@ -30,7 +30,7 @@ CI 里没有测试产物时后者会出现，**这代表"这次验得比平时�
 | 文档 | 内容 |
 |---|---|
 | `docs/sync-http-e2e-evidence.md` | Phase 4 实网 e2e 的**完整实跑输出**（51 断言）：设备绑定、分页/续拉、PRESENCE、Bot 消息、E2EE 密文与解密回环、群哨兵 O(1) 扇出、群接收侧解密、多设备游标、同账号双设备同群 |
-| `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱**：设计稿（威胁模型、运行时选型、零能力模型、4 个宿主函数、熔断与静默降级、五步落地顺序）**＋已实现的内核**（`plugins/wasm/PluginWasmSandbox.kt` + `PluginWasmPolicy.kt`，11 条单测）。**尚未接入任何执行链**——没有插件清单/注册/端点，所以"从插件到沙箱"这条路还不存在，如实记在路线图 B6 |
+| `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱**：设计稿（威胁模型、运行时选型、零能力模型、4 个宿主函数、熔断与静默降级、五步落地顺序）**＋已实现的内核**（`plugins/wasm/PluginWasmSandbox.kt` + `PluginWasmPolicy.kt`，11 条单测）。**已有一个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`（`auth-jwt` + `AdminAccess.isAdmin`，10/min 限流，按**解码后字节**判 512KB，审计 `PLUGIN_WASM_DRY_RUN`）；**仍未做**的是"插件清单 → 加载 → 执行"这条链（路线图 B6） |
 | `docs/single-artifact.md` | 自包含产物（jpackage 236MB 内置 JRE）的构建命令、lite 档启动方式、与「真单文件」的差距 |
 
 ## 可复跑的检查脚本
