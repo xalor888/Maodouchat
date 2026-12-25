@@ -29,6 +29,9 @@ data class FederationFollower(
  * - [list]：运营方查看"我的频道被哪些实例的谁订阅了"；
  * - [remove]：对端 `Undo` 或运营方主动清理时删掉。
  */
+/** 每个频道最多记录多少个远端订阅者。超限只拒新增，不影响已有行的维护。 */
+internal const val MAX_FOLLOWERS_PER_CHANNEL: Long = 10_000
+
 class FederationFollowerRepository {
 
     /**
@@ -43,12 +46,24 @@ class FederationFollowerRepository {
         actorName: String? = null,
         inboxUri: String? = null,
         nowMs: Long = System.currentTimeMillis(),
+        /** 该频道允许的最大订阅行数；测试用小值即可验证"超限拒新增"。 */
+        maxFollowers: Long = MAX_FOLLOWERS_PER_CHANNEL,
     ): Boolean = serverTransaction {
         val id = stableId(channelActorUri, actorUri)
         val existing = FederationFollowers.selectAll()
             .where { FederationFollowers.id eq id }
             .limit(1)
             .any()
+        if (!existing) {
+            // **每个频道的订阅行数必须有上限**：入站 `Follow` 只要签名合法就会走到这里，
+            // 而对端可以签任意多个不同的 actor URI——没有上限时，一个恶意实例就能把表撑爆
+            // （行数无界 = 磁盘与查询一起退化，而这条路径在公网可达）。
+            // 到达上限后**不新增**，但仍允许已有 actor 的字段补全（走下面的 update 分支）。
+            val current = FederationFollowers.selectAll()
+                .where { FederationFollowers.channelActorUri eq channelActorUri }
+                .count()
+            if (current >= maxFollowers) return@serverTransaction false
+        }
         if (existing) {
             // 已存在：只补全可能为空的字段（对端后来才解析出名字/inbox 的情况），
             // **不改 createdAt**——订阅的"开始时间"不该被重复投递刷新。

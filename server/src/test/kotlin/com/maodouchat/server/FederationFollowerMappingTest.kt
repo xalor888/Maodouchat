@@ -94,6 +94,29 @@ class FederationFollowerMappingTest {
         assertFalse(repo.remove(channel, "https://b.test/users/alice"), "已经删掉的再删应返回 false")
     }
 
+    /**
+     * **每个频道的订阅行数必须有上限**：入站 `Follow` 只要签名合法就会落库，而对端可以签
+     * 任意多个不同的 actor URI——没有上限时一个恶意实例就能把表撑爆（公网可达路径 + 无界行）。
+     * 到限后**只拒新增**，已有 actor 的字段补全仍然成功（否则重投会被误判成失败）。
+     */
+    @Test
+    fun `followers per channel are capped but existing rows still updatable`() = runBlocking {
+        assertTrue(repo.record(channelActorUri = channel, actorUri = "https://b.test/users/a", nowMs = 1, maxFollowers = 2))
+        assertTrue(repo.record(channelActorUri = channel, actorUri = "https://b.test/users/b", nowMs = 2, maxFollowers = 2))
+        // 第 3 个应被拒（不新增）
+        assertFalse(
+            repo.record(channelActorUri = channel, actorUri = "https://b.test/users/c", nowMs = 3, maxFollowers = 2),
+            "到达上限后不应再新增行",
+        )
+        assertEquals(2, repo.list(channel).size, "表里仍只能有 2 行")
+        // 已有 actor 的补全不受上限影响
+        assertTrue(
+            repo.record(channelActorUri = channel, actorUri = "https://b.test/users/a", actorName = "A", nowMs = 4, maxFollowers = 2),
+            "已有 actor 的字段补全不应被上限拦住",
+        )
+        assertEquals("A", repo.list(channel).first { it.actorUri == "https://b.test/users/a" }.actorName)
+    }
+
     @Test
     fun `different channels keep separate mappings`() = runBlocking {
         repo.record(channelActorUri = channel, actorUri = "https://b.test/users/alice", nowMs = 1000)
