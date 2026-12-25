@@ -272,6 +272,23 @@ internal fun Route.configureFederationDiscoveryRoutes(
                             }
                     }
                 }
+                // **Undo 要真的解绑**：此前 `undo` 只出现在响应的 `type` 字段里，
+                // 关系表里那一行永远留着——运营方会看到一个已经退订的 actor 挂在订阅列表上。
+                // 与被撤销的 `Follow` 对称：`followObjectUri` 就是本实例频道 actor。
+                val undo = outcome.undo
+                if (undo != null) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            com.maodouchat.server.repository.FederationFollowerRepository().remove(
+                                channelActorUri = undo.followObjectUri,
+                                actorUri = undo.actorUri,
+                            )
+                        }.onFailure { error ->
+                            org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.Federation")
+                                .warn("federation follower unbind failed for $username", error)
+                        }
+                    }
+                }
                 call.respond(
                     HttpStatusCode.Accepted,
                     buildJsonObject {
