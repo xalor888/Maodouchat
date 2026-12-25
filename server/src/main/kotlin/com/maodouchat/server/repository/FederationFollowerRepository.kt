@@ -98,6 +98,33 @@ class FederationFollowerRepository {
             .count()
     }
 
+    /**
+     * 分页读取：`offset/limit` 而不是只给 `limit`。
+     *
+     * 此前只有 `list(limit)`，调用方**没法取第二页**——而 `followers` 集合要对外报真实
+     * `totalItems`（可到 10000），只给第一页就是"说得出总数、拿不到剩下的"。
+     */
+    suspend fun listPage(
+        channelActorUri: String,
+        offset: Int,
+        limit: Int = 200,
+    ): List<FederationFollower> = serverTransaction {
+        FederationFollowers.selectAll()
+            .where { FederationFollowers.channelActorUri eq channelActorUri }
+            .orderBy(FederationFollowers.createdAt to SortOrder.DESC)
+            .limit(limit.coerceIn(1, 500), offset = offset.coerceAtLeast(0).toLong())
+            .map {
+                FederationFollower(
+                    id = it[FederationFollowers.id],
+                    channelActorUri = it[FederationFollowers.channelActorUri],
+                    actorUri = it[FederationFollowers.actorUri],
+                    actorName = it[FederationFollowers.actorName],
+                    inboxUri = it[FederationFollowers.inboxUri],
+                    createdAt = it[FederationFollowers.createdAt],
+                )
+            }
+    }
+
     suspend fun list(channelActorUri: String, limit: Int = 200): List<FederationFollower> = serverTransaction {
         FederationFollowers.selectAll()
             .where { FederationFollowers.channelActorUri eq channelActorUri }

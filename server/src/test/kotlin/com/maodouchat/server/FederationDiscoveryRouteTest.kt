@@ -361,6 +361,43 @@ class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
         assertEquals(200, items.size, "orderedItems 受显示上限约束（200）")
     }
 
+    /**
+     * **分页要真的能取到第二页**。
+     *
+     * 上一轮把 `totalItems` 改成真实总数后，集合里仍只给一页（200 条）且**没有下一页指针**——
+     * 那是"说得出总数、拿不到剩下的"。现在入口给 `first`，页给 `next`。
+     *
+     * 断言：205 条时，入口 `totalItems=205` + `first`；第 2 页正好 5 条且**没有 `next`**。
+     */
+    @Test
+    fun `followers collection paginates beyond the first page`() = testApplication {
+        application { moduleUnderTest() }
+        startApplication()
+        seedChannel("paged_followers")
+        val actor = "${ServerConfig.baseUrl.trimEnd('/')}/ap/channels/paged_followers"
+        transaction {
+            repeat(205) { i ->
+                FederationFollowers.insert {
+                    it[id] = "fedf_page_$i"
+                    it[channelActorUri] = actor
+                    it[actorUri] = "https://b.test/users/p$i"
+                    it[actorName] = null
+                    it[inboxUri] = null
+                    it[createdAt] = 1_000L + i
+                }
+            }
+        }
+
+        val entry = bodyJson(client.get("/ap/channels/paged_followers/followers").bodyAsText())
+        assertEquals(205, entry["totalItems"]!!.jsonPrimitive.content.toInt())
+        assertTrue(entry["first"]!!.jsonPrimitive.content.endsWith("?page=1"), entry.toString())
+
+        val page2 = bodyJson(client.get("/ap/channels/paged_followers/followers?page=2").bodyAsText())
+        assertEquals("OrderedCollectionPage", page2["type"]!!.jsonPrimitive.content)
+        assertEquals(5, page2["orderedItems"]!!.jsonArray.size, "第 2 页应是剩下的 5 条")
+        assertTrue(page2["next"] == null, "最后一页不应再有 next：$page2")
+    }
+
     @Test
     fun `followers collection is empty for a public channel`() = testApplication {
         application { moduleUnderTest() }

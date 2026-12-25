@@ -67,6 +67,9 @@ private fun parseAcctResource(raw: String?): AcctResource? {
  *    因此**任何设置了 @username 的频道都可被联邦发现**。这是设计现状，不是漏洞，但运营方
  *    需要知道——想不公开就不要设 @username。
  */
+/** `followers` 集合的单页条数。与 `MAX_FOLLOWERS_PER_CHANNEL` 独立：前者是显示粒度，后者是存储上限。 */
+private const val FOLLOWERS_PAGE_SIZE = 200
+
 internal fun Route.configureFederationDiscoveryRoutes(
     rateLimiter: BoundedRateLimiter,
     channelSubscriptionService: ChannelSubscriptionService = ChannelSubscriptionService(),
@@ -227,21 +230,35 @@ internal fun Route.configureFederationDiscoveryRoutes(
         val actorId = "$base/ap/channels/$username"
         // 读表要切 IO：Exposed 的 `serverTransaction` 是阻塞 JDBC。
         val repo = com.maodouchat.server.repository.FederationFollowerRepository()
+        // 分页：`totalItems` 是真实总数（上限 10000），单页最多 `FOLLOWERS_PAGE_SIZE` 条。
+        // **两者不能只有前者**——「说总数 5000、却只给 200 条且不给下一页」是接口层的不一致：
+        // 客户端会以为这就是全部。`first` / `next` 就是那个"还有"的指针。
+        val pageParam = call.request.queryParameters["page"]?.toIntOrNull()
+        val page = (pageParam ?: 1).coerceIn(1, 10_000)
+        val offset = (page - 1) * FOLLOWERS_PAGE_SIZE
         val (followers, total) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            // **`totalItems` 必须取 `count()`，不能取 `list().size`**：`list()` 有显示上限
-            // （默认 200），而每频道允许记录到 `MAX_FOLLOWERS_PER_CHANNEL`（10000）。
-            // 用 `list().size` 时订阅者超过 200 就会**少报**——那正是本会话一直在抓的
-            // "安静地说假话"：JSON 结构合法、数字看起来合理，只是不是真的。
-            repo.list(actorId) to repo.count(actorId)
+            repo.listPage(actorId, offset = offset, limit = FOLLOWERS_PAGE_SIZE) to repo.count(actorId)
         }
+        val hasMore = offset + followers.size < total
         call.respondText(
             text = buildJsonObject {
                 putJsonArray("@context") {
                     add("https://www.w3.org/ns/activitystreams")
                 }
-                put("id", "$actorId/followers")
-                put("type", "OrderedCollection")
-                put("totalItems", total)
+                if (pageParam == null) {
+                    // 集合入口：给总数 + 第一页指针（ActivityPub 的常规形态）
+                    put("id", "$actorId/followers")
+                    put("type", "OrderedCollection")
+                    put("totalItems", total)
+                    put("first", "$actorId/followers?page=1")
+                } else {
+                    // 页：给自己的 id、`partOf` 回指集合、必要时给 `next`
+                    put("id", "$actorId/followers?page=$page")
+                    put("type", "OrderedCollectionPage")
+                    put("partOf", "$actorId/followers")
+                    put("totalItems", total)
+                    if (hasMore) put("next", "$actorId/followers?page=${page + 1}")
+                }
                 putJsonArray("orderedItems") {
                     followers.forEach { add(it.actorUri) }
                 }
