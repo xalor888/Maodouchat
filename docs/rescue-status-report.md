@@ -10,9 +10,12 @@
 
 | 范围 | 文件 | 行数 |
 |---|---:|---:|
-| 生产 | 3,583 | 311,167 |
-| 测试 | 2,065 | 320,982 |
-| 合计 | 5,648 | 632,149 |
+| 生产 | 3,582 | 310,303 |
+| 测试 | 2,082 | 323,929 |
+| 合计 | 5,664 | 634,232 |
+
+> **这三行现在由 `scripts/check-doc-consistency.py` 对账**（重新 `git ls-files` 逐文件计数后比对）。
+> 此前它们**长期过期**且没人发现，原因是重算命令本身有分类 bug：见下。
 
 - 以上为最近一次全量扫描（**重算命令**如下，不要直接引用旧值）：`git ls-files '*.kt' '*.java'`，排除 `/build/` 与 `reference/`，逐文件计数。**重算命令**：
   ```bash
@@ -23,7 +26,9 @@
   prod = test = 0
   for f in files:
       n = sum(1 for _ in open(f, encoding='utf-8', errors='ignore'))
-      if '/src/test/' in f: test += n
+      # **必须把 androidTest 也算测试**：此前只判 '/src/test/'，于是 58 个
+      # androidTest 文件的 1.3 万行被算进了"生产"，谁按这条命令重算都会对不上表。
+      if '/src/test/' in f or '/androidTest/' in f: test += n
       else: prod += n
   print(prod, test, prod + test)
   PY
