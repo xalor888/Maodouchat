@@ -385,6 +385,13 @@ STALE_CLAIMS: list[tuple[str, str]] = [
     ("inbox 仍是 501", "仅在 FEDERATION_INBOUND_ENABLED 关闭时才是 501"),
     ("联邦投递（Follow/签名）尚未实现", "签名/队列/worker/Follow·Accept/重放票据都已落地"),
     ("联邦投递（delivery/Follow/签名）尚未实现", "同上"),
+    # 2026-12-25：Mini App 客户端容器已落地（BotMiniAppScreen + BotMiniAppPolicy）
+    ("Mini App 客户端 WebView 容器仍未做", "BotMiniAppScreen（AndroidView+WebView）+ BotMiniAppPolicy 已落地"),
+    ("Mini App 客户端容器仍未做", "同上"),
+    ("客户端容器没有", "BotMiniAppScreen 已落地（WebView 容器）"),
+    ("客户端容器仍未做", "同上"),
+    # 2026-12-25：联邦出站方向已闭环（federation_following + 入站 Accept 置 ACCEPTED）
+    ("未做：频道侧「关注对端」入口", "POST /api/channels/{chatId}/federation-follow 早已落地"),
 ]
 
 
