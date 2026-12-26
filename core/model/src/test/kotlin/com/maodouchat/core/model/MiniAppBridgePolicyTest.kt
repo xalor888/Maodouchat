@@ -33,4 +33,16 @@ class MiniAppBridgePolicyTest {
             )
         )
     }
+
+    @Test
+    fun `host event scripts emit safe whitelisted custom events`() {
+        assertEquals(
+            """window.dispatchEvent(new CustomEvent('maodouchat:host',{detail:{"type":"ready","scheme":"dark"}}));""",
+            MiniAppBridgePolicy.buildHostEventScript(MiniAppBridgePolicy.ClientEvent.Ready("DARK")),
+        )
+        assertEquals(
+            """window.dispatchEvent(new CustomEvent('maodouchat:host',{detail:{"type":"themeChanged","scheme":"light"}}));""",
+            MiniAppBridgePolicy.buildHostEventScript(MiniAppBridgePolicy.ClientEvent.ThemeChanged("evil');alert(1)//")),
+        )
+    }
 }

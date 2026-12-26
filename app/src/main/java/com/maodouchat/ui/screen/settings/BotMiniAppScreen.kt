@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import com.maodouchat.R
@@ -152,10 +153,26 @@ fun BotMiniAppScreen(
                 // `web.url` 会变，那样每次重组都会把用户拽回入口页（来回弹）。
                 // 用 remembered 的 `loadedUrl` 记住"已经为哪个地址调用过 loadUrl"。
                 val loadedUrl = remember { mutableStateOf<String?>(null) }
+                val webRef = remember { mutableStateOf<WebView?>(null) }
+                val currentScheme = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) "dark" else "light"
+                val latestScheme = remember { mutableStateOf(currentScheme) }
+                latestScheme.value = currentScheme
+                LaunchedEffect(currentScheme, webRef.value) {
+                    val web = webRef.value ?: return@LaunchedEffect
+                    if (BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, web.url)) {
+                        web.evaluateJavascript(
+                            MiniAppBridgePolicy.buildHostEventScript(
+                                MiniAppBridgePolicy.ClientEvent.ThemeChanged(currentScheme),
+                            ),
+                            null,
+                        )
+                    }
+                }
                 AndroidView(
                     modifier = Modifier.fillMaxSize().padding(padding),
                     factory = { context ->
                         WebView(context).apply {
+                            webRef.value = this
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             // **容器内只允许同 host 的 https 导航**（`BotMiniAppPolicy.isNavigationAllowed`）：
@@ -168,6 +185,19 @@ fun BotMiniAppScreen(
                                 ): Boolean {
                                     val target = request?.url?.toString()
                                     return !BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, target)
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    // 仅在仍停留在入口 host 时下发 ready（含当前亮暗主题，不含任何敏感数据）
+                                    if (view != null && BotMiniAppPolicy.isNavigationAllowed(current.launchUrl, url)) {
+                                        view.evaluateJavascript(
+                                            MiniAppBridgePolicy.buildHostEventScript(
+                                                MiniAppBridgePolicy.ClientEvent.Ready(latestScheme.value),
+                                            ),
+                                            null,
+                                        )
+                                    }
                                 }
                             }
                             // **页面 → 宿主的最小 `postMessage` bridge**：只认 `close` 与 `setTitle`
