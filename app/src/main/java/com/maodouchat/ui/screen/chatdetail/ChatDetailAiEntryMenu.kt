@@ -1,41 +1,49 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
- * 输入框 AI 入口的下拉菜单（G94 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 177 行）。
- *
- * 内含几条容易在后续改动中被破坏的判定：
- * 1. 草稿改写只动输入框内容（polish / shorten / formal / gentle / casual / professional /
- *    expand / bullet / clarify 共 9 种），不发送、不改历史；
- * 2. 语气建议读上下文（`onSuggestReplies(tone)`），与改写是两类不同语义的入口；
- * 3. 消息分类不依赖 AI 开关（纯本地词典统计），且密聊不参与：
- *    所以它不能和 AI 开关项放在同一个 `if (aiEnabled)` 里；
- * 4. 每个菜单项点完都先关菜单（`onDismiss`），否则菜单挂着挡住输入框。
- *
- * 拆解约束：不抓任何全局单例、不读数据库、不 import `MaodouchatApp`；
- * 所需输入全部经参数显式传入。纯搬移，不改判断。
- *
- * @param expanded 菜单是否展开（原 `showAiMenu`）
- * @param aiEnabled AI 总开关现状（决定开关项文案）
- * @param isSecretChat 是否密聊（密聊不显示消息分类）
- * @param onDismiss 关闭菜单
- * @param onRewrite 草稿改写（mode, targetLanguage）
- * @param onSuggestReplies 语气建议回复（tone）
+ * 输入框 AI 入口面板：将原先 28 项垂堆 DropdownMenu 收口为 Telegram 式 3 标签 BottomSheet
+ * （草稿改写 / 智能回复 / 聊天辅助），100% 保留既有回调与安全守卫：
+ * 1. 草稿改写仅改输入框文本，不发送、不改历史；
+ * 2. 语气建议与情感回复读取上下文，与改写分标签隔离；
+ * 3. 消息分类为纯本地规则统计，不依赖 AI 开关（密聊仍禁用）；
+ * 4. 任一动作先关闭面板再执行，避免遮挡输入框。
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatDetailAiEntryMenu(
     expanded: Boolean,
@@ -58,182 +66,235 @@ internal fun ChatDetailAiEntryMenu(
     onAiEnabledChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-    Text(
-        stringResource(R.string.chat_ai_entry_primary_hint),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textHint,
-        modifier = Modifier
-            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm)
-    )
-    // 草稿改写：只动输入框内容
-    Text(
-        stringResource(R.string.chat_ai_section_draft),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_polish)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("polish", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_shorter)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("shorten", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_formal)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("formal", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_gentle)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("gentle", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_casual)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("casual", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_professional)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("professional", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_expand)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("expand", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_bullet)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("bullet", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_clarify)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onRewrite("clarify", null) }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_translate_draft)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = {
-            onDismiss()
-            onOpenTranslationLanguages()
-        }
-    )
-    HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.25f))
-    // 聊天辅助：读上下文
-    Text(
-        stringResource(R.string.chat_ai_section_chat),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-    )
-    Text(
-        stringResource(R.string.chat_ai_smart_replies),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xs)
-    )
-    listOf(
-        "friendly" to R.string.chat_ai_reply_tone_friendly,
-        "natural" to R.string.chat_ai_reply_tone_natural,
-        "formal" to R.string.chat_ai_reply_tone_formal,
-        "concise" to R.string.chat_ai_reply_tone_concise,
-        "warm" to R.string.chat_ai_reply_tone_warm,
-        "humorous" to R.string.chat_ai_reply_tone_humorous,
-        "direct" to R.string.chat_ai_reply_tone_direct,
-        "empathetic" to R.string.chat_ai_reply_tone_empathetic,
-        "encouraging" to R.string.chat_ai_reply_tone_encouraging
-    ).forEach { (tone, labelRes) ->
-        DropdownMenuItem(
-            text = { Text(stringResource(labelRes)) },
-            enabled = aiEnabled && !isSecretChat,
-            onClick = { onDismiss(); onSuggestReplies(tone) }
-        )
-    }
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_summarize_recent)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onSummarize() }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_conversation_profile)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onOpenConversationProfile() }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_weekly_report)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onOpenWeeklyReport() }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_emotion_reply)) },
-        enabled = aiEnabled && !isSecretChat,
-        onClick = { onDismiss(); onEmotionReply() }
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.chat_ai_summary_history_menu)) },
-        onClick = { onDismiss(); onOpenAiSummaryHistory() }
-    )
-    if (isGroupChat) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.chat_group_ai_title)) },
-            enabled = aiEnabled && !isSecretChat,
-            onClick = {
-                onDismiss()
-                if (!value.trimStart().startsWith("@AI", ignoreCase = true)) {
-                    onValueChange("@AI ${value.trimStart()}")
+    if (!expanded) return
+
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val aiUsable = aiEnabled && !isSecretChat
+    val palette = LocalChatPalette.current
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = MaodouDesign.Spacing.lg)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            // 顶部标题与当前会话 AI 开关
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.chat_ai_assistant),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.chat_ai_entry_primary_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textHint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Switch(
+                    checked = aiEnabled,
+                    onCheckedChange = { enabled ->
+                        onDismiss()
+                        onAiEnabledChange(enabled)
+                    },
+                )
+            }
+
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = {
+                        Text(
+                            stringResource(R.string.chat_ai_section_draft),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = {
+                        Text(
+                            stringResource(R.string.chat_ai_smart_replies),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = {
+                        Text(
+                            stringResource(R.string.chat_ai_section_chat),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
+
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+
+            when (selectedTab) {
+                0 -> {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        REWRITE_MODES.forEach { (mode, labelRes) ->
+                            FilterChip(
+                                selected = false,
+                                enabled = aiUsable,
+                                onClick = { onDismiss(); onRewrite(mode, null) },
+                                label = { Text(stringResource(labelRes)) },
+                            )
+                        }
+                        FilterChip(
+                            selected = false,
+                            enabled = aiUsable,
+                            onClick = { onDismiss(); onOpenTranslationLanguages() },
+                            label = { Text(stringResource(R.string.chat_ai_translate_draft)) },
+                        )
+                    }
+                }
+
+                1 -> {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        REPLY_TONES.forEach { (tone, labelRes) ->
+                            FilterChip(
+                                selected = false,
+                                enabled = aiUsable,
+                                onClick = { onDismiss(); onSuggestReplies(tone) },
+                                label = { Text(stringResource(labelRes)) },
+                            )
+                        }
+                    }
+                    AiSheetActionRow(
+                        label = stringResource(R.string.chat_ai_emotion_reply),
+                        enabled = aiUsable,
+                        onClick = { onDismiss(); onEmotionReply() },
+                    )
+                }
+
+                else -> {
+                    AiSheetActionRow(
+                        label = stringResource(R.string.chat_ai_summarize_recent),
+                        enabled = aiUsable,
+                        onClick = { onDismiss(); onSummarize() },
+                    )
+                    AiSheetActionRow(
+                        label = stringResource(R.string.chat_ai_conversation_profile),
+                        enabled = aiUsable,
+                        onClick = { onDismiss(); onOpenConversationProfile() },
+                    )
+                    AiSheetActionRow(
+                        label = stringResource(R.string.chat_ai_weekly_report),
+                        enabled = aiUsable,
+                        onClick = { onDismiss(); onOpenWeeklyReport() },
+                    )
+                    AiSheetActionRow(
+                        label = stringResource(R.string.chat_ai_summary_history_menu),
+                        enabled = true,
+                        onClick = { onDismiss(); onOpenAiSummaryHistory() },
+                    )
+                    if (isGroupChat) {
+                        AiSheetActionRow(
+                            label = stringResource(R.string.chat_group_ai_title),
+                            enabled = aiUsable,
+                            onClick = {
+                                onDismiss()
+                                if (!value.trimStart().startsWith("@AI", ignoreCase = true)) {
+                                    onValueChange("@AI ${value.trimStart()}")
+                                }
+                            },
+                        )
+                        AiSheetActionRow(
+                            label = stringResource(R.string.ai_tasks_menu),
+                            enabled = true,
+                            onClick = { onDismiss(); onOpenAiTasks() },
+                        )
+                    }
+                    // 消息分类为纯本地词典统计，不依赖 AI 开关；密聊仍不参与
+                    AiSheetActionRow(
+                        label = stringResource(R.string.ai_enhance_classify_title),
+                        enabled = !isSecretChat,
+                        onClick = { onDismiss(); onOpenMessageClassify() },
+                    )
                 }
             }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.ai_tasks_menu)) },
-            onClick = {
-                onDismiss()
-                onOpenAiTasks()
-            }
-        )
+
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+            HorizontalDivider(color = palette.textHint.copy(alpha = 0.25f))
+            Text(
+                text = stringResource(R.string.chat_ai_menu_footer),
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textHint,
+                modifier = Modifier.padding(vertical = MaodouDesign.Spacing.sm),
+            )
+        }
     }
-    // 消息分类（纯本地词典统计，不依赖 AI 开关；密聊不参与）
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.ai_enhance_classify_title)) },
-        enabled = !isSecretChat,
-        onClick = { onDismiss(); onOpenMessageClassify() }
-    )
-    HorizontalDivider(color = LocalChatPalette.current.textHint.copy(alpha = 0.25f))
-    Text(
-        stringResource(R.string.chat_ai_section_settings),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textSecondary,
-        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight)
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(if (aiEnabled) R.string.chat_ai_disable else R.string.chat_ai_enable)) },
-        onClick = { onDismiss(); onAiEnabledChange(!aiEnabled) }
-    )
-    Text(
-        stringResource(R.string.chat_ai_entry_context_hint),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textHint,
-        modifier = Modifier
-            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
-            .padding(start = MaodouDesign.Spacing.lg, end = MaodouDesign.Spacing.lg, top = MaodouDesign.Spacing.xs)
-    )
-    Text(
-        stringResource(R.string.chat_ai_menu_footer),
-        style = MaterialTheme.typography.labelSmall,
-        color = LocalChatPalette.current.textHint,
-        modifier = Modifier
-            .widthIn(max = MaodouDesign.Size.stickerPanelHeight)
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
-    )
 }
 
+@Composable
+private fun AiSheetActionRow(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
+
+private val REWRITE_MODES = listOf(
+    "polish" to R.string.chat_ai_polish,
+    "shorten" to R.string.chat_ai_shorter,
+    "formal" to R.string.chat_ai_formal,
+    "gentle" to R.string.chat_ai_gentle,
+    "casual" to R.string.chat_ai_casual,
+    "professional" to R.string.chat_ai_professional,
+    "expand" to R.string.chat_ai_expand,
+    "bullet" to R.string.chat_ai_bullet,
+    "clarify" to R.string.chat_ai_clarify,
+)
+
+private val REPLY_TONES = listOf(
+    "friendly" to R.string.chat_ai_reply_tone_friendly,
+    "natural" to R.string.chat_ai_reply_tone_natural,
+    "formal" to R.string.chat_ai_reply_tone_formal,
+    "concise" to R.string.chat_ai_reply_tone_concise,
+    "warm" to R.string.chat_ai_reply_tone_warm,
+    "humorous" to R.string.chat_ai_reply_tone_humorous,
+    "direct" to R.string.chat_ai_reply_tone_direct,
+    "empathetic" to R.string.chat_ai_reply_tone_empathetic,
+    "encouraging" to R.string.chat_ai_reply_tone_encouraging,
+)
