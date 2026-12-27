@@ -3525,4 +3525,39 @@
     <string name="channel_stats_load_failed">加载频道统计失败</string>
     <string name="channel_stats_retry">重试</string>
     <string name="channel_stats_not_channel">仅广播频道支持频道统计</string>
+    <string name="chat_topics_title">话题</string>
+    <string name="chat_topics_menu_with_count">话题（%1$d）</string>
+    <string name="chat_topics_local_hint">话题仅保存在本机当前账号，不会将明文主题上传至服务器。</string>
+    <string name="chat_topics_empty_title">还没有话题</string>
+    <string name="chat_topics_empty_subtitle">创建话题后，可在消息长按菜单中将消息归入话题，并按主题集中浏览。</string>
+    <string name="chat_topic_create">新建话题</string>
+    <string name="chat_topic_edit">编辑话题</string>
+    <string name="chat_topic_delete">删除话题</string>
+    <string name="chat_topic_pin">置顶话题</string>
+    <string name="chat_topic_unpin">取消置顶</string>
+    <string name="chat_topic_pinned_badge">已置顶</string>
+    <string name="chat_topic_close">关闭话题</string>
+    <string name="chat_topic_reopen">重新打开话题</string>
+    <string name="chat_topic_closed_badge">已关闭</string>
+    <string name="chat_topic_closed_banner">该话题已关闭，仍可浏览历史消息。</string>
+    <string name="chat_topic_title_label">话题名称</string>
+    <string name="chat_topic_title_hint">例如：发布计划、问题汇总</string>
+    <string name="chat_topic_icon_label">话题图标</string>
+    <string name="chat_topic_error_blank">请输入话题名称</string>
+    <plurals name="chat_topic_error_too_long">
+        <item quantity="other">话题名称不能超过 %1$d 个字符</item>
+    </plurals>
+    <string name="chat_topic_error_duplicate">已存在同名话题</string>
+    <string name="chat_topic_error_limit">单个会话最多创建 %1$d 个话题</string>
+    <string name="chat_topic_error_not_found">未找到该话题</string>
+    <string name="chat_topic_picker_title">选择话题</string>
+    <string name="chat_topic_move_to">移到话题</string>
+    <string name="chat_topic_unassigned">未归入话题</string>
+    <string name="chat_topic_remove_from_topic">移出话题</string>
+    <string name="chat_view_in_topic">在主题中查看</string>
+    <string name="chat_topic_view_empty">此话题暂无消息，可在会话中长按消息并选择“移到话题”。</string>
+    <string name="chat_topic_inherited_reply_cd">来自回复串的话题消息</string>
+    <plurals name="chat_topic_message_count">
+        <item quantity="other">%1$d 条消息</item>
+    </plurals>
 </resources>

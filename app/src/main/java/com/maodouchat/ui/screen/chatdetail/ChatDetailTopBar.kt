@@ -72,6 +72,8 @@ internal fun ChatDetailTopBar(
     onVoiceCall: (contactId: String, contactName: String) -> Unit,
     onVideoCall: (contactId: String, contactName: String) -> Unit,
     scrollProgress: Float,
+    onOpenTopics: (() -> Unit)? = null,
+    topicsCount: Int = 0,
 ) {
     val context = LocalContext.current
 FloatingGlassTopBar(
@@ -309,6 +311,23 @@ FloatingGlassTopBar(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.media_center_title)) },
                         onClick = { dialogs.showChatOverflow = false; state.chat?.id?.let(onOpenMediaCenter) }
+                    )
+                }
+                if (onOpenTopics != null) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (topicsCount > 0) {
+                                    stringResource(R.string.chat_topics_menu_with_count, topicsCount)
+                                } else {
+                                    stringResource(R.string.chat_topics_title)
+                                },
+                            )
+                        },
+                        onClick = {
+                            dialogs.showChatOverflow = false
+                            onOpenTopics()
+                        },
                     )
                 }
                 DropdownMenuItem(

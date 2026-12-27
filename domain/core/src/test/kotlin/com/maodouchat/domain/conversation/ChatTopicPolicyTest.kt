@@ -1,0 +1,203 @@
+package com.maodouchat.domain.conversation
+
+import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageMeta
+import com.maodouchat.core.model.MessageType
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ChatTopicPolicyTest {
+
+    private fun msg(
+        id: String,
+        content: String,
+        timestamp: Long,
+        replyToId: String? = null,
+    ): Message {
+        return Message(
+            id = id,
+            chatId = "chat-1",
+            senderId = "user-1",
+            content = content,
+            type = MessageType.TEXT,
+            meta = MessageMeta(replyToId = replyToId),
+            timestamp = timestamp,
+        )
+    }
+
+    @Test
+    fun `createTopic normalizes whitespace, rejects invalid drafts, and deduplicates ids`() {
+        val empty = ChatTopicStoreData()
+        assertEquals(
+            ChatTopicValidationError.BLANK_TITLE,
+            ChatTopicPolicy.createTopic(empty, "   ", "📌", 10L) { "t1" }.error,
+        )
+        assertEquals(
+            ChatTopicValidationError.TITLE_TOO_LONG,
+            ChatTopicPolicy.createTopic(empty, "a".repeat(ChatTopicPolicy.MAX_TITLE_LENGTH + 1), "📌", 10L) { "t1" }.error,
+        )
+
+        val created = ChatTopicPolicy.createTopic(empty, "  Release   Plan ", "  ", 100L) { "t1" }
+        assertTrue(created.isSuccess)
+        assertEquals("Release Plan", created.topic?.title)
+        assertEquals(ChatTopicPolicy.DEFAULT_ICON_EMOJI, created.topic?.iconEmoji)
+
+        val duplicate = ChatTopicPolicy.createTopic(created.data, "release plan", "💡", 200L) { "t2" }
+        assertEquals(ChatTopicValidationError.DUPLICATE_TITLE, duplicate.error)
+
+        val collidingId = ChatTopicPolicy.createTopic(created.data, "QA", "❓", 200L) { "t1" }
+        assertTrue(collidingId.isSuccess)
+        assertEquals("t1_1", collidingId.topic?.id)
+    }
+
+    @Test
+    fun `createTopic enforces per chat topic cap`() {
+        val seedTopics = (1..ChatTopicPolicy.MAX_TOPICS_PER_CHAT).map { index ->
+            ChatTopic(id = "t$index", title = "Topic $index", createdAtMs = index.toLong(), updatedAtMs = index.toLong())
+        }
+        val result = ChatTopicPolicy.createTopic(
+            data = ChatTopicStoreData(topics = seedTopics),
+            title = "Overflow",
+            nowMs = 999L,
+            idGenerator = { "overflow" },
+        )
+        assertEquals(ChatTopicValidationError.LIMIT_REACHED, result.error)
+    }
+
+    @Test
+    fun `updateTopic supports self rename and rejects missing or colliding titles`() {
+        val initial = ChatTopicStoreData(
+            topics = listOf(
+                ChatTopic(id = "t1", title = "General", iconEmoji = "💬", createdAtMs = 1L, updatedAtMs = 1L),
+                ChatTopic(id = "t2", title = "Design", iconEmoji = "💡", createdAtMs = 2L, updatedAtMs = 2L),
+            ),
+        )
+        assertEquals(
+            ChatTopicValidationError.NOT_FOUND,
+            ChatTopicPolicy.updateTopic(initial, "missing", "Valid", "💬", 3L).error,
+        )
+        assertEquals(
+            ChatTopicValidationError.DUPLICATE_TITLE,
+            ChatTopicPolicy.updateTopic(initial, "t1", "design", "💬", 3L).error,
+        )
+        val renamed = ChatTopicPolicy.updateTopic(initial, "t1", "general", "📢", 5L)
+        assertTrue(renamed.isSuccess)
+        assertEquals("general", renamed.topic?.title)
+        assertEquals("📢", renamed.topic?.iconEmoji)
+        assertEquals(5L, renamed.topic?.updatedAtMs)
+    }
+
+    @Test
+    fun `pinning sorts ahead of unpinned and close toggles state`() {
+        val initial = ChatTopicStoreData(
+            topics = listOf(
+                ChatTopic(id = "t1", title = "Older", updatedAtMs = 10L),
+                ChatTopic(id = "t2", title = "Newer", updatedAtMs = 20L),
+            ),
+        )
+        val pinned = ChatTopicPolicy.togglePinned(initial, "t1", 15L)
+        assertTrue(pinned.isSuccess)
+        assertEquals(listOf("t1", "t2"), pinned.data.topics.map { it.id })
+
+        val closed = ChatTopicPolicy.toggleClosed(pinned.data, "t2", 25L)
+        assertTrue(closed.isSuccess)
+        assertTrue(closed.data.topics.first { it.id == "t2" }.isClosed)
+        assertFalse(closed.data.topics.first { it.id == "t1" }.isClosed)
+    }
+
+    @Test
+    fun `deleteTopic removes topic and cascades message assignments`() {
+        val initial = ChatTopicStoreData(
+            topics = listOf(
+                ChatTopic(id = "t1", title = "Alpha"),
+                ChatTopic(id = "t2", title = "Beta"),
+            ),
+            messageTopicIds = mapOf("m1" to "t1", "m2" to "t2", "m3" to "t1"),
+        )
+        val deleted = ChatTopicPolicy.deleteTopic(initial, "t1")
+        assertEquals(listOf("t2"), deleted.topics.map { it.id })
+        assertEquals(mapOf("m2" to "t2"), deleted.messageTopicIds)
+    }
+
+    @Test
+    fun `assignMessage enforces cap, ignores unknown topics, and supports unassign`() {
+        val topic = ChatTopic(id = "t1", title = "Alpha", updatedAtMs = 1L)
+        val initial = ChatTopicStoreData(topics = listOf(topic))
+        assertEquals(initial, ChatTopicPolicy.assignMessage(initial, "m1", "unknown", 10L))
+
+        val assigned = ChatTopicPolicy.assignMessage(initial, "m1", "t1", 20L)
+        assertEquals("t1", assigned.messageTopicIds["m1"])
+        assertEquals(20L, assigned.topics.first().updatedAtMs)
+
+        val unassigned = ChatTopicPolicy.assignMessage(assigned, "m1", null, 30L)
+        assertTrue(unassigned.messageTopicIds.isEmpty())
+
+        val fullAssignments = (1..ChatTopicPolicy.MAX_ASSIGNMENTS_PER_CHAT)
+            .associate { index -> "m$index" to "t1" }
+        val capped = ChatTopicPolicy.assignMessage(
+            ChatTopicStoreData(topics = listOf(topic), messageTopicIds = fullAssignments),
+            "newest",
+            "t1",
+            100L,
+        )
+        assertEquals(ChatTopicPolicy.MAX_ASSIGNMENTS_PER_CHAT, capped.messageTopicIds.size)
+        assertEquals("t1", capped.messageTopicIds["newest"])
+        assertNull(capped.messageTopicIds["m1"])
+    }
+
+    @Test
+    fun `resolveTopicForMessage inherits reply chains, respects overrides, and guards cycles`() {
+        val alpha = ChatTopic(id = "alpha", title = "Alpha", updatedAtMs = 10L)
+        val beta = ChatTopic(id = "beta", title = "Beta", updatedAtMs = 20L)
+        val root = msg("m1", "Root", 1L)
+        val reply = msg("m2", "Reply", 2L, replyToId = "m1")
+        val nestedOverride = msg("m3", "Moved", 3L, replyToId = "m2")
+        val cycleA = msg("c1", "Cycle A", 4L, replyToId = "c2")
+        val cycleB = msg("c2", "Cycle B", 5L, replyToId = "c1")
+        val messages = listOf(root, reply, nestedOverride, cycleA, cycleB)
+        val byId = messages.associateBy { it.id }
+
+        val data = ChatTopicStoreData(
+            topics = listOf(alpha, beta),
+            messageTopicIds = mapOf("m1" to "alpha", "m3" to "beta"),
+        )
+        assertEquals("alpha", ChatTopicPolicy.resolveTopicForMessage(data, "m1", byId)?.id)
+        assertEquals("alpha", ChatTopicPolicy.resolveTopicForMessage(data, "m2", byId)?.id)
+        assertEquals("beta", ChatTopicPolicy.resolveTopicForMessage(data, "m3", byId)?.id)
+        assertNull(ChatTopicPolicy.resolveTopicForMessage(data, "c1", byId))
+
+        val alphaMessages = ChatTopicPolicy.messagesInTopic(data, "alpha", messages)
+        assertEquals(listOf("m1", "m2"), alphaMessages.map { it.id })
+
+        val summaries = ChatTopicPolicy.summarizeTopics(data, messages) { it.content }
+        val alphaSummary = summaries.first { it.topic.id == "alpha" }
+        assertEquals(2, alphaSummary.messageCount)
+        assertEquals(2L, alphaSummary.latestTimestampMs)
+        assertEquals("Reply", alphaSummary.latestMessagePreview)
+    }
+
+    @Test
+    fun `json codec round trips and strips malformed or dangling entries`() {
+        val original = ChatTopicStoreData(
+            topics = listOf(
+                ChatTopic(id = "t1", title = "Pinned", iconEmoji = "📌", isPinned = true, isClosed = false, createdAtMs = 1L, updatedAtMs = 9L),
+                ChatTopic(id = "t2", title = "Archive", iconEmoji = "📋", isPinned = false, isClosed = true, createdAtMs = 2L, updatedAtMs = 5L),
+            ),
+            messageTopicIds = mapOf("m1" to "t1", "m2" to "t2"),
+        )
+        val encoded = ChatTopicJsonPolicy.encodeChatData(original)
+        assertEquals(original, ChatTopicJsonPolicy.decodeChatData(encoded))
+
+        assertEquals(ChatTopicStoreData(), ChatTopicJsonPolicy.decodeChatData("{not json"))
+
+        val dirty = """{"topics":[{"id":"t1","title":"Keep"},{"id":"","title":"Drop"}],"messageTopicIds":{"m1":"t1","m2":"ghost"}}"""
+        val decoded = ChatTopicJsonPolicy.decodeChatData(dirty)
+        assertNotNull(decoded)
+        assertEquals(listOf("t1"), decoded.topics.map { it.id })
+        assertEquals(mapOf("m1" to "t1"), decoded.messageTopicIds)
+    }
+}

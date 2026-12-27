@@ -3574,4 +3574,41 @@
     <string name="channel_stats_load_failed">Could not load channel statistics</string>
     <string name="channel_stats_retry">Retry</string>
     <string name="channel_stats_not_channel">Channel statistics are only available for broadcast channels</string>
+    <string name="chat_topics_title">Topics</string>
+    <string name="chat_topics_menu_with_count">Topics (%1$d)</string>
+    <string name="chat_topics_local_hint">Topics are stored locally for this account only and are never uploaded in plaintext.</string>
+    <string name="chat_topics_empty_title">No topics yet</string>
+    <string name="chat_topics_empty_subtitle">Create a topic to group messages from the message action menu and browse them together.</string>
+    <string name="chat_topic_create">New topic</string>
+    <string name="chat_topic_edit">Edit topic</string>
+    <string name="chat_topic_delete">Delete topic</string>
+    <string name="chat_topic_pin">Pin topic</string>
+    <string name="chat_topic_unpin">Unpin topic</string>
+    <string name="chat_topic_pinned_badge">Pinned</string>
+    <string name="chat_topic_close">Close topic</string>
+    <string name="chat_topic_reopen">Reopen topic</string>
+    <string name="chat_topic_closed_badge">Closed</string>
+    <string name="chat_topic_closed_banner">This topic is closed. Existing messages remain viewable.</string>
+    <string name="chat_topic_title_label">Topic name</string>
+    <string name="chat_topic_title_hint">For example: Release plan, Q&amp;A</string>
+    <string name="chat_topic_icon_label">Topic icon</string>
+    <string name="chat_topic_error_blank">Enter a topic name</string>
+    <plurals name="chat_topic_error_too_long">
+        <item quantity="one">Topic name cannot exceed %1$d character</item>
+        <item quantity="other">Topic name cannot exceed %1$d characters</item>
+    </plurals>
+    <string name="chat_topic_error_duplicate">A topic with this name already exists</string>
+    <string name="chat_topic_error_limit">Topic limit per chat: %1$d</string>
+    <string name="chat_topic_error_not_found">Topic not found</string>
+    <string name="chat_topic_picker_title">Choose topic</string>
+    <string name="chat_topic_move_to">Move to topic</string>
+    <string name="chat_topic_unassigned">Not in a topic</string>
+    <string name="chat_topic_remove_from_topic">Remove from topic</string>
+    <string name="chat_view_in_topic">View in topic</string>
+    <string name="chat_topic_view_empty">No messages in this topic yet. Long-press a message in the chat and choose Move to topic.</string>
+    <string name="chat_topic_inherited_reply_cd">Message inherited from reply thread</string>
+    <plurals name="chat_topic_message_count">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
 </resources>

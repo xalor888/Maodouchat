@@ -202,6 +202,7 @@ class SecureSessionManager(
                     com.maodouchat.util.GifSearchPreferences.clearForUser(context, uid)
                     com.maodouchat.util.ChatFolderPreferences.clearForUser(context, uid)
                     com.maodouchat.util.ChatFolderRulePreferences.clearForUser(context, uid)
+                    com.maodouchat.util.ChatTopicPreferences.clearForUser(context, uid)
                     com.maodouchat.util.EmojiRecentPreferences.clearForUser(context, uid)
                     com.maodouchat.util.QuickPhrasePreferences.clearForUser(context, uid)
                 }

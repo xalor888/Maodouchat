@@ -1,0 +1,288 @@
+package com.maodouchat.ui.screen.chatdetail
+
+import android.content.Context
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.R
+import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageMeta
+import com.maodouchat.core.model.MessageStatus
+import com.maodouchat.core.model.MessageType
+import com.maodouchat.domain.conversation.ChatTopic
+import com.maodouchat.domain.conversation.ChatTopicStoreData
+import com.maodouchat.domain.conversation.ChatTopicSummary
+import com.maodouchat.domain.conversation.ChatTopicValidationError
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h1600dp")
+class ChatDetailTopicsUiTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context
+        get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun `action sheet places view in topic after view replies and triggers callback`() {
+        var viewedTopic = false
+        var assignedTopic = false
+        val topic = ChatTopic(id = "t1", title = "Release", iconEmoji = "📢")
+        val message = Message(
+            id = "m-topic",
+            chatId = "c1",
+            senderId = "u1",
+            content = "Ship checklist",
+            type = MessageType.TEXT,
+            timestamp = System.currentTimeMillis(),
+            status = MessageStatus.SENT,
+        )
+        val state = ChatDetailUiState(
+            currentUserId = "u1",
+            chatIsGroup = true,
+            myMemberRole = "OWNER",
+            aiEnabled = true,
+            replyCounts = mapOf("m-topic" to 3),
+        )
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailMessageActionsSheet(
+                    onMessageToActionsDismiss = {},
+                    chatCopiedMsg = "copied",
+                    chatTranslationCopiedMsg = "translation copied",
+                    chatTranscriptCopiedMsg = "transcript copied",
+                    chatClipboardMessageLabel = "message",
+                    chatClipboardTranslationLabel = "translation",
+                    chatClipboardTranscriptLabel = "transcript",
+                    chatAiSurfacesVisible = true,
+                    message = message,
+                    state = state,
+                    viewModel = mockk(relaxed = true),
+                    context = context,
+                    senderName = "Alice",
+                    onMessageToActions = {},
+                    onMessageToDelete = {},
+                    onMessageToRevoke = {},
+                    onMessagesToForward = {},
+                    onMessageToEdit = {},
+                    onMessageToRemind = {},
+                    onMessageToTranslate = {},
+                    onMessageToReport = {},
+                    onMessageForReadReceipts = {},
+                    onMessageToAnalyzeImage = {},
+                    onMessageToAnalyzeFile = {},
+                    onMessageToInfo = {},
+                    onEditDraft = {},
+                    onReplyTarget = {},
+                    onSelectedMessageIds = {},
+                    currentTopic = topic,
+                    onViewInTopic = { viewedTopic = true },
+                    onAssignTopic = { assignedTopic = true },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        fun topOf(resId: Int): Float =
+            compose.onNodeWithText(context.getString(resId)).getUnclippedBoundsInRoot().top.value
+
+        val orderedTops = listOf(
+            topOf(R.string.message_reply),
+            topOf(R.string.chat_view_replies),
+            topOf(R.string.chat_view_in_topic),
+            topOf(R.string.chat_message_pin),
+            topOf(R.string.chat_translate),
+            topOf(R.string.chat_edit),
+            topOf(R.string.chat_copy),
+            topOf(R.string.chat_forward),
+            topOf(R.string.chat_topic_move_to),
+            topOf(R.string.chat_revoke),
+            topOf(R.string.chat_delete),
+        )
+        assertTrue(orderedTops.zipWithNext().all { (first, second) -> first < second })
+
+        compose.onNodeWithText(context.getString(R.string.chat_view_in_topic)).performClick()
+        assertTrue(viewedTopic)
+        assertEquals(false, assignedTopic)
+    }
+
+    @Test
+    fun `topics sheet renders summaries and triggers management actions`() {
+        var openedId: String? = null
+        var pinnedId: String? = null
+        var closedId: String? = null
+        var deletedId: String? = null
+        var created = false
+        val pinned = ChatTopic(id = "t1", title = "Pinned", iconEmoji = "📌", isPinned = true)
+        val closed = ChatTopic(id = "t2", title = "Archive", iconEmoji = "📋", isClosed = true)
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicsSheet(
+                    summaries = listOf(
+                        ChatTopicSummary(pinned, messageCount = 2, latestMessagePreview = "Latest note"),
+                        ChatTopicSummary(closed, messageCount = 0),
+                    ),
+                    onDismiss = {},
+                    onOpenTopic = { openedId = it },
+                    onCreateTopic = { created = true },
+                    onEditTopic = {},
+                    onTogglePin = { pinnedId = it },
+                    onToggleClosed = { closedId = it },
+                    onDeleteTopic = { deletedId = it },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Latest note").assertExists()
+        compose.onNodeWithText("Pinned").performClick()
+        assertEquals("t1", openedId)
+        compose.onAllNodesWithContentDescription(context.getString(R.string.chat_more))[0].performClick()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_unpin)).performClick()
+        assertEquals("t1", pinnedId)
+        compose.onAllNodesWithContentDescription(context.getString(R.string.chat_more))[1].performClick()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_reopen)).performClick()
+        assertEquals("t2", closedId)
+        compose.onAllNodesWithText(context.getString(R.string.chat_topic_create)).assertCountEquals(1)
+        compose.onNodeWithText(context.getString(R.string.chat_topic_create)).performClick()
+        assertTrue(created)
+        compose.onAllNodesWithText("Archive").assertCountEquals(1)
+        compose.onAllNodesWithText("Pinned").assertCountEquals(1)
+        compose.onAllNodesWithText(context.getString(R.string.chat_topic_closed_badge)).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_closed_badge)).assertExists()
+        assertNull(deletedId)
+    }
+
+    @Test
+    fun `topic picker assigns, unassigns, and offers creating a new topic`() {
+        val assigned = mutableListOf<String?>()
+        var createdNew = false
+        val alpha = ChatTopic(id = "t1", title = "Alpha", iconEmoji = "💬")
+        val beta = ChatTopic(id = "t2", title = "Beta", iconEmoji = "📌")
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicPickerDialog(
+                    topics = listOf(alpha, beta),
+                    currentTopicId = "t1",
+                    hasDirectAssignment = true,
+                    onAssign = { assigned += it },
+                    onCreateNew = { createdNew = true },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Beta").performClick()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_remove_from_topic)).performClick()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_create)).performClick()
+        assertEquals(listOf("t2", null), assigned)
+        assertTrue(createdNew)
+    }
+
+    @Test
+    fun `topic editor shows validation error and submits new icon and title`() {
+        var savedPair: Pair<String, String>? = null
+        var cleared = false
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicEditorDialog(
+                    initialTopic = null,
+                    error = ChatTopicValidationError.DUPLICATE_TITLE,
+                    onClearError = { cleared = true },
+                    onSave = { title, icon -> savedPair = title to icon },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_error_duplicate)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_title_label)).performTextInput("Backend")
+        compose.waitForIdle()
+        assertTrue(cleared)
+        compose.onNodeWithText("💡").performClick()
+        compose.onNodeWithText(context.getString(R.string.common_save)).performClick()
+        assertEquals("Backend" to "💡", savedPair)
+    }
+
+    @Test
+    fun `topic view shows direct and inherited messages and limits unassign button`() {
+        var jumpedId: String? = null
+        var unassignedId: String? = null
+        val topic = ChatTopic(id = "t1", title = "Specs", iconEmoji = "💡", isClosed = true)
+        val root = Message(id = "m1", chatId = "c1", senderId = "u1", content = "Main spec", timestamp = 1_000L)
+        val reply = Message(
+            id = "m2",
+            chatId = "c1",
+            senderId = "u2",
+            content = "Follow-up reply",
+            meta = MessageMeta(replyToId = "m1"),
+            timestamp = 2_000L,
+        )
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailTopicView(
+                    topic = topic,
+                    messages = listOf(root, reply),
+                    directAssignedMessageIds = setOf("m1"),
+                    currentUserId = "u1",
+                    resolveSenderName = { "Bob" },
+                    onClose = {},
+                    onEditTopic = {},
+                    onJumpToMessage = { jumpedId = it },
+                    onUnassignMessage = { unassignedId = it },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_closed_banner)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_inherited_reply_cd)).assertExists()
+        compose.onNodeWithText("Follow-up reply").performClick()
+        assertEquals("m2", jumpedId)
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_remove_from_topic)).performClick()
+        assertEquals("m1", unassignedId)
+    }
+
+    @Test
+    fun `topic state ignores stale async load and clears active view on delete`() {
+        var persisted: ChatTopicStoreData? = null
+        var nextId = 1
+        val state = ChatDetailTopicState(
+            persist = { persisted = it },
+            nowMs = { 100L },
+            idGenerator = { "topic-${nextId++}" },
+        )
+        val initialVersion = state.mutationVersion
+        state.openCreateTopic(assignMessageId = "m-seed")
+        val created = state.saveTopic("Launch", "🚀")
+        assertTrue(created.isSuccess)
+        assertEquals("topic-1", persisted?.messageTopicIds?.get("m-seed"))
+
+        state.applyLoadedData(ChatTopicStoreData(), expectedVersion = initialVersion)
+        assertEquals(1, state.data.topics.size)
+
+        state.openTopic("topic-1")
+        assertEquals("topic-1", state.activeTopicId)
+        state.deleteTopic("topic-1")
+        assertNull(state.activeTopicId)
+        assertTrue(state.data.isEmpty)
+    }
+}

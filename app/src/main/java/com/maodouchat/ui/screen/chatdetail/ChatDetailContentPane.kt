@@ -28,6 +28,7 @@ import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.ProvideSampledBackdropScope
 import kotlinx.coroutines.CoroutineScope
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.domain.conversation.ChatTopicPolicy
 import com.maodouchat.domain.messaging.resolveChatDetailSenderName
 import kotlin.math.roundToInt
 
@@ -77,6 +78,8 @@ internal fun ChatDetailContentPane(
     onVideoCall: (contactId: String, contactName: String) -> Unit,
     onOpenAiTasks: (chatId: String) -> Unit,
 ) {
+    val effectiveChatId = state.chat?.id?.ifBlank { viewModel.activeChatId }.orEmpty().ifBlank { viewModel.chatId }
+    val topicState = rememberChatDetailTopicState(chatId = effectiveChatId, context = context)
     // 横屏手机 + IME 时顶栏让位：不收起的话 411dp 屏上 body 只剩个位数 dp，
     // 消息列表被 weight(1f) 压成 0（顶栏 84 + 输入区 66 + IME 252 > 屏高）。
     val density = LocalDensity.current
@@ -139,6 +142,8 @@ internal fun ChatDetailContentPane(
                     onVoiceCall = onVoiceCall,
                     onVideoCall = onVideoCall,
                     scrollProgress = topBarScrollProgress,
+                    onOpenTopics = { topicState.openTopicsSheet() },
+                    topicsCount = topicState.data.topics.size,
                 )
             }
         },
@@ -279,6 +284,33 @@ internal fun ChatDetailContentPane(
         )
     }
 
+    topicState.activeTopic?.let { activeTopic ->
+        val topicMessages = ChatTopicPolicy.messagesInTopic(
+            data = topicState.data,
+            topicId = activeTopic.id,
+            messages = state.messages,
+        )
+        val directAssignedIds = topicState.data.messageTopicIds
+            .filterValues { it == activeTopic.id }
+            .keys
+        ChatDetailTopicView(
+            topic = activeTopic,
+            messages = topicMessages,
+            directAssignedMessageIds = directAssignedIds,
+            currentUserId = state.currentUserId,
+            resolveSenderName = { msg -> resolveChatDetailSenderName(msg, state, listDerived.participantNamesById, labels.unknownSenderLabel, labels.groupMemberLabel, msg.senderId == state.currentUserId) },
+            onClose = { topicState.closeTopicView() },
+            onEditTopic = { topicState.openEditTopic(it) },
+            onJumpToMessage = { messageId ->
+                topicState.closeTopicView()
+                viewModel.jumpToMessage(messageId)
+            },
+            onUnassignMessage = { messageId ->
+                topicState.assignMessage(messageId, null)
+            },
+        )
+    }
+
     // 下半区弹窗簇（公告/消息操作/AI/预览/确认/粒子等）抽到 ChatDetailDialogHosts.kt，
     // 纯搬移不改判断。
     ChatDetailLowerDialogHost(
@@ -306,6 +338,7 @@ internal fun ChatDetailContentPane(
         chatClipboardTranslationLabel = labels.chatClipboardTranslationLabel,
         chatClipboardTranscriptLabel = labels.chatClipboardTranscriptLabel,
         onOpenProfile = onOpenProfile,
+        topicState = topicState,
     )
     } // secret watermark Box
     } // CompositionLocalProvider (chat font scale)

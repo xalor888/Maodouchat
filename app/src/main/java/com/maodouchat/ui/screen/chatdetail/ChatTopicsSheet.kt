@@ -1,0 +1,632 @@
+package com.maodouchat.ui.screen.chatdetail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.maodouchat.R
+import com.maodouchat.domain.conversation.ChatTopic
+import com.maodouchat.domain.conversation.ChatTopicPolicy
+import com.maodouchat.domain.conversation.ChatTopicSummary
+import com.maodouchat.domain.conversation.ChatTopicValidationError
+import com.maodouchat.ui.component.mochi.MaodouDialog
+import com.maodouchat.ui.theme.LocalChatPalette
+import com.maodouchat.ui.theme.MaodouDesign
+import kotlinx.coroutines.flow.drop
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChatTopicsSheet(
+    summaries: List<ChatTopicSummary>,
+    onDismiss: () -> Unit,
+    onOpenTopic: (String) -> Unit,
+    onCreateTopic: () -> Unit,
+    onEditTopic: (ChatTopic) -> Unit,
+    onTogglePin: (String) -> Unit,
+    onToggleClosed: (String) -> Unit,
+    onDeleteTopic: (String) -> Unit,
+) {
+    val palette = LocalChatPalette.current
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = MaodouDesign.Group.mediaMaxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = MaodouDesign.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_topics_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                TextButton(onClick = onCreateTopic) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                    )
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                    Text(stringResource(R.string.chat_topic_create))
+                }
+            }
+            Text(
+                text = stringResource(R.string.chat_topics_local_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+            )
+            if (summaries.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = MaodouDesign.Spacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                ) {
+                    Text(
+                        text = stringResource(R.string.chat_topics_empty_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.chat_topics_empty_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textHint,
+                    )
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                    OutlinedButton(onClick = onCreateTopic) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                        Text(stringResource(R.string.chat_topic_create))
+                    }
+                }
+            } else {
+                summaries.forEachIndexed { index, summary ->
+                    TopicSummaryRow(
+                        summary = summary,
+                        onOpen = { onOpenTopic(summary.topic.id) },
+                        onEdit = { onEditTopic(summary.topic) },
+                        onTogglePin = { onTogglePin(summary.topic.id) },
+                        onToggleClosed = { onToggleClosed(summary.topic.id) },
+                        onDelete = { onDeleteTopic(summary.topic.id) },
+                    )
+                    if (index < summaries.lastIndex) {
+                        HorizontalDivider(color = palette.divider)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+@Composable
+private fun TopicSummaryRow(
+    summary: ChatTopicSummary,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    onTogglePin: () -> Unit,
+    onToggleClosed: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = LocalChatPalette.current
+    val topic = summary.topic
+    var showMenu by remember(topic.id) { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+            .clickable(onClick = onOpen)
+            .padding(vertical = MaodouDesign.Spacing.sm),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(MaodouDesign.Size.controlTile)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Text(
+                text = topic.iconEmoji,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.md))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+            ) {
+                Text(
+                    text = topic.title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (topic.isPinned) {
+                    Icon(
+                        imageVector = Icons.Outlined.PushPin,
+                        contentDescription = stringResource(R.string.chat_topic_pinned_badge),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(MaodouDesign.Size.iconSmall),
+                    )
+                }
+                if (topic.isClosed) {
+                    Icon(
+                        imageVector = Icons.Outlined.Lock,
+                        contentDescription = stringResource(R.string.chat_topic_closed_badge),
+                        tint = palette.textHint,
+                        modifier = Modifier.size(MaodouDesign.Size.iconSmall),
+                    )
+                }
+            }
+            Text(
+                text = pluralStringResource(
+                    R.plurals.chat_topic_message_count,
+                    summary.messageCount,
+                    summary.messageCount,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+            )
+            if (!summary.latestMessagePreview.isNullOrBlank()) {
+                Text(
+                    text = summary.latestMessagePreview.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textHint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box {
+            IconButton(onClick = { showMenu = true }) {
+                Icon(
+                    imageVector = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.chat_more),
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(MaodouDesign.Size.iconCompact),
+                )
+            }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (topic.isPinned) R.string.chat_topic_unpin else R.string.chat_topic_pin,
+                            ),
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.PushPin,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onTogglePin()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (topic.isClosed) R.string.chat_topic_reopen else R.string.chat_topic_close,
+                            ),
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (topic.isClosed) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onToggleClosed()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.chat_topic_edit)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.chat_topic_delete),
+                            color = palette.unreadRed,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            tint = palette.unreadRed,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onDelete()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatTopicPickerDialog(
+    topics: List<ChatTopic>,
+    currentTopicId: String?,
+    hasDirectAssignment: Boolean,
+    onAssign: (String?) -> Unit,
+    onCreateNew: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalChatPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.chat_topic_picker_title))
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = MaodouDesign.Group.mediaMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+            ) {
+                if (topics.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.chat_topics_empty_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textSecondary,
+                    )
+                } else {
+                    topics.forEach { topic ->
+                        val isSelected = topic.id == currentTopicId
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = MaodouDesign.Size.minTouchTarget)
+                                .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+                                .background(
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                )
+                                .clickable { onAssign(topic.id) }
+                                .padding(
+                                    horizontal = MaodouDesign.Spacing.md,
+                                    vertical = MaodouDesign.Spacing.sm,
+                                ),
+                        ) {
+                            Text(
+                                text = topic.iconEmoji,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+                            Text(
+                                text = topic.title,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (topic.isClosed) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Lock,
+                                    contentDescription = stringResource(R.string.chat_topic_closed_badge),
+                                    tint = palette.textHint,
+                                    modifier = Modifier.size(MaodouDesign.Size.iconSmall),
+                                )
+                                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(MaodouDesign.Size.iconCompact),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (hasDirectAssignment) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs),
+                        color = palette.divider,
+                    )
+                    TextButton(
+                        onClick = { onAssign(null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.chat_topic_remove_from_topic),
+                            color = palette.unreadRed,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCreateNew) {
+                Text(stringResource(R.string.chat_topic_create))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ChatTopicEditorDialog(
+    initialTopic: ChatTopic?,
+    error: ChatTopicValidationError?,
+    onClearError: () -> Unit,
+    onSave: (title: String, iconEmoji: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val titleState = androidx.compose.runtime.key(initialTopic?.id) {
+        rememberTextFieldState(initialText = initialTopic?.title.orEmpty())
+    }
+    val titleDraft = titleState.text.toString()
+    LaunchedEffect(titleState, error) {
+        if (error != null) {
+            snapshotFlow { titleState.text.toString() }
+                .drop(1)
+                .collect { onClearError() }
+        }
+    }
+    var selectedIcon by remember(initialTopic?.id) {
+        mutableStateOf(initialTopic?.iconEmoji ?: ChatTopicPolicy.DEFAULT_ICON_EMOJI)
+    }
+    val errorMessage = when (error) {
+        ChatTopicValidationError.BLANK_TITLE -> stringResource(R.string.chat_topic_error_blank)
+        ChatTopicValidationError.TITLE_TOO_LONG -> pluralStringResource(
+            R.plurals.chat_topic_error_too_long,
+            ChatTopicPolicy.MAX_TITLE_LENGTH,
+            ChatTopicPolicy.MAX_TITLE_LENGTH,
+        )
+        ChatTopicValidationError.DUPLICATE_TITLE -> stringResource(R.string.chat_topic_error_duplicate)
+        ChatTopicValidationError.LIMIT_REACHED -> stringResource(
+            R.string.chat_topic_error_limit,
+            ChatTopicPolicy.MAX_TOPICS_PER_CHAT,
+        )
+        ChatTopicValidationError.NOT_FOUND -> stringResource(R.string.chat_topic_error_not_found)
+        null -> null
+    }
+    val titleLabel = stringResource(R.string.chat_topic_title_label)
+    val titleHint = stringResource(R.string.chat_topic_title_hint)
+    val palette = LocalChatPalette.current
+    MaodouDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(
+            if (initialTopic == null) R.string.chat_topic_create else R.string.chat_topic_edit,
+        ),
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                ) {
+                    Text(
+                        text = titleLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Box(
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MaodouDesign.Size.minTouchTarget)
+                            .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+                            .background(palette.chatInputBackground)
+                            .border(
+                                width = MaodouDesign.Stroke.thin,
+                                color = if (errorMessage != null) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                                shape = RoundedCornerShape(MaodouDesign.Radius.control),
+                            )
+                            .padding(
+                                horizontal = MaodouDesign.Spacing.md,
+                                vertical = MaodouDesign.Spacing.compact,
+                            ),
+                    ) {
+                        if (titleDraft.isEmpty()) {
+                            Text(
+                                text = titleHint,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.chatInputPlaceholder,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        BasicTextField(
+                            state = titleState,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = titleLabel },
+                        )
+                    }
+                    Text(
+                        text = errorMessage ?: "${titleDraft.trim().length}/${ChatTopicPolicy.MAX_TITLE_LENGTH}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (errorMessage != null) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            palette.textSecondary
+                        },
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.chat_topic_icon_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                ) {
+                    ChatTopicPolicy.ICON_CHOICES.forEach { emoji ->
+                        val isSelected = selectedIcon == emoji
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(MaodouDesign.Size.controlTile)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                )
+                                .border(
+                                    width = if (isSelected) MaodouDesign.Stroke.emphasis else MaodouDesign.Stroke.hairline,
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = CircleShape,
+                                )
+                                .clickable { selectedIcon = emoji },
+                        ) {
+                            Text(
+                                text = emoji,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(titleDraft, selectedIcon) }) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        },
+    )
+}

@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.ai.AiEntryPolicy
+import com.maodouchat.domain.conversation.ChatTopic
 import com.maodouchat.domain.conversation.isMessageForwardable
 import com.maodouchat.domain.conversation.isMessageGestureEligible
 import com.maodouchat.domain.conversation.isMessageReplyable
@@ -65,6 +66,9 @@ internal fun ChatDetailMessageActionsSheet(
     onReplyTarget: (Message?) -> Unit,
     onSelectedMessageIds: (Set<String>) -> Unit,
     onMessageForComments: ((Message?) -> Unit)? = null,
+    currentTopic: ChatTopic? = null,
+    onViewInTopic: (() -> Unit)? = null,
+    onAssignTopic: (() -> Unit)? = null,
 ) {
         val isOwn = message.senderId == state.currentUserId
         val withinEditWindow = MessageEditWindowPolicy.withinWindow(System.currentTimeMillis(), message.timestamp)
@@ -99,6 +103,8 @@ internal fun ChatDetailMessageActionsSheet(
             showAiContextGroup = showAiContextGroup,
             canRevoke = MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type),
             canReport = MessageActionAvailabilityPolicy.canReport(isOwn, message.type),
+            hasTopic = currentTopic != null && onViewInTopic != null,
+            canAssignTopic = isMessageGestureEligible(message.type) && onAssignTopic != null,
         )
         ModalBottomSheet(onDismissRequest = onMessageToActionsDismiss) {
             Column(
@@ -145,6 +151,15 @@ internal fun ChatDetailMessageActionsSheet(
                                     onMessageToActions(null)
                                 },
                             )
+                            MessageActionSlot.VIEW_IN_TOPIC -> currentTopic?.let { topic ->
+                                ChatDetailMessageViewInTopicAction(
+                                    topic = topic,
+                                    onClick = {
+                                        onViewInTopic?.invoke()
+                                        onMessageToActions(null)
+                                    },
+                                )
+                            }
                             MessageActionSlot.CHANNEL_COMMENTS -> MessageActionSheetItem(
                                 label = stringResource(R.string.channel_comments_title),
                                 onClick = {
@@ -217,6 +232,13 @@ internal fun ChatDetailMessageActionsSheet(
                                 onMessageToDelete = onMessageToDelete,
                                 onMessageToActions = onMessageToActions,
                                 includeCoreAndTailSlots = false,
+                            )
+                            MessageActionSlot.ASSIGN_TOPIC -> ChatDetailMessageAssignTopicAction(
+                                assignedTopic = currentTopic,
+                                onClick = {
+                                    onAssignTopic?.invoke()
+                                    onMessageToActions(null)
+                                },
                             )
                             MessageActionSlot.REVOKE -> ChatDetailMessageRevokeAction(
                                 message = message,

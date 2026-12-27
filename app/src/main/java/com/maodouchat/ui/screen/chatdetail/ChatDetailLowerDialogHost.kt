@@ -17,10 +17,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.MessageType
+import com.maodouchat.domain.conversation.ChatTopicPolicy
+import com.maodouchat.domain.messaging.MessagePreviewText
+import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.security.SensitiveClipboard
 
 /**
@@ -56,8 +61,10 @@ internal fun ChatDetailLowerDialogHost(
     chatClipboardTranslationLabel: String,
     chatClipboardTranscriptLabel: String,
     onOpenProfile: ((String) -> Unit)?,
+    topicState: ChatDetailTopicState? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val secretActive = state.isSecretChat == true
     // 群公告全文弹窗
     val groupAnnouncementText = state.chat?.groupAnnouncement?.trim().orEmpty()
@@ -90,6 +97,10 @@ internal fun ChatDetailLowerDialogHost(
     }
 
     messageActions.messageToActions?.let { message ->
+        val messagesById = remember(state.messages) { state.messages.associateBy { it.id } }
+        val messageTopic = topicState?.let {
+            ChatTopicPolicy.resolveTopicForMessage(it.data, message.id, messagesById)
+        }
         ChatDetailMessageActionsSheet(
             onMessageToActionsDismiss = { messageActions.messageToActions = null },
             chatCopiedMsg = chatCopiedMsg,
@@ -120,6 +131,74 @@ internal fun ChatDetailLowerDialogHost(
             onReplyTarget = { targets.replyTarget = it },
             onSelectedMessageIds = { drafts.selectedMessageIds = it },
             onMessageForComments = { messageActions.messageForComments = it },
+            currentTopic = messageTopic,
+            onViewInTopic = if (topicState != null && messageTopic != null) {
+                { topicState.openTopic(messageTopic.id) }
+            } else {
+                null
+            },
+            onAssignTopic = if (topicState != null) {
+                { topicState.openTopicPicker(message) }
+            } else {
+                null
+            },
+        )
+    }
+
+    if (topicState != null && topicState.showTopicsSheet) {
+        val encryptedLabel = stringResource(R.string.message_preview_encrypted)
+        val mediaLabel: (MessageType) -> String = { type ->
+            forwardPreviewText(type)?.let { resources.getString(chatMessagePreviewTextResId(it)) }
+                ?: encryptedLabel
+        }
+        val summaries = remember(topicState.data, state.messages, encryptedLabel) {
+            ChatTopicPolicy.summarizeTopics(topicState.data, state.messages) { msg ->
+                MessagePreviewText.replyOrQuote(
+                    message = msg,
+                    mediaLabel = mediaLabel,
+                    encryptedPlaceholder = encryptedLabel,
+                )
+            }
+        }
+        ChatTopicsSheet(
+            summaries = summaries,
+            onDismiss = { topicState.dismissTopicsSheet() },
+            onOpenTopic = { topicId -> topicState.openTopic(topicId) },
+            onCreateTopic = { topicState.openCreateTopic() },
+            onEditTopic = { topic -> topicState.openEditTopic(topic) },
+            onTogglePin = { topicId -> topicState.togglePinned(topicId) },
+            onToggleClosed = { topicId -> topicState.toggleClosed(topicId) },
+            onDeleteTopic = { topicId -> topicState.deleteTopic(topicId) },
+        )
+    }
+
+    topicState?.messageForTopicPicker?.let { targetMessage ->
+        val messagesById = remember(state.messages) { state.messages.associateBy { it.id } }
+        val resolvedTopic = ChatTopicPolicy.resolveTopicForMessage(
+            topicState.data,
+            targetMessage.id,
+            messagesById,
+        )
+        ChatTopicPickerDialog(
+            topics = topicState.data.topics,
+            currentTopicId = resolvedTopic?.id,
+            hasDirectAssignment = targetMessage.id in topicState.data.messageTopicIds,
+            onAssign = { topicId -> topicState.assignMessage(targetMessage.id, topicId) },
+            onCreateNew = {
+                topicState.dismissTopicPicker()
+                topicState.openCreateTopic(assignMessageId = targetMessage.id)
+            },
+            onDismiss = { topicState.dismissTopicPicker() },
+        )
+    }
+
+    if (topicState != null && topicState.showEditorDialog) {
+        ChatTopicEditorDialog(
+            initialTopic = topicState.editorTarget,
+            error = topicState.editorError,
+            onClearError = { topicState.editorError = null },
+            onSave = { title, iconEmoji -> topicState.saveTopic(title, iconEmoji) },
+            onDismiss = { topicState.dismissEditor() },
         )
     }
 
