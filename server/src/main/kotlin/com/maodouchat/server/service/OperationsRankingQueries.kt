@@ -22,9 +22,9 @@ import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.sum
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun OperationsQueryService.ranking(topN: Int): AdminRankingResponse = transaction {
+suspend fun OperationsQueryService.ranking(topN: Int): AdminRankingResponse = serverTransaction {
     val msgCount = MessagingV2Messages.senderUserId.count()
     val topMessagers = MessagingV2Messages.join(
         Users,
@@ -103,7 +103,7 @@ fun OperationsQueryService.ranking(topN: Int): AdminRankingResponse = transactio
         }
     AdminRankingResponse(topMessagers, topPosters, topStorageUsers, mostActiveGroups)
 }
-fun OperationsQueryService.storage(quotaBytes: Long): AdminStorageResponse = transaction {
+suspend fun OperationsQueryService.storage(quotaBytes: Long): AdminStorageResponse = serverTransaction {
     // SQL 聚合：禁止把 encrypted_attachments 整表读进内存（行数可被上传路径放大）。
     val committed = EncryptedAttachments.status eq "COMMITTED"
     fun aggregate(name: String, category: Op<Boolean>): StorageBreakdownEntry {
@@ -144,7 +144,7 @@ fun OperationsQueryService.storage(quotaBytes: Long): AdminStorageResponse = tra
         usersNearQuota = usersNearQuota.toLong()
     )
 }
-fun OperationsQueryService.onlineUsers(limit: Int): List<OnlineUserAdminResponse> = transaction {
+suspend fun OperationsQueryService.onlineUsers(limit: Int): List<OnlineUserAdminResponse> = serverTransaction {
     Users.selectAll().where {
         Users.deletedAt.isNull() and (Users.isOnline eq true)
     }.orderBy(Users.lastSeen to SortOrder.DESC).limit(limit).map {

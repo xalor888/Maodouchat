@@ -22,9 +22,9 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.sum
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun OperationsQueryService.dashboard(now: Long = System.currentTimeMillis()): AdminDashboardResponse = transaction {
+suspend fun OperationsQueryService.dashboard(now: Long = System.currentTimeMillis()): AdminDashboardResponse = serverTransaction {
     val activeCutoff = now - DAY_MS
     AdminDashboardResponse(
         totalUsers = Users.selectAll().where { Users.deletedAt.isNull() }.count(),
@@ -38,12 +38,12 @@ fun OperationsQueryService.dashboard(now: Long = System.currentTimeMillis()): Ad
         activeModerationRules = ModerationRules.selectAll().where { ModerationRules.enabled eq true }.count()
     )
 }
-fun OperationsQueryService.systemStats(
+suspend fun OperationsQueryService.systemStats(
     uptimeMs: Long,
     jvmMaxMemoryBytes: Long,
     jvmUsedMemoryBytes: Long,
     activeThreads: Int,
-): SystemStatsResponse = transaction {
+): SystemStatsResponse = serverTransaction {
     SystemStatsResponse(
         totalMessages = MessagingV2Messages.selectAll().where {
             MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE

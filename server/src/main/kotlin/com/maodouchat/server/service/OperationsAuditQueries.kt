@@ -9,10 +9,10 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.lowerCase
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun OperationsQueryService.auditLogs(limit: Int, offset: Long, action: String?, query: String?): List<AdminAuditLogResponse> =
-    transaction {
+suspend fun OperationsQueryService.auditLogs(limit: Int, offset: Long, action: String?, query: String?): List<AdminAuditLogResponse> =
+    serverTransaction {
         val base = ModerationAuditLog.selectAll()
         if (action != null) {
             base.andWhere { ModerationAuditLog.action eq action }
@@ -31,7 +31,7 @@ fun OperationsQueryService.auditLogs(limit: Int, offset: Long, action: String?, 
             .limit(limit, offset)
             .map { it.toAuditLogResponse() }
     }
-fun OperationsQueryService.auditLogsExport(limit: Int, offset: Int): List<AdminAuditLogResponse> = transaction {
+suspend fun OperationsQueryService.auditLogsExport(limit: Int, offset: Int): List<AdminAuditLogResponse> = serverTransaction {
     ModerationAuditLog.selectAll()
         .orderBy(ModerationAuditLog.createdAt to SortOrder.DESC, ModerationAuditLog.id to SortOrder.DESC)
         .limit(limit, offset.toLong())

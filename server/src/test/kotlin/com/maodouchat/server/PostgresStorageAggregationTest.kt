@@ -8,6 +8,7 @@ import com.maodouchat.server.service.OperationsQueryService
 import com.maodouchat.server.service.storage
 import java.sql.DriverManager
 import java.util.UUID
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.DatabaseConfig
 import org.jetbrains.exposed.sql.SqlLogger
@@ -82,7 +83,7 @@ class PostgresStorageAggregationTest {
         }
 
         capture.statements.clear()
-        val storage = OperationsQueryService.storage(quotaBytes = 100)
+        val storage = runBlocking { OperationsQueryService.storage(quotaBytes = 100) }
 
         assertEquals(140L, storage.totalBytes)
         assertEquals(3L, storage.totalFiles)

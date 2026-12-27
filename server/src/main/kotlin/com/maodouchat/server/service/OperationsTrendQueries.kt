@@ -17,9 +17,9 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.db.serverTransaction
 
-fun OperationsQueryService.trends(now: Long = System.currentTimeMillis(), points: Int = 7): AdminTrendsResponse = transaction {
+suspend fun OperationsQueryService.trends(now: Long = System.currentTimeMillis(), points: Int = 7): AdminTrendsResponse = serverTransaction {
     val startMs = now - (points - 1) * DAY_MS
     val dayStartMs = startMs - (startMs % DAY_MS)
     val userBucket = dayBucketExpression(Users.lastSeen)
@@ -62,7 +62,7 @@ fun OperationsQueryService.trends(now: Long = System.currentTimeMillis(), points
     }
     AdminTrendsResponse(userPoints, messagePoints, postPoints)
 }
-fun OperationsQueryService.richTrends(now: Long = System.currentTimeMillis(), points: Int = 7): AdminRichTrendsResponse = transaction {
+suspend fun OperationsQueryService.richTrends(now: Long = System.currentTimeMillis(), points: Int = 7): AdminRichTrendsResponse = serverTransaction {
     val startMs = now - (points - 1) * DAY_MS
     val dayStartMs = startMs - (startMs % DAY_MS)
     fun dayCounts(col: Column<Long>): Map<Long, Long> {
