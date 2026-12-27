@@ -4,19 +4,37 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.R
 import com.maodouchat.domain.groups.ChannelDiscussionCandidate
+import com.maodouchat.domain.groups.ChannelDiscussionErrorKind
+import com.maodouchat.domain.groups.ChannelUsernameErrorKind
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ChannelSettingsSectionTest {
@@ -174,6 +192,8 @@ class ChannelSettingsSectionTest {
         }
 
         compose.onNodeWithText("✓").assertIsDisplayed()
+        compose.onNodeWithText("Alpha").assertIsSelected()
+        compose.onNodeWithText("Beta").assertIsNotSelected()
         compose.onNodeWithText("Beta").performClick()
         assertEquals(ChannelDiscussionCandidate("grp_2", "Beta"), picked)
     }
@@ -194,5 +214,141 @@ class ChannelSettingsSectionTest {
         compose.onNodeWithText(context.getString(R.string.common_cancel)).performClick()
         assertEquals(1, confirms)
         assertEquals(1, dismisses)
+    }
+
+    @Test
+    fun `status and error feedback expose polite live region semantics`() {
+        compose.setContent {
+            ChannelSettingsStatusFeedback(
+                statusMessage = "Saved",
+                errorMessage = "Failed",
+            )
+        }
+
+        val isPoliteLiveRegion = SemanticsMatcher.expectValue(
+            SemanticsProperties.LiveRegion,
+            LiveRegionMode.Polite,
+        )
+        compose.onNodeWithText("Saved").assert(isPoliteLiveRegion)
+        compose.onNodeWithText("Failed").assert(isPoliteLiveRegion)
+    }
+
+    @Test
+    fun `action state prevents duplicate launch clears messages and handles success`() = runTest {
+        val gate = CompletableDeferred<Result<String>>()
+        val actionState = ChannelSettingsActionState().apply {
+            showError("old error")
+        }
+        var invocations = 0
+        var confirmed: String? = null
+        var failure: Throwable? = null
+
+        actionState.launch(
+            scope = this,
+            block = {
+                invocations++
+                gate.await()
+            },
+            onSuccess = {
+                confirmed = it
+                actionState.showStatus("done")
+            },
+            onFailure = { failure = it },
+        )
+
+        assertTrue(actionState.isBusy)
+        assertNull(actionState.errorMessage)
+        runCurrent()
+        assertEquals(1, invocations)
+
+        actionState.launch(
+            scope = this,
+            block = {
+                invocations++
+                Result.success("ignored")
+            },
+            onSuccess = { confirmed = it },
+            onFailure = { failure = it },
+        )
+        runCurrent()
+        assertEquals(1, invocations)
+
+        gate.complete(Result.success("maodou_news"))
+        runCurrent()
+
+        assertFalse(actionState.isBusy)
+        assertEquals("maodou_news", confirmed)
+        assertEquals("done", actionState.statusMessage)
+        assertNull(failure)
+    }
+
+    @Test
+    fun `action state routes failures and unexpected exceptions and resets busy`() = runTest {
+        val actionState = ChannelSettingsActionState()
+        val failures = mutableListOf<String?>()
+
+        actionState.launch(
+            scope = this,
+            block = { Result.failure<Unit>(IllegalStateException("result failure")) },
+            onSuccess = {},
+            onFailure = { failures += it.message },
+        )
+        runCurrent()
+        assertFalse(actionState.isBusy)
+
+        actionState.launch<Unit>(
+            scope = this,
+            block = { throw IllegalArgumentException("thrown failure") },
+            onSuccess = {},
+            onFailure = { failures += it.message },
+        )
+        runCurrent()
+        assertFalse(actionState.isBusy)
+        assertEquals(listOf("result failure", "thrown failure"), failures)
+    }
+
+    @Test
+    fun `runCancellableResult rethrows cancellation exception`() = runTest {
+        var threwCancellation = false
+        try {
+            runCancellableResult<Unit> { throw CancellationException("cancelled") }
+        } catch (_: CancellationException) {
+            threwCancellation = true
+        }
+        assertTrue(threwCancellation)
+    }
+
+    @Test
+    fun `all username and discussion error kinds resolve to distinct non-blank strings`() {
+        val usernameResIds = ChannelUsernameErrorKind.entries.map { it.messageRes() }
+        assertEquals(ChannelUsernameErrorKind.entries.size, usernameResIds.toSet().size)
+        usernameResIds.forEach { resId ->
+            assertTrue(context.getString(resId).isNotBlank())
+        }
+
+        val discussionResIds = ChannelDiscussionErrorKind.entries.map { it.messageRes() }
+        assertEquals(ChannelDiscussionErrorKind.entries.size, discussionResIds.toSet().size)
+        discussionResIds.forEach { resId ->
+            assertTrue(context.getString(resId).isNotBlank())
+        }
+    }
+
+    @Test
+    fun `channel settings section stays split into focused files`() {
+        val repoRoot = generateSequence(File("").absoluteFile) { it.parentFile }
+            .firstOrNull { File(it, "settings.gradle.kts").isFile }
+            ?: error("Repository root with settings.gradle.kts not found")
+        val groupDir = File(repoRoot, "app/src/main/java/com/maodouchat/ui/screen/chatdetail/group")
+        val splitFiles = listOf(
+            "ChannelSettingsSection.kt",
+            "ChannelUsernameSection.kt",
+            "ChannelDiscussionGroupSection.kt",
+        )
+        splitFiles.forEach { fileName ->
+            val file = File(groupDir, fileName)
+            assertTrue("Expected $fileName to exist", file.isFile)
+            val lineCount = file.readLines().size
+            assertTrue("$fileName should stay under 400 lines, got $lineCount", lineCount < 400)
+        }
     }
 }
