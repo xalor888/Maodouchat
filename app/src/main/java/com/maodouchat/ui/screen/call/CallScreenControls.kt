@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.SwitchCamera
@@ -76,7 +77,9 @@ internal fun CallControls(
     onOpenAudioRoutes: () -> Unit,
     onMinimize: () -> Unit,
     onAccept: () -> Unit,
-    onHangUp: () -> Unit
+    onHangUp: () -> Unit,
+    showDismissAction: Boolean = false,
+    dismissLabel: String = "",
 ) {
     Column(
         modifier = Modifier
@@ -107,6 +110,10 @@ internal fun CallControls(
                 onOpenAudioRoutes = onOpenAudioRoutes,
                 onMinimize = onMinimize,
                 onHangUp = onHangUp
+            )
+            callState == CallState.DISCONNECTED && showDismissAction -> DismissOnly(
+                label = dismissLabel.ifBlank { stringResource(R.string.call_rating_close) },
+                onDismiss = onHangUp,
             )
             else -> HangUpOnly(onHangUp = onHangUp)
         }
@@ -284,6 +291,26 @@ private fun ConnectedActions(
                 modifier = Modifier.size(MaodouDesign.Size.actionButton)
             )
         }
+    }
+}
+
+internal const val CallDismissTestTag = "callDismiss"
+
+@Composable
+private fun DismissOnly(label: String, onDismiss: () -> Unit) {
+    CallFab(
+        onClick = onDismiss,
+        containerColor = GlassControl,
+        size = MaodouDesign.Size.callEndButton,
+        label = label,
+        testTag = CallDismissTestTag
+    ) {
+        Icon(
+            Icons.Filled.Close,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(MaodouDesign.Size.actionButton)
+        )
     }
 }
 

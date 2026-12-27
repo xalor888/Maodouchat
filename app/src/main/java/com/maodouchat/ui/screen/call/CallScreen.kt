@@ -88,7 +88,12 @@ fun CallScreen(
     onGroupRemoteRendererReady: ((String, org.webrtc.SurfaceViewRenderer) -> Unit)? = null,
     onGroupRemoteRendererReleased: ((String, org.webrtc.SurfaceViewRenderer) -> Unit)? = null,
     onLocalRendererReleased: ((org.webrtc.SurfaceViewRenderer) -> Unit)? = null,
-    onRemoteRendererReleased: ((org.webrtc.SurfaceViewRenderer) -> Unit)? = null
+    onRemoteRendererReleased: ((org.webrtc.SurfaceViewRenderer) -> Unit)? = null,
+    showCallRating: Boolean = false,
+    callRatingSubmitted: Boolean = false,
+    onCallRatingInteract: () -> Unit = {},
+    onSubmitCallRating: (stars: Int, issues: List<String>) -> Unit = { _, _ -> },
+    onSkipCallRating: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // rememberSaveable 保证旋转屏幕后静音/关摄像头状态不丢失（与实际 track 状态保持一致）
@@ -199,6 +204,15 @@ fun CallScreen(
                 pulseScale = pulseScale,
                 onDismissError = onDismissError
             )
+            if (showCallRating) {
+                CallRatingCard(
+                    isVideo = callType == CallType.VIDEO,
+                    submitted = callRatingSubmitted,
+                    onInteract = onCallRatingInteract,
+                    onSubmit = onSubmitCallRating,
+                    onSkip = onSkipCallRating,
+                )
+            }
             CallControls(
                 callState = callState,
                 isIncoming = isIncoming,
@@ -213,7 +227,9 @@ fun CallScreen(
                 onOpenAudioRoutes = { showAudioRoutes = true },
                 onMinimize = { (context as? android.app.Activity)?.enterCallPictureInPicture() },
                 onAccept = onAccept,
-                onHangUp = onHangUp
+                onHangUp = onHangUp,
+                showDismissAction = showCallRating,
+                dismissLabel = stringResource(R.string.call_rating_close),
             )
         }
     }

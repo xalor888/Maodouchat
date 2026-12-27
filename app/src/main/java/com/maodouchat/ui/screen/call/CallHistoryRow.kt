@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallMade
 import androidx.compose.material.icons.filled.CallReceived
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,10 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
+import com.maodouchat.call.CallRatingPolicy
 import com.maodouchat.domain.calls.CallHistoryTime
 import com.maodouchat.domain.calls.CallLogEntry
 import com.maodouchat.domain.calls.CallRelativeTime
@@ -51,6 +56,7 @@ internal fun CallHistoryRow(
     searchQuery: String,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    ratingStars: Int? = null,
 ) {
     val context = LocalContext.current
     val isMissed = entry.state == com.maodouchat.domain.calls.State.MISSED
@@ -143,8 +149,42 @@ internal fun CallHistoryRow(
                         }
                     },
                     style = CallHistorySubtitleStyle,
-                    color = if (isMissed) UnreadRed else LocalChatPalette.current.textSecondary
+                    color = if (isMissed) UnreadRed else LocalChatPalette.current.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (ratingStars != null && ratingStars in CallRatingPolicy.MIN_STARS..CallRatingPolicy.MAX_STARS) {
+                    val starDescription = pluralStringResource(R.plurals.call_rating_star_cd, ratingStars, ratingStars)
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                    Text(
+                        text = "·",
+                        style = CallHistorySubtitleStyle,
+                        color = LocalChatPalette.current.textSecondary,
+                    )
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = starDescription
+                            }
+                            .testTag(CallHistoryRowRatingTestTag),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
+                        )
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xxs))
+                        Text(
+                            text = ratingStars.toString(),
+                            style = CallHistorySubtitleStyle,
+                            color = LocalChatPalette.current.textSecondary,
+                        )
+                    }
+                }
             }
         }
         // 回拨位 48dp 触摸目标 + 24dp 图标：TG `ui/CallLogActivity.java:458` 的 48×48 帧，
@@ -171,6 +211,8 @@ internal const val CallHistoryRowTitleTestTag = "callHistoryRowTitle"
 internal const val CallHistoryRowAvatarTestTag = "callHistoryRowAvatar"
 /** 回拨触摸位探针：几何测试用。 */
 internal const val CallHistoryRowCallbackTestTag = "callHistoryRowCallback"
+/** 通话评分探针：UI 测试用。 */
+internal const val CallHistoryRowRatingTestTag = "callHistoryRowRating"
 
 // 相对时间文案：分桶是 domain 纯决策，此处只做资源映射（从 CallHistoryScreen 随行搬来）。
 private fun callHistoryRelativeText(context: android.content.Context, millis: Long): String =

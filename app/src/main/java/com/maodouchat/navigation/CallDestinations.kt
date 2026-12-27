@@ -23,6 +23,7 @@ import com.maodouchat.R
 import com.maodouchat.domain.calls.CallState
 import com.maodouchat.core.model.CallType
 import com.maodouchat.ui.navigation.IncomingCallRoute
+import com.maodouchat.ui.screen.call.rememberCallRatingSession
 
 /**
  * 通话域目的地（自 `NavGraph.kt` 迁出的第三个 feature 簇）。
@@ -93,16 +94,23 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
             }
         }
 
-        // 系统返回键也走挂断流程 — 通知对端并退出通话页；避免直接 popBackStack 导致对端仍振铃
-        BackHandler {
-            callViewModel.hangUp()
-            navController.popBackStack()
-        }
+        val ratingSession = rememberCallRatingSession(
+            callState = callState.callState,
+            duration = callState.duration,
+            errorMessage = callState.errorMessage,
+            isVideo = callType == CallType.VIDEO,
+            liveCallId = callViewModel.currentCallId(),
+            peerId = effectiveContactId,
+            peerName = contactName,
+            onExit = { navController.popBackStack() },
+        )
 
-        // 通话结束（对方挂断/网络中断/超时）后自动返回，延迟 800ms 让用户看到"通话已结束"
-        LaunchedEffect(callState.callState) {
+        // 系统返回键也走挂断流程 — 通知对端并退出通话页；已结束态直接返回避免重复挂断
+        BackHandler {
             if (callState.callState == CallState.DISCONNECTED) {
-                kotlinx.coroutines.delay(800)
+                ratingSession.onSkip()
+            } else {
+                callViewModel.hangUp()
                 navController.popBackStack()
             }
         }
@@ -113,7 +121,7 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
             isIncoming = callState.isIncoming,
             isGroupCall = callState.isGroupCall,
             callState = callState.callState,
-            duration = callState.duration,
+            duration = ratingSession.displayDuration,
             isInitializing = callState.isInitializing,
             networkReconnecting = callState.networkReconnecting,
             networkQuality = callState.networkStats,
@@ -125,8 +133,14 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
             nativeDownloadProgress = callState.nativeDownloadProgress,
             onDismissError = { callViewModel.clearError() },
             onHangUp = {
-                callViewModel.hangUp()
-                navController.popBackStack()
+                if (callState.callState == CallState.DISCONNECTED) {
+                    ratingSession.onSkip()
+                } else if (ratingSession.shouldStayOnHangUp()) {
+                    callViewModel.hangUp()
+                } else {
+                    callViewModel.hangUp()
+                    navController.popBackStack()
+                }
             },
             onToggleMute = { callViewModel.toggleMute(it) },
             onToggleVideo = { callViewModel.toggleVideo(it) },
@@ -137,7 +151,12 @@ fun NavGraphBuilder.callDestinations(navController: NavHostController) {
             onLocalRendererReleased = { callViewModel.detachLocalRenderer(it) },
             onRemoteRendererReleased = { callViewModel.detachRemoteRenderer(it) },
             onGroupRemoteRendererReady = { userId, renderer -> callViewModel.attachGroupRemoteRenderer(userId, renderer) },
-            onGroupRemoteRendererReleased = { userId, renderer -> callViewModel.detachGroupRemoteRenderer(userId, renderer) }
+            onGroupRemoteRendererReleased = { userId, renderer -> callViewModel.detachGroupRemoteRenderer(userId, renderer) },
+            showCallRating = ratingSession.showRating,
+            callRatingSubmitted = ratingSession.submitted,
+            onCallRatingInteract = ratingSession.onInteract,
+            onSubmitCallRating = ratingSession.onSubmit,
+            onSkipCallRating = ratingSession.onSkip,
         )
     }
 

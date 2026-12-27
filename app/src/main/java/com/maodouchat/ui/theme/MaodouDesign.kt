@@ -318,6 +318,8 @@ object MaodouDesign {
         val callEndButton: Dp = 52.dp
         /** 60dp 来电接听 / 拒接键：TG `ui/Components/voip/AcceptDeclineView.java:106` 的 `buttonWidth = dp(60)`。 */
         val callAcceptDeclineButton: Dp = 60.dp
+        /** 300dp 通话结束评分卡最大宽：TG `ui/Components/voip/RateCallLayout.java` 的 `createFrame(300, ...)`。 */
+        val callRatingCardWidth: Dp = 300.dp
         val listRowIcon: Dp = 34.dp
         val taskIcon: Dp = 80.dp
         val lockAvatar: Dp = 72.dp

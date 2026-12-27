@@ -1556,6 +1556,22 @@
     <string name="call_audio_route_earpiece">Earpiece</string>
     <string name="call_audio_route_speaker">Speaker</string>
     <string name="call_audio_route_current">%1$s</string>
+    <string name="call_rating_title">Rate this call</string>
+    <string name="call_rating_subtitle">Saved locally to review call quality</string>
+    <plurals name="call_rating_star_cd">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <string name="call_rating_issue_prompt">What went wrong? (optional)</string>
+    <string name="call_rating_praise">Glad it went well</string>
+    <string name="call_rating_issue_audio">Audio</string>
+    <string name="call_rating_issue_echo">Echo</string>
+    <string name="call_rating_issue_video">Video</string>
+    <string name="call_rating_issue_network">Network</string>
+    <string name="call_rating_submit">Submit</string>
+    <string name="call_rating_skip">Skip</string>
+    <string name="call_rating_saved">Saved locally</string>
+    <string name="call_rating_close">Close</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_account_security">Security Center</string>

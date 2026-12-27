@@ -90,17 +90,25 @@ fun CallHistoryScreen(
     // 仅供 JVM/Robolectric 测试注入可观察的读盘实现；生产走 CallLogStore。
     listCalls: (android.content.Context) -> List<com.maodouchat.domain.calls.CallLogEntry> =
         { context -> CallLogStore.list(context) },
+    listRatings: (android.content.Context) -> Map<String, Int> =
+        { context -> com.maodouchat.util.CallRatingPreferences.loadStarsByKey(context) },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // clear 后通过 revision 触发重读
     var revision by remember { mutableIntStateOf(0) }
     var logs by remember { mutableStateOf<List<com.maodouchat.domain.calls.CallLogEntry>>(emptyList()) }
+    var ratingsByKey by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var logsLoaded by remember { mutableStateOf(false) }
     val currentListCalls by rememberUpdatedState(listCalls)
+    val currentListRatings by rememberUpdatedState(listRatings)
     LaunchedEffect(context, revision) {
         // 通话记录 JSON 解析与 SharedPreferences 读取都在 IO；组合首帧只画骨架。
-        logs = withContext(Dispatchers.IO) { currentListCalls(context) }
+        val loaded = withContext(Dispatchers.IO) {
+            currentListCalls(context) to currentListRatings(context)
+        }
+        logs = loaded.first
+        ratingsByKey = loaded.second
         logsLoaded = true
     }
     // 长按单条弹出操作菜单（删除该条 / 查看对方资料）
@@ -235,6 +243,7 @@ fun CallHistoryScreen(
                 CallHistoryRow(
                     entry = entry,
                     searchQuery = searchQuery,
+                    ratingStars = ratingsByKey[entry.id],
                     onClick = {
                         if (!entry.isGroup) {
                             onCall(entry.peerId, entry.peerName.ifBlank { entry.peerId }, if (entry.isVideo) "VIDEO" else "AUDIO")
@@ -260,6 +269,7 @@ fun CallHistoryScreen(
             TextButton(
                 onClick = {
                     val removed = CallLogStore.remove(context, entryId)
+                    com.maodouchat.util.CallRatingPreferences.remove(context, entryId)
                     if (removed && target?.state == State.MISSED) {
                         // 未接来电同 id 记录同步删除，保持会话列表角标/卡片一致（与清空一致走 Room）
                         // U02 延伸：Room 侧收进非 ui 的 MissedCallRoomActions。
@@ -297,6 +307,7 @@ fun CallHistoryScreen(
                     // U02 延伸：Room 侧收进非 ui 的 MissedCallRoomActions。
                     scope.launch { com.maodouchat.call.MissedCallRoomActions.clearAll() }
                     CallLogStore.clear(context)
+                    com.maodouchat.util.CallRatingPreferences.clear(context)
                     revision++
                 }) {
                     Text(stringResource(R.string.call_history_clear_confirm_action), color = LocalChatPalette.current.unreadRed)

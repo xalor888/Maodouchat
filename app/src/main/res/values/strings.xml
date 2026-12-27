@@ -1533,6 +1533,21 @@
     <string name="call_audio_route_earpiece">听筒</string>
     <string name="call_audio_route_speaker">扬声器</string>
     <string name="call_audio_route_current">%1$s</string>
+    <string name="call_rating_title">评价本次通话</string>
+    <string name="call_rating_subtitle">仅保存在本机，用于回顾通话质量</string>
+    <plurals name="call_rating_star_cd">
+        <item quantity="other">%1$d 星</item>
+    </plurals>
+    <string name="call_rating_issue_prompt">遇到了哪些问题？（可选）</string>
+    <string name="call_rating_praise">通话体验不错</string>
+    <string name="call_rating_issue_audio">声音</string>
+    <string name="call_rating_issue_echo">回声</string>
+    <string name="call_rating_issue_video">画面</string>
+    <string name="call_rating_issue_network">卡顿</string>
+    <string name="call_rating_submit">提交</string>
+    <string name="call_rating_skip">跳过</string>
+    <string name="call_rating_saved">已保存在本机</string>
+    <string name="call_rating_close">关闭</string>
 
     <string name="settings_title">设置</string>
     <string name="settings_account_security">安全中心</string>

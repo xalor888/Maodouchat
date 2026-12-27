@@ -28,6 +28,7 @@ import com.maodouchat.domain.calls.IncomingCallCoordinator
 import com.maodouchat.navigation.Routes
 import com.maodouchat.ui.screen.call.CallScreen
 import com.maodouchat.ui.screen.call.CallViewModel
+import com.maodouchat.ui.screen.call.rememberCallRatingSession
 import kotlinx.coroutines.flow.StateFlow
 
 
@@ -83,6 +84,7 @@ internal interface IncomingCallRouteController {
     fun detachLocalRenderer(renderer: org.webrtc.SurfaceViewRenderer) {}
     fun detachRemoteRenderer(renderer: org.webrtc.SurfaceViewRenderer) {}
     fun detachGroupRemoteRenderer(userId: String, renderer: org.webrtc.SurfaceViewRenderer) {}
+    fun currentCallId(): String = ""
 }
 
 private class CallViewModelIncomingRouteController(
@@ -134,6 +136,7 @@ private class CallViewModelIncomingRouteController(
     override fun detachRemoteRenderer(renderer: org.webrtc.SurfaceViewRenderer) = viewModel.detachRemoteRenderer(renderer)
     override fun detachGroupRemoteRenderer(userId: String, renderer: org.webrtc.SurfaceViewRenderer) =
         viewModel.detachGroupRemoteRenderer(userId, renderer)
+    override fun currentCallId(): String = viewModel.currentCallId()
 }
 
 @Composable
@@ -205,10 +208,38 @@ internal fun IncomingCallRoute(
         return
     }
 
+    val exitEndedCall: () -> Unit = {
+        val currentPending = IncomingCallCoordinator.peekPending()
+        val endedCallId = incomingCall?.callId.orEmpty()
+        val endedContactId = incomingCall?.contactId.orEmpty()
+        val sameEndedCall = currentPending == null ||
+            (endedCallId.isNotBlank() && currentPending.callId == endedCallId) ||
+            (endedCallId.isBlank() && currentPending.contactId == endedContactId)
+        if (sameEndedCall) {
+            IncomingCallCoordinator.clear()
+            navController.popBackStack()
+        }
+    }
+
+    val resolvedCallType = incomingCall?.callType ?: callState.callType
+    val resolvedContactId = incomingCall?.contactId ?: callState.contactId
+    val resolvedContactName = incomingCall?.contactName ?: callState.contactName
+    val ratingSession = rememberCallRatingSession(
+        callState = callState.callState,
+        duration = callState.duration,
+        errorMessage = callState.errorMessage,
+        isVideo = resolvedCallType == CallType.VIDEO,
+        liveCallId = controller.currentCallId().ifBlank { incomingCall?.callId.orEmpty() },
+        peerId = resolvedContactId,
+        peerName = resolvedContactName,
+        onExit = exitEndedCall,
+    )
+
     BackHandler {
         when (callState.callState) {
             // 通话中按返回不销毁通话：挂断走页面按钮，桌面键走画中画。
             CallState.CALLING, CallState.CONNECTED -> Unit
+            CallState.DISCONNECTED -> ratingSession.onSkip()
             else -> {
                 if (callState.isIncoming) controller.rejectIncomingCall()
                 IncomingCallCoordinator.clear()
@@ -238,29 +269,13 @@ internal fun IncomingCallRoute(
         }
     }
 
-    // 通话结束（对方挂断/网络中断/超时）后自动返回，延迟 800ms 让用户看到"通话已结束"
-    LaunchedEffect(callState.callState) {
-        if (callState.callState == CallState.DISCONNECTED) {
-            val endedCallId = incomingCall?.callId.orEmpty()
-            val endedContactId = incomingCall?.contactId.orEmpty()
-            kotlinx.coroutines.delay(800)
-            val currentPending = IncomingCallCoordinator.peekPending()
-            val sameEndedCall = currentPending == null ||
-                (endedCallId.isNotBlank() && currentPending.callId == endedCallId) ||
-                (endedCallId.isBlank() && currentPending.contactId == endedContactId)
-            if (!sameEndedCall) return@LaunchedEffect
-            IncomingCallCoordinator.clear()
-            navController.popBackStack()
-        }
-    }
-
     CallScreen(
-        contactName = incomingCall?.contactName ?: callState.contactName,
-        callType = incomingCall?.callType ?: callState.callType,
+        contactName = resolvedContactName,
+        callType = resolvedCallType,
         isIncoming = callState.isIncoming,
         isGroupCall = callState.isGroupCall,
         callState = callState.callState,
-        duration = callState.duration,
+        duration = ratingSession.displayDuration,
         isInitializing = callState.isInitializing,
         networkReconnecting = callState.networkReconnecting,
         networkQuality = callState.networkStats,
@@ -278,20 +293,17 @@ internal fun IncomingCallRoute(
             ) { pendingAccept = true }
         },
         onHangUp = {
-            if (callState.callState == CallState.RINGING && callState.isIncoming) {
-                controller.rejectIncomingCall()
-            } else {
+            if (callState.callState == CallState.DISCONNECTED) {
+                ratingSession.onSkip()
+            } else if (ratingSession.shouldStayOnHangUp()) {
                 controller.hangUp()
-            }
-            val pendingBeforeHangUp = IncomingCallCoordinator.peekPending()
-            val endedCallId = incomingCall?.callId.orEmpty()
-            val endedContactId = incomingCall?.contactId.orEmpty()
-            val sameEndedCall = pendingBeforeHangUp == null ||
-                (endedCallId.isNotBlank() && pendingBeforeHangUp.callId == endedCallId) ||
-                (endedCallId.isBlank() && pendingBeforeHangUp.contactId == endedContactId)
-            if (sameEndedCall) {
-                IncomingCallCoordinator.clear()
-                navController.popBackStack()
+            } else {
+                if (callState.callState == CallState.RINGING && callState.isIncoming) {
+                    controller.rejectIncomingCall()
+                } else {
+                    controller.hangUp()
+                }
+                exitEndedCall()
             }
         },
         onToggleMute = { controller.toggleMute(it) },
@@ -303,6 +315,11 @@ internal fun IncomingCallRoute(
         onLocalRendererReleased = { controller.detachLocalRenderer(it) },
         onRemoteRendererReleased = { controller.detachRemoteRenderer(it) },
         onGroupRemoteRendererReady = { userId, renderer -> controller.attachGroupRemoteRenderer(userId, renderer) },
-        onGroupRemoteRendererReleased = { userId, renderer -> controller.detachGroupRemoteRenderer(userId, renderer) }
+        onGroupRemoteRendererReleased = { userId, renderer -> controller.detachGroupRemoteRenderer(userId, renderer) },
+        showCallRating = ratingSession.showRating,
+        callRatingSubmitted = ratingSession.submitted,
+        onCallRatingInteract = ratingSession.onInteract,
+        onSubmitCallRating = ratingSession.onSubmit,
+        onSkipCallRating = ratingSession.onSkip,
     )
 }

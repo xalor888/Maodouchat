@@ -406,6 +406,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
 
     fun hangUp() = endCall(notifyPeer = true)
 
+    fun currentCallId(): String = activeCallId
+
     fun clearError() = _uiState.update { it.copy(errorMessage = null) }
 
     fun toggleMute(muted: Boolean) = mediaController.toggleMute(muted)
