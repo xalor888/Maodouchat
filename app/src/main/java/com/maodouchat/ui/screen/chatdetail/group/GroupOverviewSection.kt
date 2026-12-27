@@ -95,7 +95,7 @@ fun GroupFeaturesCard(
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
         shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(MaodouDesign.Elevation.subtle, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        border = BorderStroke(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(defaultElevation = MaodouDesign.Elevation.none)
     ) {
         actions.chunked(2).forEachIndexed { rowIndex, rowActions ->

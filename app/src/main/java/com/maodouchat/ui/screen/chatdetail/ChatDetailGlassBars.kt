@@ -50,8 +50,8 @@ import com.maodouchat.ui.theme.liquidGlass
 internal fun Modifier.chatFloatingGlassSurface(
     shape: Shape,
     blurRadius: Dp = MaodouDesign.Spacing.rowGutter,
-    lensHeight: Dp = MaodouDesign.Elevation.none,
-    lensAmount: Dp = MaodouDesign.Elevation.none,
+    lensHeight: Dp = MaodouDesign.Glass.lensNone,
+    lensAmount: Dp = MaodouDesign.Glass.lensNone,
     alphaOverride: Float? = null,
 ): Modifier {
     val isDark = LocalDarkTheme.current

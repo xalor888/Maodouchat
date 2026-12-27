@@ -18,6 +18,10 @@ import androidx.compose.ui.unit.sp
 object MaodouDesign {
 
     object Spacing {
+        /** 0dp 零间距：用于显式关闭间距或条件缩进。 */
+        val none: Dp = 0.dp
+        /** 1dp 极细间距：角标、评论徽标与紧凑可点击行上下留白。 */
+        val xxxs: Dp = 1.dp
         val xxs: Dp = 2.dp
         /** 3dp 密集堆叠：设置行内标题与副标题之间的细间距。来源：settings 4 个文件的 spacedBy。 */
         val dense: Dp = 3.dp
@@ -199,7 +203,7 @@ object MaodouDesign {
         val hairlineBorder: Dp = 0.75.dp
         /** 1dp 气泡描边：非本人媒体/语音/文件气泡。来源：ui/component 消息气泡 3 处。 */
         val bubbleBorder: Dp = 1.dp
-        /** 2dp 指示器描边：气泡内进度圈与脉冲圈。来源：语音气泡 1 处 + 媒体图片气泡 1 处。 */
+        /** 2dp 指示器描边：进度圈与脉冲圈。来源：气泡及聊天/联系人加载态指示器。 */
         val actionIndicator: Dp = 2.dp
         /** 3dp 操作进度描边：语音与媒体气泡的下载/播放进度圈。来源：语音气泡 2 处 + 图片/视频气泡 3 处。 */
         val actionProgress: Dp = 3.dp
@@ -407,6 +411,13 @@ object MaodouDesign {
         val card: Dp = 2.dp
         val floating: Dp = 6.dp
         val dialog: Dp = 12.dp
+    }
+
+    object Glass {
+        /** 0dp 无折射透镜：默认关闭液态玻璃边缘透镜。 */
+        val lensNone: Dp = 0.dp
+        /** 12dp 悬浮菜单模糊半径：主导航快捷菜单液态玻璃模糊基线。 */
+        val blurMenu: Dp = 12.dp
     }
 
     object Motion {

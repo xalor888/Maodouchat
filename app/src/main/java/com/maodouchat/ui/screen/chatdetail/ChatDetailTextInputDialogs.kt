@@ -157,7 +157,7 @@ internal fun GifSearchDialog(
                     when {
                         loading -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                                 Text(
                                     text = stringResource(R.string.gif_search_loading),

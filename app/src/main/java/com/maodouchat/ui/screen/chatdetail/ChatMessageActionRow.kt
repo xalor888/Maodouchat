@@ -67,7 +67,7 @@ internal fun MessageActionRow(
                 CircularProgressIndicator(
                     progress = { readProgress },
                     modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                    strokeWidth = MaodouDesign.Elevation.card,
+                    strokeWidth = MaodouDesign.Stroke.actionIndicator,
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

@@ -55,7 +55,7 @@ internal fun ContactsQuickActionsGrid(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Elevation.floating),
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.tight),
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.smallGap)
     ) {
         Row(

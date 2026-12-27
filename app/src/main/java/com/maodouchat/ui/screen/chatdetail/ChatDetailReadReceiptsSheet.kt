@@ -178,7 +178,7 @@ internal fun ChatDetailReadReceiptsSheet(
                 }
                 if (isLoading) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                         Text(stringResource(R.string.chat_loading), color = MaterialTheme.colorScheme.secondary)
                     }

@@ -166,7 +166,7 @@ internal fun DisappearingMessagesDialog(
                         modifier = Modifier
                             .padding(top = MaodouDesign.Spacing.xs)
                             .size(MaodouDesign.Size.iconSmall),
-                        strokeWidth = MaodouDesign.Elevation.card,
+                        strokeWidth = MaodouDesign.Stroke.actionIndicator,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }

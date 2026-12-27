@@ -54,7 +54,7 @@ fun GroupAnnouncementCard(
             .clickable(enabled = canToggle) { expanded = !expanded },
         shape = MaodouDesign.DesignShapes.control,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(MaodouDesign.Elevation.subtle, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        border = BorderStroke(MaodouDesign.Stroke.thin, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(defaultElevation = MaodouDesign.Elevation.none)
     ) {
         Column(

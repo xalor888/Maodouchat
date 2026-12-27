@@ -210,7 +210,7 @@ internal fun CommentsDialog(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(4.dp))
                                                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                                        .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
+                                                        .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xxxs)
                                                 ) {
                                                     Text(
                                                         stringResource(R.string.explore_comment_author_badge),
@@ -237,7 +237,7 @@ internal fun CommentsDialog(
                                                                 }
                                                             }
                                                         }
-                                                        .padding(vertical = MaodouDesign.Elevation.subtle)
+                                                        .padding(vertical = MaodouDesign.Spacing.xxxs)
                                                 )
                                             }
                                         }

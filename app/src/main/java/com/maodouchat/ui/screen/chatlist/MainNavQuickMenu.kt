@@ -131,7 +131,7 @@ internal fun TabQuickMenuOverlay(
                     backdrop = backdrop,
                     shape = shape,
                     tint = overlay,
-        blurRadius = MaodouDesign.Elevation.dialog * glassBlur,
+        blurRadius = MaodouDesign.Glass.blurMenu * glassBlur,
                 )
             } else {
                 Modifier

@@ -79,7 +79,7 @@ AnimatedVisibility(
     ) {
         when (aiStatusStripMode(isAiReplyStreaming, isAiWorking, aiSuggestions)) {
             AiStatusStripMode.STREAMING -> {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 if (aiSuggestions.isEmpty()) {
                     Text(
@@ -108,7 +108,7 @@ AnimatedVisibility(
                 }
             }
             AiStatusStripMode.WORKING -> {
-            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+            CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
             Text(stringResource(R.string.chat_ai_working), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             }

@@ -26,6 +26,6 @@ internal data class BubbleVerticalPadding(val top: Dp, val bottom: Dp)
 
 internal fun bubbleVerticalPaddingFor(groupPosition: BubbleGroupPosition): BubbleVerticalPadding =
     BubbleVerticalPadding(
-        top = if (groupPosition.isFirstInGroup) MaodouDesign.Spacing.xxs else MaodouDesign.Elevation.none,
-        bottom = if (groupPosition.isLastInGroup) MaodouDesign.Spacing.xxs else MaodouDesign.Elevation.none,
+        top = if (groupPosition.isFirstInGroup) MaodouDesign.Spacing.xxs else MaodouDesign.Spacing.none,
+        bottom = if (groupPosition.isLastInGroup) MaodouDesign.Spacing.xxs else MaodouDesign.Spacing.none,
     )

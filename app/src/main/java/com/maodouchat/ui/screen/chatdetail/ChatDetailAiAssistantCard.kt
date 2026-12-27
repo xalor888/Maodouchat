@@ -196,7 +196,7 @@ internal fun GroupAiAssistantDialog(
                         when {
                             isSavingTasks -> CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = MaodouDesign.Elevation.card,
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             tasksSaved -> {

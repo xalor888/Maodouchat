@@ -208,7 +208,7 @@ internal fun ChannelCommentsSheet(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = MaodouDesign.Elevation.card,
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -371,7 +371,7 @@ internal fun ChannelCommentsSheet(
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = MaodouDesign.Elevation.card,
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         } else {
@@ -396,7 +396,7 @@ internal fun ChannelCommentsSheet(
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = MaodouDesign.Elevation.card,
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         } else {
@@ -512,7 +512,7 @@ private fun ChannelCommentRow(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                                strokeWidth = MaodouDesign.Elevation.card,
+                                strokeWidth = MaodouDesign.Stroke.actionIndicator,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -600,7 +600,7 @@ private fun ChannelCommentsFooter(
             isLoadingMore -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                    strokeWidth = MaodouDesign.Elevation.card,
+                    strokeWidth = MaodouDesign.Stroke.actionIndicator,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }

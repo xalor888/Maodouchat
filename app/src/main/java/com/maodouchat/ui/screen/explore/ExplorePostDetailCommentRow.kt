@@ -98,7 +98,7 @@ internal fun PostDetailCommentRow(
                         modifier = Modifier
         .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Elevation.subtle)
+                            .padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.xxxs)
                     ) {
                         Text(
                             stringResource(R.string.explore_comment_author_badge),
@@ -119,7 +119,7 @@ internal fun PostDetailCommentRow(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .clickable(enabled = parentIndex >= 0) { onJumpToParent(parentIndex) }
-                            .padding(vertical = MaodouDesign.Elevation.subtle)
+                            .padding(vertical = MaodouDesign.Spacing.xxxs)
                     )
                 }
             }

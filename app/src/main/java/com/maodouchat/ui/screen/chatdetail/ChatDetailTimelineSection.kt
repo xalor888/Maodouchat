@@ -253,7 +253,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         reverseLayout = true,
         modifier = Modifier.fillMaxSize().padding(horizontal = MaodouDesign.Spacing.md),
         // Murexide：组内 0dp、跨组 4dp（上下各 2dp），由 ChatMessageRow 自己持有。
-        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
+        verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.none)
     ) {
     itemsIndexed(
         reversedChatItems,

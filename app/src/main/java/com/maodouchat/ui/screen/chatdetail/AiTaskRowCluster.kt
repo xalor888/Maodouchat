@@ -173,7 +173,7 @@ internal fun AiTaskRow(
         }
         if (isMutating) {
             Box(modifier = Modifier.size(if (task.dueAt != null) MaodouDesign.Size.taskIcon else MaodouDesign.Size.controlTile), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
             }
         } else {
             Row {

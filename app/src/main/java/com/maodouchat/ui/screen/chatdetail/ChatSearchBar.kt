@@ -112,7 +112,7 @@ internal fun ChatSearchBar(
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
                 if (isSemanticSearching) {
                     Box(modifier = Modifier.size(MaodouDesign.Size.controlTile), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                        CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                     }
                 } else {
                     val canSearch = query.isNotBlank() && semanticCandidateCount > 0

@@ -169,7 +169,7 @@ fun GroupEditScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.none)
                 ) {
                     item(key = "edit_avatar", contentType = "edit_avatar") {
                         GroupEditAvatar(
@@ -339,7 +339,7 @@ fun GroupEditAvatar(
             when {
                 isUploadingAvatar -> CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = MaodouDesign.Elevation.card,
+                    strokeWidth = MaodouDesign.Stroke.actionIndicator,
         modifier = Modifier.size(MaodouDesign.Size.actionButton)
                 )
                 canChangeAvatar -> Icon(

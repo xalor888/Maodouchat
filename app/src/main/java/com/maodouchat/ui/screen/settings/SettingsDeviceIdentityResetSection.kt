@@ -116,7 +116,7 @@ private fun SettingsDeviceIdentityResetDialog(onDismiss: () -> Unit) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(MaodouDesign.Size.iconSmall),
-                        strokeWidth = MaodouDesign.Elevation.card,
+                        strokeWidth = MaodouDesign.Stroke.emphasis,
                         color = MaterialTheme.colorScheme.onError,
                     )
                 } else {

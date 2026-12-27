@@ -134,7 +134,7 @@ fun GroupDetailScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Elevation.none)
+                    verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.none)
                 ) {
                     item(key = "group_overview", contentType = "group_overview") {
                         GroupDetailOverview(

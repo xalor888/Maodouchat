@@ -390,7 +390,7 @@ internal fun TextBubble(
             androidx.compose.material3.TextButton(
                 onClick = { onReply(message) },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = MaodouDesign.Spacing.xs),
-                modifier = Modifier.padding(start = if (isOwnMessage) MaodouDesign.Elevation.none else MaodouDesign.Size.composerButton)
+                modifier = Modifier.padding(start = if (isOwnMessage) MaodouDesign.Spacing.none else MaodouDesign.Size.composerButton)
             ) {
                 Text(
                     stringResource(R.string.message_reply),

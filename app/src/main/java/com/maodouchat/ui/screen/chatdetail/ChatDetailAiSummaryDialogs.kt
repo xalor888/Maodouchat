@@ -200,7 +200,7 @@ internal fun AiSummaryHistoryDialog(
                     modifier = Modifier.fillMaxWidth().height(MaodouDesign.Size.floatingBottomBarClearance),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = MaterialTheme.colorScheme.primary)
                 }
                 summaries.isEmpty() -> Text(
                     stringResource(R.string.chat_ai_summary_history_empty),

@@ -34,6 +34,7 @@ class BubbleTokenLiteralRatchetTest {
         // 保留项：语音气泡 28dp 波形容器高、20dp 进度条高、8dp 未读点；
         // 240dp 语音容器宽已收进 MaodouDesign.Size.voiceBubbleWidth（2026-12-07 本轮）。
         // 2026-12-15：TextMessageBubble 条件缩进的 0dp 改用 MaodouDesign.Elevation.none（4 → 3）。
+        // 第十三轮：TextMessageBubble 条件缩进改用 MaodouDesign.Spacing.none，计数保持 3。
         assertEquals(3, literalCount, "bubble 硬编码 dp 只许下调：实际=$literalCount，棘轮=3")
     }
 }
