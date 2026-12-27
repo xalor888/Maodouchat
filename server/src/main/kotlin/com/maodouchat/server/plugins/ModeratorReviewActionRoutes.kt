@@ -99,6 +99,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
             }
             val commentsChangedAudience = commentPostIdForBroadcast?.let { postRepo.getPostBroadcastAudience(it) }
             var deletedModeration: com.maodouchat.server.messaging.v2.MessagingV2ModerationDeleteResult? = null
+            var deletedPostImagesFor: Pair<String, List<String>>? = null
             var broadcastPostDeletionFor: Pair<String, PostBroadcastAudience>? = null
             var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
             when (
@@ -124,14 +125,18 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                     }
                                 }
                                 "POST" -> {
-                                    val deleted = postRepo.deletePostForModeration(pending.targetId)
-                                    if (deleted && postDeleteAudience != null) {
-                                        broadcastPostDeletionFor = pending.targetId to postDeleteAudience
+                                    val claimedImages = postRepo.deletePostForModerationInTx(pending.targetId)
+                                    val deleted = claimedImages != null
+                                    if (claimedImages != null) {
+                                        deletedPostImagesFor = pending.targetId to claimedImages
+                                        if (postDeleteAudience != null) {
+                                            broadcastPostDeletionFor = pending.targetId to postDeleteAudience
+                                        }
                                     }
                                     deleted
                                 }
                                 "COMMENT" -> {
-                                    val deleted = postRepo.deleteCommentForModeration(pending.targetId)
+                                    val deleted = postRepo.deleteCommentForModerationInTx(pending.targetId)
                                     if (deleted && commentPostIdForBroadcast != null && commentsChangedAudience != null) {
                                         broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
                                     }
@@ -172,6 +177,9 @@ internal fun Route.configureModeratorReviewActionRoutes(
                     val report = mark.report
                     when (action) {
                         "DELETE_CONTENT" -> {
+                            deletedPostImagesFor?.let { (postId, filenames) ->
+                                postRepo.cleanupDeletedPostImages(postId, filenames)
+                            }
                             broadcastPostDeletionFor?.let { (postId, audience) ->
                                 broadcastPostDeleted(postId, audience)
                             }

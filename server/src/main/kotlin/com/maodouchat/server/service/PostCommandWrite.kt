@@ -3,25 +3,26 @@ package com.maodouchat.server.service
 import com.maodouchat.server.db.PostImageClaims
 import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.PostResponse
 import com.maodouchat.server.repository.PostJson
 import com.maodouchat.server.repository.VisibilityPolicy
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.util.UUID
 
 // 动态写命令：创建（含图片占用声明）与更新。
 
-internal fun PostCommandService.createPost(authorId: String, content: String, imageUrls: List<String>, visibility: String): PostResponse {
-    val created = synchronized(imageClaimLock) {
+internal suspend fun PostCommandService.createPost(authorId: String, content: String, imageUrls: List<String>, visibility: String): PostResponse {
+    val created = imageClaimMutex.withLock {
         val filenames = imageUrls.map { it.substringAfterLast('/') }
-        val created = transaction {
+        val created = serverTransaction {
             val author = Users.selectAll().where { Users.id eq authorId }.forUpdate().limit(1).firstOrNull()
             require(author != null && author[Users.deletedAt] == null) { "账号已注销" }
             require(imageUrls.all { FileStorageService.isOwnedPostImageUrl(it, authorId) }) {
@@ -64,11 +65,11 @@ internal fun PostCommandService.createPost(authorId: String, content: String, im
     return created
 }
 
-internal fun PostCommandService.updatePost(postId: String, requesterId: String, content: String, visibility: String?): PostResponse? {
-    return transaction {
+internal suspend fun PostCommandService.updatePost(postId: String, requesterId: String, content: String, visibility: String?): PostResponse? {
+    return serverTransaction {
         val post = Posts.selectAll().where { Posts.id eq postId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (post[Posts.authorId] != requesterId) return@transaction null
+            ?: return@serverTransaction null
+        if (post[Posts.authorId] != requesterId) return@serverTransaction null
         val now = System.currentTimeMillis()
         val updated = Posts.update({
             (Posts.id eq postId) and (Posts.authorId eq requesterId)
@@ -77,7 +78,7 @@ internal fun PostCommandService.updatePost(postId: String, requesterId: String, 
             if (visibility != null) it[Posts.visibility] = VisibilityPolicy.normalize(visibility)
             it[Posts.editedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         feedQueryService.getPostByIdInTx(postId, requesterId)
     }
 }
@@ -103,9 +104,9 @@ internal fun PostCommandService.isImageFilenameClaimedInTx(filename: String): Bo
         } != null
 }
 
-internal fun PostCommandService.trimImageMetaIfNeeded() {
+internal suspend fun PostCommandService.trimImageMetaIfNeeded() {
     if (imageFilenameToPostId.size <= MAX_IMAGE_META_SIZE) return
-    val existingPostIds = transaction {
+    val existingPostIds = serverTransaction {
         Posts.select(Posts.id).map { it[Posts.id] }.toSet()
     }
     imageFilenameToPostId.entries.removeIf { it.value !in existingPostIds }

@@ -5,6 +5,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.resolveFile
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -18,7 +19,7 @@ import kotlin.test.assertFailsWith
 class PostImageClaimTest {
 
     @Test
-    fun `post image claim survives repository instance restart`() {
+    fun `post image claim survives repository instance restart`(): Unit = runBlocking {
         val storageDir = Files.createTempDirectory("maodou-post-claims").toFile()
         System.setProperty("STORAGE_DIR", storageDir.absolutePath)
         val dbUrl =

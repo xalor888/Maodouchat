@@ -4,6 +4,7 @@ import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.PostRepository
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -16,7 +17,7 @@ import kotlin.test.assertFailsWith
 class PostImageLegacyClaimTest {
 
     @Test
-    fun `legacy post without claim row still blocks image reuse`() {
+    fun `legacy post without claim row still blocks image reuse`(): Unit = runBlocking {
         val storageDir = Files.createTempDirectory("maodou-legacy-post-claims").toFile()
         System.setProperty("STORAGE_DIR", storageDir.absolutePath)
         val dbUrl =

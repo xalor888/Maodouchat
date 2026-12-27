@@ -83,6 +83,7 @@ post("/reports/{reportId}/action") {
         null
     }
     var broadcastPostDeletedFor: Pair<String, PostBroadcastAudience>? = null
+    var deletedPostImagesFor: Pair<String, List<String>>? = null
     when (
         val mark = reportRepo.executeActionAfterBusinessSuccess(
             reportId = reportId,
@@ -94,14 +95,18 @@ post("/reports/{reportId}/action") {
                     "NO_ACTION" -> true
                     "DELETE_CONTENT" -> when (pending.targetType) {
                         "POST" -> {
-                            val deleted = postRepo.deletePostForModeration(pending.targetId)
-                            if (deleted && postDeleteAudience != null) {
-                                broadcastPostDeletedFor = pending.targetId to postDeleteAudience
+                            val claimedImages = postRepo.deletePostForModerationInTx(pending.targetId)
+                            val deleted = claimedImages != null
+                            if (claimedImages != null) {
+                                deletedPostImagesFor = pending.targetId to claimedImages
+                                if (postDeleteAudience != null) {
+                                    broadcastPostDeletedFor = pending.targetId to postDeleteAudience
+                                }
                             }
                             deleted
                         }
                         "COMMENT" -> {
-                            val deleted = postRepo.deleteCommentForModeration(pending.targetId)
+                            val deleted = postRepo.deleteCommentForModerationInTx(pending.targetId)
                             if (deleted && commentPostIdForBroadcast != null && commentsChangedAudience != null) {
                                 broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
                             }
@@ -139,6 +144,9 @@ post("/reports/{reportId}/action") {
         is ExecuteActionResult.BusinessActionFailed ->
             return@post call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("处置执行失败，请稍后重试"))
         is ExecuteActionResult.Completed -> {
+            deletedPostImagesFor?.let { (postId, filenames) ->
+                postRepo.cleanupDeletedPostImages(postId, filenames)
+            }
             broadcastPostDeletedFor?.let { (postId, audience) ->
                 broadcastPostDeleted(postId, audience)
             }

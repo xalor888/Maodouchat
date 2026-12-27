@@ -6,63 +6,67 @@ import com.maodouchat.server.db.PostImageClaims
 import com.maodouchat.server.db.PostLikes
 import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.repository.PostJson
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 // 动态删除命令：用户自删、审核删除、按作者清删 + 行级清理。
 
-internal fun PostCommandService.deletePost(postId: String, requesterId: String): Boolean {
-    return synchronized(imageClaimLock) {
-        val claimed = transaction {
+internal suspend fun PostCommandService.deletePost(postId: String, requesterId: String): Boolean {
+    return imageClaimMutex.withLock {
+        val claimed = serverTransaction {
             Users.selectAll().where { Users.id eq requesterId }.forUpdate().firstOrNull()
-                ?: return@transaction null
+                ?: return@serverTransaction null
             val post = Posts.selectAll().where { Posts.id eq postId }.forUpdate().firstOrNull()
-                ?: return@transaction null
-            if (post[Posts.authorId] != requesterId) return@transaction null
+                ?: return@serverTransaction null
+            if (post[Posts.authorId] != requesterId) return@serverTransaction null
             val claimed = PostJson.decodeImageUrls(post[Posts.imageUrls]).map { it.substringAfterLast('/') }
-            if (!deletePostRow(postId)) return@transaction null
+            if (!deletePostRow(postId)) return@serverTransaction null
             claimed
-        } ?: return@synchronized false
-        cleanupDeletedPostImages(postId, claimed)
+        } ?: return@withLock false
+        cleanupDeletedPostImagesLocked(postId, claimed)
         true
     }
 }
 
-internal fun PostCommandService.deletePostForModeration(postId: String): Boolean {
-    return synchronized(imageClaimLock) {
-        val authorId = transaction {
-            Posts.select(Posts.authorId).where { Posts.id eq postId }.firstOrNull()?.get(Posts.authorId)
-        } ?: return@synchronized false
-        val claimed = transaction {
-            Users.selectAll().where { Users.id eq authorId }.forUpdate().firstOrNull()
-                ?: return@transaction null
-            val post = Posts.selectAll().where { Posts.id eq postId }.forUpdate().firstOrNull()
-                ?: return@transaction null
-            if (post[Posts.authorId] != authorId) return@transaction null
-            val claimed = PostJson.decodeImageUrls(post[Posts.imageUrls]).map { it.substringAfterLast('/') }
-            if (!deletePostRow(postId)) return@transaction null
-            claimed
-        } ?: return@synchronized false
-        cleanupDeletedPostImages(postId, claimed)
+internal fun PostCommandService.deletePostForModerationInTx(postId: String): List<String>? {
+    val authorId = Posts.select(Posts.authorId).where { Posts.id eq postId }.firstOrNull()?.get(Posts.authorId)
+        ?: return null
+    Users.selectAll().where { Users.id eq authorId }.forUpdate().firstOrNull()
+        ?: return null
+    val post = Posts.selectAll().where { Posts.id eq postId }.forUpdate().firstOrNull()
+        ?: return null
+    if (post[Posts.authorId] != authorId) return null
+    val claimed = PostJson.decodeImageUrls(post[Posts.imageUrls]).map { it.substringAfterLast('/') }
+    if (!deletePostRow(postId)) return null
+    return claimed
+}
+
+internal suspend fun PostCommandService.deletePostForModeration(postId: String): Boolean {
+    return imageClaimMutex.withLock {
+        val claimed = serverTransaction {
+            deletePostForModerationInTx(postId)
+        } ?: return@withLock false
+        cleanupDeletedPostImagesLocked(postId, claimed)
         true
     }
 }
 
-internal fun PostCommandService.deleteAllPostsForAuthor(authorId: String): Int = synchronized(imageClaimLock) {
-    val deletedPosts = transaction {
+internal suspend fun PostCommandService.deleteAllPostsForAuthor(authorId: String): Int = imageClaimMutex.withLock {
+    val deletedPosts = serverTransaction {
         Users.selectAll().where { Users.id eq authorId }.forUpdate().firstOrNull()
-            ?: return@transaction emptyList()
+            ?: return@serverTransaction emptyList()
         val posts = Posts.selectAll().where { Posts.authorId eq authorId }.forUpdate().map { row ->
             row[Posts.id] to PostJson.decodeImageUrls(row[Posts.imageUrls]).map { it.substringAfterLast('/') }
         }
         posts.filter { (postId, _) -> deletePostRow(postId) }
     }
-    deletedPosts.forEach { (postId, filenames) -> cleanupDeletedPostImages(postId, filenames) }
+    deletedPosts.forEach { (postId, filenames) -> cleanupDeletedPostImagesLocked(postId, filenames) }
     deletedPosts.size
 }
 
@@ -85,7 +89,13 @@ internal fun PostCommandService.deletePostRow(postId: String): Boolean {
     return Posts.deleteWhere { Posts.id eq postId } > 0
 }
 
-internal fun PostCommandService.cleanupDeletedPostImages(postId: String, filenames: List<String>) {
+internal suspend fun PostCommandService.cleanupDeletedPostImages(postId: String, filenames: List<String>) {
+    imageClaimMutex.withLock {
+        cleanupDeletedPostImagesLocked(postId, filenames)
+    }
+}
+
+internal suspend fun PostCommandService.cleanupDeletedPostImagesLocked(postId: String, filenames: List<String>) {
     filenames.filter { it.startsWith("post_") }.forEach { filename ->
         imageFilenameToPostId.remove(filename, postId)
         // 历史多实例竞态可能留下重复引用；只在最后一个引用消失后删物理文件。

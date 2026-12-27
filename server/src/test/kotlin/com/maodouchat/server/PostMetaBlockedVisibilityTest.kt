@@ -124,10 +124,12 @@ class PostMetaBlockedVisibilityTest {
             assertEquals(false, mismatchedLike.second)
             assertEquals(-1, PostRepository().unlikeComment("post_2", "comment_2", "u1"))
         }
-        assertFalse(PostRepository().deleteCommentForUser("post_2", "comment_3", "u3"))
-        assertNotNull(runBlocking { PostRepository().getComment("comment_3", "u1") })
+        runBlocking {
+            assertFalse(PostRepository().deleteCommentForUser("post_2", "comment_3", "u3"))
+            assertNotNull(PostRepository().getComment("comment_3", "u1"))
 
-        assertTrue(PostRepository().deleteCommentForModeration("comment_2"))
-        assertEquals(null, runBlocking { PostRepository().getComment("comment_3", "u1")?.parentId })
+            assertTrue(PostRepository().deleteCommentForModeration("comment_2"))
+            assertEquals(null, PostRepository().getComment("comment_3", "u1")?.parentId)
+        }
     }
 }
