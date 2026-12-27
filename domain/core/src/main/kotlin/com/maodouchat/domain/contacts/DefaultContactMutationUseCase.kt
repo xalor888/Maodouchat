@@ -44,10 +44,44 @@ class DefaultContactMutationUseCase(
         }
     }
 
-    override suspend fun removeFriend(userId: String): Result<Unit> {
+    override suspend fun removeFriend(userId: String): Result<Unit> =
+        executeRemoteMutation(
+            userId = userId,
+            blankMessage = "User ID cannot be blank",
+            actionName = "remove friend",
+            apiCall = removeFriendApi,
+            onSuccess = onFriendRemoved,
+        )
+
+    override suspend fun blockUser(userId: String): Result<Unit> =
+        executeRemoteMutation(
+            userId = userId,
+            blankMessage = "Target user ID cannot be blank",
+            actionName = "block user",
+            selfTargetMessage = "Cannot block yourself",
+            apiCall = blockUserApi,
+            onSuccess = onUserBlocked,
+        )
+
+    override suspend fun unblockUser(userId: String): Result<Unit> =
+        executeRemoteMutation(
+            userId = userId,
+            blankMessage = "Target user ID cannot be blank",
+            actionName = "unblock user",
+            apiCall = unblockUserApi,
+        )
+
+    private suspend fun executeRemoteMutation(
+        userId: String,
+        blankMessage: String,
+        actionName: String,
+        selfTargetMessage: String? = null,
+        apiCall: suspend (token: String, targetUserId: String) -> Result<Unit>,
+        onSuccess: suspend (ownerUserId: String, targetUserId: String) -> Unit = { _, _ -> },
+    ): Result<Unit> {
         val targetId = userId.trim()
         if (targetId.isBlank()) {
-            return Result.failure(IllegalArgumentException("User ID cannot be blank"))
+            return Result.failure(IllegalArgumentException(blankMessage))
         }
 
         val (ownerUserId, token) = sessionProvider()
@@ -55,99 +89,31 @@ class DefaultContactMutationUseCase(
             return Result.failure(IllegalStateException("Session expired or user not logged in"))
         }
 
+        if (selfTargetMessage != null && targetId == ownerUserId) {
+            return Result.failure(IllegalArgumentException(selfTargetMessage))
+        }
+
         if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
         }
 
         return try {
-            val apiResult = removeFriendApi(token, targetId)
+            val apiResult = apiCall(token, targetId)
 
             // API 返回后、写好友缓存前复检实时会话（含登出清库）。
             if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during remove friend"))
+                return Result.failure(IllegalStateException("Account switched during $actionName"))
             }
 
             apiResult.fold(
                 onSuccess = {
-                    onFriendRemoved(ownerUserId, targetId)
+                    onSuccess(ownerUserId, targetId)
                     Result.success(Unit)
                 },
                 onFailure = { error ->
                     Result.failure(error)
                 }
             )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (t: Throwable) {
-            Result.failure(t)
-        }
-    }
-
-    override suspend fun blockUser(userId: String): Result<Unit> {
-        val targetId = userId.trim()
-        if (targetId.isBlank()) {
-            return Result.failure(IllegalArgumentException("Target user ID cannot be blank"))
-        }
-
-        val (ownerUserId, token) = sessionProvider()
-        if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-            return Result.failure(IllegalStateException("Session expired or user not logged in"))
-        }
-
-        if (targetId == ownerUserId) {
-            return Result.failure(IllegalArgumentException("Cannot block yourself"))
-        }
-
-        if (!sessionGate.sessionMayContinue(ownerUserId)) {
-            return Result.failure(IllegalStateException("Session validation failed"))
-        }
-
-        return try {
-            val apiResult = blockUserApi(token, targetId)
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during block user"))
-            }
-
-            apiResult.fold(
-                onSuccess = {
-                    onUserBlocked(ownerUserId, targetId)
-                    Result.success(Unit)
-                },
-                onFailure = { error ->
-                    Result.failure(error)
-                }
-            )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (t: Throwable) {
-            Result.failure(t)
-        }
-    }
-
-    override suspend fun unblockUser(userId: String): Result<Unit> {
-        val targetId = userId.trim()
-        if (targetId.isBlank()) {
-            return Result.failure(IllegalArgumentException("Target user ID cannot be blank"))
-        }
-
-        val (ownerUserId, token) = sessionProvider()
-        if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-            return Result.failure(IllegalStateException("Session expired or user not logged in"))
-        }
-
-        if (!sessionGate.sessionMayContinue(ownerUserId)) {
-            return Result.failure(IllegalStateException("Session validation failed"))
-        }
-
-        return try {
-            val apiResult = unblockUserApi(token, targetId)
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during unblock user"))
-            }
-
-            apiResult
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (t: Throwable) {

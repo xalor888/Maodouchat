@@ -40,20 +40,19 @@ internal object GroupPlayClassicDuel {
 
     fun formatBingo(board: List<String>, hostLabel: String): String {
         // 同 quiz 修复，先逐项 esc 再 join，避免格内 ^ 与连接符混淆
-        val cells = board.joinToString("^") { GroupPlayFieldEscape.esc(it.take(4)) }
+        val cells = GroupPlayFieldEscape.formatEscapedList(board, maxItemLength = 4)
         return "${GroupPlayPolicy.BINGO_PREFIX}$cells|${hostLabel} bingo board"
     }
 
     fun parseBingo(content: String): List<String>? {
         if (!content.startsWith(GroupPlayPolicy.BINGO_PREFIX)) return null
         val body = content.removePrefix(GroupPlayPolicy.BINGO_PREFIX).substringBefore('|')
-        val cells = body.split('^').filter { it.isNotBlank() }.map { GroupPlayFieldEscape.unesc(it) }
-        return cells.takeIf { it.isNotEmpty() }
+        return GroupPlayFieldEscape.parseEscapedList(body).takeIf { it.isNotEmpty() }
     }
 
     fun formatLottery(pool: List<String>, winner: String, hostLabel: String): String {
         // 同 quiz 修复，奖池可能含任意用户输入，必须先逐项 esc 再 join
-        val p = pool.joinToString("^") { GroupPlayFieldEscape.esc(it.take(24)) }.take(200)
+        val p = GroupPlayFieldEscape.formatEscapedList(pool, maxItemLength = 24).take(200)
         return "${GroupPlayPolicy.LOTTERY_PREFIX}${GroupPlayFieldEscape.esc(winner)}|$p|${hostLabel} lottery"
     }
 
@@ -62,7 +61,7 @@ internal object GroupPlayClassicDuel {
         val body = content.removePrefix(GroupPlayPolicy.LOTTERY_PREFIX)
         val winner = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
         val rest = body.substringAfter('|', "")
-        val pool = rest.substringBefore('|').split('^').filter { it.isNotBlank() }.map { GroupPlayFieldEscape.unesc(it) }
+        val pool = GroupPlayFieldEscape.parseEscapedList(rest.substringBefore('|'))
         if (winner.isBlank()) return null
         return winner to pool
     }
@@ -104,10 +103,8 @@ internal object GroupPlayClassicDuel {
         return "${GroupPlayPolicy.HOTPOTATO_PREFIX}$s|${hostLabel} hot potato — pass in ${s}s!"
     }
 
-    fun parseHotPotato(content: String): Int? {
-        if (!content.startsWith(GroupPlayPolicy.HOTPOTATO_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.HOTPOTATO_PREFIX).substringBefore('|')).toIntOrNull()
-    }
+    fun parseHotPotato(content: String): Int? =
+        GroupPlayFieldEscape.parseTaggedInt(GroupPlayPolicy.HOTPOTATO_PREFIX, content)
 
     fun formatCountdownRace(seconds: Int, hostLabel: String): String {
         val s = seconds.coerceIn(2, 30)

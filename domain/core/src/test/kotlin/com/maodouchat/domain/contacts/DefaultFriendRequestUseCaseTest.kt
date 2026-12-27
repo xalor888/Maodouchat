@@ -4,6 +4,7 @@ import com.maodouchat.core.model.FriendRequestDto
 import com.maodouchat.core.model.UserDto
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -328,5 +329,88 @@ class DefaultFriendRequestUseCaseTest {
         val result = useCase.acceptFriendRequest("req-purge")
         assertTrue("清库期间接受结果不得写回", result.isFailure)
         assertFalse("清库期间不得插入好友到用户表/好友缓存", friendAcceptedCalled.get())
+    }
+
+    @Test
+    fun rejectAndCancel_abortOnAccountSwitchWithoutSettling() = runBlocking {
+        var currentSession = "alice" to "token-alice"
+        val useCase = DefaultFriendRequestUseCase(
+            sessionProvider = { currentSession },
+            getIncomingRequestsApi = { _ -> error("unexpected getIncomingRequestsApi call") },
+            getOutgoingRequestsApi = { _ -> error("unexpected getOutgoingRequestsApi call") },
+            sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
+            acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
+            rejectFriendRequestApi = { _, _ ->
+                currentSession = "eve" to "token-eve"
+                Result.success(mockDto("req-r", "bob", "alice", status = "REJECTED"))
+            },
+            cancelFriendRequestApi = { _, _ ->
+                currentSession = "eve" to "token-eve"
+                Result.success(mockDto("req-c", "alice", "bob", status = "CANCELLED"))
+            },
+            sessionGate = { expected -> currentSession.first == expected },
+        )
+
+        val rejectResult = useCase.rejectFriendRequest("req-r")
+        assertTrue(rejectResult.isFailure)
+        assertEquals("Account switched during reject request", rejectResult.exceptionOrNull()?.message)
+
+        currentSession = "alice" to "token-alice"
+        val cancelResult = useCase.cancelFriendRequest("req-c")
+        assertTrue(cancelResult.isFailure)
+        assertEquals("Account switched during cancel request", cancelResult.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun acceptFriendRequest_propagatesCancellationAndReleasesLock() = runBlocking {
+        var attempts = 0
+        val useCase = DefaultFriendRequestUseCase(
+            sessionProvider = { "alice" to "token-alice" },
+            getIncomingRequestsApi = { _ -> error("unexpected getIncomingRequestsApi call") },
+            getOutgoingRequestsApi = { _ -> error("unexpected getOutgoingRequestsApi call") },
+            sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
+            acceptFriendRequestApi = { _, id ->
+                attempts++
+                if (attempts == 1) throw CancellationException("cancelled")
+                Result.success(mockDto(id, "bob", "alice", status = "ACCEPTED"))
+            },
+            rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
+            cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
+            sessionGate = { true },
+        )
+
+        var thrown: Throwable? = null
+        try {
+            useCase.acceptFriendRequest("req-cancel")
+        } catch (error: CancellationException) {
+            thrown = error
+        }
+        assertEquals("cancelled", thrown?.message)
+        assertTrue(useCase.acceptFriendRequest("req-cancel").isSuccess)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun loadRequests_abortsOnAccountSwitchMidFlight() = runBlocking {
+        var currentSession = "alice" to "token-alice"
+        val useCase = DefaultFriendRequestUseCase(
+            sessionProvider = { currentSession },
+            getIncomingRequestsApi = {
+                Result.success(listOf(mockDto("req-in", "bob", "alice")))
+            },
+            getOutgoingRequestsApi = {
+                currentSession = "eve" to "token-eve"
+                Result.success(listOf(mockDto("req-out", "alice", "charlie")))
+            },
+            sendFriendRequestApi = { _, _, _ -> error("unexpected sendFriendRequestApi call") },
+            acceptFriendRequestApi = { _, _ -> error("unexpected acceptFriendRequestApi call") },
+            rejectFriendRequestApi = { _, _ -> error("unexpected rejectFriendRequestApi call") },
+            cancelFriendRequestApi = { _, _ -> error("unexpected cancelFriendRequestApi call") },
+            sessionGate = { expected -> currentSession.first == expected },
+        )
+
+        val result = useCase.loadRequests()
+        assertTrue(result.isFailure)
+        assertEquals("Account switched during requests load", result.exceptionOrNull()?.message)
     }
 }

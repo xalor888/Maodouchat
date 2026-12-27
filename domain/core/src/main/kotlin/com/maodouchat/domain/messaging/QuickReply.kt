@@ -36,8 +36,8 @@ object QuickReplyPolicy {
     fun dedupeKey(ownerUserId: String, chatId: String, text: String): String {
         val digest = sha256Digest.get()
             .digest(text.toByteArray(Charsets.UTF_8))
-            .take(8)
-            .joinToString("") { "%02x".format(it) }
+            .copyOf(8)
+            .toHexString()
         return "$ownerUserId|$chatId|$digest"
     }
 

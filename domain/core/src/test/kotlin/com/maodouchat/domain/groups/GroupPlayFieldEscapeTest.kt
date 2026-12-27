@@ -41,4 +41,20 @@ class GroupPlayFieldEscapeTest {
         assertNull(GroupPlayFieldEscape.parseTaggedMode("OTHER:", formatted))
         assertNull(GroupPlayFieldEscape.parseTaggedMode("TAG:", GroupPlayFieldEscape.formatTaggedMode("TAG:", "   ", "Alice", "demo")))
     }
+
+    @Test
+    fun `parseTaggedInt parses valid ints and rejects non-numeric or wrong prefix`() {
+        assertEquals(42, GroupPlayFieldEscape.parseTaggedInt("NUM:", "NUM:42|Alice demo"))
+        assertNull(GroupPlayFieldEscape.parseTaggedInt("NUM:", "NUM:abc|Alice demo"))
+        assertNull(GroupPlayFieldEscape.parseTaggedInt("NUM:", "OTHER:42|Alice demo"))
+    }
+
+    @Test
+    fun `formatEscapedList and parseEscapedList preserve escaping caps and drop blanks`() {
+        val encoded = GroupPlayFieldEscape.formatEscapedList(listOf("a|1", "b^2", "123456"), maxItemLength = 4)
+        assertEquals("a\u00011^b\u00022^1234", encoded)
+        assertEquals(listOf("a|1", "b^2", "1234"), GroupPlayFieldEscape.parseEscapedList(encoded))
+        assertEquals(listOf("x|y", "z^w"), GroupPlayFieldEscape.parseEscapedList("x\u0001y^ ^z\u0002w^"))
+        assertEquals(emptyList(), GroupPlayFieldEscape.parseEscapedList("   ^  "))
+    }
 }

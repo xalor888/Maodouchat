@@ -44,16 +44,7 @@ class GroupDetailLoader(
         val loadOwnerUserId = ownerUserId()
         if (chatId().isBlank() || token().isBlank() || loadOwnerUserId.isBlank()) {
             // Default isLoading=true; never leave the spinner stuck when session/chat is missing.
-            updateState {
-                it.copy(
-                    isLoading = false,
-                    message = text(GroupDetailLoadMessage.SESSION_EXPIRED),
-                    feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                        GroupMutationAction.LOAD,
-                        IllegalStateException(text(GroupDetailLoadMessage.SESSION_EXPIRED))
-                    )
-                )
-            }
+            emitSessionExpired()
             return
         }
         loadJob = scope.launch {
@@ -65,16 +56,7 @@ class GroupDetailLoader(
             updateState { it.copy(isLoading = true, message = feedbackMessage, feedback = null) }
             try {
                 if (!sessionActive(loadOwnerUserId)) {
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            message = text(GroupDetailLoadMessage.SESSION_EXPIRED),
-                            feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                                GroupMutationAction.LOAD,
-                                IllegalStateException(text(GroupDetailLoadMessage.SESSION_EXPIRED))
-                            )
-                        )
-                    }
+                    emitSessionExpired()
                     return@launch
                 }
                 val loaded = withContext(ioDispatcher) {
@@ -145,15 +127,7 @@ class GroupDetailLoader(
                 }
                 loaded.fold(
                     onSuccess = { next ->
-                        if (generation != loadGeneration) return@fold
-                        if (ownerUserId().trim() != loadOwnerUserId) {
-                            updateState { it.copy(isLoading = false) }
-                            return@fold
-                        }
-                        if (!sessionActive(loadOwnerUserId)) {
-                            updateState { it.copy(isLoading = false) }
-                            return@fold
-                        }
+                        if (shouldAbortResult(generation, loadOwnerUserId)) return@fold
                         pendingRetrySet(null)
                         val successFeedback = feedbackMessage?.let {
                             GroupMutationFeedbackPolicy.success(GroupMutationAction.LOAD, it)
@@ -176,15 +150,7 @@ class GroupDetailLoader(
                         onAutoRedistribute(next)
                     },
                     onFailure = { error ->
-                        if (generation != loadGeneration) return@fold
-                        if (ownerUserId().trim() != loadOwnerUserId) {
-                            updateState { it.copy(isLoading = false) }
-                            return@fold
-                        }
-                        if (!sessionActive(loadOwnerUserId)) {
-                            updateState { it.copy(isLoading = false) }
-                            return@fold
-                        }
+                        if (shouldAbortResult(generation, loadOwnerUserId)) return@fold
                         val fb = GroupMutationFeedbackPolicy.fromThrowable(GroupMutationAction.LOAD, error)
                         pendingRetrySet { load() }
                         updateState {
@@ -204,6 +170,29 @@ class GroupDetailLoader(
                 }
                 throw error
             }
+        }
+    }
+
+    private fun shouldAbortResult(generation: Long, loadOwnerUserId: String): Boolean {
+        if (generation != loadGeneration) return true
+        if (ownerUserId().trim() != loadOwnerUserId || !sessionActive(loadOwnerUserId)) {
+            updateState { it.copy(isLoading = false) }
+            return true
+        }
+        return false
+    }
+
+    private fun emitSessionExpired() {
+        val message = text(GroupDetailLoadMessage.SESSION_EXPIRED)
+        updateState {
+            it.copy(
+                isLoading = false,
+                message = message,
+                feedback = GroupMutationFeedbackPolicy.fromThrowable(
+                    GroupMutationAction.LOAD,
+                    IllegalStateException(message),
+                ),
+            )
         }
     }
 }

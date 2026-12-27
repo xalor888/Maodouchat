@@ -144,13 +144,7 @@ object TextWatermarkKeyDistribution {
                 val startIdx = text.indexOf(START_SENTINEL, searchFrom)
                 if (startIdx < 0) return null
                 val dataStart = startIdx + START_SENTINEL.length
-                val limit = minOf(text.length, dataStart + MAX_ZWC_BITS)
-                var pos = dataStart
-                while (pos < limit) {
-                    val ch = text[pos]
-                    if (ch != TextWatermarkFormat.ZW_BIT_ZERO && ch != TextWatermarkFormat.ZW_BIT_ONE) break
-                    pos++
-                }
+                val pos = scanZeroWidthBitsEnd(text, dataStart)
                 val bitLen = pos - dataStart
                 if (bitLen in MIN_ZWC_BITS..MAX_ZWC_BITS &&
                     bitLen % TextWatermarkFormat.BITS_PER_BASE32_CHAR == 0 &&
@@ -185,13 +179,7 @@ object TextWatermarkKeyDistribution {
             }
             sb.append(text, cursor, startIdx)
             val dataStart = startIdx + START_SENTINEL.length
-            val limit = minOf(text.length, dataStart + MAX_ZWC_BITS)
-            var pos = dataStart
-            while (pos < limit) {
-                val ch = text[pos]
-                if (ch != TextWatermarkFormat.ZW_BIT_ZERO && ch != TextWatermarkFormat.ZW_BIT_ONE) break
-                pos++
-            }
+            val pos = scanZeroWidthBitsEnd(text, dataStart)
             val bitLen = pos - dataStart
             if (bitLen in 1..MAX_ZWC_BITS && text.startsWith(END_SENTINEL, pos)) {
                 cursor = pos + END_SENTINEL.length
@@ -201,6 +189,17 @@ object TextWatermarkKeyDistribution {
             }
         }
         return sb.toString()
+    }
+
+    private fun scanZeroWidthBitsEnd(text: String, dataStart: Int): Int {
+        val limit = minOf(text.length, dataStart + MAX_ZWC_BITS)
+        var pos = dataStart
+        while (pos < limit) {
+            val ch = text[pos]
+            if (ch != TextWatermarkFormat.ZW_BIT_ZERO && ch != TextWatermarkFormat.ZW_BIT_ONE) break
+            pos++
+        }
+        return pos
     }
 
     private fun decodeFrame(text: String, dataStart: Int, bitLen: Int): Distribution? {

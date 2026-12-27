@@ -269,4 +269,33 @@ class GroupPlayClassicCodecTest {
         assertEquals("topic", GroupPlayClassicDelegates.parseRapidFire(GroupPlayClassicDelegates.formatRapidFire("topic", "Alice")))
         assertEquals("hint", GroupPlayClassicDelegates.parsePasswordGame(GroupPlayClassicDelegates.formatPasswordGame("hint", "Alice")))
     }
+
+    @Test
+    fun `bingo lottery quiz and integer sprint codecs round-trip escaping and edge cases`() {
+        val bingo = GroupPlayClassicDuel.formatBingo(listOf("a|b", "c^d", "toolong"), "Alice")
+        assertEquals(listOf("a|b", "c^d", "tool"), GroupPlayClassicDuel.parseBingo(bingo))
+        assertNull(GroupPlayClassicDuel.parseBingo("${GroupPlayPolicy.BINGO_PREFIX}|Alice"))
+        assertNull(GroupPlayClassicDuel.parseBingo("WRONG:a^b|Alice"))
+
+        val lottery = GroupPlayClassicDuel.formatLottery(listOf("u|1", "u^2"), "win|ner", "Alice")
+        assertEquals("win|ner" to listOf("u|1", "u^2"), GroupPlayClassicDuel.parseLottery(lottery))
+        assertNull(GroupPlayClassicDuel.parseLottery("${GroupPlayPolicy.LOTTERY_PREFIX}   |u1|Alice"))
+        assertNull(GroupPlayClassicDuel.parseLottery("WRONG:win|u1|Alice"))
+
+        val quiz = GroupPlayClassicQuiz.formatQuiz("q|1", "a^2", listOf("o|1", "o^2"), "Alice")
+        assertEquals(Triple("q|1", "a^2", listOf("o|1", "o^2")), GroupPlayClassicQuiz.parseQuiz(quiz))
+        assertNull(GroupPlayClassicQuiz.parseQuiz("${GroupPlayPolicy.QUIZ_PREFIX}only|two"))
+
+        assertEquals(5, GroupPlayClassicDuel.parseHotPotato(GroupPlayClassicDuel.formatHotPotato(1, "Alice")))
+        assertEquals(30, GroupPlayClassicDuel.parseHotPotato(GroupPlayClassicDuel.formatHotPotato(99, "Alice")))
+        assertNull(GroupPlayClassicDuel.parseHotPotato("${GroupPlayPolicy.HOTPOTATO_PREFIX}oops|Alice"))
+
+        assertEquals(5, GroupPlayClassicSprint.parseCountdown(GroupPlayClassicSprint.formatCountdown(1, "Alice")))
+        assertEquals(600, GroupPlayClassicSprint.parseCountdown(GroupPlayClassicSprint.formatCountdown(999, "Alice")))
+        assertNull(GroupPlayClassicSprint.parseCountdown("WRONG:10|Alice"))
+
+        assertEquals(5, GroupPlayClassicSprint.parseSpeedChallenge(GroupPlayClassicSprint.formatSpeedChallenge(1, "Alice")))
+        assertEquals(60, GroupPlayClassicSprint.parseSpeedChallenge(GroupPlayClassicSprint.formatSpeedChallenge(99, "Alice")))
+        assertNull(GroupPlayClassicSprint.parseSpeedChallenge("${GroupPlayPolicy.SPEED_PREFIX}nope|Alice"))
+    }
 }

@@ -148,38 +148,25 @@ class ChatComposerSendController(
             }
             when (result) {
                 is OutgoingMessageResult.Staged -> {
-                    val shouldDecrement = sendFinished.compareAndSet(false, true)
-                    updateState { state ->
-                        finishInFlightSend(state, shouldDecrement) {
-                            it.copy(
-                                messages = it.messages.map { msg ->
-                                    if (msg.id == result.message.id) result.message else msg
-                                },
-                            )
-                        }
+                    completeInFlightSendOnce(sendFinished, updateState) {
+                        it.copy(messages = replaceMessage(it.messages, result.message))
                     }
                 }
                 is OutgoingMessageResult.Failed -> {
                     if (result.durableCommitCompleted) {
                         // durable 提交已成功：后置异常只记 convergence，气泡保持原状态，不能标红。
-                        val shouldDecrement = sendFinished.compareAndSet(false, true)
-                        updateState { state -> finishInFlightSend(state, shouldDecrement) }
+                        completeInFlightSendOnce(sendFinished, updateState)
                         logWarning(
                             "v2 text enqueue post-commit convergence warning: ${result.error.message}",
                             result.error,
                         )
                     } else {
-                        val warning = sendFailureMessage(result.error)
-                        val shouldDecrement = sendFinished.compareAndSet(false, true)
-                        updateState { state ->
-                            finishInFlightSend(state, shouldDecrement) {
-                                it.copy(
-                                    messages = it.messages.map { msg ->
-                                        if (msg.id == result.message.id) result.message else msg
-                                    },
-                                    groupEncryptionWarning = warning,
-                                )
-                            }
+                        val warning = classifySendFailure(result.error, sendFailureText)
+                        completeInFlightSendOnce(sendFinished, updateState) {
+                            it.copy(
+                                messages = replaceMessage(it.messages, result.message),
+                                groupEncryptionWarning = warning,
+                            )
                         }
                         logWarning(
                             "v2 text enqueue failed: ${result.error.message}",
@@ -189,27 +176,10 @@ class ChatComposerSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            val shouldDecrement = sendFinished.compareAndSet(false, true)
-            updateState { state -> finishInFlightSend(state, shouldDecrement) }
+            completeInFlightSendOnce(sendFinished, updateState)
             throw error
         }
     }
-
-    private fun finishInFlightSend(
-        state: ChatDetailUiState,
-        decrementPending: Boolean,
-        transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState {
-        val updated = transform(state)
-        return if (decrementPending) updated.endSend() else updated
-    }
-
-    /**
-     * 把异常映射成用户可理解的文案（种类在 domain，字符串资源在 app）。
-     * 原始 `throwable.message` 只进 [logWarning]，绝不直接展示。
-     */
-    private fun sendFailureMessage(error: Throwable): String =
-        sendFailureText(SendFailurePresenter.classify(error))
 
     /** 把守卫拒绝原因映射成用户可见文案（资源字符串只应出现在编排层）。 */
     private fun sendRejectMessage(reason: SendRejectReason): String = when (reason) {

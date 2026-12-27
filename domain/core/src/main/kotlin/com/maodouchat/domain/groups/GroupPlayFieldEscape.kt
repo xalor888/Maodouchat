@@ -27,6 +27,17 @@ object GroupPlayFieldEscape {
         return unesc(content.removePrefix(prefix).substringBefore('|')).ifBlank { null }
     }
 
+    internal fun parseTaggedInt(prefix: String, content: String): Int? {
+        if (!content.startsWith(prefix)) return null
+        return unesc(content.removePrefix(prefix).substringBefore('|')).toIntOrNull()
+    }
+
+    internal fun formatEscapedList(items: List<String>, maxItemLength: Int): String =
+        items.joinToString("^") { esc(it.take(maxItemLength)) }
+
+    internal fun parseEscapedList(body: String): List<String> =
+        body.split('^').filter { it.isNotBlank() }.map { unesc(it) }
+
     internal fun parseEscapedPair(
         prefix: String,
         content: String,

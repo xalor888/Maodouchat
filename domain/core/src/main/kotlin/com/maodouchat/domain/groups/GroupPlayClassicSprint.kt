@@ -9,20 +9,16 @@ internal object GroupPlayClassicSprint {
         return "${GroupPlayPolicy.COUNTDOWN_PREFIX}$s|${hostLabel} started ${s}s countdown"
     }
 
-    fun parseCountdown(content: String): Int? {
-        if (!content.startsWith(GroupPlayPolicy.COUNTDOWN_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.COUNTDOWN_PREFIX).substringBefore('|')).toIntOrNull()
-    }
+    fun parseCountdown(content: String): Int? =
+        GroupPlayFieldEscape.parseTaggedInt(GroupPlayPolicy.COUNTDOWN_PREFIX, content)
 
     fun formatSpeedChallenge(sec: Int, hostLabel: String): String {
         val s = sec.coerceIn(5, 60)
         return "${GroupPlayPolicy.SPEED_PREFIX}$s|${hostLabel} speed challenge — reply in ${s}s!"
     }
 
-    fun parseSpeedChallenge(content: String): Int? {
-        if (!content.startsWith(GroupPlayPolicy.SPEED_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPEED_PREFIX).substringBefore('|')).toIntOrNull()
-    }
+    fun parseSpeedChallenge(content: String): Int? =
+        GroupPlayFieldEscape.parseTaggedInt(GroupPlayPolicy.SPEED_PREFIX, content)
 
     fun formatRapidFire(topic: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.RAPID_FIRE_PREFIX, topic, hostLabel, "rapid-fire — name 5 in 20s!")

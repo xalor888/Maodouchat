@@ -115,31 +115,19 @@ class ChatInlineSendController(
             }
             when (result) {
                 is OutgoingMessageResult.Staged -> {
-                    val shouldDecrement = sendFinished.compareAndSet(false, true)
-                    updateState { state ->
-                        finishInFlightSend(state, shouldDecrement) {
-                            it.copy(
-                                messages = it.messages.map { msg ->
-                                    if (msg.id == result.message.id) result.message else msg
-                                },
-                            )
-                        }
+                    completeInFlightSendOnce(sendFinished, updateState) {
+                        it.copy(messages = replaceMessage(it.messages, result.message))
                     }
                     onMessageSent(result.message.chatId, preview, type.name)
                     completion.complete(true)
                 }
                 is OutgoingMessageResult.Failed -> {
-                    val warning = sendFailureMessage(result.error)
-                    val shouldDecrement = sendFinished.compareAndSet(false, true)
-                    updateState { state ->
-                        finishInFlightSend(state, shouldDecrement) {
-                            it.copy(
-                                messages = it.messages.map { msg ->
-                                    if (msg.id == result.message.id) result.message else msg
-                                },
-                                groupEncryptionWarning = warning,
-                            )
-                        }
+                    val warning = classifySendFailure(result.error, sendFailureText)
+                    completeInFlightSendOnce(sendFinished, updateState) {
+                        it.copy(
+                            messages = replaceMessage(it.messages, result.message),
+                            groupEncryptionWarning = warning,
+                        )
                     }
                     logWarning(
                         "v2 inline enqueue failed: ${result.error.message}",
@@ -149,25 +137,11 @@ class ChatInlineSendController(
                 }
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
-            val shouldDecrement = sendFinished.compareAndSet(false, true)
-            updateState { state -> finishInFlightSend(state, shouldDecrement) }
+            completeInFlightSendOnce(sendFinished, updateState)
             completion.cancel(error)
             throw error
         } finally {
             completions.remove(optimistic.id, completion)
         }
     }
-
-    private fun finishInFlightSend(
-        state: ChatDetailUiState,
-        decrementPending: Boolean,
-        transform: (ChatDetailUiState) -> ChatDetailUiState = { it },
-    ): ChatDetailUiState {
-        val updated = transform(state)
-        return if (decrementPending) updated.endSend() else updated
-    }
-
-    /** 异常 → 用户可理解文案；原始 message 只进日志。 */
-    private fun sendFailureMessage(error: Throwable): String =
-        sendFailureText(SendFailurePresenter.classify(error))
 }

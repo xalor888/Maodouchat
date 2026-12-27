@@ -237,16 +237,7 @@ class GroupMutationController(
     ) {
         if (currentState().isUpdating) return
         if (chatId().isBlank() || token().isBlank()) {
-            updateState {
-                it.copy(
-                    isUpdating = false,
-                    message = string(GroupMutationMessage.SESSION_EXPIRED),
-                    feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                        action,
-                        IllegalStateException(string(GroupMutationMessage.SESSION_EXPIRED))
-                    )
-                )
-            }
+            emitSessionExpired(action, isAvatar = false)
             return
         }
         val mutationOwnerUserId = ownerUserId()
@@ -254,16 +245,7 @@ class GroupMutationController(
             updateState { it.copy(isUpdating = true, message = null, feedback = null) }
             try {
                 if (!sessionActive(mutationOwnerUserId)) {
-                    updateState {
-                        it.copy(
-                            isUpdating = false,
-                            message = string(GroupMutationMessage.SESSION_EXPIRED),
-                            feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                                action,
-                                IllegalStateException(string(GroupMutationMessage.SESSION_EXPIRED))
-                            )
-                        )
-                    }
+                    emitSessionExpired(action, isAvatar = false)
                     return@launch
                 }
                 val result = withContext(ioDispatcher) {
@@ -326,16 +308,7 @@ class GroupMutationController(
     fun uploadGroupAvatar(uri: String) {
         if (!currentState().canManageGroup) return
         if (token().isBlank() || chatId().isBlank()) {
-            updateState {
-                it.copy(
-                    isUploadingAvatar = false,
-                    message = string(GroupMutationMessage.SESSION_EXPIRED),
-                    feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                        GroupMutationAction.AVATAR,
-                        IllegalStateException(string(GroupMutationMessage.SESSION_EXPIRED))
-                    )
-                )
-            }
+            emitSessionExpired(GroupMutationAction.AVATAR, isAvatar = true)
             return
         }
         val avatarOwnerUserId = ownerUserId()
@@ -343,16 +316,7 @@ class GroupMutationController(
             updateState { it.copy(isUploadingAvatar = true, message = null, feedback = null) }
             try {
                 if (!sessionActive(avatarOwnerUserId)) {
-                    updateState {
-                        it.copy(
-                            isUploadingAvatar = false,
-                            message = string(GroupMutationMessage.SESSION_EXPIRED),
-                            feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                                GroupMutationAction.AVATAR,
-                                IllegalStateException(string(GroupMutationMessage.SESSION_EXPIRED))
-                            )
-                        )
-                    }
+                    emitSessionExpired(GroupMutationAction.AVATAR, isAvatar = true)
                     return@launch
                 }
                 val base64 = withContext(ioDispatcher) {
@@ -373,21 +337,13 @@ class GroupMutationController(
                     return@launch
                 }
                 if (!sessionActive(avatarOwnerUserId)) {
-                    updateState {
-                        it.copy(
-                            isUploadingAvatar = false,
-                            message = string(GroupMutationMessage.SESSION_EXPIRED),
-                            feedback = GroupMutationFeedbackPolicy.fromThrowable(
-                                GroupMutationAction.AVATAR,
-                                IllegalStateException(string(GroupMutationMessage.SESSION_EXPIRED))
-                            )
-                        )
-                    }
+                    emitSessionExpired(GroupMutationAction.AVATAR, isAvatar = true)
                     return@launch
                 }
                 groupLifecycleService.uploadAvatar(chatId(), base64).fold(
                     onSuccess = { url ->
                         if (!sessionActive(avatarOwnerUserId)) {
+                            updateState { it.copy(isUploadingAvatar = false) }
                             return@fold
                         }
                         pendingRetrySet(null)
@@ -452,4 +408,16 @@ class GroupMutationController(
 
     private fun string(message: GroupMutationMessage, vararg args: Any): String =
         text(message, args)
+
+    private fun emitSessionExpired(action: GroupMutationAction, isAvatar: Boolean) {
+        val message = string(GroupMutationMessage.SESSION_EXPIRED)
+        val feedback = GroupMutationFeedbackPolicy.fromThrowable(action, IllegalStateException(message))
+        updateState {
+            if (isAvatar) {
+                it.copy(isUploadingAvatar = false, message = message, feedback = feedback)
+            } else {
+                it.copy(isUpdating = false, message = message, feedback = feedback)
+            }
+        }
+    }
 }

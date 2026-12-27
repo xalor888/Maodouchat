@@ -23,7 +23,7 @@ internal object GroupPlayClassicQuiz {
     fun formatQuiz(question: String, answer: String, options: List<String>, hostLabel: String): String {
         // 先逐项 esc 再 join，此前 join 后才 esc，选项内的 ^/| 与连接符
         // 一并被转义，解析端无法区分导致选项断裂（round-trip 破坏）
-        val opts = options.joinToString("^") { GroupPlayFieldEscape.esc(it.take(40)) }
+        val opts = GroupPlayFieldEscape.formatEscapedList(options, maxItemLength = 40)
         return "${GroupPlayPolicy.QUIZ_PREFIX}${GroupPlayFieldEscape.esc(question.take(120))}|${GroupPlayFieldEscape.esc(answer)}|${opts}|${hostLabel} quiz"
     }
 
@@ -36,7 +36,7 @@ internal object GroupPlayClassicQuiz {
         if (parts.size < 3) return null
         val q = GroupPlayFieldEscape.unesc(parts[0])
         val ans = GroupPlayFieldEscape.unesc(parts[1])
-        val opts = parts[2].split('^').filter { it.isNotBlank() }.map { GroupPlayFieldEscape.unesc(it) }
+        val opts = GroupPlayFieldEscape.parseEscapedList(parts[2])
         return Triple(q, ans, opts)
     }
 

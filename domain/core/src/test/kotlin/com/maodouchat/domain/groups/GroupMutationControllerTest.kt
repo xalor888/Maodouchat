@@ -452,4 +452,76 @@ class GroupMutationControllerTest {
         assertEquals("[MEMBER_LIMIT_NO_PERMISSION]", h.live.feedback?.detail)
         assertEquals("GROUP_PERMISSION_DENIED", h.live.feedback?.serverCode)
     }
+
+    @Test
+    fun `uploadGroupAvatar clears loading flag when session expires after upload succeeds`() = runTest(dispatcher) {
+        var active = true
+        val h = harness(
+            initial = GroupDetailUiState(myRole = "OWNER", groupAvatar = "old"),
+            sessionActive = { active },
+        )
+        h.service.uploadAvatarFn = { _, _ ->
+            active = false
+            Result.success("https://avatar/stale")
+        }
+
+        h.controller.uploadGroupAvatar("content://avatar")
+        awaitQuiescence()
+
+        assertFalse(h.live.isUploadingAvatar)
+        assertEquals("old", h.live.groupAvatar)
+        assertNull(h.committed)
+    }
+
+    @Test
+    fun `uploadGroupAvatar emits session expired feedback when token is blank`() = runTest(dispatcher) {
+        val h = harness(
+            initial = GroupDetailUiState(myRole = "OWNER"),
+            token = { "" },
+        )
+
+        h.controller.uploadGroupAvatar("content://avatar")
+        awaitQuiescence()
+
+        assertFalse(h.live.isUploadingAvatar)
+        assertEquals("[SESSION_EXPIRED]", h.live.message)
+        assertEquals(GroupMutationAction.AVATAR, h.live.feedback?.action)
+        assertTrue(h.encodeCalls.isEmpty())
+    }
+
+    @Test
+    fun `updateGroup clears loading flag without applying commit when session expires mid-flight`() = runTest(dispatcher) {
+        var active = true
+        val h = harness(
+            initial = GroupDetailUiState(myRole = "OWNER", groupName = "Old"),
+            sessionActive = { active },
+        )
+        h.service.updateGroupInfoFn = { _, _, _, _ ->
+            active = false
+            commit()
+        }
+
+        h.controller.renameGroup("New")
+        awaitQuiescence()
+
+        assertFalse(h.live.isUpdating)
+        assertEquals("Old", h.live.groupName)
+        assertNull(h.committed)
+    }
+
+    @Test
+    fun `updateGroup emits session expired feedback when session becomes inactive before call`() = runTest(dispatcher) {
+        val h = harness(
+            initial = GroupDetailUiState(myRole = "OWNER"),
+            sessionActive = { false },
+        )
+
+        h.controller.renameGroup("New")
+        awaitQuiescence()
+
+        assertFalse(h.live.isUpdating)
+        assertEquals("[SESSION_EXPIRED]", h.live.message)
+        assertEquals(GroupMutationAction.RENAME, h.live.feedback?.action)
+        assertTrue(h.service.calls.isEmpty())
+    }
 }

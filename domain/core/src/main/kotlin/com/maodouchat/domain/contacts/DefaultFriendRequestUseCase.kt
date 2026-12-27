@@ -33,10 +33,7 @@ class DefaultFriendRequestUseCase(
     private val cachedRequests = ConcurrentHashMap<String, FriendRequestItem>()
 
     override suspend fun loadRequests(): Result<FriendRequestsSnapshot> {
-        val (ownerUserId, token) = sessionProvider()
-        if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-            return Result.failure(IllegalStateException("Session expired or user not logged in"))
-        }
+        val (ownerUserId, token) = activeSession() ?: return sessionExpiredFailure()
 
         if (!sessionGate.sessionMayContinue(ownerUserId)) {
             return Result.failure(IllegalStateException("Session validation failed"))
@@ -56,44 +53,12 @@ class DefaultFriendRequestUseCase(
             }
 
             val incomingItems = (incomingResult.getOrNull() ?: emptyList())
-                .map { dto ->
-                    FriendRequestItem(
-                        id = dto.id,
-                        user = User(
-                            id = dto.fromUser.id,
-                            name = dto.fromUser.name,
-                            avatar = dto.fromUser.avatar,
-                            email = dto.fromUser.email,
-                            isOnline = dto.fromUser.isOnline,
-                            status = dto.fromUser.status,
-                            lastSeen = dto.fromUser.lastSeen
-                        ),
-                        message = dto.message,
-                        createdAt = dto.createdAt,
-                        outgoing = false
-                    )
-                }
+                .map { it.toFriendRequestItem(outgoing = false) }
                 .distinctBy { it.id }
                 .sortedByDescending { it.createdAt }
 
             val outgoingItems = (outgoingResult.getOrNull() ?: emptyList())
-                .map { dto ->
-                    FriendRequestItem(
-                        id = dto.id,
-                        user = User(
-                            id = dto.toUser.id,
-                            name = dto.toUser.name,
-                            avatar = dto.toUser.avatar,
-                            email = dto.toUser.email,
-                            isOnline = dto.toUser.isOnline,
-                            status = dto.toUser.status,
-                            lastSeen = dto.toUser.lastSeen
-                        ),
-                        message = dto.message,
-                        createdAt = dto.createdAt,
-                        outgoing = true
-                    )
-                }
+                .map { it.toFriendRequestItem(outgoing = true) }
                 .distinctBy { it.id }
                 .sortedByDescending { it.createdAt }
 
@@ -114,10 +79,7 @@ class DefaultFriendRequestUseCase(
             return Result.failure(IllegalArgumentException("Target user ID cannot be blank"))
         }
 
-        val (ownerUserId, token) = sessionProvider()
-        if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-            return Result.failure(IllegalStateException("Session expired or user not logged in"))
-        }
+        val (ownerUserId, token) = activeSession() ?: return sessionExpiredFailure()
 
         if (target == ownerUserId) {
             return Result.failure(IllegalArgumentException("Cannot send friend request to yourself"))
@@ -140,21 +102,7 @@ class DefaultFriendRequestUseCase(
 
             apiResult.fold(
                 onSuccess = { dto ->
-                    val item = FriendRequestItem(
-                        id = dto.id,
-                        user = User(
-                            id = dto.toUser.id,
-                            name = dto.toUser.name,
-                            avatar = dto.toUser.avatar,
-                            email = dto.toUser.email,
-                            isOnline = dto.toUser.isOnline,
-                            status = dto.toUser.status,
-                            lastSeen = dto.toUser.lastSeen
-                        ),
-                        message = dto.message,
-                        createdAt = dto.createdAt,
-                        outgoing = true
-                    )
+                    val item = dto.toFriendRequestItem(outgoing = true)
                     cachedRequests[item.id] = item
                     Result.success(item)
                 },
@@ -171,7 +119,51 @@ class DefaultFriendRequestUseCase(
         }
     }
 
-    override suspend fun acceptFriendRequest(requestId: String): Result<FriendRequestItem?> {
+    override suspend fun acceptFriendRequest(requestId: String): Result<FriendRequestItem?> =
+        executeRequestMutation(
+            requestId = requestId,
+            actionName = "accept",
+            apiCall = acceptFriendRequestApi,
+        ) { ownerUserId, id, dto ->
+            settledRequests[id] = "ACCEPTED"
+            val item = cachedRequests[id] ?: dto.toFriendRequestItem(outgoing = false)
+            onFriendAccepted(ownerUserId, item.user)
+            item
+        }
+
+    override suspend fun rejectFriendRequest(requestId: String): Result<Unit> =
+        executeRequestMutation(
+            requestId = requestId,
+            actionName = "reject",
+            apiCall = rejectFriendRequestApi,
+        ) { _, id, _ ->
+            settledRequests[id] = "REJECTED"
+        }
+
+    override suspend fun cancelFriendRequest(requestId: String): Result<Unit> =
+        executeRequestMutation(
+            requestId = requestId,
+            actionName = "cancel",
+            apiCall = cancelFriendRequestApi,
+        ) { _, id, _ ->
+            settledRequests[id] = "CANCELLED"
+        }
+
+    private fun activeSession(): Pair<String, String>? {
+        val (ownerUserId, token) = sessionProvider()
+        if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) return null
+        return ownerUserId to token
+    }
+
+    private fun <T> sessionExpiredFailure(): Result<T> =
+        Result.failure(IllegalStateException("Session expired or user not logged in"))
+
+    private suspend fun <T> executeRequestMutation(
+        requestId: String,
+        actionName: String,
+        apiCall: suspend (token: String, requestId: String) -> Result<FriendRequestDto>,
+        onSuccess: suspend (ownerUserId: String, id: String, dto: FriendRequestDto) -> T,
+    ): Result<T> {
         val id = requestId.trim()
         if (id.isBlank()) {
             return Result.failure(IllegalArgumentException("Request ID cannot be blank"))
@@ -187,44 +179,21 @@ class DefaultFriendRequestUseCase(
         }
 
         return try {
-            val (ownerUserId, token) = sessionProvider()
-            if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-                return Result.failure(IllegalStateException("Session expired or user not logged in"))
-            }
+            val (ownerUserId, token) = activeSession() ?: return sessionExpiredFailure()
 
             if (!sessionGate.sessionMayContinue(ownerUserId)) {
                 return Result.failure(IllegalStateException("Session validation failed"))
             }
 
-            val apiResult = acceptFriendRequestApi(token, id)
+            val apiResult = apiCall(token, id)
 
             // API 返回后、写用户表/好友缓存前复检实时会话（含登出清库）。
             if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during accept request"))
+                return Result.failure(IllegalStateException("Account switched during $actionName request"))
             }
 
             apiResult.fold(
-                onSuccess = { dto ->
-                    settledRequests[id] = "ACCEPTED"
-                    val cached = cachedRequests[id]
-                    val item = cached ?: FriendRequestItem(
-                        id = dto.id,
-                        user = User(
-                            id = dto.fromUser.id,
-                            name = dto.fromUser.name,
-                            avatar = dto.fromUser.avatar,
-                            email = dto.fromUser.email,
-                            isOnline = dto.fromUser.isOnline,
-                            status = dto.fromUser.status,
-                            lastSeen = dto.fromUser.lastSeen
-                        ),
-                        message = dto.message,
-                        createdAt = dto.createdAt,
-                        outgoing = false
-                    )
-                    onFriendAccepted(ownerUserId, item.user)
-                    Result.success(item)
-                },
+                onSuccess = { dto -> Result.success(onSuccess(ownerUserId, id, dto)) },
                 onFailure = { error ->
                     Result.failure(error)
                 }
@@ -238,102 +207,23 @@ class DefaultFriendRequestUseCase(
         }
     }
 
-    override suspend fun rejectFriendRequest(requestId: String): Result<Unit> {
-        val id = requestId.trim()
-        if (id.isBlank()) {
-            return Result.failure(IllegalArgumentException("Request ID cannot be blank"))
-        }
-
-        val settled = settledRequests[id]
-        if (settled != null) {
-            return Result.failure(IllegalStateException("Request $id has already been settled as $settled"))
-        }
-
-        if (!inFlightMutations.add(id)) {
-            return Result.failure(IllegalStateException("Operation already in flight for request $id"))
-        }
-
-        return try {
-            val (ownerUserId, token) = sessionProvider()
-            if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-                return Result.failure(IllegalStateException("Session expired or user not logged in"))
-            }
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Session validation failed"))
-            }
-
-            val apiResult = rejectFriendRequestApi(token, id)
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during reject request"))
-            }
-
-            apiResult.fold(
-                onSuccess = {
-                    settledRequests[id] = "REJECTED"
-                    Result.success(Unit)
-                },
-                onFailure = { error ->
-                    Result.failure(error)
-                }
-            )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (t: Throwable) {
-            Result.failure(t)
-        } finally {
-            inFlightMutations.remove(id)
-        }
-    }
-
-    override suspend fun cancelFriendRequest(requestId: String): Result<Unit> {
-        val id = requestId.trim()
-        if (id.isBlank()) {
-            return Result.failure(IllegalArgumentException("Request ID cannot be blank"))
-        }
-
-        val settled = settledRequests[id]
-        if (settled != null) {
-            return Result.failure(IllegalStateException("Request $id has already been settled as $settled"))
-        }
-
-        if (!inFlightMutations.add(id)) {
-            return Result.failure(IllegalStateException("Operation already in flight for request $id"))
-        }
-
-        return try {
-            val (ownerUserId, token) = sessionProvider()
-            if (ownerUserId.isNullOrBlank() || token.isNullOrBlank()) {
-                return Result.failure(IllegalStateException("Session expired or user not logged in"))
-            }
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Session validation failed"))
-            }
-
-            val apiResult = cancelFriendRequestApi(token, id)
-
-            if (!sessionGate.sessionMayContinue(ownerUserId)) {
-                return Result.failure(IllegalStateException("Account switched during cancel request"))
-            }
-
-            apiResult.fold(
-                onSuccess = {
-                    settledRequests[id] = "CANCELLED"
-                    Result.success(Unit)
-                },
-                onFailure = { error ->
-                    Result.failure(error)
-                }
-            )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (t: Throwable) {
-            Result.failure(t)
-        } finally {
-            inFlightMutations.remove(id)
-        }
+    private fun FriendRequestDto.toFriendRequestItem(outgoing: Boolean): FriendRequestItem {
+        val peer = if (outgoing) toUser else fromUser
+        return FriendRequestItem(
+            id = id,
+            user = User(
+                id = peer.id,
+                name = peer.name,
+                avatar = peer.avatar,
+                email = peer.email,
+                isOnline = peer.isOnline,
+                status = peer.status,
+                lastSeen = peer.lastSeen,
+            ),
+            message = message,
+            createdAt = createdAt,
+            outgoing = outgoing,
+        )
     }
 
     override suspend fun batchAcceptFriendRequests(requestIds: List<String>): Map<String, Result<FriendRequestItem?>> {

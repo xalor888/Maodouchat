@@ -234,4 +234,60 @@ class DefaultContactMutationUseCaseTest {
         assertTrue("清库期间不得把删除好友结果写回缓存", result.isFailure)
         assertFalse(removedCallbackCalled.get())
     }
+
+    @Test
+    fun unblockUser_abortsOnAccountSwitch() = runBlocking {
+        var currentAccount = "owner-1" to "token-1"
+        val useCase = DefaultContactMutationUseCase(
+            sessionProvider = { currentAccount },
+            setNicknameLocal = { _, _ -> },
+            removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
+            blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
+            unblockUserApi = { _, _ ->
+                currentAccount = "owner-2" to "token-2"
+                Result.success(Unit)
+            },
+            sessionGate = { expected -> currentAccount.first == expected },
+        )
+
+        val result = useCase.unblockUser("spammer-1")
+        assertTrue(result.isFailure)
+        assertEquals("Account switched during unblock user", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun unblockUser_propagatesCancellation() = runBlocking {
+        val useCase = DefaultContactMutationUseCase(
+            sessionProvider = { "owner-1" to "token-1" },
+            setNicknameLocal = { _, _ -> },
+            removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
+            blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
+            unblockUserApi = { _, _ -> throw CancellationException("unblock-cancelled") },
+            sessionGate = { true },
+        )
+
+        var thrown: Throwable? = null
+        try {
+            useCase.unblockUser("spammer-1")
+        } catch (error: CancellationException) {
+            thrown = error
+        }
+        assertEquals("unblock-cancelled", thrown?.message)
+    }
+
+    @Test
+    fun remoteMutations_rejectBlankIdsWithExpectedMessages() = runBlocking {
+        val useCase = DefaultContactMutationUseCase(
+            sessionProvider = { "owner-1" to "token-1" },
+            setNicknameLocal = { _, _ -> },
+            removeFriendApi = { _, _ -> error("unexpected removeFriendApi call") },
+            blockUserApi = { _, _ -> error("unexpected blockUserApi call") },
+            unblockUserApi = { _, _ -> error("unexpected unblockUserApi call") },
+            sessionGate = { true },
+        )
+
+        assertEquals("User ID cannot be blank", useCase.removeFriend("   ").exceptionOrNull()?.message)
+        assertEquals("Target user ID cannot be blank", useCase.blockUser("  ").exceptionOrNull()?.message)
+        assertEquals("Target user ID cannot be blank", useCase.unblockUser("").exceptionOrNull()?.message)
+    }
 }

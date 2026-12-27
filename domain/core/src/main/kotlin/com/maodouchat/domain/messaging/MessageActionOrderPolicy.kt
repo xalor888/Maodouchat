@@ -11,6 +11,7 @@ enum class MessageActionSlot {
     SELECT,
     REPLY,
     VIEW_REPLIES,
+    VIEW_IN_TOPIC,
     CHANNEL_COMMENTS,
     PIN,
     TRANSLATE,
@@ -18,6 +19,7 @@ enum class MessageActionSlot {
     COPY_GROUP,
     AI_CONTEXT_GROUP,
     MANAGE_GROUP,
+    ASSIGN_TOPIC,
     REVOKE,
     REPORT,
     DELETE,
@@ -28,6 +30,7 @@ object MessageActionOrderPolicy {
         MessageActionSlot.SELECT,
         MessageActionSlot.REPLY,
         MessageActionSlot.VIEW_REPLIES,
+        MessageActionSlot.VIEW_IN_TOPIC,
         MessageActionSlot.CHANNEL_COMMENTS,
         MessageActionSlot.PIN,
         MessageActionSlot.TRANSLATE,
@@ -35,6 +38,7 @@ object MessageActionOrderPolicy {
         MessageActionSlot.COPY_GROUP,
         MessageActionSlot.AI_CONTEXT_GROUP,
         MessageActionSlot.MANAGE_GROUP,
+        MessageActionSlot.ASSIGN_TOPIC,
         MessageActionSlot.REVOKE,
         MessageActionSlot.REPORT,
         MessageActionSlot.DELETE,
@@ -50,15 +54,19 @@ object MessageActionOrderPolicy {
         showAiContextGroup: Boolean,
         canRevoke: Boolean,
         canReport: Boolean,
+        hasTopic: Boolean = false,
+        canAssignTopic: Boolean = false,
     ): List<MessageActionSlot> = DEFAULT_SHEET_ORDER.filter { slot ->
         when (slot) {
             MessageActionSlot.REPLY -> canReply
             MessageActionSlot.VIEW_REPLIES -> hasReplies
+            MessageActionSlot.VIEW_IN_TOPIC -> hasTopic
             MessageActionSlot.CHANNEL_COMMENTS -> showChannelComments
             MessageActionSlot.PIN -> canPin
             MessageActionSlot.TRANSLATE -> showTranslate
             MessageActionSlot.EDIT -> canEdit
             MessageActionSlot.AI_CONTEXT_GROUP -> showAiContextGroup
+            MessageActionSlot.ASSIGN_TOPIC -> canAssignTopic
             MessageActionSlot.REVOKE -> canRevoke
             MessageActionSlot.REPORT -> canReport
             MessageActionSlot.SELECT,

@@ -14,11 +14,13 @@ class MessageActionOrderPolicyTest {
         val expectedSequence = listOf(
             MessageActionSlot.REPLY,
             MessageActionSlot.VIEW_REPLIES,
+            MessageActionSlot.VIEW_IN_TOPIC,
             MessageActionSlot.PIN,
             MessageActionSlot.TRANSLATE,
             MessageActionSlot.EDIT,
             MessageActionSlot.COPY_GROUP,
             MessageActionSlot.MANAGE_GROUP,
+            MessageActionSlot.ASSIGN_TOPIC,
             MessageActionSlot.REVOKE,
             MessageActionSlot.REPORT,
             MessageActionSlot.DELETE,
@@ -40,19 +42,40 @@ class MessageActionOrderPolicyTest {
             showAiContextGroup = false,
             canRevoke = false,
             canReport = true,
+            hasTopic = true,
+            canAssignTopic = true,
         )
         assertEquals(
             listOf(
                 MessageActionSlot.SELECT,
                 MessageActionSlot.REPLY,
+                MessageActionSlot.VIEW_IN_TOPIC,
                 MessageActionSlot.TRANSLATE,
                 MessageActionSlot.COPY_GROUP,
                 MessageActionSlot.MANAGE_GROUP,
+                MessageActionSlot.ASSIGN_TOPIC,
                 MessageActionSlot.REPORT,
                 MessageActionSlot.DELETE,
             ),
             slots,
         )
+    }
+
+    @Test
+    fun `orderedSheetSlots hides topic slots by default`() {
+        val slots = MessageActionOrderPolicy.orderedSheetSlots(
+            canReply = true,
+            hasReplies = false,
+            showChannelComments = false,
+            canPin = false,
+            showTranslate = false,
+            canEdit = false,
+            showAiContextGroup = false,
+            canRevoke = false,
+            canReport = false,
+        )
+        assertFalse(MessageActionSlot.VIEW_IN_TOPIC in slots)
+        assertFalse(MessageActionSlot.ASSIGN_TOPIC in slots)
     }
 
     @Test
