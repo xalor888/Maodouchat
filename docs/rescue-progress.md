@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 3bf6ebfcf | **refactor(core/domain)：第五轮清理**——`GroupPlayModePolicy.kt` 408 行删除并合并去重、`AiRetryThrottle`、`AppLinkSanitizers` 等；core **173 suites / 1492 / 0**、domain **903 / 7011 / 0**。 |
+| 692a08978 | **feat(app)：频道统计页**——`ChannelStatisticsPolicy` + `ChannelStatisticsRepository` + `ChannelStatsScreen`（每日活跃柱状图/反应 Top/分类占比/热门帖子）；`MaodouDesign.Size.channelStatsChartHeight` 收掉裸 84dp（ChatDetailTokenLiteralRatchetTest 16→保持 16）；app **563 suites / 6447 / 0**。 |
+| b14396e30 | **refactor(server)：Operations 查询改 suspend + serverTransaction**——9 个只读入口（auditLogs/auditLogsExport/dashboard/systemStats/trends/richTrends/ranking/storage/onlineUsers）+ `OperationsQueryTransactionModeTest` 守卫；server **1524+155=1679 / 0**（386+36 suites）。 |
 | 9d14a257b | **refactor(core/domain)：第四轮清理**——GroupPlayClassicParty/Quiz 去重、AppLinkSchemeParsing、ChatSuggestion/ChatSearchModel/GlobalSearchNamePolicy 等策略收口 + 测试补强；core **172 suites / 1489 / 0**、domain **900 / 6990 / 0**。 |
 | c1f2064a5 | **feat(app)：公开频道查找入口**（频道发现，Telegram 表3 #13 续）——`ChannelDiscoveryPolicy` 纯策略 + `PublicChannelLookupDialog` + `RecentPublicChannels`（账号隔离）+ 会话列表/全局搜索入口；app **561 suites / 6437 / 0**。 |
 | c5e32121f | **refactor(server)：admin 导出路由表驱动化**——8 个 `AdminExports*Routes` 收敛为 `AdminCsvExportTable` + `AdminCsvExportTableTest`；server **1518+155=1673 / 0**（385+36 suites）。 |
