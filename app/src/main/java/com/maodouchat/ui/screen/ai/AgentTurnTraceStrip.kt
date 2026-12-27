@@ -10,8 +10,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +29,7 @@ internal fun AgentTurnTraceStrip(onOpenDetails: () -> Unit) {
     val context = LocalContext.current
     // 轨迹是进程内单例：换账号后先清空上一个账号残留的请求体/工具结果。
     AgentTurnTrace.ensureOwner(AgentDebugPreferences.ownerId(context))
-    val trace by AgentTurnTrace.state.collectAsState()
+    val trace by AgentTurnTrace.state.collectAsStateWithLifecycle()
     val debug = AgentDebugPreferences.enabled(context)
     if (trace.rounds.isEmpty() && trace.tools.isEmpty()) return
 

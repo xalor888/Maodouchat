@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +93,8 @@ fun GeneralSettingsScreen(
         }
     }
 
-    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsState()
+    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsStateWithLifecycle()
+    val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsStateWithLifecycle()
     val isDefaultTheme = true
 
     GlassScaffold(
@@ -236,7 +236,7 @@ fun GeneralSettingsScreen(
                 )
                 // lite 档自托管实例**没有** /api/bots 路由面 —— 能力位说不可用就不渲染入口，
                 // 否则用户点进去只能拿到 404（Round 310 记录的落差，此处按服务端 features 隐藏）。
-                if (shouldShowBotEntry(com.maodouchat.network.ServerIdentity.current.collectAsState().value)) {
+                if (shouldShowBotEntry(serverIdentity)) {
                     MaodouListRow(
                         title = stringResource(R.string.developer_bots_entry),
                         subtitle = stringResource(R.string.developer_bots_desc),

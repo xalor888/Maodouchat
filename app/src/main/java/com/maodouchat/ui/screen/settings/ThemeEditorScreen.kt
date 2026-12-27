@@ -33,8 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,8 +73,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ThemeEditorScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
-    val revision by CustomThemeStore.revision.collectAsState()
-    val familyRaw by com.maodouchat.util.ThemePreferences.family.collectAsState()
+    val revision by CustomThemeStore.revision.collectAsStateWithLifecycle()
+    val familyRaw by com.maodouchat.util.ThemePreferences.family.collectAsStateWithLifecycle()
     val family = remember(familyRaw) { ThemeFamily.normalize(familyRaw) }
     var variant by remember { mutableStateOf("light") }
     var editingSlot by remember { mutableStateOf<String?>(null) }

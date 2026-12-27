@@ -18,8 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -183,12 +183,12 @@ fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
     val ctx = LocalContext.current
     ThemePreferences.ensureSeeded(ctx)
     com.maodouchat.util.ChromePreferences.ensureSeeded(ctx)
-    val themePref by ThemePreferences.mode.collectAsState()
-    val themeStylePref by ThemePreferences.family.collectAsState()
-    val accentPref by ThemePreferences.accent.collectAsState()
-    val nightStart by ThemePreferences.nightStart.collectAsState()
-    val nightEnd by ThemePreferences.nightEnd.collectAsState()
-    val oledBlack by ThemePreferences.oledBlack.collectAsState()
+    val themePref by ThemePreferences.mode.collectAsStateWithLifecycle()
+    val themeStylePref by ThemePreferences.family.collectAsStateWithLifecycle()
+    val accentPref by ThemePreferences.accent.collectAsStateWithLifecycle()
+    val nightStart by ThemePreferences.nightStart.collectAsStateWithLifecycle()
+    val nightEnd by ThemePreferences.nightEnd.collectAsStateWithLifecycle()
+    val oledBlack by ThemePreferences.oledBlack.collectAsStateWithLifecycle()
     var currentMinute by remember { mutableIntStateOf(currentMinuteOfDay()) }
     LaunchedEffect(themePref) {
         if (themePref == "scheduled") {
@@ -204,7 +204,7 @@ fun MaodouchatTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
         "scheduled" -> NightWindowPolicy.isWithinNightWindow(currentMinute, nightStart, nightEnd)
         else -> darkTheme
     }
-    val customRevision by com.maodouchat.util.CustomThemeStore.revision.collectAsState()
+    val customRevision by com.maodouchat.util.CustomThemeStore.revision.collectAsStateWithLifecycle()
     val paint = remember(themeStylePref, accentPref, useDark, customRevision, oledBlack) {
         val base = resolveThemePaint(ThemeFamily.normalize(themeStylePref), useDark)
         val accent = com.maodouchat.ui.theme.accentFor(accentPref, useDark)

@@ -43,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -102,7 +101,7 @@ fun ExploreScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val liquidGlass = LocalLiquidGlassEnabled.current
-    val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
+    val floatingDockOn by ChromePreferences.floatingDock.collectAsStateWithLifecycle()
     val floatingDock = liquidGlass && floatingDockOn
         val bottomPadding = if (floatingDock) FloatingBottomBarContentPadding else MaodouDesign.Spacing.bottomBarClearance
 

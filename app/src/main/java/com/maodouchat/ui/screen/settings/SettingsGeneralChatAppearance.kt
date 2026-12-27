@@ -3,8 +3,8 @@ package com.maodouchat.ui.screen.settings
 import android.content.Context
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,7 +30,7 @@ internal fun ChatAppearanceSection(
     onPickCustomWallpaper: () -> Unit,
     onClearCustomWallpaper: () -> Unit,
 ) {
-    val appearanceVersion by ChatAppearancePreferences.appearanceVersion.collectAsState()
+    val appearanceVersion by ChatAppearancePreferences.appearanceVersion.collectAsStateWithLifecycle()
     val bubbleColor = remember(appearanceVersion) { ChatAppearancePreferences.getBubbleColor(context) }
     val bubbleShape = remember(appearanceVersion) { ChatAppearancePreferences.getBubbleShape(context) }
     var leftSwipeAction by remember { mutableStateOf(ChatListSwipePreferences.getLeftSwipeAction(context)) }

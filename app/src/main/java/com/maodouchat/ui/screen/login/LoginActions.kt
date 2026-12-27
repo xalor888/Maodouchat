@@ -16,8 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -107,7 +107,7 @@ internal fun LoginActions(
     // 第三方服务器模式下登录前明示当前服务器身份，避免误登。
     // 2026-11-30：入口从「常驻一行服务器地址」改成「高级」折叠区，地址不再抢占表单空间，
     // 但换服务器仍然只需要一次点击（展开 → 切换）。
-    val serverIdentity by ServerIdentity.current.collectAsState()
+    val serverIdentity by ServerIdentity.current.collectAsStateWithLifecycle()
     val serverLabel = if (ApiConfig.isUsingRuntimeServer) {
         val host = runCatching { URI(ApiConfig.BASE_URL).host }
             .getOrNull() ?: ApiConfig.BASE_URL

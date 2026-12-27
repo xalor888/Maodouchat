@@ -28,8 +28,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +60,7 @@ import com.maodouchat.util.ThemePreferences
 @Composable
 fun ThemeWorkbenchScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
-    val familyPref by ThemePreferences.family.collectAsState()
+    val familyPref by ThemePreferences.family.collectAsStateWithLifecycle()
     val isDark = LocalDarkTheme.current
     val scrollState = rememberScrollState()
 

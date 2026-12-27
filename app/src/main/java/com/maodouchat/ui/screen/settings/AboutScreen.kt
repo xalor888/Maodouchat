@@ -23,8 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,7 +82,7 @@ fun AboutScreen(onBack: () -> Unit = {}) {
     var downloadSha256 by remember { mutableStateOf<String?>(null) }
     var downloadVersionCode by remember { mutableIntStateOf(0) }
     var showLicenses by remember { mutableStateOf(false) }
-    val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsState()
+    val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsStateWithLifecycle()
 
     LaunchedEffect(downloadingUpdate) {
         if (!downloadingUpdate) return@LaunchedEffect

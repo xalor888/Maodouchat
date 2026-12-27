@@ -11,8 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -218,7 +218,7 @@ internal fun ChatListScreenDialogs(
     // 多选批量删除确认（显示选中数，确认后才执行）
     // 第三方服务器提醒弹窗，确认名/地址与信任提示，「我知道了」后不再显示
     if (showThirdPartyServerDialog) {
-        val thirdPartyInfo by com.maodouchat.network.ServerIdentity.current.collectAsState()
+        val thirdPartyInfo by com.maodouchat.network.ServerIdentity.current.collectAsStateWithLifecycle()
         MaodouDialog(
             onDismissRequest = { onShowThirdPartyServerDialogChange(false)},
             title = stringResource(R.string.home_third_server_title),

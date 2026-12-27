@@ -21,8 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -132,7 +132,7 @@ internal fun MainContainer(navController: NavHostController) {
         }
     }
 
-    val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsState()
+    val serverIdentity by com.maodouchat.network.ServerIdentity.current.collectAsStateWithLifecycle()
     var pendingAnnouncement by remember(serverIdentity) {
         mutableStateOf(com.maodouchat.util.ServerAnnouncementNotice.pendingAnnouncement(context))
     }
@@ -155,7 +155,7 @@ internal fun MainContainer(navController: NavHostController) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
-    val floatingDockOn by ChromePreferences.floatingDock.collectAsState()
+    val floatingDockOn by ChromePreferences.floatingDock.collectAsStateWithLifecycle()
     val collapsibleDock = liquidGlassEnabled && floatingDockOn
     var dockExpanded by rememberSaveable { mutableStateOf(true) }
 

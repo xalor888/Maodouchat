@@ -24,8 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,7 +115,7 @@ internal fun VoicePreviewBar(
     onDiscard: () -> Unit,
     onSend: () -> Unit,
 ) {
-    val playerState by com.maodouchat.util.VoicePlayer.state.collectAsState()
+    val playerState by com.maodouchat.util.VoicePlayer.state.collectAsStateWithLifecycle()
     val isPreviewPlaying =
         playerState.messageId == com.maodouchat.ui.screen.chatdetail.ChatDetailViewModel.VOICE_PREVIEW_MESSAGE_ID &&
             playerState.isPlaying

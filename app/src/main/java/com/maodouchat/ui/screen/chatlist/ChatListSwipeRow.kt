@@ -3,8 +3,8 @@ package com.maodouchat.ui.screen.chatlist
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.core.model.Chat
@@ -21,7 +21,7 @@ import com.maodouchat.util.ChatListSwipePreferences
  */
 @Composable
 internal fun rememberLeftSwipeAction(): ChatListLeftSwipeAction {
-    val stored by ChatListSwipePreferences.leftSwipeAction.collectAsState()
+    val stored by ChatListSwipePreferences.leftSwipeAction.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         ChatListSwipePreferences.getLeftSwipeAction(context)
@@ -31,7 +31,7 @@ internal fun rememberLeftSwipeAction(): ChatListLeftSwipeAction {
 
 @Composable
 internal fun rememberChatListLayoutMode(): ChatListLayoutMode {
-    val stored by ChatListLayoutPreferences.layoutMode.collectAsState()
+    val stored by ChatListLayoutPreferences.layoutMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         ChatListLayoutPreferences.getLayoutMode(context)

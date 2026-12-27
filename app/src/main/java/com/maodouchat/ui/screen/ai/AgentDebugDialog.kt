@@ -17,8 +17,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,7 +39,7 @@ internal fun AgentDebugDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     AgentTurnTrace.ensureOwner(AgentDebugPreferences.ownerId(context))
     var debug by remember { mutableStateOf(AgentDebugPreferences.enabled(context)) }
-    val trace by AgentTurnTrace.state.collectAsState()
+    val trace by AgentTurnTrace.state.collectAsStateWithLifecycle()
 
     AlertDialog(
         onDismissRequest = onDismiss,

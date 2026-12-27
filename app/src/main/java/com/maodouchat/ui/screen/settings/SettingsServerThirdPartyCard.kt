@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,7 +33,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 
 @Composable
 internal fun ThirdPartyServerCard() {
-    val info by com.maodouchat.network.ServerIdentity.current.collectAsState()
+    val info by com.maodouchat.network.ServerIdentity.current.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         com.maodouchat.network.ServerIdentity.refresh()
     }

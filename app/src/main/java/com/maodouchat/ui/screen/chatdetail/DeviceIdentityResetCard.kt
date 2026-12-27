@@ -17,8 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +51,7 @@ internal fun DeviceIdentityResetBanner() {
     val protocol = SignalProtocolAccess.protocol
     val required by SignalIdentityResetCoordinator
         .deviceResetRequiredFlow(protocol)
-        .collectAsState()
+        .collectAsStateWithLifecycle()
     if (!required) return
 
     var showConfirm by remember { mutableStateOf(false) }

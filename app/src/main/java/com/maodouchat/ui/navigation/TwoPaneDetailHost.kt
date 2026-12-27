@@ -4,8 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -165,7 +165,7 @@ internal fun ChatDetailPaneContent(
     val bubbleIsDark = com.maodouchat.ui.theme.LocalDarkTheme.current
     val themeSentSpec = com.maodouchat.ui.theme.LocalSentBubbleSpec.current
     // 外观版本号驱动重算，设置页改气泡色/圆角后返回聊天页即时生效
-    val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsState()
+    val appearanceVersion by com.maodouchat.util.ChatAppearancePreferences.appearanceVersion.collectAsStateWithLifecycle()
     val sentColors = remember(chatId, themeSentSpec, bubbleIsDark, appearanceVersion) {
         val id = com.maodouchat.util.ChatAppearancePreferences.getBubbleColor(bubbleCtx)
         val userColor = if (bubbleIsDark) com.maodouchat.theme.ChatBubbleColorPalette.dark(id)
@@ -173,9 +173,8 @@ internal fun ChatDetailPaneContent(
         val customized = com.maodouchat.util.ChatAppearancePreferences.hasCustomBubbleColor(bubbleCtx)
         com.maodouchat.ui.theme.resolveSentBubble(themeSentSpec, customized, userColor)
     }
-    val themeFamily = ThemeFamily.normalize(
-        com.maodouchat.util.ThemePreferences.family.collectAsState().value,
-    )
+    val themeFamilyPref by com.maodouchat.util.ThemePreferences.family.collectAsStateWithLifecycle()
+    val themeFamily = ThemeFamily.normalize(themeFamilyPref)
     val bubbleShapes = remember(chatId, appearanceVersion, themeFamily) {
         com.maodouchat.ui.theme.bubbleShapesFor(
             com.maodouchat.util.ChatAppearancePreferences.getBubbleShape(bubbleCtx),

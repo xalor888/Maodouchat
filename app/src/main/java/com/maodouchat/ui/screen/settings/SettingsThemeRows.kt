@@ -20,8 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -218,7 +218,7 @@ internal fun ThemeRow(currentTheme: String, onThemeChange: (String) -> Unit) {
 @Composable
 internal fun OledBlackRow() {
     val context = LocalContext.current
-    val oledBlack by com.maodouchat.util.ThemePreferences.oledBlack.collectAsState()
+    val oledBlack by com.maodouchat.util.ThemePreferences.oledBlack.collectAsStateWithLifecycle()
     MaodouListSwitchRow(
         title = stringResource(R.string.general_oled_black_title),
         subtitle = stringResource(R.string.general_oled_black_subtitle),
@@ -230,8 +230,8 @@ internal fun OledBlackRow() {
 @Composable
 internal fun NightWindowRow() {
     val context = LocalContext.current
-    val nightStart by com.maodouchat.util.ThemePreferences.nightStart.collectAsState()
-    val nightEnd by com.maodouchat.util.ThemePreferences.nightEnd.collectAsState()
+    val nightStart by com.maodouchat.util.ThemePreferences.nightStart.collectAsStateWithLifecycle()
+    val nightEnd by com.maodouchat.util.ThemePreferences.nightEnd.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<String?>(null) }
     Row(
         verticalAlignment = Alignment.CenterVertically,

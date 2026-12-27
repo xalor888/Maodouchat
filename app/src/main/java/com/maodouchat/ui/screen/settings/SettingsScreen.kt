@@ -18,7 +18,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,7 +72,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val motion = LocalMotionSettings.current
     val listState = rememberLazyListState()
-    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsState()
+    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsStateWithLifecycle()
     var animPlayed by rememberSaveable { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var searchActive by rememberSaveable { mutableStateOf(false) }

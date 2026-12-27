@@ -10,8 +10,8 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
@@ -32,8 +32,8 @@ fun BottomNavBar(
     onTabLongClick: ((Int) -> Unit)? = null,
     onTabLongClickLabel: ((Int) -> String?)? = null
 ) {
-    val unreadTotal by UnreadBadgeStore.totalUnread.collectAsState()
-    val exploreBadge by ExploreBadgeStore.count.collectAsState()
+    val unreadTotal by UnreadBadgeStore.totalUnread.collectAsStateWithLifecycle()
+    val exploreBadge by ExploreBadgeStore.count.collectAsStateWithLifecycle()
     val tabs = listOf(
         LiquidBottomTabItem(
             icon = Icons.Outlined.ChatBubbleOutline,
@@ -60,7 +60,7 @@ fun BottomNavBar(
         )
     )
     val liquidGlass = LocalLiquidGlassEnabled.current
-    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsState()
+    val floatingDockOn by com.maodouchat.util.ChromePreferences.floatingDock.collectAsStateWithLifecycle()
     if (liquidGlass && floatingDockOn) {
         LiquidBottomTabs(
             selectedTabIndex = selectedTab,

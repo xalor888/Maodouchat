@@ -39,8 +39,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -122,7 +122,7 @@ internal fun ChannelCommentsSheet(
     DisposableEffect(controller) {
         onDispose { controller.dispose() }
     }
-    val uiState by controller.state.collectAsState()
+    val uiState by controller.state.collectAsStateWithLifecycle()
     val palette = LocalChatPalette.current
     val overLimit = uiState.draft.trim().length > ChannelPostCommentApiClient.MAX_COMMENT_LENGTH
     var pendingDeleteComment by remember { mutableStateOf<ChannelPostCommentDto?>(null) }
