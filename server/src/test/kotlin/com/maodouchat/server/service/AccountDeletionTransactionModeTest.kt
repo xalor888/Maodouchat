@@ -75,9 +75,16 @@ class AccountDeletionTransactionModeTest {
         val source = locate("src/main/kotlin/com/maodouchat/server/service/AccountDeletionOrchestrator.kt").readText()
         assertTrue(source.contains("withContext(NonCancellable)"), "cancellation claim release must be NonCancellable")
         assertEquals(
-            5,
+            6,
             Regex("""withContext\(Dispatchers\.IO\)""").findAll(source).count(),
-            "all five blocking disk cleanup steps must run on Dispatchers.IO",
+            "all six blocking disk cleanup steps must run on Dispatchers.IO",
+        )
+        assertTrue(
+            Regex(
+                """step\("storyImages"\)\s*\{\s*withContext\(Dispatchers\.IO\)\s*\{\s*FileStorageService\.deleteStoryImagesForUser\(userId\)""",
+                RegexOption.DOT_MATCHES_ALL,
+            ).containsMatchIn(source),
+            "story image cleanup must stay inside the storyImages step on Dispatchers.IO",
         )
         assertTrue(
             source.contains("fun recordAccountDeletionCleanupInTx("),
