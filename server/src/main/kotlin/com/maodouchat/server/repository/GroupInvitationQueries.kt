@@ -4,6 +4,7 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupInvitations
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.GroupInvitationDto
 import org.jetbrains.exposed.sql.JoinType
@@ -13,10 +14,9 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 群邀请查询：我的收件箱、按群列出、单条读取。 */
-fun GroupInvitationRepository.listIncoming(userId: String): List<GroupInvitationDto> = transaction {
+suspend fun GroupInvitationRepository.listIncoming(userId: String): List<GroupInvitationDto> = serverTransaction {
     val rows = GroupInvitations
         .join(Chats, JoinType.INNER, GroupInvitations.chatId, Chats.id)
         .join(Users, JoinType.INNER, GroupInvitations.inviterId, Users.id)
@@ -65,7 +65,7 @@ fun GroupInvitationRepository.listIncoming(userId: String): List<GroupInvitation
     }
 }
 
-fun GroupInvitationRepository.listForChat(chatId: String): List<GroupInvitationDto> = transaction {
+suspend fun GroupInvitationRepository.listForChat(chatId: String): List<GroupInvitationDto> = serverTransaction {
     GroupInvitations
         .join(Users, JoinType.INNER, GroupInvitations.inviterId, Users.id)
         .select(
@@ -97,9 +97,9 @@ fun GroupInvitationRepository.listForChat(chatId: String): List<GroupInvitationD
         }
 }
 
-fun GroupInvitationRepository.get(inviteId: String): GroupInvitationDto? = transaction {
+suspend fun GroupInvitationRepository.get(inviteId: String): GroupInvitationDto? = serverTransaction {
     val row = GroupInvitations.selectAll().where { GroupInvitations.id eq inviteId }.firstOrNull()
-        ?: return@transaction null
+        ?: return@serverTransaction null
     val chat = Chats.selectAll().where { Chats.id eq row[GroupInvitations.chatId] }.firstOrNull()
     val inviter = Users.selectAll().where { Users.id eq row[GroupInvitations.inviterId] }.firstOrNull()
     GroupInvitationDto(

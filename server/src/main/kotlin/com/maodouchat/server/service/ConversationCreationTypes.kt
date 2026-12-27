@@ -53,7 +53,7 @@ internal fun ConversationCreationService.createGroup(
         chatType = ChatType.GROUP,
     )
     if (command.inviteeIds.isNotEmpty()) {
-        val invitations = invitationService.inviteMembers(
+        val invitations = invitationService.inviteMembersInTx(
             created.id,
             actorId,
             command.inviteeIds,

@@ -335,7 +335,9 @@ class GroupPlayBlockedVisibilityTest {
             }
         }
         val inviteJoin = requireNotNull(
-            GroupInvitationRepository().consumeToken("invite-token-00000000000000000000000000", "u2", maxMembers = 100)
+            runBlocking {
+                GroupInvitationRepository().consumeToken("invite-token-00000000000000000000000000", "u2", maxMembers = 100)
+            }
         ) { "join should succeed" }
         val inviteChat = requireNotNull(
             runBlocking { ConversationQueryRepository().getById(inviteJoin.chatId, viewerId = "u2") }

@@ -6,17 +6,17 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupInvitations
 import com.maodouchat.server.db.Users
-import com.maodouchat.server.tx.withSerializationRetry
+import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.tx.withSerializationRetrySuspend
 import com.maodouchat.server.model.ChatType
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMembers: Int): GroupInviteAcceptOutcome = withSerializationRetry {
-    transaction {
+suspend fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMembers: Int): GroupInviteAcceptOutcome = withSerializationRetrySuspend {
+    serverTransaction {
         // 全局锁序 Users → Chats → Invitations。先锁用户行与会话行，
         // 再锁邀请行，与 inviteMembers（Users → Chats → Invitations）一致，
         // 消除接受邀请与发起邀请交叉持锁时的 AB-BA 死锁。
@@ -24,31 +24,31 @@ fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMember
         // 拿到 chatId 后按全局锁序加锁，锁后复查状态保证原子性。
         val invitePreview = GroupInvitations.selectAll().where { GroupInvitations.id eq inviteId }
             .firstOrNull()
-            ?: return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_FOUND)
+            ?: return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_FOUND)
         if (invitePreview[GroupInvitations.userId] != userId) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_INVITEE)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_INVITEE)
         }
         if (invitePreview[GroupInvitations.status] != STATUS_PENDING) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_PENDING)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_PENDING)
         }
         val chatId = invitePreview[GroupInvitations.chatId]
         val user = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
         if (user == null || user[Users.deletedAt] != null) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.USER_DEACTIVATED)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.USER_DEACTIVATED)
         }
         val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-            ?: return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.CHAT_NOT_FOUND)
-        if (!chat[Chats.isGroup]) return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_GROUP)
+            ?: return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.CHAT_NOT_FOUND)
+        if (!chat[Chats.isGroup]) return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_GROUP)
         if (chat[Chats.chatType] == ChatType.CHANNEL) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.CHANNEL_NOT_SUPPORTED)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.CHANNEL_NOT_SUPPORTED)
         }
         val invite = GroupInvitations.selectAll().where { GroupInvitations.id eq inviteId }
             .forUpdate().firstOrNull()
-            ?: return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_FOUND)
+            ?: return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.NOT_FOUND)
         val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
         if (participants.any { it[ChatParticipants.userId] == userId }) {
             markInvite(inviteId, STATUS_ACCEPTED)
-            return@transaction GroupInviteAcceptOutcome(
+            return@serverTransaction GroupInviteAcceptOutcome(
                 GroupInviteAcceptResult.ALREADY_MEMBER,
                 chatId = chatId,
                 memberRevisionAfter = chat[Chats.memberRevision],
@@ -56,11 +56,11 @@ fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMember
             )
         }
         if (participants.size >= effectiveGroupMemberLimit(chat, maxMembers)) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.MEMBER_LIMIT_EXCEEDED)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.MEMBER_LIMIT_EXCEEDED)
         }
         val existingIds = participants.mapTo(linkedSetOf()) { it[ChatParticipants.userId] }
         if (hasBlockedCandidate(existingIds, listOf(userId))) {
-            return@transaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.BLOCKED)
+            return@serverTransaction GroupInviteAcceptOutcome(GroupInviteAcceptResult.BLOCKED)
         }
         val now = System.currentTimeMillis()
         ChatParticipants.insert {
@@ -90,7 +90,7 @@ fun GroupInvitationRepository.accept(inviteId: String, userId: String, maxMember
 }
 
 
-fun GroupInvitationRepository.decline(inviteId: String, userId: String): Boolean = transaction {
+suspend fun GroupInvitationRepository.decline(inviteId: String, userId: String): Boolean = serverTransaction {
     GroupInvitations.update({
         (GroupInvitations.id eq inviteId) and
             (GroupInvitations.userId eq userId) and

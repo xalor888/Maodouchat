@@ -6,6 +6,7 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupAuditLogs
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -48,7 +49,7 @@ class GroupInviteMembersTest {
     }
 
     @Test
-    fun `declined invite can be reopened without unique index conflict`() {
+    fun `declined invite can be reopened without unique index conflict`() = runBlocking {
         setupDb()
         val repo = GroupInvitationRepository()
         val group = ConversationCreationRepository().create(
@@ -76,7 +77,7 @@ class GroupInviteMembersTest {
     }
 
     @Test
-    fun `member limit counts all pending invitations in the group`() {
+    fun `member limit counts all pending invitations in the group`() = runBlocking {
         setupDb()
         val repo = GroupInvitationRepository()
         val group = ConversationCreationRepository().create(
@@ -94,7 +95,7 @@ class GroupInviteMembersTest {
     }
 
     @Test
-    fun `missing invitee id is returned on USER_NOT_FOUND`() {
+    fun `missing invitee id is returned on USER_NOT_FOUND`() = runBlocking {
         setupDb()
         val repo = GroupInvitationRepository()
         val group = ConversationCreationRepository().create(
@@ -109,7 +110,7 @@ class GroupInviteMembersTest {
     }
 
     @Test
-    fun `invite token join commits membership usage revision and audit together`() {
+    fun `invite token join commits membership usage revision and audit together`() = runBlocking {
         setupDb()
         val repo = GroupInvitationRepository()
         val group = ConversationCreationRepository().create(
@@ -153,7 +154,7 @@ class GroupInviteMembersTest {
     }
 
     @Test
-    fun `accept invitation returns committed revision and recipients`() {
+    fun `accept invitation returns committed revision and recipients`() = runBlocking {
         setupDb()
         val repo = GroupInvitationRepository()
         val group = ConversationCreationRepository().create(

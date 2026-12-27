@@ -3,23 +3,23 @@ package com.maodouchat.server.repository
 // 群邀请 token 签发簇：配置/轮换邀请链接 token（原 GroupInvitationTokens 扩展按域拆出，零行为改动）。
 
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun GroupInvitationRepository.configureToken(
+suspend fun GroupInvitationRepository.configureToken(
     chatId: String,
     actorId: String,
     rotate: Boolean,
     expiresAt: Long,
     maxUses: Int,
     requireBotDeliverable: Boolean = false,
-): GroupInviteMutationResult = transaction {
+): GroupInviteMutationResult = serverTransaction {
     if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-        return@transaction GroupInviteMutationResult(GroupMemberMutationResult.FORBIDDEN)
+        return@serverTransaction GroupInviteMutationResult(GroupMemberMutationResult.FORBIDDEN)
     }
     val access = GroupMutationTransaction.lockForAdmin(chatId, actorId)
-    if (access is Denied) return@transaction GroupInviteMutationResult(access.result)
+    if (access is Denied) return@serverTransaction GroupInviteMutationResult(access.result)
     val chat = (access as Allowed).chat
     val existingToken = chat[Chats.groupInviteToken]
     val mustRotate = rotate || existingToken.isNullOrBlank() ||
@@ -35,7 +35,7 @@ fun GroupInvitationRepository.configureToken(
             }
             GroupMutationTransaction.insertAudit(chatId, actorId, "INVITE_CONFIGURED")
         }
-        return@transaction GroupInviteMutationResult(
+        return@serverTransaction GroupInviteMutationResult(
             GroupMemberMutationResult.UPDATED,
             GroupInviteState(
                 token = existingToken,

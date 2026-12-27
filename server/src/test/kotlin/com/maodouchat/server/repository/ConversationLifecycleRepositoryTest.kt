@@ -49,7 +49,7 @@ class ConversationLifecycleRepositoryTest {
     }
 
     @Test
-    fun `last member can delete group with pending invitations`() {
+    fun `last member can delete group with pending invitations`() = runBlocking {
         setupDb()
         val group = ConversationCreationRepository().create(
             participantIds = listOf("owner"),

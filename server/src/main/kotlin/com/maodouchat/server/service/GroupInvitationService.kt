@@ -15,6 +15,7 @@ import com.maodouchat.server.repository.consumeToken
 import com.maodouchat.server.repository.decline
 import com.maodouchat.server.repository.get
 import com.maodouchat.server.repository.inviteMembers
+import com.maodouchat.server.repository.inviteMembersInTx
 import com.maodouchat.server.repository.listForChat
 import com.maodouchat.server.repository.listIncoming
 import com.maodouchat.server.repository.revokeToken
@@ -29,32 +30,39 @@ import com.maodouchat.server.repository.revokeToken
 class GroupInvitationService(
     private val invitationRepository: GroupInvitationRepository = GroupInvitationRepository(),
 ) {
-    fun inviteMembers(
+    suspend fun inviteMembers(
         chatId: String,
         actorId: String,
         requestedUserIds: List<String>,
         maxMembers: Int,
     ): GroupInviteResult = invitationRepository.inviteMembers(chatId, actorId, requestedUserIds, maxMembers)
 
-    fun cancel(inviteId: String, actorId: String): Boolean =
+    internal fun inviteMembersInTx(
+        chatId: String,
+        actorId: String,
+        requestedUserIds: List<String>,
+        maxMembers: Int,
+    ): GroupInviteResult = invitationRepository.inviteMembersInTx(chatId, actorId, requestedUserIds, maxMembers)
+
+    suspend fun cancel(inviteId: String, actorId: String): Boolean =
         invitationRepository.cancel(inviteId, actorId)
 
-    fun accept(inviteId: String, userId: String, maxMembers: Int): GroupInviteAcceptOutcome =
+    suspend fun accept(inviteId: String, userId: String, maxMembers: Int): GroupInviteAcceptOutcome =
         invitationRepository.accept(inviteId, userId, maxMembers)
 
-    fun decline(inviteId: String, userId: String): Boolean =
+    suspend fun decline(inviteId: String, userId: String): Boolean =
         invitationRepository.decline(inviteId, userId)
 
-    fun listIncoming(userId: String): List<GroupInvitationDto> =
+    suspend fun listIncoming(userId: String): List<GroupInvitationDto> =
         invitationRepository.listIncoming(userId)
 
-    fun listForChat(chatId: String): List<GroupInvitationDto> =
+    suspend fun listForChat(chatId: String): List<GroupInvitationDto> =
         invitationRepository.listForChat(chatId)
 
-    fun get(inviteId: String): GroupInvitationDto? =
+    suspend fun get(inviteId: String): GroupInvitationDto? =
         invitationRepository.get(inviteId)
 
-    fun configureToken(
+    suspend fun configureToken(
         chatId: String,
         actorId: String,
         rotate: Boolean,
@@ -64,16 +72,16 @@ class GroupInvitationService(
     ): GroupInviteMutationResult =
         invitationRepository.configureToken(chatId, actorId, rotate, expiresAt, maxUses, requireBotDeliverable)
 
-    fun revokeToken(
+    suspend fun revokeToken(
         chatId: String,
         actorId: String,
         requireBotDeliverable: Boolean = false,
     ): GroupMemberMutationResult =
         invitationRepository.revokeToken(chatId, actorId, requireBotDeliverable)
 
-    fun consumeToken(token: String, userId: String, maxMembers: Int): JoinGroupInviteResult? =
+    suspend fun consumeToken(token: String, userId: String, maxMembers: Int): JoinGroupInviteResult? =
         invitationRepository.consumeToken(token, userId, maxMembers)
 
-    fun adminRevokeTokens(chatIds: List<String>): List<String> =
+    suspend fun adminRevokeTokens(chatIds: List<String>): List<String> =
         invitationRepository.adminRevokeTokens(chatIds)
 }
