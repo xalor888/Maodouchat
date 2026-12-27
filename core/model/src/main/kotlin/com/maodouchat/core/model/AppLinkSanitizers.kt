@@ -94,7 +94,7 @@ fun AppLinkRouter.sanitizeInviteCode(raw: String): String? {
     val single = raw.substringBefore('/').substringBefore('?').substringBefore('#').trim()
         .take(AppLinkRouter.MAX_INVITE_CODE_LENGTH)
     if (single.isBlank()) return null
-    if (single.any { c -> !(c.isLetterOrDigit() || c == '_' || c == '-') }) return null
+    if (single.any { !isTokenChar(it) }) return null
     return single
 }
 
@@ -104,16 +104,16 @@ fun AppLinkRouter.sanitizeInviteCode(raw: String): String? {
  */
 fun AppLinkRouter.sanitizeChatInviteToken(raw: String): String? {
     val single = raw.trim()
-    if (single.any { it == '/' || it == '?' || it == '#' }) return null
+    if (hasPathDelimiter(single)) return null
     if (single.length !in AppLinkRouter.MIN_CHAT_INVITE_TOKEN_LENGTH..MAX_INVITE_CODE_LENGTH) return null
-    if (single.any { c -> !(c.isLetterOrDigit() || c == '_' || c == '-') }) return null
+    if (single.any { !isTokenChar(it) }) return null
     return single
 }
 
 /** OIDC 一次性授权码严格清洗：仅允许 1..256 位 `[A-Za-z0-9_-]`，拒绝空白/路径分隔/控制字符。 */
 fun AppLinkRouter.sanitizeOidcCode(raw: String): String? {
     if (raw.isEmpty() || raw.length > AppLinkRouter.MAX_OIDC_CODE_LENGTH) return null
-    if (raw.any { c -> !(c.isLetterOrDigit() || c == '_' || c == '-') }) return null
+    if (raw.any { !isTokenChar(it) }) return null
     return raw
 }
 
@@ -131,20 +131,29 @@ fun AppLinkRouter.sanitizeOpaqueId(raw: String): String? {
  * 避免 "c1/evil" 被截成 "c1" 后误导航。合法 ID（UUID/pairKey/服务端雪花）不含这些字符。
  */
 fun AppLinkRouter.sanitizeChatIdStrict(raw: String): String? =
-    if (raw.any { it == '/' || it == '?' || it == '#' }) null else sanitizeChatId(raw)
+    sanitizeOpaqueIdStrict(raw)
 
 fun AppLinkRouter.sanitizeMessageIdStrict(raw: String): String? =
-    if (raw.any { it == '/' || it == '?' || it == '#' }) null else sanitizeMessageId(raw)
+    sanitizeOpaqueIdStrict(raw)
 
 fun AppLinkRouter.sanitizePostIdStrict(raw: String): String? =
-    if (raw.any { it == '/' || it == '?' || it == '#' }) null else sanitizePostId(raw)
+    sanitizeOpaqueIdStrict(raw)
 
 /**
  * 来电唤醒入口（Telecom/FCM）用严格清洗：callId/senderId 均为服务端 opaque ID，
  * 含 /?# 直接拒绝。返回 null 时调用方按空串处理（仍走通用轮询，不定向响铃）。
  */
 fun AppLinkRouter.sanitizeCallIdStrict(raw: String): String? =
-    if (raw.any { it == '/' || it == '?' || it == '#' }) null else sanitizeOpaqueId(raw)
+    sanitizeOpaqueIdStrict(raw)
 
 fun AppLinkRouter.sanitizeUserIdStrict(raw: String): String? =
-    if (raw.any { it == '/' || it == '?' || it == '#' }) null else sanitizeOpaqueId(raw)
+    sanitizeOpaqueIdStrict(raw)
+
+private fun AppLinkRouter.sanitizeOpaqueIdStrict(raw: String): String? =
+    if (hasPathDelimiter(raw)) null else sanitizeOpaqueId(raw)
+
+private fun hasPathDelimiter(raw: String): Boolean =
+    raw.any { it == '/' || it == '?' || it == '#' }
+
+private fun isTokenChar(ch: Char): Boolean =
+    ch.isLetterOrDigit() || ch == '_' || ch == '-'

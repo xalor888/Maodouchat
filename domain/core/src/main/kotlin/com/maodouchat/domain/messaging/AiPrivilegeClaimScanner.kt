@@ -4,7 +4,7 @@ package com.maodouchat.domain.messaging
 internal object AiPrivilegeClaimScanner {
     fun scanPrivilegeClaims(output: String?): PrivilegeScan {
         val body = output.orEmpty()
-            .replace(AiPrivilegeClaimPatterns.CONTROL_CHARS, "")
+            .replace(AiPromptSanitizeText.CONTROL_CHARS, "")
             .take(AiPrivilegeClaimPatterns.MAX_OUTPUT_SCAN_CHARS)
         if (body.isBlank()) return PrivilegeScan(false)
         val kinds = buildSet {

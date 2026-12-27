@@ -5,9 +5,6 @@ import com.maodouchat.core.model.AttachmentUploadStatusResponse
 // 附件分片上传状态校验：服务端回的状态必须与本地会话一致，否则 require 抛错。
 object AttachmentUploadStatusPolicy {
 
-    // 与 ApiService.ATTACHMENT_ID_REGEX 同值。
-    private val ATTACHMENT_ID_REGEX = Regex("^att_[A-Za-z0-9_-]{20,100}$")
-
     fun validate(
         status: AttachmentUploadStatusResponse,
         expectedSha256: String,

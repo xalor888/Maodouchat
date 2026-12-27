@@ -37,9 +37,6 @@ internal object GroupPlayModeSystem {
     fun parseAssistCircle(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.ASSIST_CIRCLE_PREFIX, content)
 
-    fun formatDecisionDash(mode: String, hostLabel: String): String =
-        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DECISION_DASH_PREFIX, mode, hostLabel, "decision dash")
-
     fun parseDecisionDash(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DECISION_DASH_PREFIX, content)
 
@@ -49,14 +46,8 @@ internal object GroupPlayModeSystem {
     fun parseDocHunt(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DOC_HUNT_PREFIX, content)
 
-    fun formatMeaningRace(mode: String, hostLabel: String): String =
-        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MEANING_RACE_PREFIX, mode, hostLabel, "meaning race")
-
     fun parseMeaningRace(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MEANING_RACE_PREFIX, content)
-
-    fun formatInsightSprint(mode: String, hostLabel: String): String =
-        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.INSIGHT_SPRINT_PREFIX, mode, hostLabel, "insight sprint")
 
     fun parseInsightSprint(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.INSIGHT_SPRINT_PREFIX, content)
@@ -180,6 +171,4 @@ internal object GroupPlayModeSystem {
 
     fun parseStampRelay(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.STAMP_RELAY_PREFIX, content)
-
-    // 隐私开关一族（G88 拆至 GroupPlaySealPolicy，此处仅保留同名委托，调用方零改动）
 }

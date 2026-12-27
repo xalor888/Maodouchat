@@ -8,7 +8,7 @@ internal const val MAX_ATTACHMENT_PLAIN_BYTES = 100L * 1024L * 1024L
 internal const val MAX_ATTACHMENT_CIPHER_BYTES = MAX_ATTACHMENT_PLAIN_BYTES + 64L
 private const val MAX_VOICE_DURATION_MS = 60L * 60L * 1_000L
 
-private val attachmentIdRegex = Regex("^att_[A-Za-z0-9_-]{20,100}$")
+internal val ATTACHMENT_ID_REGEX = Regex("^att_[A-Za-z0-9_-]{20,100}$")
 private val sha256HexRegex = Regex("^[a-f0-9]{64}$")
 
 private val attachmentReferenceJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -53,7 +53,7 @@ fun Message.toEncryptedAttachmentReference(): EncryptedAttachmentReference? {
 
 private fun isValidAttachmentReference(reference: EncryptedAttachmentReference): Boolean {
     return reference.kind == ATTACHMENT_PAYLOAD_KIND &&
-        reference.attachmentId.matches(attachmentIdRegex) &&
+        reference.attachmentId.matches(ATTACHMENT_ID_REGEX) &&
         reference.keyBase64.length in 40..48 &&
         reference.ivBase64.length in 16..24 &&
         reference.cipherSha256.matches(sha256HexRegex) &&

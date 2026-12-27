@@ -1,5 +1,6 @@
 package com.maodouchat.core.model
 
+import kotlinx.coroutines.CancellationException
 import com.maodouchat.core.model.ConversationLocalCleanupFailure
 import com.maodouchat.core.model.ConversationLocalCleanupMode
 import com.maodouchat.core.model.ConversationLocalCleanupReport
@@ -36,6 +37,8 @@ class ConversationLocalStateCoordinator(
             }
             try {
                 operation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 failures += ConversationLocalCleanupFailure(name, error)
             }

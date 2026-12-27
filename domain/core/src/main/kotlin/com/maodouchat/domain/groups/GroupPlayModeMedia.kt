@@ -34,9 +34,6 @@ internal object GroupPlayModeMedia {
     fun parsePixelQuest(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.PIXEL_QUEST_PREFIX, content)
 
-    fun formatAssistCircle(mode: String, hostLabel: String): String =
-        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.ASSIST_CIRCLE_PREFIX, mode, hostLabel, "assist circle")
-
     fun formatGifRelay(mode: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.GIF_RELAY_PREFIX, mode, hostLabel, "gif relay")
 

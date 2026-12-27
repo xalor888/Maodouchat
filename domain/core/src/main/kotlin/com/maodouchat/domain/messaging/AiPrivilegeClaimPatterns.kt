@@ -25,5 +25,4 @@ internal object AiPrivilegeClaimPatterns {
             """(banned|muted|kicked|ownership\s+transferred|promoted\s+to\s+admin)|""" +
             """(帮你|为你).{0,12}(封禁|禁言|踢人|转让群主))"""
     )
-    val CONTROL_CHARS = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]")
 }
