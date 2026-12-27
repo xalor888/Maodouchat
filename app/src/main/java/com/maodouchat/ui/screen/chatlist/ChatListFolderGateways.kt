@@ -6,6 +6,7 @@ import com.maodouchat.domain.conversation.ChatFolderController
 import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.util.ChatFolderPreferences
+import com.maodouchat.util.ChatFolderRulePreferences
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.util.UnreadPriorityPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -36,4 +37,9 @@ internal fun createChatFolderController(
     sessionMayContinue = { owner -> BackgroundSessionGate.mayContinue(expectedUserId = owner) },
     fetchRemoteFolders = { ChatFolderNetworkRepository().folders() },
     pushRemoteFolders = { folders -> ChatFolderNetworkRepository().putFolders(folders = folders) },
+    getFolderRules = { uiState.value.folderRules },
+    updateFolderRules = { rules -> uiState.update { it.copy(folderRules = rules) } },
+    getLocalFolderRules = { ChatFolderRulePreferences.getRules(application) },
+    setLocalFolderRules = { rules -> ChatFolderRulePreferences.setRules(application, rules) },
+    getCurrentUserId = { uiState.value.currentUserId.ifBlank { CurrentSession.ownerUserId() } },
 )

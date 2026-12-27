@@ -2671,8 +2671,34 @@
     <string name="chat_folder_empty_secret_subtitle">Enable secret chat from a chat menu to see it here (this device only)</string>
     <string name="chat_folder_empty_locked_title">No locked chats</string>
     <string name="chat_folder_empty_locked_subtitle">Enable a chat PIN lock to see it here</string>
-    <string name="chat_folder_show_all">Show all chats</string>
     <string name="chat_folder_list_empty">No custom folders yet — create one below</string>
+    <string name="chat_folder_rule_edit">Rules</string>
+    <string name="chat_folder_rule_title">Folder rules: %1$s</string>
+    <string name="chat_folder_rule_types_title">Include types</string>
+    <string name="chat_folder_rule_type_direct">Direct</string>
+    <string name="chat_folder_rule_type_groups">Groups</string>
+    <string name="chat_folder_rule_type_channels">Channels</string>
+    <string name="chat_folder_rule_filters_title">Status filters</string>
+    <string name="chat_folder_rule_unread_only">Unread only</string>
+    <string name="chat_folder_rule_muted_any">Any mute state</string>
+    <string name="chat_folder_rule_muted_exclude">Hide muted</string>
+    <string name="chat_folder_rule_muted_only">Muted only</string>
+    <string name="chat_folder_rule_keyword_label">Title keyword</string>
+    <string name="chat_folder_rule_keyword_hint">e.g. Work</string>
+    <string name="chat_folder_rule_keyword_privacy_note">Matches chat and contact names only; never scans message bodies.</string>
+    <string name="chat_folder_rule_excluded_count">Excluded: %1$d</string>
+    <string name="chat_folder_rule_clear_excluded">Clear excluded</string>
+    <string name="chat_folder_rule_match_count">Matches: %1$d</string>
+    <string name="chat_folder_rule_reset">Reset</string>
+    <string name="chat_folder_rule_save">Save</string>
+    <string name="chat_folder_rule_summary_keyword">Keyword &quot;%1$s&quot;</string>
+    <string name="chat_folder_rule_summary_excluded">Excl. %1$d</string>
+    <string name="chat_folder_membership_title">Add to folders</string>
+    <string name="chat_folder_membership_hint">Chats can belong to multiple folders; unchecking a rule-matched chat excludes it.</string>
+    <string name="chat_folder_membership_by_rule">Matched by rule</string>
+    <string name="chat_folder_membership_excluded">Excluded</string>
+    <string name="chat_folder_remove_from_all">Remove all</string>
+    <string name="chat_folder_secret_not_supported">Secret chats cannot be added to custom folders.</string>
 
     <!-- Empty States -->
     <string name="empty_state_retry">Retry</string>

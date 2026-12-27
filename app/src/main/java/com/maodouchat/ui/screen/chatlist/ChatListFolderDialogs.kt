@@ -4,12 +4,15 @@ import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.calls.MissedCallRowsPolicy
 import com.maodouchat.domain.conversation.ChatFolderDragPreviewPolicy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -31,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -83,6 +87,7 @@ internal fun ChatListFolderDialogs(
     val context = androidx.compose.ui.platform.LocalContext.current
     val folderCreateFailedTip = stringResource(R.string.chat_folder_create_failed)
     val folderRenameFailedTip = stringResource(R.string.chat_folder_rename_failed)
+    var editingRuleFolderId by remember { mutableStateOf<String?>(null) }
 
     if (showMissedCallsSheet) {
         // 升级为全量通话记录，Room 未接（历史）+ CallLogStore（呼出/已接/未接）合并去重
@@ -150,12 +155,14 @@ internal fun ChatListFolderDialogs(
             onDismissRequest = { onShowFolderManagerChange(false); dragFolder = null },
             title = stringResource(R.string.chat_folder_manage),
             content = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (sortedFolders.isEmpty()) Text(stringResource(R.string.chat_folder_list_empty))
                     else sortedFolders.forEachIndexed { index, folder ->
                         val isDragging = dragFolder?.first == folder.id
                         val offsetY = if (isDragging) dragFolder?.second ?: 0f else 0f
-                        Row(
+                        val rule = state.folderRules[folder.id]
+                        val ruleSummary = if (rule != null && !rule.isEmpty) formatFolderRuleSummary(rule) else ""
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = MaodouDesign.Spacing.tight)
@@ -173,48 +180,81 @@ internal fun ChatListFolderDialogs(
                                         alpha = 0.92f
                                     }
                                 },
-                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // 拖柄：长按拖动排序（箭头按钮保留作无障碍替代）
-                            Icon(
-                                Icons.Outlined.DragIndicator,
-                                contentDescription = stringResource(R.string.chat_folder_move_up),
-                                tint = LocalChatPalette.current.textHint,
-                                modifier = Modifier
-                                    .size(MaodouDesign.Size.iconMedium)
-                                    .pointerInput(folder.id) {
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = { dragFolder = folder.id to 0f },
-                                            onDrag = { change, dragAmount ->
-                                                change.consume()
-                                                dragFolder = dragFolder?.let { it.first to it.second + dragAmount.y }
-                                            },
-                                            onDragEnd = {
-                                                val st = dragFolder
-                                                if (st != null && previewTarget >= 0 && previewTarget != index) {
-                                                    viewModel.reorderFolder(st.first, previewTarget)
-                                                }
-                                                dragFolder = null
-                                            },
-                                            onDragCancel = { dragFolder = null }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                // 拖柄：长按拖动排序（箭头按钮保留作无障碍替代）
+                                Icon(
+                                    Icons.Outlined.DragIndicator,
+                                    contentDescription = stringResource(R.string.chat_folder_move_up),
+                                    tint = LocalChatPalette.current.textHint,
+                                    modifier = Modifier
+                                        .size(MaodouDesign.Size.iconMedium)
+                                        .pointerInput(folder.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = { dragFolder = folder.id to 0f },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    dragFolder = dragFolder?.let { it.first to it.second + dragAmount.y }
+                                                },
+                                                onDragEnd = {
+                                                    val st = dragFolder
+                                                    if (st != null && previewTarget >= 0 && previewTarget != index) {
+                                                        viewModel.reorderFolder(st.first, previewTarget)
+                                                    }
+                                                    dragFolder = null
+                                                },
+                                                onDragCancel = { dragFolder = null }
+                                            )
+                                        }
+                                )
+                                Column(modifier = Modifier.weight(1f).padding(start = MaodouDesign.Spacing.tight)) {
+                                    Text(
+                                        folder.name,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (previewTarget == index && !isDragging) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (ruleSummary.isNotEmpty()) {
+                                        Text(
+                                            ruleSummary,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                            )
-                            Text(
-                                folder.name,
-                                modifier = Modifier.weight(1f).padding(start = MaodouDesign.Spacing.tight),
-                                color = if (previewTarget == index && !isDragging) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface
-                            )
-                            // 文件夹排序（TG 式顺序自定义，云端同步）
-                            IconButton(onClick = { viewModel.moveFolder(folder.id, -1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
-                                Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_folder_move_up), tint = LocalChatPalette.current.textSecondary)
+                                }
+                                // 文件夹排序（TG 式顺序自定义，云端同步）
+                                IconButton(onClick = { viewModel.moveFolder(folder.id, -1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
+                                    Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(R.string.chat_folder_move_up), tint = LocalChatPalette.current.textSecondary)
+                                }
+                                IconButton(onClick = { viewModel.moveFolder(folder.id, 1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
+                                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_folder_move_down), tint = LocalChatPalette.current.textSecondary)
+                                }
                             }
-                            IconButton(onClick = { viewModel.moveFolder(folder.id, 1) }, modifier = Modifier.size(MaodouDesign.Size.iconLarge)) {
-                                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(R.string.chat_folder_move_down), tint = LocalChatPalette.current.textSecondary)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                TextButton(onClick = { editingRuleFolderId = folder.id }) {
+                                    Text(stringResource(R.string.chat_folder_rule_edit))
+                                }
+                                TextButton(onClick = { onRenameFolderIdChange(folder.id); onRenameFolderNameChange(folder.name) }) {
+                                    Text(stringResource(R.string.chat_folder_rename))
+                                }
+                                TextButton(
+                                    onClick = {
+                                        if (editingRuleFolderId == folder.id) editingRuleFolderId = null
+                                        viewModel.deleteFolder(folder.id)
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.chat_delete))
+                                }
                             }
-                            TextButton(onClick = { onRenameFolderIdChange(folder.id); onRenameFolderNameChange(folder.name)}) { Text(stringResource(R.string.chat_folder_rename)) }
-                            TextButton(onClick = { viewModel.deleteFolder(folder.id) }) { Text(stringResource(R.string.chat_delete)) }
                         }
                         // 目标插入位指示线：拖拽经过时在对应行下方划线预览落点
                         if (dragFolder != null && previewTarget == index + 1 && previewTarget < sortedFolders.size) {
@@ -255,23 +295,41 @@ internal fun ChatListFolderDialogs(
         )
     }
 
+    editingRuleFolderId?.let { folderId ->
+        val folder = state.folders.firstOrNull { it.id == folderId }
+        if (folder != null) {
+            ChatFolderRuleDialogContent(
+                folder = folder,
+                initialRule = state.folderRules[folderId] ?: com.maodouchat.domain.conversation.ChatFolderRule(),
+                chats = state.chats,
+                secretChatIds = state.secretChatIds,
+                currentUserId = state.currentUserId,
+                onSave = { rule ->
+                    viewModel.saveFolderRule(folderId, rule)
+                    editingRuleFolderId = null
+                },
+                onDismiss = { editingRuleFolderId = null },
+            )
+        } else {
+            editingRuleFolderId = null
+        }
+    }
+
     folderMoveChat?.let { chat ->
-        MaodouDialog(
-            onDismissRequest = { onFolderMoveChatChange(null)},
-            title = stringResource(R.string.chat_folder_manage),
-            content = {
-                Column {
-                    TextButton(onClick = { viewModel.moveChatToFolder(chat.id, null); onFolderMoveChatChange(null)}) { Text(stringResource(R.string.chat_folder_show_all)) }
-                    state.folders.forEach { folder ->
-                        TextButton(onClick = { viewModel.moveChatToFolder(chat.id, folder.id); onFolderMoveChatChange(null)}) { Text(folder.name) }
-                    }
-                }
+        val latestChat = state.chats.firstOrNull { it.id == chat.id } ?: chat
+        ChatFolderMembershipDialogContent(
+            chat = latestChat,
+            folders = state.folders,
+            folderRules = state.folderRules,
+            secretChatIds = state.secretChatIds,
+            currentUserId = state.currentUserId,
+            onToggleFolder = { folderId -> viewModel.toggleChatInFolder(latestChat.id, folderId) },
+            onRemoveFromAll = { viewModel.removeChatFromAllFolders(latestChat.id) },
+            onCreateFolder = {
+                onFolderMoveChatChange(null)
+                onShowCreateFolderChange(true)
             },
-            confirmButton = {
-                TextButton(onClick = { onFolderMoveChatChange(null)}) {
-                    Text(stringResource(android.R.string.cancel), color = LocalChatPalette.current.textSecondary)
-                }
-            }
+            onDismiss = { onFolderMoveChatChange(null) },
         )
     }
 

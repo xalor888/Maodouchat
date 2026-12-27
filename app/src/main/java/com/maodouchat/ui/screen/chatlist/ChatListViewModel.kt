@@ -389,6 +389,15 @@ class ChatListViewModel private constructor(
     fun reorderFolder(folderId: String, targetIndex: Int): Boolean = folderController.reorderFolder(folderId, targetIndex)
 
     fun moveChatToFolder(chatId: String, folderId: String?) = folderController.moveChatToFolder(chatId, folderId)
+
+    fun saveFolderRule(folderId: String, rule: com.maodouchat.domain.conversation.ChatFolderRule): Boolean =
+        folderController.saveFolderRule(folderId, rule)
+
+    fun toggleChatInFolder(chatId: String, folderId: String) =
+        folderController.toggleChatInFolder(chatId, folderId)
+
+    fun removeChatFromAllFolders(chatId: String) =
+        folderController.removeChatFromAllFolders(chatId)
     fun markMissedCallsRead() = missedCallCoordinator.markMissedCallsRead()
 
     fun clearMissedCalls() = missedCallCoordinator.clearMissedCalls()

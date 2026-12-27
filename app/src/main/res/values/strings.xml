@@ -2640,8 +2640,34 @@
     <string name="chat_folder_empty_secret_subtitle">在会话菜单开启密聊后会出现在这里（仅本机）</string>
     <string name="chat_folder_empty_locked_title">暂无锁定会话</string>
     <string name="chat_folder_empty_locked_subtitle">在会话中开启 PIN 锁后会出现在这里</string>
-    <string name="chat_folder_show_all">查看全部会话</string>
     <string name="chat_folder_list_empty">还没有自定义文件夹，点下方新建</string>
+    <string name="chat_folder_rule_edit">规则</string>
+    <string name="chat_folder_rule_title">文件夹规则：%1$s</string>
+    <string name="chat_folder_rule_types_title">自动包含类型</string>
+    <string name="chat_folder_rule_type_direct">单聊</string>
+    <string name="chat_folder_rule_type_groups">群聊</string>
+    <string name="chat_folder_rule_type_channels">频道</string>
+    <string name="chat_folder_rule_filters_title">状态筛选</string>
+    <string name="chat_folder_rule_unread_only">仅未读</string>
+    <string name="chat_folder_rule_muted_any">全部静音状态</string>
+    <string name="chat_folder_rule_muted_exclude">排除静音</string>
+    <string name="chat_folder_rule_muted_only">仅静音</string>
+    <string name="chat_folder_rule_keyword_label">标题关键词</string>
+    <string name="chat_folder_rule_keyword_hint">例如：项目</string>
+    <string name="chat_folder_rule_keyword_privacy_note">仅匹配会话名称与联系人姓名，不扫描消息正文。</string>
+    <string name="chat_folder_rule_excluded_count">已排除：%1$d</string>
+    <string name="chat_folder_rule_clear_excluded">清空排除</string>
+    <string name="chat_folder_rule_match_count">当前匹配：%1$d</string>
+    <string name="chat_folder_rule_reset">重置</string>
+    <string name="chat_folder_rule_save">保存</string>
+    <string name="chat_folder_rule_summary_keyword">关键词「%1$s」</string>
+    <string name="chat_folder_rule_summary_excluded">排除 %1$d</string>
+    <string name="chat_folder_membership_title">加入文件夹</string>
+    <string name="chat_folder_membership_hint">可同时加入多个文件夹；取消勾选规则匹配的会话会将其加入排除名单。</string>
+    <string name="chat_folder_membership_by_rule">规则匹配</string>
+    <string name="chat_folder_membership_excluded">已排除</string>
+    <string name="chat_folder_remove_from_all">全部移出</string>
+    <string name="chat_folder_secret_not_supported">密聊会话不支持加入自定义文件夹。</string>
 
     <!-- Empty States -->
     <string name="empty_state_retry">重试</string>

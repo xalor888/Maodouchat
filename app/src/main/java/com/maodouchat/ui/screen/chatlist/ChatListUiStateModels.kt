@@ -1,6 +1,7 @@
 package com.maodouchat.ui.screen.chatlist
 
 import com.maodouchat.domain.conversation.ChatFolder
+import com.maodouchat.domain.conversation.ChatFolderRule
 import com.maodouchat.data.local.entity.ChatDraftEntity
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.ArchiveSuggestion
@@ -25,6 +26,8 @@ data class ChatListUiState(
     val showArchived: Boolean = false,
     /** 本地会话文件夹；null/all 表示全部 */
     val folders: List<ChatFolder> = emptyList(),
+    /** 本地文件夹动态规则与排除名单（folderId -> rule） */
+    val folderRules: Map<String, ChatFolderRule> = emptyMap(),
     val selectedFolderId: String? = null,
     /** 未读智能优先（本地排序，默认开） */
     val unreadPriorityEnabled: Boolean = true,
@@ -75,6 +78,7 @@ data class ChatListUiState(
             drafts = drafts.mapValues { (_, draft) -> ChatDraft(draft.chatId, draft.text, draft.updatedAt) },
             unreadPriorityEnabled = unreadPriorityEnabled,
             currentUserId = currentUserId,
+            folderRules = folderRules,
         )
     }
 
@@ -91,7 +95,14 @@ data class ChatListUiState(
      */
     private val cachedFolderUnreadCounts: ChatListVisibleChats.FolderUnreadCounts
         by lazy(LazyThreadSafetyMode.NONE) {
-            ChatListVisibleChats.folderUnreadCounts(chats, folders, secretChatIds, lockedChatIds)
+            ChatListVisibleChats.folderUnreadCounts(
+                chats = chats,
+                folders = folders,
+                secretChatIds = secretChatIds,
+                lockedChatIds = lockedChatIds,
+                folderRules = folderRules,
+                currentUserId = currentUserId,
+            )
         }
 
     val unreadChatCount: Int
