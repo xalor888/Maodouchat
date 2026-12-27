@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 9d14a257b | **refactor(core/domain)：第四轮清理**——GroupPlayClassicParty/Quiz 去重、AppLinkSchemeParsing、ChatSuggestion/ChatSearchModel/GlobalSearchNamePolicy 等策略收口 + 测试补强；core **172 suites / 1489 / 0**、domain **900 / 6990 / 0**。 |
+| c1f2064a5 | **feat(app)：公开频道查找入口**（频道发现，Telegram 表3 #13 续）——`ChannelDiscoveryPolicy` 纯策略 + `PublicChannelLookupDialog` + `RecentPublicChannels`（账号隔离）+ 会话列表/全局搜索入口；app **561 suites / 6437 / 0**。 |
+| c5e32121f | **refactor(server)：admin 导出路由表驱动化**——8 个 `AdminExports*Routes` 收敛为 `AdminCsvExportTable` + `AdminCsvExportTableTest`；server **1518+155=1673 / 0**（385+36 suites）。 |
 | 3343e471f | **docs：第三轮口径同步 + 重构总清单对账**——`full-project-refactor-checklist.md` open items **152→120**（对照代码大量 `[x]`、按 4 模块现状改写）；`checklist-stale-audit.md` 补 2026-12-27 后续变更。server 1668 / app 6431 / domain 6965 / parity 3269 / bot routes 2 / 表 38。 |
 | 0b54c4dae | **feat(app)：频道设置——公开 @username 与讨论群绑定**（Telegram 表3 第三轮）——`ChannelSettingsPolicy` 纯策略 + `ApiChannelEndpoints` / `ChannelSettingsRepository` / `ChannelUsernamePreferences` + `ChannelSettingsSection` + 群编辑页入口；中英字符串 +42。app **559 suites / 6431 / 0**、domain **897 / 6965 / 0**。 |
 | 99b43bfb6 | **refactor(server)：bot 路由表驱动收敛第三轮（7→2 文件）**——新增 `BotInteractionTable` / `BotUserFeatureTable` 两表，删 5 个单路由文件；server **1513+155=1668 / 0**（384+36 suites）。 |
