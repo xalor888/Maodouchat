@@ -251,7 +251,7 @@ internal fun ScheduledMessagesListSheet(
                                 Text(stringResource(R.string.schedule_cancel_one), color = MaterialTheme.colorScheme.error)
                             }
                         }
-                        HorizontalDivider(thickness = MaodouDesign.Spacing.halfDp, color = LocalChatPalette.current.divider)
+                        HorizontalDivider(thickness = MaodouDesign.Stroke.hairline, color = LocalChatPalette.current.divider)
                     }
                 }
             }

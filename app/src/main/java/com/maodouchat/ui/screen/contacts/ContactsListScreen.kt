@@ -311,7 +311,7 @@ fun ContactsScreen(
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(MaodouDesign.Size.controlDense),
-                    strokeWidth = MaodouDesign.Spacing.dense,
+                    strokeWidth = MaodouDesign.Stroke.actionProgress,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

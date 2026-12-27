@@ -119,7 +119,7 @@ internal fun ScheduleSendDialog(
                 ) {
                     Text(stringResource(R.string.schedule_custom), color = MaterialTheme.colorScheme.primary)
                 }
-                androidx.compose.material3.HorizontalDivider(thickness = MaodouDesign.Spacing.halfDp, color = LocalChatPalette.current.textHint.copy(alpha = 0.3f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs))
+                androidx.compose.material3.HorizontalDivider(thickness = MaodouDesign.Stroke.hairline, color = LocalChatPalette.current.textHint.copy(alpha = 0.3f), modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs))
                 Text(
                     stringResource(R.string.schedule_repeat_title),
                     style = MaterialTheme.typography.labelMedium,

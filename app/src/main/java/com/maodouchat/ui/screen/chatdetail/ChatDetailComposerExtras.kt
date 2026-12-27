@@ -100,7 +100,7 @@ internal fun RecordingWaveformRow(
                     .weight(1f)
                     .fillMaxWidth()
                     .height((36 * heightFrac).dp)
-                    .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs))
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.xxs))
                     .background(MaterialTheme.colorScheme.error.copy(alpha = 0.35f + h * 0.55f))
             )
         }
@@ -169,7 +169,7 @@ internal fun VoicePreviewBar(
                         .fillMaxWidth()
                         .padding(top = MaodouDesign.Spacing.xs)
                         .height(MaodouDesign.Spacing.dense)
-                        .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs)),
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.xxs)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = Primary.copy(alpha = 0.15f),
                 )

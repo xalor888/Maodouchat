@@ -160,7 +160,7 @@ internal fun ExploreImageGalleryDialog(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(MaodouDesign.Spacing.lg)
             ) {
-                if (savingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
+                if (savingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = Color.White, sweep = 360f)
                 else Icon(Icons.Outlined.Download, stringResource(R.string.explore_save_image), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
             IconButton(
@@ -192,7 +192,7 @@ internal fun ExploreImageGalleryDialog(
                 },
                 modifier = Modifier.align(Alignment.TopStart).padding(start = MaodouDesign.Spacing.lg, top = 64.dp)
             ) {
-                if (sharingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Spacing.xxs, color = Color.White, sweep = 360f)
+                if (sharingImage) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconMedium), strokeWidth = MaodouDesign.Stroke.actionIndicator, color = Color.White, sweep = 360f)
                 else Icon(Icons.Outlined.Share, stringResource(R.string.chat_share), tint = Color.White, modifier = Modifier.size(MaodouDesign.Size.iconWide))
             }
         }

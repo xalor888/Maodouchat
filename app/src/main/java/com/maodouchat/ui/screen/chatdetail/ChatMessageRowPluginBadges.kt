@@ -89,7 +89,7 @@ private fun PluginBadgeChip(badge: PluginBadgeUi) {
             .clip(MaodouDesign.DesignShapes.full)
             .background(containerColor)
             .border(
-                width = MaodouDesign.Spacing.halfDp,
+                width = MaodouDesign.Stroke.hairline,
                 color = borderColor,
                 shape = MaodouDesign.DesignShapes.full,
             )

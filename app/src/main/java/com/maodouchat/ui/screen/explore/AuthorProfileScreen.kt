@@ -101,7 +101,7 @@ fun AuthorProfileScreen(
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
+                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Stroke.progressRing, sweep = 360f)
             }
             return@Scaffold
         }
@@ -297,7 +297,7 @@ fun AuthorProfileScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (state.isLoadingMore) {
-                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, sweep = 360f)
                         } else {
                             Text(stringResource(R.string.explore_load_older_posts))
                         }

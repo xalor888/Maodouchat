@@ -213,6 +213,8 @@ object MaodouDesign {
         val emphasis: Dp = 2.dp
         /** 1dp 常规卡片描边：AI 审批卡与欢迎建议卡共用。来源：ui/screen/ai 2 处 BorderStroke。 */
         val border: Dp = 1.dp
+        /** 4dp 大型进度环描边：发现页与公开频道/资料页控制块加载环。 */
+        val progressRing: Dp = 4.dp
     }
 
     object DesignShapes {
@@ -416,8 +418,16 @@ object MaodouDesign {
     object Glass {
         /** 0dp 无折射透镜：默认关闭液态玻璃边缘透镜。 */
         val lensNone: Dp = 0.dp
+        /** 6dp 轻模糊半径：发现页顶栏液态玻璃模糊基线。 */
+        val blurSubtle: Dp = 6.dp
+        /** 8dp 表面模糊半径：会话列表与设置分区液态玻璃模糊基线。 */
+        val blurSurface: Dp = 8.dp
+        /** 10dp 工具条模糊半径：会话批量操作条液态玻璃模糊基线。 */
+        val blurBar: Dp = 10.dp
         /** 12dp 悬浮菜单模糊半径：主导航快捷菜单液态玻璃模糊基线。 */
         val blurMenu: Dp = 12.dp
+        /** 14dp 悬浮条模糊半径：聊天详情浮动玻璃条默认模糊基线。 */
+        val blurFloating: Dp = 14.dp
     }
 
     object Motion {

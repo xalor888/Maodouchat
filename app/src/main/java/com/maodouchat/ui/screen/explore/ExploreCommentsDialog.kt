@@ -130,7 +130,7 @@ internal fun CommentsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.md)) {
                 if (isLoading && comments.isEmpty()) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Stroke.progressRing, sweep = 360f)
                     }
                 } else if (comments.isEmpty()) {
                     Text(stringResource(R.string.explore_no_comments), color = LocalChatPalette.current.textSecondary)
@@ -169,7 +169,7 @@ internal fun CommentsDialog(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         if (isLoadingOlder) {
-                                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                                            MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, sweep = 360f)
                                             Spacer(Modifier.width(MaodouDesign.Spacing.sm))
                                         }
                                         Text(
@@ -373,7 +373,7 @@ internal fun CommentsDialog(
                         }
                     )
                     IconButton(onClick = onSend, enabled = commentText.isNotBlank() && !isSending) {
-                        if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                        if (isSending) MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator, sweep = 360f)
                         else Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(R.string.explore_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }

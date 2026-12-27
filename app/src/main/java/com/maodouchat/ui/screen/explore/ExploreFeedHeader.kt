@@ -55,7 +55,7 @@ internal fun ExploreFeedHeader(
             backdrop = backdrop,
             shape = RectangleShape,
             tint = tint,
-            blurRadius = MaodouDesign.Spacing.tight * glassBlur,
+            blurRadius = MaodouDesign.Glass.blurSubtle * glassBlur,
             fallbackTint = baseBg.copy(alpha = 0.96f),
         )
     } else {

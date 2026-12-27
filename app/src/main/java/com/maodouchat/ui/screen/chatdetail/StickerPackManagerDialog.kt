@@ -159,7 +159,7 @@ internal fun StickerPackManagerDialog(
                     )
                 }
                 HorizontalDivider(
-                    thickness = MaodouDesign.Spacing.halfDp,
+                    thickness = MaodouDesign.Stroke.hairline,
                     color = LocalChatPalette.current.textHint.copy(alpha = 0.25f),
                     modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs),
                 )

@@ -104,7 +104,7 @@ internal fun ChatDetailComposerInput(
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .border(
-                width = MaodouDesign.Spacing.halfDp,
+                width = MaodouDesign.Stroke.hairline,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(22.dp)
             )

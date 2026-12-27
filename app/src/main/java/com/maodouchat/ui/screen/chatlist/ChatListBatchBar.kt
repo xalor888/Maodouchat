@@ -112,7 +112,7 @@ internal fun ChatListMultiSelectBar(
                         backdrop = backdrop,
                         shape = shape,
                         tint = tint,
-                        blurRadius = MaodouDesign.Spacing.compact * glassBlur,
+                        blurRadius = MaodouDesign.Glass.blurBar * glassBlur,
                     )
                     .border(border, shape)
             ) {

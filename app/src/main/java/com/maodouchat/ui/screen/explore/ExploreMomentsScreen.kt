@@ -135,7 +135,7 @@ fun MomentsScreen(
         }
         if (publicPosts.isEmpty() && state.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, sweep = 360f)
+                MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Stroke.progressRing, sweep = 360f)
             }
             return@Scaffold
         }

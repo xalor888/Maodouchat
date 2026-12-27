@@ -190,7 +190,7 @@ internal fun FolderChip(label: String, selected: Boolean, badge: Int, onClick: (
                         }
                     ) {
                         Box(
-        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Stroke.bubbleBorder),
+        modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.tight, vertical = MaodouDesign.Spacing.xxxs),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

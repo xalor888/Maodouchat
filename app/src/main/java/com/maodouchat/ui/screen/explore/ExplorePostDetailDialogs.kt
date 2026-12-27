@@ -100,7 +100,7 @@ internal fun PostDetailEditCommentDialog(
                 onClick = onSave
             ) {
                 if (isSaving) {
-                    MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+                    MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Stroke.actionIndicator, sweep = 360f)
                 } else {
                     Text(stringResource(R.string.common_save))
                 }

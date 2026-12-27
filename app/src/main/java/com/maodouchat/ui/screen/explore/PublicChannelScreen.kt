@@ -169,7 +169,7 @@ fun PublicChannelScreen(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         MaodouProgressRing(
                             size = MaodouDesign.Size.controlTile,
-                            strokeWidth = MaodouDesign.Spacing.xs,
+                            strokeWidth = MaodouDesign.Stroke.progressRing,
                             color = MaterialTheme.colorScheme.primary,
                             sweep = 360f,
                         )
@@ -372,7 +372,7 @@ private fun ChannelContentView(
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.lg))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(MaodouDesign.Spacing.compact),
+                shape = RoundedCornerShape(MaodouDesign.Radius.compact),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
             ) {
                 Row(

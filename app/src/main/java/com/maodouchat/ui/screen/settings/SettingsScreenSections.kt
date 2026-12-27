@@ -79,7 +79,7 @@ internal fun SettingsSectionHeader(
         shape = RectangleShape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
         borderColor = null,
-        blurRadius = MaodouDesign.Spacing.sm,
+        blurRadius = MaodouDesign.Glass.blurSurface,
     ) {
         Row(
             modifier = Modifier

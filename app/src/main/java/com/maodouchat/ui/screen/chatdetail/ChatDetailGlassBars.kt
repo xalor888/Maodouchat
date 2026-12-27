@@ -49,7 +49,7 @@ import com.maodouchat.ui.theme.liquidGlass
 @Composable
 internal fun Modifier.chatFloatingGlassSurface(
     shape: Shape,
-    blurRadius: Dp = MaodouDesign.Spacing.rowGutter,
+    blurRadius: Dp = MaodouDesign.Glass.blurFloating,
     lensHeight: Dp = MaodouDesign.Glass.lensNone,
     lensAmount: Dp = MaodouDesign.Glass.lensNone,
     alphaOverride: Float? = null,
@@ -106,7 +106,7 @@ internal fun ComposerEditingStrip(
             modifier = Modifier
                 .width(MaodouDesign.Spacing.dense)
                 .heightIn(min = MaodouDesign.Size.iconWide)
-                .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs))
+                .clip(RoundedCornerShape(MaodouDesign.Radius.xxs))
                 .background(MaterialTheme.colorScheme.primary),
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))

@@ -274,7 +274,7 @@ fun NearbyScreen(
                                 MaodouProgressRing(
                                     modifier = Modifier.align(Alignment.Center),
                                     size = MaodouDesign.Size.controlTile,
-                                    strokeWidth = MaodouDesign.Spacing.xs,
+                                    strokeWidth = MaodouDesign.Stroke.progressRing,
                                     sweep = 360f
                                 )
                             }

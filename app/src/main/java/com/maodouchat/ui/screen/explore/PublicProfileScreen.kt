@@ -161,7 +161,7 @@ fun PublicProfileScreen(
             when {
                 loading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Spacing.xs, color = MaterialTheme.colorScheme.primary, sweep = 360f)
+                        MaodouProgressRing(size = MaodouDesign.Size.controlTile, strokeWidth = MaodouDesign.Stroke.progressRing, color = MaterialTheme.colorScheme.primary, sweep = 360f)
                     }
                 }
                 error != null -> {

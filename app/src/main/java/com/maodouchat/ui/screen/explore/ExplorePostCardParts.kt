@@ -94,7 +94,7 @@ internal fun LoadingMoreBlock() {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Spacing.xxs, sweep = 360f)
+        MaodouProgressRing(modifier = Modifier.size(MaodouDesign.Size.iconCompact), strokeWidth = MaodouDesign.Stroke.actionIndicator, sweep = 360f)
         Spacer(Modifier.width(MaodouDesign.Spacing.sm))
         Text(
             text = stringResource(R.string.explore_loading_more),
