@@ -2,6 +2,7 @@ package com.maodouchat.security
 
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import java.util.UUID
 
 /**
@@ -38,7 +39,7 @@ object InternalIntentToken {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString(KEY, null)?.takeIf { it.isNotBlank() }?.let { return it }
         val created = UUID.randomUUID().toString()
-        prefs.edit().putString(KEY, created).apply()
+        prefs.edit { putString(KEY, created) }
         return created
     }
 

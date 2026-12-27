@@ -80,6 +80,7 @@ internal fun ChatDetailComposerOverlays(
     onDismissQuickPhrases: () -> Unit,
     onOpenContactCardPicker: () -> Unit,
     onDismissContactCardPicker: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenInlineBot: (() -> Unit)? = null,
     onOpenAiMenu: () -> Unit,
     onDismissAiMenu: () -> Unit,
@@ -117,7 +118,6 @@ internal fun ChatDetailComposerOverlays(
     onOpenMessageClassify: () -> Unit,
     onOpenAiTasks: () -> Unit,
     onAiEnabledChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val attachmentDisabledText = disabledMessage

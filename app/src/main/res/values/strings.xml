@@ -30,7 +30,9 @@
     <string name="chat_create_channel">新建频道</string>
     <string name="chat_detail_channel_header">频道</string>
     <string name="chat_channel_leave">退出频道</string>
-    <string name="channel_views_count">%1$d 次浏览</string>
+    <plurals name="channel_views_count">
+        <item quantity="other">%1$d 次浏览</item>
+    </plurals>
     <string name="chat_this_chat">该聊天</string>
     <string name="chat_unknown">未知</string>
     <string name="chat_delete_title">删除聊天</string>
@@ -253,7 +255,9 @@
     <string name="public_channel_load_failed">加载失败</string>
     <string name="public_channel_network_error">网络错误</string>
     <string name="public_channel_retry">重试</string>
-    <string name="public_channel_subscriber_count">%1$d 位订阅者</string>
+    <plurals name="public_channel_subscriber_count">
+        <item quantity="other">%1$d 位订阅者</item>
+    </plurals>
     <string name="public_channel_e2ee_notice">频道消息采用端到端加密，预览页仅展示公开信息，订阅后可查看消息。</string>
     <string name="public_channel_subscribe">订阅频道</string>
     <string name="public_channel_subscribing">订阅中…</string>
@@ -605,7 +609,6 @@
     <string name="chat_message_info_you">你</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">改写、总结、智能回复</string>
-    <string name="chat_ai_entry_context_hint">长按消息：翻译 / 转写 / 理解</string>
     <string name="chat_ai_disabled_short">本会话 AI 已关闭</string>
     <string name="chat_clipboard_message">消息</string>
     <string name="chat_copied">已复制</string>
@@ -832,7 +835,6 @@
     <string name="chat_ai_assistant">AI 助手</string>
     <string name="chat_ai_section_draft">草稿改写</string>
     <string name="chat_ai_section_chat">聊天辅助</string>
-    <string name="chat_ai_section_settings">设置</string>
     <string name="chat_ai_menu_footer">只在主动触发时调用，上下文取最小范围，可随时取消。调用频繁会被限流，重试可能再次计费。</string>
     <string name="chat_ai_polish">润色草稿</string>
     <string name="chat_ai_shorter">简短一点</string>
@@ -855,8 +857,6 @@
     <string name="chat_ai_reply_tone_empathetic">回复 · 共情</string>
     <string name="chat_ai_reply_tone_encouraging">回复 · 鼓励</string>
     <string name="chat_ai_summarize_recent">选择总结范围</string>
-    <string name="chat_ai_disable">关闭当前聊天 AI</string>
-    <string name="chat_ai_enable">开启当前聊天 AI</string>
     <string name="chat_cancel_recording">取消录音</string>
     <string name="chat_stop_recording">停止录音</string>
     <string name="chat_hold_to_talk">按住 说话</string>
@@ -1590,7 +1590,6 @@
     <string name="settings_search_hint">搜索设置</string>
     <string name="settings_group_collapse">折叠分组</string>
     <string name="settings_group_expand">展开分组</string>
-    <string name="settings_data_export">导出本机数据</string>
     <string name="profile_screen_title">个人资料</string>
     <string name="profile_screen_subtitle">头像、昵称、签名和用户名对联系人可见。点二维码分享主页</string>
     <string name="privacy_show_online_title">在线状态可见范围</string>
@@ -3309,9 +3308,13 @@
     <string name="channel_comments_input_hint">写下你的评论…</string>
     <string name="channel_comments_retry">重试</string>
     <string name="channel_comments_load_more">加载更多评论</string>
-    <string name="channel_comments_error_invalid">评论内容无效，长度需在 1–%1$d 字符之间</string>
+    <plurals name="channel_comments_error_invalid">
+        <item quantity="other">评论内容无效，长度需在 1–%1$d 字符之间</item>
+    </plurals>
     <string name="channel_comments_error_empty">评论内容不能为空</string>
-    <string name="channel_comments_error_too_long">评论长度不能超过 %1$d 个字符</string>
+    <plurals name="channel_comments_error_too_long">
+        <item quantity="other">评论长度不能超过 %1$d 个字符</item>
+    </plurals>
     <string name="channel_comments_error_not_bound">该频道尚未绑定讨论群，暂不支持评论</string>
     <string name="channel_comments_error_member_required">你不是该频道讨论群成员，加入后才能查看或发表评论</string>
     <string name="channel_comments_error_not_found">帖子或频道不存在，可能已被删除</string>

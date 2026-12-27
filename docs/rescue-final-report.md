@@ -76,7 +76,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 | domain:core | `./gradlew :domain:core:test` | **892 suites / 6939 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip** |
 | app | `./gradlew :app:testDebugUnitTest` | **551 suites / 6402 tests / 0 fail / 1 skip** |
-| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3208 en=3208 only_zh=0 only_en=0`（含 plurals） |
+| 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3203 en=3203 only_zh=0 only_en=0`（含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；CI 也跑） |
 | 模拟器 instrumented UI | `./gradlew :app:connectedDebugAndroidTest` | **350 / 0** |
 | 真客户端↔真服务端 e2e | `bash scripts/two-device-http-e2e.sh` | **54 / 0** |
@@ -185,7 +185,7 @@ cd /Users/xalor/Documents/Maodouchat
 bash scripts/verify-fast.sh                 # 结果行自报项数；**见 §2**
 cd server && ../gradlew test testSharedJvm  # **结果见 §2**
 cd .. && ./gradlew :core:test :domain:core:test :feature:matrix:test :app:testDebugUnitTest
-python3 scripts/check-string-parity.py      # 3208 = 3208
+python3 scripts/check-string-parity.py      # 3203 = 3203
 bash scripts/sync-http-e2e.sh               # **断言数见 §2**
 bash scripts/redis-integration.sh           # **见 §2**
 bash scripts/smoke-app-image.sh             # 4 行 PASS（需先 ../gradlew jpackageImage）
@@ -273,5 +273,5 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | server / app / core / domain / matrix | **1638 / 6402 / 1475 / 6939 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
-| 字符串 parity | **3208 = 3208**（含 plurals） |
+| 字符串 parity | **3203 = 3203**（含 plurals） |
 | 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |

@@ -72,7 +72,7 @@ class WatermarkKeyStore internal constructor(
         }
         val generated = generateUniqueKeyId(prefs, revoked.toSet()) ?: return null
         val saved = runCatching {
-            prefs.edit().putString(KEY_ACTIVE_ID, generated).commit()
+            prefs.commitEdit { putString(KEY_ACTIVE_ID, generated) }
         }.getOrDefault(false)
         if (saved) generated else null
     }
@@ -103,10 +103,10 @@ class WatermarkKeyStore internal constructor(
         if (keyId.isBlank()) return false
         val prefs = readPrefs() ?: return false
         val cleared = runCatching {
-            prefs.edit()
-                .remove(entryKey(keyId))
-                .remove(peerEntryKey(keyId))
-                .commit()
+            prefs.commitEdit {
+                remove(entryKey(keyId))
+                remove(peerEntryKey(keyId))
+            }
         }.getOrDefault(false)
         if (!cleared) return false
 
@@ -118,9 +118,9 @@ class WatermarkKeyStore internal constructor(
             revoked.removeAt(0)
         }
         val recorded = runCatching {
-            prefs.edit()
-                .putString(KEY_REVOKED_IDS, revoked.joinToString(REVOKED_DELIMITER))
-                .commit()
+            prefs.commitEdit {
+                putString(KEY_REVOKED_IDS, revoked.joinToString(REVOKED_DELIMITER))
+            }
         }.getOrDefault(false)
         if (!recorded) return false
 
@@ -157,7 +157,7 @@ class WatermarkKeyStore internal constructor(
         secureRandom.nextBytes(raw)
         val encoded = Base64.getEncoder().encodeToString(raw)
         val saved = runCatching {
-            prefs.edit().putString(storageKey, encoded).commit()
+            prefs.commitEdit { putString(storageKey, encoded) }
         }.getOrDefault(false)
         if (!saved) {
             raw.fill(0)
@@ -201,7 +201,7 @@ class WatermarkKeyStore internal constructor(
         if (readDecodedKey(prefs, storageKey) != null) return false
         val encoded = Base64.getEncoder().encodeToString(key)
         return runCatching {
-            prefs.edit().putString(storageKey, encoded).commit()
+            prefs.commitEdit { putString(storageKey, encoded) }
         }.getOrDefault(false)
     }
 
@@ -223,10 +223,10 @@ class WatermarkKeyStore internal constructor(
         val encoded = Base64.getEncoder().encodeToString(raw)
         raw.fill(0)
         val saved = runCatching {
-            prefs.edit()
-                .putString(entryKey(newKeyId), encoded)
-                .putString(KEY_ACTIVE_ID, newKeyId)
-                .commit()
+            prefs.commitEdit {
+                putString(entryKey(newKeyId), encoded)
+                putString(KEY_ACTIVE_ID, newKeyId)
+            }
         }.getOrDefault(false)
         return if (saved) newKeyId else null
     }

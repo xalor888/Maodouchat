@@ -62,7 +62,10 @@ class WatermarkSigningKeyStore internal constructor(
     fun clear(): Boolean = synchronized(lock) {
         val prefs = readPrefs() ?: return false
         runCatching {
-            prefs.edit().remove(KEY_PRIVATE).remove(KEY_PUBLIC).commit()
+            prefs.commitEdit {
+                remove(KEY_PRIVATE)
+                remove(KEY_PUBLIC)
+            }
         }.getOrDefault(false)
     }
 
@@ -88,10 +91,10 @@ class WatermarkSigningKeyStore internal constructor(
         val publicDer = keyPair.public.encoded
         val privateDer = keyPair.private.encoded
         val saved = runCatching {
-            prefs.edit()
-                .putString(KEY_PRIVATE, Base64.getEncoder().encodeToString(privateDer))
-                .putString(KEY_PUBLIC, Base64.getEncoder().encodeToString(publicDer))
-                .commit()
+            prefs.commitEdit {
+                putString(KEY_PRIVATE, Base64.getEncoder().encodeToString(privateDer))
+                putString(KEY_PUBLIC, Base64.getEncoder().encodeToString(publicDer))
+            }
         }.getOrDefault(false)
         if (!saved) {
             logWarn("watermark signing key persist failed")

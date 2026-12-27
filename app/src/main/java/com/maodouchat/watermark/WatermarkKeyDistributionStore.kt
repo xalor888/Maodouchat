@@ -32,7 +32,7 @@ class WatermarkKeyDistributionStore internal constructor(
         if (chatId.isBlank() || keyId.isBlank()) return false
         val prefs = readPrefs() ?: return false
         return runCatching {
-            prefs.edit().putBoolean(entryKey(chatId, keyId), true).commit()
+            prefs.commitEdit { putBoolean(entryKey(chatId, keyId), true) }
         }.getOrDefault(false)
     }
 
@@ -40,7 +40,7 @@ class WatermarkKeyDistributionStore internal constructor(
     fun clear(): Boolean = synchronized(lock) {
         val prefs = readPrefs() ?: return false
         return runCatching {
-            prefs.edit().clear().commit()
+            prefs.commitEdit { clear() }
         }.getOrDefault(false)
     }
 

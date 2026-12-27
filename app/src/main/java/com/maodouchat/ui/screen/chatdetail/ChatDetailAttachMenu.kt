@@ -96,9 +96,9 @@ internal fun ChatDetailAttachMenu(
     onOpenAiMenu: () -> Unit,
     onOpenQuickPhrases: () -> Unit,
     onOpenContactCardPicker: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenInlineBot: (() -> Unit)? = null,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scheduleNeedTextTip = stringResource(R.string.schedule_need_text)

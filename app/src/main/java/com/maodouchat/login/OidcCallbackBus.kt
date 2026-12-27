@@ -2,6 +2,7 @@ package com.maodouchat.login
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,12 +41,11 @@ internal object OidcCallbackBus {
         val attempt = PendingAttempt(baseUrl, nowMs)
         synchronized(lock) {
             pendingAttempt.set(attempt)
-            // 使用 commit() 确保拉起浏览器前同步落盘，防止进程立即被系统回收丢失状态。
-            prefs(context)
-                .edit()
-                .putString(KEY_BASE_URL, baseUrl)
-                .putLong(KEY_STARTED_AT_MS, nowMs)
-                .commit()
+            // commit = true 确保拉起浏览器前同步落盘，防止进程立即被系统回收丢失状态。
+            prefs(context).edit(commit = true) {
+                putString(KEY_BASE_URL, baseUrl)
+                putLong(KEY_STARTED_AT_MS, nowMs)
+            }
         }
     }
 
@@ -147,10 +147,9 @@ internal object OidcCallbackBus {
     }
 
     private fun clearPersistedAttempt(context: Context) {
-        prefs(context)
-            .edit()
-            .remove(KEY_BASE_URL)
-            .remove(KEY_STARTED_AT_MS)
-            .commit()
+        prefs(context).edit(commit = true) {
+            remove(KEY_BASE_URL)
+            remove(KEY_STARTED_AT_MS)
+        }
     }
 }

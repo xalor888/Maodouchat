@@ -31,7 +31,10 @@
     <string name="chat_create_channel">New channel</string>
     <string name="chat_detail_channel_header">Channel</string>
     <string name="chat_channel_leave">Leave channel</string>
-    <string name="channel_views_count">%1$d views</string>
+    <plurals name="channel_views_count">
+        <item quantity="one">%1$d view</item>
+        <item quantity="other">%1$d views</item>
+    </plurals>
     <string name="chat_this_chat">this chat</string>
     <string name="chat_unknown">Unknown</string>
     <string name="chat_delete_title">Delete chat</string>
@@ -259,7 +262,10 @@
     <string name="public_channel_load_failed">Could not load</string>
     <string name="public_channel_network_error">Network error</string>
     <string name="public_channel_retry">Retry</string>
-    <string name="public_channel_subscriber_count">%1$d subscribers</string>
+    <plurals name="public_channel_subscriber_count">
+        <item quantity="one">%1$d subscriber</item>
+        <item quantity="other">%1$d subscribers</item>
+    </plurals>
     <string name="public_channel_e2ee_notice">Channel messages are end-to-end encrypted. This preview shows metadata only; subscribe to read messages.</string>
     <string name="public_channel_subscribe">Subscribe</string>
     <string name="public_channel_subscribing">Subscribing…</string>
@@ -620,7 +626,6 @@
     <string name="chat_message_info_you">You</string>
     <string name="chat_ai_section_context">AI</string>
     <string name="chat_ai_entry_primary_hint">Rewrite, summarize, suggest replies</string>
-    <string name="chat_ai_entry_context_hint">Long-press: translate / transcribe / analyze</string>
     <string name="chat_ai_disabled_short">AI is off for this chat</string>
     <string name="chat_clipboard_message">Message</string>
     <string name="chat_copied">Copied</string>
@@ -852,7 +857,6 @@
     <string name="chat_ai_assistant">AI assistant</string>
     <string name="chat_ai_section_draft">Draft rewrite</string>
     <string name="chat_ai_section_chat">Chat assist</string>
-    <string name="chat_ai_section_settings">Settings</string>
     <string name="chat_ai_menu_footer">Runs only when you trigger it, with minimal context; cancel anytime. Frequent calls are rate-limited; retries may be billed again.</string>
     <string name="chat_ai_polish">Polish draft</string>
     <string name="chat_ai_shorter">Make shorter</string>
@@ -875,8 +879,6 @@
     <string name="chat_ai_reply_tone_empathetic">Replies · Empathetic</string>
     <string name="chat_ai_reply_tone_encouraging">Replies · Encouraging</string>
     <string name="chat_ai_summarize_recent">Choose summary range</string>
-    <string name="chat_ai_disable">Disable AI in this chat</string>
-    <string name="chat_ai_enable">Enable AI in this chat</string>
     <string name="chat_cancel_recording">Cancel recording</string>
     <string name="chat_stop_recording">Stop recording</string>
     <string name="chat_hold_to_talk">Hold to talk</string>
@@ -1611,7 +1613,6 @@
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_group_collapse">Collapse section</string>
     <string name="settings_group_expand">Expand section</string>
-    <string name="settings_data_export">Export local data</string>
     <string name="profile_screen_title">Profile</string>
     <string name="profile_screen_subtitle">Avatar, nickname, status and username are visible to contacts. Tap the QR code to share your profile</string>
     <string name="privacy_show_online_title">Who can see you online</string>
@@ -3351,9 +3352,15 @@
     <string name="channel_comments_input_hint">Write a comment…</string>
     <string name="channel_comments_retry">Retry</string>
     <string name="channel_comments_load_more">Load more comments</string>
-    <string name="channel_comments_error_invalid">Comment must be between 1 and %1$d characters</string>
+    <plurals name="channel_comments_error_invalid">
+        <item quantity="one">Comment must be between 1 and %1$d character</item>
+        <item quantity="other">Comment must be between 1 and %1$d characters</item>
+    </plurals>
     <string name="channel_comments_error_empty">Comment cannot be empty</string>
-    <string name="channel_comments_error_too_long">Comment cannot exceed %1$d characters</string>
+    <plurals name="channel_comments_error_too_long">
+        <item quantity="one">Comment cannot exceed %1$d character</item>
+        <item quantity="other">Comment cannot exceed %1$d characters</item>
+    </plurals>
     <string name="channel_comments_error_not_bound">This channel has no linked discussion group yet</string>
     <string name="channel_comments_error_member_required">You are not a member of this channel\'s discussion group</string>
     <string name="channel_comments_error_not_found">Post or channel not found</string>

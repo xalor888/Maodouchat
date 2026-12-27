@@ -61,7 +61,9 @@ class WatermarkPeerKeyStore internal constructor(
             return false
         }
         val saved = runCatching {
-            prefs.edit().putString(entryKey(kid), Base64.getEncoder().encodeToString(publicKeyDer)).commit()
+            prefs.commitEdit {
+                putString(entryKey(kid), Base64.getEncoder().encodeToString(publicKeyDer))
+            }
         }.getOrDefault(false)
         if (!saved) logWarn("watermark peer key persist failed for kid=$kid")
         saved
@@ -71,9 +73,9 @@ class WatermarkPeerKeyStore internal constructor(
     fun clear(): Boolean = synchronized(lock) {
         val prefs = readPrefs() ?: return false
         runCatching {
-            val editor = prefs.edit()
-            prefs.all.keys.filter { it.startsWith(PREFIX) }.forEach(editor::remove)
-            editor.commit()
+            prefs.commitEdit {
+                prefs.all.keys.filter { it.startsWith(PREFIX) }.forEach { remove(it) }
+            }
         }.getOrDefault(false)
     }
 

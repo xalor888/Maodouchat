@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import com.maodouchat.R
 import com.maodouchat.ui.theme.MaodouDesign
 
@@ -44,7 +44,7 @@ internal fun ChatMessageRowChannelViews(
             modifier = Modifier.size(MaodouDesign.Size.bubbleMetaIcon),
         )
         Text(
-            text = stringResource(R.string.channel_views_count, count),
+            text = pluralStringResource(R.plurals.channel_views_count, count.toInt(), count),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

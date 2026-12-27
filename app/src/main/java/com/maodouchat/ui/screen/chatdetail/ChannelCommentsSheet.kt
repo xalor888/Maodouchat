@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -286,8 +287,9 @@ internal fun ChannelCommentsSheet(
                 uiState.inputError == ChannelCommentInputError.EMPTY ->
                     stringResource(R.string.channel_comments_error_empty)
                 uiState.inputError == ChannelCommentInputError.TOO_LONG ->
-                    stringResource(
-                        R.string.channel_comments_error_too_long,
+                    pluralStringResource(
+                        R.plurals.channel_comments_error_too_long,
+                        ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
                         ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
                     )
                 uiState.submitError != null -> channelCommentErrorText(uiState.submitError!!)
@@ -642,8 +644,9 @@ internal fun channelCommentErrorText(error: ChannelPostCommentError): String = w
     is ChannelPostCommentError.RateLimited ->
         stringResource(R.string.channel_comments_error_rate_limited)
     is ChannelPostCommentError.InvalidComment ->
-        stringResource(
-            R.string.channel_comments_error_invalid,
+        pluralStringResource(
+            R.plurals.channel_comments_error_invalid,
+            ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
             ChannelPostCommentApiClient.MAX_COMMENT_LENGTH,
         )
     is ChannelPostCommentError.Maintenance ->

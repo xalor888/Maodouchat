@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 /**
  * 频道阅读数渲染与快照映射回归：
  * - `channelViewCount == null` 不渲染阅读数文本；
- * - `channelViewCount == N`（他人/自己消息）渲染 `R.string.channel_views_count`（如 "42 views" / "42 次浏览"）；
+ * - `channelViewCount == N`（他人/自己消息）渲染 `R.plurals.channel_views_count`（如 "42 views" / "42 次浏览"）；
  * - `ChatDetailTimelineRowInputs.from(...)` 正确透传 `isChannelChat` 与 `channelViewCounts`。
  */
 @RunWith(AndroidJUnit4::class)
@@ -111,21 +111,21 @@ class ChannelViewRenderTest {
     @Test
     fun `channel message with null view count renders no views label`() {
         renderRow(message(), isOwn = false, channelViewCount = null)
-        val label = context.getString(R.string.channel_views_count, 42L)
+        val label = context.resources.getQuantityString(R.plurals.channel_views_count, 42, 42L)
         compose.onAllNodesWithText(label).assertCountEquals(0)
     }
 
     @Test
     fun `channel message shows formatted view count for subscriber`() {
         renderRow(message(), isOwn = false, channelViewCount = 42L)
-        val expected = context.getString(R.string.channel_views_count, 42L)
+        val expected = context.resources.getQuantityString(R.plurals.channel_views_count, 42, 42L)
         compose.onNodeWithText(expected).assertExists()
     }
 
     @Test
     fun `channel message shows formatted view count for owner post`() {
         renderRow(message(sender = "u1"), isOwn = true, channelViewCount = 128L)
-        val expected = context.getString(R.string.channel_views_count, 128L)
+        val expected = context.resources.getQuantityString(R.plurals.channel_views_count, 128, 128L)
         compose.onNodeWithText(expected).assertExists()
     }
 
