@@ -3,16 +3,16 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.transactions.transaction
 
 // 设备首次上线或心跳：无行则按首设备自确认规则建行，否则只刷新名称与 lastSeen。
-fun DeviceRegistry.touchDevice(userId: String, deviceId: Int, deviceName: String? = null) {
+suspend fun DeviceRegistry.touchDevice(userId: String, deviceId: Int, deviceName: String? = null) {
     val normalizedName = deviceName?.trim()?.take(50)?.takeIf { it.isNotBlank() }
-    transaction {
+    serverTransaction {
         Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()

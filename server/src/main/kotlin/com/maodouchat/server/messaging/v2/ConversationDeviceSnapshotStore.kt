@@ -33,7 +33,7 @@ class ConversationDeviceSnapshotStore(
             .firstOrNull()
             ?.get(AuthSessions.signalDeviceId)
             ?.takeIf { deviceId ->
-                deviceDirectory.isDeviceConfirmed(userId, deviceId)
+                deviceDirectory.isDeviceConfirmedInTx(userId, deviceId)
             }
     }
 
@@ -74,7 +74,7 @@ class ConversationDeviceSnapshotStore(
     internal fun confirmedEncryptableDeviceTargets(userIds: Collection<String>): MutableSet<DeviceTarget> {
         val ids = userIds.filter(String::isNotBlank).distinct()
         if (ids.isEmpty()) return linkedSetOf()
-        return deviceDirectory.getConfirmedDeviceTargets(ids)
+        return deviceDirectory.getConfirmedDeviceTargetsInTx(ids)
             .mapTo(linkedSetOf()) { (userId, deviceId) -> DeviceTarget(userId, deviceId) }
     }
 

@@ -9,12 +9,17 @@ class ConversationDeviceSnapshotStoreDirectoryTest {
     @Test
     fun `confirmed targets come only from EncryptableDeviceDirectory`() {
         val directory = object : EncryptableDeviceDirectory {
-            override fun getConfirmedDeviceTargets(userIds: Collection<String>): Set<Pair<String, Int>> =
+            override suspend fun getConfirmedDeviceTargets(userIds: Collection<String>): Set<Pair<String, Int>> =
                 setOf("alice" to 1, "bob" to 2)
 
-            override fun getDeviceIds(userId: String, confirmedOnly: Boolean): List<Int> = emptyList()
+            override fun getConfirmedDeviceTargetsInTx(userIds: Collection<String>): Set<Pair<String, Int>> =
+                setOf("alice" to 1, "bob" to 2)
 
-            override fun isDeviceConfirmed(userId: String, deviceId: Int): Boolean = true
+            override suspend fun getDeviceIds(userId: String, confirmedOnly: Boolean): List<Int> = emptyList()
+
+            override suspend fun isDeviceConfirmed(userId: String, deviceId: Int): Boolean = true
+
+            override fun isDeviceConfirmedInTx(userId: String, deviceId: Int): Boolean = true
         }
         val store = ConversationDeviceSnapshotStore(directory)
         val targets = store.confirmedEncryptableDeviceTargets(listOf("alice", "bob", "carol"))

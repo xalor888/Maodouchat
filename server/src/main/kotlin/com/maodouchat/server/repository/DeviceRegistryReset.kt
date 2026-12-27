@@ -7,13 +7,13 @@ import com.maodouchat.server.db.PushTokens
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.IdentitySecurityEventPolicy
 import com.maodouchat.server.service.IdentitySecurityEventRecorder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 data class ResetDeviceIdentityOutcome(
@@ -32,12 +32,12 @@ data class ResetDeviceIdentityOutcome(
  *
  * auth session 本身保留（当前登录态不中断），只解绑 signalDeviceId，允许重新绑定。
  */
-fun DeviceRegistry.resetDeviceIdentity(userId: String): ResetDeviceIdentityOutcome? = transaction {
+suspend fun DeviceRegistry.resetDeviceIdentity(userId: String): ResetDeviceIdentityOutcome? = serverTransaction {
     Users.selectAll()
         .where { Users.id eq userId }
         .forUpdate()
         .firstOrNull()
-        ?: return@transaction null
+        ?: return@serverTransaction null
 
     val now = System.currentTimeMillis()
     val clearedDeviceIds = (

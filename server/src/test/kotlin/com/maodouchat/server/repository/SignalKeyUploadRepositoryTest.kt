@@ -4,6 +4,7 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -203,7 +204,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `new device is pending and excluded from confirmed fanout`() {
+    fun `new device is pending and excluded from confirmed fanout`() = runBlocking {
         setupDb()
         val repository = SignalKeyRepository()
         insertSession(id = "first-session", deviceId = null)

@@ -6,25 +6,25 @@ import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun DeviceRegistry.updateDeviceName(userId: String, deviceId: Int, deviceName: String): Boolean {
+suspend fun DeviceRegistry.updateDeviceName(userId: String, deviceId: Int, deviceName: String): Boolean {
     val normalizedName = deviceName.trim().take(50).takeIf { it.isNotBlank() } ?: return false
-    return transaction {
+    return serverTransaction {
         Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction false
+            ?: return@serverTransaction false
         val hasIdentityKey = SignalKeys.selectAll().where {
             (SignalKeys.userId eq userId) and
                 (SignalKeys.deviceId eq deviceId) and
                 (SignalKeys.keyType eq "identity_key")
         }.firstOrNull() != null
-        if (!hasIdentityKey) return@transaction false
+        if (!hasIdentityKey) return@serverTransaction false
         SignalDevices.update({
             (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
         }) {
@@ -35,12 +35,12 @@ fun DeviceRegistry.updateDeviceName(userId: String, deviceId: Int, deviceName: S
 }
 
 // 删设备同时吊销其 auth/refresh 会话与推送 token；最后一个已确认设备不允许删。
-fun DeviceRegistry.deleteDeviceAndRevokeSessionsGuarded(userId: String, deviceId: Int): DeleteDeviceOutcome = transaction {
+suspend fun DeviceRegistry.deleteDeviceAndRevokeSessionsGuarded(userId: String, deviceId: Int): DeleteDeviceOutcome = serverTransaction {
     Users.selectAll()
         .where { Users.id eq userId }
         .forUpdate()
         .firstOrNull()
-        ?: return@transaction DeleteDeviceOutcome(DeleteDeviceResult.NOT_FOUND)
+        ?: return@serverTransaction DeleteDeviceOutcome(DeleteDeviceResult.NOT_FOUND)
 
     val hasKeys = SignalKeys.selectAll().where {
         (SignalKeys.userId eq userId) and (SignalKeys.deviceId eq deviceId)
@@ -48,14 +48,14 @@ fun DeviceRegistry.deleteDeviceAndRevokeSessionsGuarded(userId: String, deviceId
     val hasDeviceRow = SignalDevices.selectAll().where {
         (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
     }.firstOrNull() != null
-    if (!hasKeys && !hasDeviceRow) return@transaction DeleteDeviceOutcome(DeleteDeviceResult.NOT_FOUND)
+    if (!hasKeys && !hasDeviceRow) return@serverTransaction DeleteDeviceOutcome(DeleteDeviceResult.NOT_FOUND)
 
     val confirmedIds = SignalDevices.selectAll().where {
         (SignalDevices.userId eq userId) and (SignalDevices.status eq DEVICE_STATUS_CONFIRMED)
     }.map { it[SignalDevices.deviceId] }.toSet()
     val targetConfirmed = deviceId in confirmedIds
     if (targetConfirmed && confirmedIds.size <= 1) {
-        return@transaction DeleteDeviceOutcome(DeleteDeviceResult.LAST_CONFIRMED)
+        return@serverTransaction DeleteDeviceOutcome(DeleteDeviceResult.LAST_CONFIRMED)
     }
 
     val now = System.currentTimeMillis()
@@ -88,9 +88,9 @@ fun DeviceRegistry.deleteDeviceAndRevokeSessionsGuarded(userId: String, deviceId
     SignalKeys.deleteWhere {
         (SignalKeys.userId eq userId) and (SignalKeys.deviceId eq deviceId)
     }
-    com.maodouchat.server.messaging.retention.MailboxRetentionService().purgeRetiredDevice(userId, deviceId)
+    com.maodouchat.server.messaging.retention.MailboxRetentionService().purgeRetiredDeviceInTx(userId, deviceId)
     DeleteDeviceOutcome(DeleteDeviceResult.DELETED, revokedSessionIds)
 }
 
-fun DeviceRegistry.deleteDeviceGuarded(userId: String, deviceId: Int): DeleteDeviceResult =
+suspend fun DeviceRegistry.deleteDeviceGuarded(userId: String, deviceId: Int): DeleteDeviceResult =
     deleteDeviceAndRevokeSessionsGuarded(userId, deviceId).result

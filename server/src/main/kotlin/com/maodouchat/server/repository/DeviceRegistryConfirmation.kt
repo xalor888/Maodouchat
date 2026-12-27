@@ -2,19 +2,19 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.signal.libsignal.protocol.ecc.Curve
 import java.util.Base64
 
 // 新设备审批：批准设备用自身 identity key 对载荷签名，自批/越权/伪造签名一律拒绝。
-fun DeviceRegistry.confirmDevice(userId: String, deviceId: Int, approverDeviceId: Int, signatureBase64: String): ConfirmDeviceResult {
+suspend fun DeviceRegistry.confirmDevice(userId: String, deviceId: Int, approverDeviceId: Int, signatureBase64: String): ConfirmDeviceResult {
     val normalizedSignature = signatureBase64.trim()
     if (deviceId !in 1..255 || approverDeviceId !in 1..255) return ConfirmDeviceResult.INVALID
     if (normalizedSignature.isBlank() || normalizedSignature.length > 256) return ConfirmDeviceResult.INVALID_PROOF
-    return transaction {
+    return serverTransaction {
         Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()
@@ -22,25 +22,25 @@ fun DeviceRegistry.confirmDevice(userId: String, deviceId: Int, approverDeviceId
 
         val target = SignalDevices.selectAll().where {
             (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
-        }.forUpdate().firstOrNull() ?: return@transaction ConfirmDeviceResult.NOT_FOUND
+        }.forUpdate().firstOrNull() ?: return@serverTransaction ConfirmDeviceResult.NOT_FOUND
 
         if (target[SignalDevices.status] == DEVICE_STATUS_CONFIRMED) {
-            return@transaction ConfirmDeviceResult.ALREADY_CONFIRMED
+            return@serverTransaction ConfirmDeviceResult.ALREADY_CONFIRMED
         }
 
         val approver = SignalDevices.selectAll().where {
             (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq approverDeviceId)
-        }.forUpdate().firstOrNull() ?: return@transaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
+        }.forUpdate().firstOrNull() ?: return@serverTransaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
         if (approver[SignalDevices.status] != DEVICE_STATUS_CONFIRMED) {
-            return@transaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
+            return@serverTransaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
         }
         if (deviceId == approverDeviceId) {
-            return@transaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
+            return@serverTransaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
         }
         val targetIdentityKey = identityKeyProvider(userId, deviceId)
-            ?: return@transaction ConfirmDeviceResult.NOT_FOUND
+            ?: return@serverTransaction ConfirmDeviceResult.NOT_FOUND
         val approverIdentityKey = identityKeyProvider(userId, approverDeviceId)
-            ?: return@transaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
+            ?: return@serverTransaction ConfirmDeviceResult.APPROVER_NOT_TRUSTED
         if (!verifyDeviceConfirmationProof(
                 userId = userId,
                 approverDeviceId = approverDeviceId,
@@ -50,7 +50,7 @@ fun DeviceRegistry.confirmDevice(userId: String, deviceId: Int, approverDeviceId
                 signatureBase64 = normalizedSignature
             )
         ) {
-            return@transaction ConfirmDeviceResult.INVALID_PROOF
+            return@serverTransaction ConfirmDeviceResult.INVALID_PROOF
         }
 
         val now = System.currentTimeMillis()

@@ -39,7 +39,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `first device auto-confirms, second stays pending`() {
+    fun `first device auto-confirms, second stays pending`() = runBlocking {
         setupDb()
         val registry = DeviceRegistry()
         registry.touchDevice(USER_ID, 1, "primary")
@@ -50,7 +50,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `confirm happy path then replay is already-confirmed`() {
+    fun `confirm happy path then replay is already-confirmed`() = runBlocking {
         setupDb()
         val approver = newIdentity()
         val target = newIdentity()
@@ -74,7 +74,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `confirm rejects bad proofs and untrusted approvers`() {
+    fun `confirm rejects bad proofs and untrusted approvers`() = runBlocking {
         setupDb()
         val approver = newIdentity()
         val target = newIdentity()
@@ -116,7 +116,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `delete last confirmed is blocked, pending delete succeeds`() {
+    fun `delete last confirmed is blocked, pending delete succeeds`() = runBlocking {
         setupDb()
         val registry = DeviceRegistry()
         registry.touchDevice(USER_ID, 1)
@@ -136,7 +136,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `reset clears devices and the next upload auto-confirms as first device`() {
+    fun `reset clears devices and the next upload auto-confirms as first device`() = runBlocking {
         setupDb()
         val registry = DeviceRegistry()
         val repository = SignalKeyRepository(deviceRegistry = registry)
@@ -170,7 +170,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `reset detaches every bound auth session without revoking it`() {
+    fun `reset detaches every bound auth session without revoking it`() = runBlocking {
         setupDb()
         val registry = DeviceRegistry()
         registry.touchDevice(USER_ID, 1)

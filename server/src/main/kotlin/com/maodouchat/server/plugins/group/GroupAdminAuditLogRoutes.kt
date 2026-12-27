@@ -87,7 +87,7 @@ private val signalKeyRepoForAuthDevice = SignalKeyRepository()
 
 // 当前登录设备的 deviceId：principal 缺失时沿用 `!!` 语义（由 StatusPages 处理），
 // auth session 未绑定或 deviceId 越界时返回 null。
-private fun ApplicationCall.authDeviceId(): Int? {
+private suspend fun ApplicationCall.authDeviceId(): Int? {
     val sessionId = optionalAuthSessionId() ?: return null
     return signalKeyRepoForAuthDevice.getDeviceIdForAuthSession(sessionId)?.takeIf { it in 1..255 }
 }

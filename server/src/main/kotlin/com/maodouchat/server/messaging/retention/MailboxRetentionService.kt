@@ -120,11 +120,14 @@ class MailboxRetentionService(
 
     /** Deletes every queued envelope for a device that has just been retired. */
     fun purgeRetiredDevice(userId: String, deviceId: Int): Int = transaction {
+        purgeRetiredDeviceInTx(userId, deviceId)
+    }
+
+    internal fun purgeRetiredDeviceInTx(userId: String, deviceId: Int): Int =
         MessagingV2Envelopes.deleteWhere {
             (MessagingV2Envelopes.recipientUserId eq userId) and
                 (MessagingV2Envelopes.recipientDeviceId eq deviceId)
         }
-    }
 
     private fun reasonFor(
         envelope: org.jetbrains.exposed.sql.ResultRow,
