@@ -5,9 +5,9 @@ package com.maodouchat.core.crypto
  * Device 1 is often a leftover PENDING ghost; discovery lists are confirmed-only.
  */
 object ConfirmedDevicePolicy {
-    const val DEFAULT_DEVICE_ID = 1
-    const val MIN_DEVICE_ID = 1
-    const val MAX_DEVICE_ID = 255
+    const val DEFAULT_DEVICE_ID = SignalProtocolConstants.DEFAULT_DEVICE_ID
+    const val MIN_DEVICE_ID = SignalProtocolConstants.MIN_DEVICE_ID
+    const val MAX_DEVICE_ID = SignalProtocolConstants.MAX_DEVICE_ID
 
     fun resolve(
         requestedDeviceId: Int,

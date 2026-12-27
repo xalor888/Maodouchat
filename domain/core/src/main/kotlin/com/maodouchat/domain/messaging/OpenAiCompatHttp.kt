@@ -11,6 +11,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -31,6 +34,37 @@ internal object OpenAiCompatHttp {
 
     internal fun applyAuth(builder: Request.Builder, provider: LocalAiProvider) {
         AgentHttpAuthPolicy.authHeaders(provider).forEach { (k, v) -> builder.addHeader(k, v) }
+    }
+
+    internal suspend fun executeWithAuth(
+        provider: LocalAiProvider,
+        httpClient: OkHttpClient,
+        requestBuilder: Request.Builder,
+        errorLabel: String,
+        onSuccess: (String) -> LocalAiCompletion,
+    ): LocalAiCompletion = coroutineScope {
+        applyAuth(requestBuilder, provider)
+        val call = clientFor(provider, httpClient).newCall(requestBuilder.build())
+        val cancelOnStop = cancelCallOnCoroutineCancellation(call)
+        try {
+            executeCancellable(call).use { response ->
+                currentCoroutineContext().ensureActive()
+                val payload = response.body.string()
+                if (!response.isSuccessful) {
+                    return@coroutineScope LocalAiCompletion.Error(
+                        AgentModelErrorPolicy.formatHttpError(errorLabel, response.code, payload, response.message)
+                    )
+                }
+                onSuccess(payload)
+            }
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            LocalAiCompletion.Error(error.message ?: error.javaClass.simpleName)
+        } finally {
+            cancelOnStop.dispose()
+        }
     }
 
     /**

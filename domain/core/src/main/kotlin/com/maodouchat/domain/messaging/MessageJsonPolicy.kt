@@ -5,8 +5,6 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageMetaJson
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 // 消息 JSON 编码：正文 + <meta> 标签的拼装与通用值转 JSON。
 // 由 :core:model 的 JsonFormat 迁入；fromJsonString 留守 core（ContentPayloadCodec 锚定）。
@@ -60,16 +58,5 @@ object MessageJsonPolicy {
 
     fun messageMetaMap(meta: MessageMeta): Map<String, Any?> = MessageMetaJson.messageMetaMap(meta)
 
-    fun toJsonElement(value: Any?): JsonElement = when (value) {
-        null -> kotlinx.serialization.json.JsonNull
-        is JsonElement -> value
-        is MessageMeta -> toJsonElement(messageMetaMap(value))
-        is Map<*, *> -> JsonObject(
-            value.entries.associate { (k, v) -> k.toString() to toJsonElement(v) }
-        )
-        is List<*> -> kotlinx.serialization.json.JsonArray(value.map { toJsonElement(it) })
-        is Number -> JsonPrimitive(value)
-        is Boolean -> JsonPrimitive(value)
-        else -> JsonPrimitive(value.toString())
-    }
+    fun toJsonElement(value: Any?): JsonElement = MessageMetaJson.toJsonElement(value)
 }

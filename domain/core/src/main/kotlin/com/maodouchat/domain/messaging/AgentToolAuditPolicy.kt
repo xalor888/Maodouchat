@@ -33,8 +33,6 @@ object AgentToolAuditPolicy {
         val lines = result.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
         if (lines.isEmpty()) return 0
         if (lines.size == 1 && lines.first() in EMPTY_RESULT_LINES) return 0
-        return lines.count { !it.startsWith(ERROR_PREFIX) }
+        return lines.count { !it.startsWith(AgentToolCardPolicy.ERROR_PREFIX) }
     }
-
-    private const val ERROR_PREFIX = "Error:"
 }

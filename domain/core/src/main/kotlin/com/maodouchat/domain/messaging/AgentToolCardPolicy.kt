@@ -17,7 +17,7 @@ object AgentToolCardPolicy {
     const val ARGS_CHARS: Int = 120
     const val EMPTY_RESULT: String = "（无输出）"
 
-    private const val ERROR_PREFIX = "Error:"
+    internal const val ERROR_PREFIX = "Error:"
     private const val REJECTED_ZH = "用户拒绝了"
     private const val REJECTED_EN = "User rejected"
 
@@ -32,21 +32,26 @@ object AgentToolCardPolicy {
 
     fun showRetry(message: AgentChatMessage): Boolean = statusOf(message) == Status.FAILURE
 
-    fun resultPreview(message: AgentChatMessage): String {
-        val single = message.content.replace('\n', ' ').replace('\t', ' ').trim()
-        if (single.isBlank()) return EMPTY_RESULT
-        if (single.length <= PREVIEW_CHARS) return single
-        return single.take(PREVIEW_CHARS - 1).trimEnd() + "…"
-    }
+    fun resultPreview(message: AgentChatMessage): String =
+        truncateSingleLine(message.content, PREVIEW_CHARS, EMPTY_RESULT, replaceTabs = true)
 
     /** 空名返回空串：由 UI 层换成可本地化的「内部指令」。 */
     fun toolLabel(message: AgentChatMessage): String =
         message.toolName?.trim().orEmpty()
 
-    fun argumentsSummary(argumentsJson: String): String {
-        val single = argumentsJson.replace('\n', ' ').trim()
-        if (single.isBlank()) return ""
-        if (single.length <= ARGS_CHARS) return single
-        return single.take(ARGS_CHARS - 1).trimEnd() + "…"
+    fun argumentsSummary(argumentsJson: String): String =
+        truncateSingleLine(argumentsJson, ARGS_CHARS, "", replaceTabs = false)
+
+    private fun truncateSingleLine(
+        raw: String,
+        maxChars: Int,
+        emptyFallback: String,
+        replaceTabs: Boolean,
+    ): String {
+        val flattened = if (replaceTabs) raw.replace('\n', ' ').replace('\t', ' ') else raw.replace('\n', ' ')
+        val single = flattened.trim()
+        if (single.isBlank()) return emptyFallback
+        if (single.length <= maxChars) return single
+        return single.take(maxChars - 1).trimEnd() + "…"
     }
 }

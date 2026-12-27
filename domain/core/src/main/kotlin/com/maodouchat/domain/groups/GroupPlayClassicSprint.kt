@@ -24,233 +24,143 @@ internal object GroupPlayClassicSprint {
         return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPEED_PREFIX).substringBefore('|')).toIntOrNull()
     }
 
-    fun formatRapidFire(topic: String, hostLabel: String): String {
-        val t = topic.trim().take(40)
-        return "${GroupPlayPolicy.RAPID_FIRE_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} rapid-fire — name 5 in 20s!"
-    }
+    fun formatRapidFire(topic: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.RAPID_FIRE_PREFIX, topic, hostLabel, "rapid-fire — name 5 in 20s!")
 
-    fun parseRapidFire(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.RAPID_FIRE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.RAPID_FIRE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseRapidFire(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.RAPID_FIRE_PREFIX, content)
 
-    fun formatLightning(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(60)
-        return "${GroupPlayPolicy.LIGHTNING_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} lightning round"
-    }
+    fun formatLightning(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.LIGHTNING_PREFIX, prompt, hostLabel, "lightning round", maxLength = 60)
 
-    fun parseLightning(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.LIGHTNING_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.LIGHTNING_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseLightning(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.LIGHTNING_PREFIX, content)
 
     fun formatSyncClap(count: String, hostLabel: String): String {
         val c = count.trim().take(4)
-        return "${GroupPlayPolicy.SYNC_CLAP_PREFIX}${GroupPlayFieldEscape.esc(c)}|${hostLabel} sync clap x$c"
+        return GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SYNC_CLAP_PREFIX, c, hostLabel, "sync clap x$c", maxLength = 4)
     }
 
-    fun parseSyncClap(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SYNC_CLAP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SYNC_CLAP_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSyncClap(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SYNC_CLAP_PREFIX, content)
 
-    fun formatTempoTap(beat: String, hostLabel: String): String {
-        val b = beat.trim().take(12)
-        return "${GroupPlayPolicy.TEMPO_TAP_PREFIX}${GroupPlayFieldEscape.esc(b)}|${hostLabel} tempo tap"
-    }
+    fun formatTempoTap(beat: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TEMPO_TAP_PREFIX, beat, hostLabel, "tempo tap", maxLength = 12)
 
-    fun parseTempoTap(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TEMPO_TAP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TEMPO_TAP_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseTempoTap(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TEMPO_TAP_PREFIX, content)
 
-    fun formatInviteRace(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(30)
-        return "${GroupPlayPolicy.INVITE_RACE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} invite race"
-    }
+    fun formatInviteRace(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.INVITE_RACE_PREFIX, mode, hostLabel, "invite race", maxLength = 30)
 
-    fun parseInviteRace(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.INVITE_RACE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.INVITE_RACE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseInviteRace(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.INVITE_RACE_PREFIX, content)
 
-    fun formatMentionMayhem(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(30)
-        return "${GroupPlayPolicy.MENTION_MAYHEM_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} mention mayhem"
-    }
+    fun formatMentionMayhem(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MENTION_MAYHEM_PREFIX, mode, hostLabel, "mention mayhem", maxLength = 30)
 
-    fun parseMentionMayhem(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MENTION_MAYHEM_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MENTION_MAYHEM_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMentionMayhem(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MENTION_MAYHEM_PREFIX, content)
 
-    fun formatLinkHunt(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(30)
-        return "${GroupPlayPolicy.LINK_HUNT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} link hunt"
-    }
+    fun formatLinkHunt(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.LINK_HUNT_PREFIX, mode, hostLabel, "link hunt", maxLength = 30)
 
-    fun parseLinkHunt(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.LINK_HUNT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.LINK_HUNT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseLinkHunt(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.LINK_HUNT_PREFIX, content)
 
-    fun formatNudgeDash(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.NUDGE_DASH_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} nudge dash"
-    }
+    fun formatNudgeDash(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.NUDGE_DASH_PREFIX, mode, hostLabel, "nudge dash")
 
-    fun parseNudgeDash(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.NUDGE_DASH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.NUDGE_DASH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseNudgeDash(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.NUDGE_DASH_PREFIX, content)
 
-    fun formatCodeCheck(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.CODE_CHECK_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} code check"
-    }
+    fun formatCodeCheck(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CODE_CHECK_PREFIX, mode, hostLabel, "code check")
 
-    fun parseCodeCheck(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CODE_CHECK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CODE_CHECK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCodeCheck(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CODE_CHECK_PREFIX, content)
 
-    fun formatTrustSprint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.TRUST_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} trust sprint"
-    }
+    fun formatTrustSprint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TRUST_SPRINT_PREFIX, mode, hostLabel, "trust sprint")
 
-    fun parseTrustSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TRUST_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TRUST_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseTrustSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TRUST_SPRINT_PREFIX, content)
 
-    fun formatFocusSprint(window: String, hostLabel: String): String {
-        val w = window.trim().take(10)
-        return "${GroupPlayPolicy.FOCUS_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(w)}|${hostLabel} focus sprint"
-    }
+    fun formatFocusSprint(window: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FOCUS_SPRINT_PREFIX, window, hostLabel, "focus sprint", maxLength = 10)
 
-    fun parseFocusSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FOCUS_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FOCUS_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFocusSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FOCUS_SPRINT_PREFIX, content)
 
-    fun formatQrQuest(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.QR_QUEST_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} qr quest"
-    }
+    fun formatQrQuest(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.QR_QUEST_PREFIX, mode, hostLabel, "qr quest")
 
-    fun parseQrQuest(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.QR_QUEST_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.QR_QUEST_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseQrQuest(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.QR_QUEST_PREFIX, content)
 
-    fun formatContactSwap(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.CONTACT_SWAP_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} contact swap"
-    }
+    fun formatContactSwap(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CONTACT_SWAP_PREFIX, mode, hostLabel, "contact swap")
 
-    fun parseContactSwap(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CONTACT_SWAP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CONTACT_SWAP_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseContactSwap(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CONTACT_SWAP_PREFIX, content)
 
-    fun formatScanSprint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.SCAN_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} scan sprint"
-    }
+    fun formatScanSprint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SCAN_SPRINT_PREFIX, mode, hostLabel, "scan sprint")
 
-    fun parseScanSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SCAN_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SCAN_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseScanSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SCAN_SPRINT_PREFIX, content)
 
-    fun formatSpoilerRace(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.SPOILER_RACE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} spoiler race"
-    }
+    fun formatSpoilerRace(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SPOILER_RACE_PREFIX, mode, hostLabel, "spoiler race")
 
-    fun parseSpoilerRace(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SPOILER_RACE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPOILER_RACE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSpoilerRace(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SPOILER_RACE_PREFIX, content)
 
-    fun formatBlurBattle(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.BLUR_BATTLE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} blur battle"
-    }
+    fun formatBlurBattle(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.BLUR_BATTLE_PREFIX, mode, hostLabel, "blur battle")
 
-    fun parseBlurBattle(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.BLUR_BATTLE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.BLUR_BATTLE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseBlurBattle(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.BLUR_BATTLE_PREFIX, content)
 
-    fun formatDownloadDash(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.DOWNLOAD_DASH_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} download dash"
-    }
+    fun formatDownloadDash(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DOWNLOAD_DASH_PREFIX, mode, hostLabel, "download dash")
 
-    fun parseDownloadDash(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.DOWNLOAD_DASH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.DOWNLOAD_DASH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseDownloadDash(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DOWNLOAD_DASH_PREFIX, content)
 
-    fun formatPinDrop(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.PIN_DROP_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} pin drop"
-    }
+    fun formatPinDrop(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.PIN_DROP_PREFIX, mode, hostLabel, "pin drop")
 
-    fun parsePinDrop(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.PIN_DROP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.PIN_DROP_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parsePinDrop(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.PIN_DROP_PREFIX, content)
 
-    fun formatFileRelay(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.FILE_RELAY_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} file relay"
-    }
+    fun formatFileRelay(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FILE_RELAY_PREFIX, mode, hostLabel, "file relay")
 
-    fun parseFileRelay(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FILE_RELAY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FILE_RELAY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFileRelay(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FILE_RELAY_PREFIX, content)
 
-    fun formatMapDash(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.MAP_DASH_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} map dash"
-    }
+    fun formatMapDash(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MAP_DASH_PREFIX, mode, hostLabel, "map dash")
 
-    fun parseMapDash(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MAP_DASH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MAP_DASH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMapDash(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MAP_DASH_PREFIX, content)
 
-    fun formatVaultLock(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.VAULT_LOCK_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} vault lock"
-    }
+    fun formatVaultLock(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.VAULT_LOCK_PREFIX, mode, hostLabel, "vault lock")
 
-    fun parseVaultLock(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.VAULT_LOCK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.VAULT_LOCK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseVaultLock(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.VAULT_LOCK_PREFIX, content)
 
-    fun formatWatermarkHunt(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.WATERMARK_HUNT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} watermark hunt"
-    }
+    fun formatWatermarkHunt(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.WATERMARK_HUNT_PREFIX, mode, hostLabel, "watermark hunt")
 
-    fun parseWatermarkHunt(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.WATERMARK_HUNT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.WATERMARK_HUNT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseWatermarkHunt(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.WATERMARK_HUNT_PREFIX, content)
 
-    fun formatSecureSprint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.SECURE_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} secure sprint"
-    }
+    fun formatSecureSprint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SECURE_SPRINT_PREFIX, mode, hostLabel, "secure sprint")
 
-    fun parseSecureSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SECURE_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SECURE_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSecureSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SECURE_SPRINT_PREFIX, content)
 }

@@ -161,7 +161,7 @@ object MessageMetaJson {
         )
     }
 
-    private fun toJsonElement(value: Any?): JsonElement = when (value) {
+    fun toJsonElement(value: Any?): JsonElement = when (value) {
         null -> kotlinx.serialization.json.JsonNull
         is JsonElement -> value
         is MessageMeta -> toJsonElement(messageMetaMap(value))

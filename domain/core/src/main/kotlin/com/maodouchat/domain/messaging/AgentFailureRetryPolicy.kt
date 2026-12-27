@@ -68,66 +68,14 @@ object AgentFailureRetryPolicy {
         }
     }
 
-    const val MISSING_TOOL_RESULT: String = "Error: tool result missing"
+    const val MISSING_TOOL_RESULT: String = AgentToolHistoryRepair.MISSING_TOOL_RESULT
 
     /**
      * 重试前把半截 `assistant(tool_calls)` 补成合法形状，避免重试再撞 400：
      * 每个声明了却没拿到结果的 call 补一条占位 tool 行，孤立 tool 行丢弃。
      */
-    fun prepareRetry(history: List<AgentChatMessage>): List<AgentChatMessage> {
-        val out = ArrayList<AgentChatMessage>(history.size)
-        var pending: ArrayDeque<AgentToolCall> = ArrayDeque()
-
-        fun flushMissing() {
-            while (pending.isNotEmpty()) {
-                val call = pending.removeFirst()
-                out += AgentChatMessage(
-                    role = "tool",
-                    content = MISSING_TOOL_RESULT,
-                    toolCallId = call.id,
-                    toolName = call.name
-                )
-            }
-        }
-
-        history.forEach { message ->
-            when (message.role) {
-                "tool" -> {
-                    val id = message.toolCallId
-                    if (id.isNullOrBlank()) return@forEach
-                    val index = pending.indexOfFirst { it.id == id }
-                    if (index < 0) return@forEach
-                    while (pending.isNotEmpty() && pending.first().id != id) {
-                        val skipped = pending.removeFirst()
-                        out += AgentChatMessage(
-                            role = "tool",
-                            content = MISSING_TOOL_RESULT,
-                            toolCallId = skipped.id,
-                            toolName = skipped.name
-                        )
-                    }
-                    val matched = pending.removeFirst()
-                    out += message.copy(
-                        toolCallId = matched.id,
-                        toolName = message.toolName?.takeIf { it.isNotBlank() } ?: matched.name,
-                        content = message.content.ifBlank { MISSING_TOOL_RESULT }
-                    )
-                }
-                "assistant" -> {
-                    flushMissing()
-                    val calls = message.toolCalls.filter { it.id.isNotBlank() }.distinctBy { it.id }
-                    pending = ArrayDeque(calls)
-                    out += if (calls.size == message.toolCalls.size) message else message.copy(toolCalls = calls)
-                }
-                else -> {
-                    flushMissing()
-                    out += message
-                }
-            }
-        }
-        flushMissing()
-        return out
-    }
+    fun prepareRetry(history: List<AgentChatMessage>): List<AgentChatMessage> =
+        AgentToolHistoryRepair.repair(history)
 
     /** 重试复用最后一条用户消息，不再追加第二遍。 */
     fun retryUserText(history: List<AgentChatMessage>, fallback: String): String =

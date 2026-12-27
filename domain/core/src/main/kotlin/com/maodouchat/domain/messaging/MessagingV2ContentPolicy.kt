@@ -190,9 +190,6 @@ object MessagingV2ContentPolicy {
     private const val KIND_KEY_REQUEST = "KEY_REQUEST"
     private const val KIND_SERVICE = "SERVICE"
     private const val TYPE_EVENT = "EVENT"
-    private const val TYPE_SENDER_KEY_REQUEST = "SENDER_KEY_REQUEST"
-    private const val ATTRIBUTE_REQUESTED_SENDER = "requestedSenderUserId"
-    private const val ATTRIBUTE_FAILED_MESSAGE_ID = "failedMessageId"
     private const val MIN_SUPPORTED_VERSION = 1
     private const val MAX_SUPPORTED_DATA_VERSION = 2
     private const val MAX_SUPPORTED_SERVICE_VERSION = 1

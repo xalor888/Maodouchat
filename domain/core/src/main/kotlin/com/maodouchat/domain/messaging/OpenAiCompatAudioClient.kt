@@ -1,13 +1,10 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.domain.messaging.AgentAudioRequestPolicy
-import com.maodouchat.domain.messaging.AgentModelErrorPolicy
 import com.maodouchat.domain.messaging.AgentTranscriptionPolicy
 import com.maodouchat.domain.messaging.LocalAiCompletion
 import com.maodouchat.domain.messaging.LocalAiProvider
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -39,28 +36,14 @@ object OpenAiCompatAudioClient {
         val requestBuilder = Request.Builder()
             .url(url)
             .post(body)
-        OpenAiCompatHttp.applyAuth(requestBuilder, provider)
-        val call = OpenAiCompatHttp.clientFor(provider, httpClient).newCall(requestBuilder.build())
-        val cancelOnStop = cancelCallOnCoroutineCancellation(call)
-        try {
-            OpenAiCompatHttp.executeCancellable(call).use { response ->
-                currentCoroutineContext().ensureActive()
-                val payload = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    return@withContext LocalAiCompletion.Error(
-                        AgentModelErrorPolicy.formatHttpError("语音接口", response.code, payload, response.message)
-                    )
-                }
-                val text = AgentTranscriptionPolicy.extractText(payload)
-                if (text.isBlank()) LocalAiCompletion.Error(AgentAudioRequestPolicy.EMPTY_TEXT_ERROR) else LocalAiCompletion.Text(text)
-            }
-        } catch (cancel: kotlinx.coroutines.CancellationException) {
-            throw cancel
-        } catch (error: Exception) {
-            currentCoroutineContext().ensureActive()
-            LocalAiCompletion.Error(error.message ?: error.javaClass.simpleName)
-        } finally {
-            cancelOnStop.dispose()
+        OpenAiCompatHttp.executeWithAuth(
+            provider = provider,
+            httpClient = httpClient,
+            requestBuilder = requestBuilder,
+            errorLabel = "语音接口",
+        ) { payload ->
+            val text = AgentTranscriptionPolicy.extractText(payload)
+            if (text.isBlank()) LocalAiCompletion.Error(AgentAudioRequestPolicy.EMPTY_TEXT_ERROR) else LocalAiCompletion.Text(text)
         }
     }
 }

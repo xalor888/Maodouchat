@@ -2,7 +2,7 @@ package com.maodouchat.domain.messaging
 
 import kotlinx.serialization.Serializable
 
-private const val ATTACHMENT_PAYLOAD_KIND = "maodouchat-attachment-v1"
+internal const val ATTACHMENT_PAYLOAD_KIND = "maodouchat-attachment-v1"
 
 @Serializable
 data class EncryptedAttachmentReference(

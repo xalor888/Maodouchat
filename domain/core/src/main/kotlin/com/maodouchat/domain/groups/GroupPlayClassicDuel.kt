@@ -35,10 +35,8 @@ internal object GroupPlayClassicDuel {
         return "${GroupPlayPolicy.SPIN_PREFIX}${GroupPlayFieldEscape.esc(result.take(40))}|${hostLabel} spun the wheel"
     }
 
-    fun parseSpin(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SPIN_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPIN_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSpin(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SPIN_PREFIX, content)
 
     fun formatBingo(board: List<String>, hostLabel: String): String {
         // 同 quiz 修复，先逐项 esc 再 join，避免格内 ^ 与连接符混淆
@@ -84,22 +82,22 @@ internal object GroupPlayClassicDuel {
         return "${GroupPlayPolicy.SIMON_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} simon says — repeat the sequence!"
     }
 
-    fun parseSimon(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SIMON_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SIMON_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSimon(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SIMON_PREFIX, content)
 
     fun randomEmojiDuel(): String = duelEmojis.random()
 
-    fun formatEmojiDuel(pair: String, hostLabel: String): String {
-        val p = pair.trim().ifBlank { randomEmojiDuel() }.take(16)
-        return "${GroupPlayPolicy.EMOJI_DUEL_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} emoji duel — pick a side!"
-    }
+    fun formatEmojiDuel(pair: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.EMOJI_DUEL_PREFIX,
+            pair.trim().ifBlank { randomEmojiDuel() },
+            hostLabel,
+            "emoji duel — pick a side!",
+            maxLength = 16,
+        )
 
-    fun parseEmojiDuel(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_DUEL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EMOJI_DUEL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseEmojiDuel(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EMOJI_DUEL_PREFIX, content)
 
     fun formatHotPotato(seconds: Int, hostLabel: String): String {
         val s = seconds.coerceIn(5, 30)
@@ -116,18 +114,12 @@ internal object GroupPlayClassicDuel {
         return "${GroupPlayPolicy.COUNTDOWN_RACE_PREFIX}$s|${hostLabel} countdown race - first reply wins!"
     }
 
-    fun parseCountdownRace(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.COUNTDOWN_RACE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.COUNTDOWN_RACE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCountdownRace(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.COUNTDOWN_RACE_PREFIX, content)
 
-    fun formatReactionDuel(pair: String, hostLabel: String): String {
-        val p = pair.trim().take(20)
-        return "${GroupPlayPolicy.REACTION_DUEL_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} reaction duel"
-    }
+    fun formatReactionDuel(pair: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.REACTION_DUEL_PREFIX, pair, hostLabel, "reaction duel", maxLength = 20)
 
-    fun parseReactionDuel(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.REACTION_DUEL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.REACTION_DUEL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseReactionDuel(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.REACTION_DUEL_PREFIX, content)
 }

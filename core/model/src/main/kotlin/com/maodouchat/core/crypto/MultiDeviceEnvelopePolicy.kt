@@ -13,9 +13,9 @@ import kotlinx.serialization.json.jsonObject
 
 /** 多设备信封的宽松解析：线上信封以 encodeDefaults=false 编码，缺失字段时仍可解密。 */
 object MultiDeviceEnvelopePolicy {
-    const val MULTI_DEVICE_ENVELOPE_VERSION = 3
-    const val ALGORITHM_SIGNAL_MULTI_DEVICE = "signal-multi-device-v1"
-    const val DEFAULT_DEVICE_ID = 1
+    const val MULTI_DEVICE_ENVELOPE_VERSION = SignalProtocolConstants.MULTI_DEVICE_ENVELOPE_VERSION
+    const val ALGORITHM_SIGNAL_MULTI_DEVICE = SignalProtocolConstants.ALGORITHM_SIGNAL_MULTI_DEVICE
+    const val DEFAULT_DEVICE_ID = SignalProtocolConstants.DEFAULT_DEVICE_ID
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -75,7 +75,7 @@ object MultiDeviceEnvelopePolicy {
         val ciphertext = obj.string("ciphertext")?.takeIf { it.isNotBlank() } ?: return null
         val omitted = !obj.containsKey("recipientDeviceId")
         val deviceId = obj.int("recipientDeviceId") ?: DEFAULT_DEVICE_ID
-        if (deviceId !in 1..255) return null
+        if (deviceId !in SignalProtocolConstants.MIN_DEVICE_ID..SignalProtocolConstants.MAX_DEVICE_ID) return null
         return ParsedEntry(
             recipientUserId = obj.string("recipientUserId")?.takeIf { it.isNotBlank() },
             recipientDeviceId = deviceId,
