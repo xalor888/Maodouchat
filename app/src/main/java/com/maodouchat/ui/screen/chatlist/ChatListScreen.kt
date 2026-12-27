@@ -56,6 +56,7 @@ fun ChatListScreen(
     onOpenMediaCenter: (String) -> Unit = {},
     onOpenStarredMessages: (String) -> Unit = {},
     onOpenProfile: (String) -> Unit = {},
+    onOpenPublicChannel: (String) -> Unit = {},
     scrollToTopTrigger: Long = 0L,
     onSelectionModeChange: (Boolean) -> Unit = {},
     viewModel: ChatListViewModel = viewModel()
@@ -75,6 +76,7 @@ fun ChatListScreen(
     var showFolderManager by rememberSaveable { mutableStateOf(false) }
     var showCreateFolder by rememberSaveable { mutableStateOf(false) }
     var showCreateMenu by remember { mutableStateOf(false) }
+    var showPublicChannelLookup by rememberSaveable { mutableStateOf(false) }
     var createFolderName by remember { mutableStateOf("") }
     var createFolderError by remember { mutableStateOf<String?>(null) }
     var renameFolderId by remember { mutableStateOf<String?>(null) }
@@ -158,7 +160,9 @@ fun ChatListScreen(
                     onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
                     onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
                     onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
-                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan, scrollBehavior = scrollBehavior
+                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan,
+                    onOpenPublicChannelLookup = { showPublicChannelLookup = true },
+                    scrollBehavior = scrollBehavior
                 )
             },
             containerColor = if (liquidGlass) Color.Transparent else MaterialTheme.colorScheme.background,
@@ -173,7 +177,8 @@ fun ChatListScreen(
                     onShowBatchDeleteConfirmChange = { showBatchDeleteConfirm = it },
                     onShowThirdPartyServerDialogChange = { showThirdPartyServerDialog = it },
                     onNavigateToTab = onNavigateToTab, onOpenGlobalSearch = onOpenGlobalSearch,
-                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan
+                    onOpenNotificationCenter = onOpenNotificationCenter, onOpenScan = onOpenScan,
+                    onOpenPublicChannelLookup = { showPublicChannelLookup = true }
                 )
             },
         ) { padding ->
@@ -201,6 +206,7 @@ fun ChatListScreen(
                 onOpenMediaCenter = onOpenMediaCenter,
                 onOpenNotificationCenter = onOpenNotificationCenter,
                 onOpenProfile = onOpenProfile,
+                onOpenPublicChannel = onOpenPublicChannel,
                 onOpenScan = onOpenScan,
                 onOpenStarredMessages = onOpenStarredMessages,
                 onVideoCall = onVideoCall,
@@ -279,4 +285,11 @@ fun ChatListScreen(
         onOpenScan = onOpenScan,
         toastState = toastState,
     )
+
+    if (showPublicChannelLookup) {
+        PublicChannelLookupDialog(
+            onDismiss = { showPublicChannelLookup = false },
+            onOpenPublicChannel = onOpenPublicChannel,
+        )
+    }
 }

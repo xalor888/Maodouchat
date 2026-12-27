@@ -27,7 +27,12 @@ fun NavGraphBuilder.searchCenterDestinations(navController: NavHostController) {
                 navController.navigate(Routes.chatDetail(chatId, messageId)) {
                     launchSingleTop = true
                 }
-            }
+            },
+            onOpenPublicChannel = { username ->
+                navController.navigate(Routes.publicChannel(username)) {
+                    launchSingleTop = true
+                }
+            },
         )
     }
 

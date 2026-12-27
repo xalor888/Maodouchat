@@ -3433,6 +3433,17 @@
     <string name="channel_discussion_error_network">网络错误，请稍后重试</string>
     <string name="channel_discussion_error_failed">更新讨论群失败</string>
     <string name="channel_discussion_load_failed">查询讨论群失败</string>
+    <string name="channel_lookup_entry">打开公开频道</string>
+    <string name="channel_lookup_title">打开公开频道</string>
+    <string name="channel_lookup_subtitle">输入频道 @用户名或公开链接（/ch/用户名）预览并订阅。</string>
+    <string name="channel_lookup_input_label">用户名或链接</string>
+    <string name="channel_lookup_placeholder">@maodou_news 或 https://…/ch/maodou_news</string>
+    <string name="channel_lookup_invalid">请输入有效的频道用户名（3–50 位字母、数字、_ 或 -）或 /ch/ 链接</string>
+    <string name="channel_lookup_open_action">预览频道</string>
+    <string name="channel_lookup_recent_title">最近查看</string>
+    <string name="channel_lookup_recent_clear">清空</string>
+    <string name="channel_lookup_shortcut_title">打开公开频道 @%1$s</string>
+    <string name="channel_lookup_shortcut_subtitle">预览频道资料并决定是否订阅</string>
     <string name="chat_inline_query_load_more">加载更多</string>
     <string name="chat_inline_query_loading_more">加载中…</string>
 </resources>

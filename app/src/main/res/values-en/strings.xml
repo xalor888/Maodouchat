@@ -3480,6 +3480,17 @@
     <string name="channel_discussion_error_network">Network error. Please try again.</string>
     <string name="channel_discussion_error_failed">Could not update discussion group</string>
     <string name="channel_discussion_load_failed">Could not load linked discussion group</string>
+    <string name="channel_lookup_entry">Open public channel</string>
+    <string name="channel_lookup_title">Open public channel</string>
+    <string name="channel_lookup_subtitle">Enter a channel @username or public link (/ch/username) to preview and subscribe.</string>
+    <string name="channel_lookup_input_label">Username or link</string>
+    <string name="channel_lookup_placeholder">@maodou_news or https://…/ch/maodou_news</string>
+    <string name="channel_lookup_invalid">Enter a valid channel username (3–50 letters, digits, _ or -) or /ch/ link</string>
+    <string name="channel_lookup_open_action">Preview</string>
+    <string name="channel_lookup_recent_title">Recent</string>
+    <string name="channel_lookup_recent_clear">Clear</string>
+    <string name="channel_lookup_shortcut_title">Open public channel @%1$s</string>
+    <string name="channel_lookup_shortcut_subtitle">Preview channel info and subscribe</string>
     <string name="chat_inline_query_load_more">Load more</string>
     <string name="chat_inline_query_loading_more">Loading…</string>
 </resources>

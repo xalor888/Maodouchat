@@ -83,6 +83,23 @@ class ChatSearchSectionsCostTest {
         assertEquals(listOf("private-1"), after.messageMatches.map { it.id })
     }
 
+    @Test
+    fun channelsAreGroupedSeparatelyFromGroupsAndDirectChats() {
+        val chats = listOf(
+            chat("private-1", isGroup = false, chatType = "DIRECT"),
+            chat("group-1", isGroup = true, chatType = "GROUP"),
+            chat("channel-grouped", isGroup = true, chatType = "CHANNEL"),
+            chat("channel-flat", isGroup = false, chatType = "CHANNEL"),
+            chat("channel-msg", isGroup = true, chatType = "CHANNEL"),
+        )
+        val sections = buildChatSearchSections(chats, setOf("channel-msg"))
+
+        assertEquals(listOf("private-1"), sections.directMatches.map { it.id })
+        assertEquals(listOf("group-1"), sections.groupMatches.map { it.id })
+        assertEquals(listOf("channel-grouped", "channel-flat"), sections.channelMatches.map { it.id })
+        assertEquals(listOf("channel-msg"), sections.messageMatches.map { it.id })
+    }
+
     private fun buildChats(): List<Chat> = listOf(
         chat("private-1", isGroup = false),
         chat("private-2", isGroup = false),
@@ -91,9 +108,10 @@ class ChatSearchSectionsCostTest {
         chat("group-hit", isGroup = true),
     )
 
-    private fun chat(id: String, isGroup: Boolean): Chat = Chat(
+    private fun chat(id: String, isGroup: Boolean, chatType: String = if (isGroup) "GROUP" else "DIRECT"): Chat = Chat(
         id = id,
         isGroup = isGroup,
+        chatType = chatType,
         participants = listOf(User(id = "u-$id", name = "Name $id")),
         lastMessage = "hello",
         lastMessageTime = 1_000L,

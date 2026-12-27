@@ -39,11 +39,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.maodouchat.R
 import com.maodouchat.core.model.Chat
+import com.maodouchat.domain.groups.ChannelDiscoveryPolicy
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.ui.component.FloatingBottomBarContentPadding
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouEmptyState
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.RecentPublicChannels
 
 /**
  * Dedicated inline chat search state: recent search history + grouped results (Contacts / Groups / Messages).
@@ -53,6 +56,7 @@ internal class ChatSearchSections(
     val messageMatches: List<Chat>,
     val directMatches: List<Chat>,
     val groupMatches: List<Chat>,
+    val channelMatches: List<Chat> = emptyList(),
 )
 
 internal fun buildChatSearchSections(
@@ -61,8 +65,9 @@ internal fun buildChatSearchSections(
 ): ChatSearchSections = ChatSearchSections(
     matchingChats = matchingChats,
     messageMatches = matchingChats.filter { it.id in messageMatchedChatIds },
-    directMatches = matchingChats.filter { !it.isGroup && it.id !in messageMatchedChatIds },
-    groupMatches = matchingChats.filter { it.isGroup && it.id !in messageMatchedChatIds },
+    directMatches = matchingChats.filter { !it.isGroup && !it.isChannel && it.id !in messageMatchedChatIds },
+    groupMatches = matchingChats.filter { it.isGroup && !it.isChannel && it.id !in messageMatchedChatIds },
+    channelMatches = matchingChats.filter { it.isChannel && it.id !in messageMatchedChatIds },
 )
 
 @Composable
@@ -85,7 +90,8 @@ internal fun ChatListSearchOverlay(
     onClearRecents: () -> Unit,
     onChatClick: (Chat) -> Unit,
     onOpenGlobalSearch: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenPublicChannel: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val trimmed = query.trim()
@@ -203,6 +209,24 @@ internal fun ChatListSearchOverlay(
         val messageMatches = searchSections.messageMatches
         val directMatches = searchSections.directMatches
         val groupMatches = searchSections.groupMatches
+        val channelMatches = searchSections.channelMatches
+        val publicChannelShortcut = ChannelDiscoveryPolicy.shouldShowSearchChannelShortcut(
+            rawQuery = trimmed,
+            hasLocalMatches = matchingChats.isNotEmpty(),
+            trustedBaseUrl = ApiConfig.BASE_URL,
+        )
+
+        if (publicChannelShortcut != null) {
+            item(key = "public-channel-shortcut") {
+                PublicChannelSearchShortcutRow(
+                    username = publicChannelShortcut.username,
+                    onClick = {
+                        RecentPublicChannels.push(context, publicChannelShortcut.username)
+                        onOpenPublicChannel(publicChannelShortcut.username)
+                    },
+                )
+            }
+        }
 
         if (matchingChats.isEmpty()) {
             item(key = "search-empty") {
@@ -254,6 +278,33 @@ internal fun ChatListSearchOverlay(
                 SearchGroupHeader(stringResource(R.string.chat_group))
             }
             items(groupMatches, key = { "search_g_${it.id}" }) { chat ->
+                ChatListItem(
+                    chat = chat,
+                    draft = state.drafts[chat.id],
+                    typingUserId = state.typingByChat[chat.id],
+                    scheduledCount = state.scheduledByChat[chat.id] ?: 0,
+                    searchQuery = query,
+                    isLocked = chat.id in state.lockedChatIds,
+                    isSecret = chat.id in state.secretChatIds,
+                    receipt = state.receiptsByChat[chat.id],
+                    layoutMode = layoutMode,
+                    onClick = {
+                        RecentSearches.push(context, trimmed)
+                        onChatClick(chat)
+                    }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = MaodouDesign.Spacing.chatListDividerStart),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                )
+            }
+        }
+
+        if (channelMatches.isNotEmpty()) {
+            item(key = "section-channels") {
+                SearchGroupHeader(stringResource(R.string.chat_detail_channel_header))
+            }
+            items(channelMatches, key = { "search_ch_${it.id}" }) { chat ->
                 ChatListItem(
                     chat = chat,
                     draft = state.drafts[chat.id],

@@ -68,6 +68,8 @@ import com.maodouchat.R
 import com.maodouchat.domain.conversation.GlobalSearchContentKind
 import com.maodouchat.domain.conversation.GlobalSearchMode
 import com.maodouchat.domain.conversation.globalSearchContentKind
+import com.maodouchat.domain.groups.ChannelDiscoveryPolicy
+import com.maodouchat.network.ApiConfig
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionPolicy
@@ -77,6 +79,7 @@ import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.RecentPublicChannels
 
 // 全局搜索：查询先经 180ms 防抖再查本地索引；筛选芯片拆到 GlobalSearchFilterChips，
 // 空态文案由 globalSearchEmptyResultsText 统一生成，并给非 All 筛选提供“查看全部”回退。
@@ -88,6 +91,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 fun GlobalSearchScreen(
     onBack: () -> Unit,
     onOpenResult: (chatId: String, messageId: String) -> Unit,
+    onOpenPublicChannel: (username: String) -> Unit = {},
     viewModel: GlobalSearchViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -259,6 +263,19 @@ fun GlobalSearchScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.rowGutter, vertical = MaodouDesign.Spacing.sm),
                     style = MaterialTheme.typography.labelSmall,
                     color = LocalChatPalette.current.textSecondary
+                )
+            }
+
+            val explicitChannelHandle = remember(state.query) {
+                ChannelDiscoveryPolicy.resolveExplicitLookupUsername(state.query, ApiConfig.BASE_URL)
+            }
+            if (explicitChannelHandle != null) {
+                PublicChannelSearchShortcutRow(
+                    username = explicitChannelHandle,
+                    onClick = {
+                        RecentPublicChannels.push(context, explicitChannelHandle)
+                        onOpenPublicChannel(explicitChannelHandle)
+                    },
                 )
             }
 

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Unarchive
@@ -68,6 +69,7 @@ internal fun ChatListTopBar(
     onOpenGlobalSearch: () -> Unit,
     onOpenNotificationCenter: () -> Unit,
     onOpenScan: () -> Unit,
+    onOpenPublicChannelLookup: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
 ) {
     val context = LocalContext.current
@@ -235,6 +237,14 @@ internal fun ChatListTopBar(
                                 onNavigateToTab(MainTab.CONTACTS)
                             },
                             leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.channel_lookup_entry)) },
+                            onClick = {
+                                onShowCreateMenuChange(false)
+                                onOpenPublicChannelLookup()
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Public, contentDescription = null) }
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.contacts_scan)) },

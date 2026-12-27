@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -46,6 +47,7 @@ internal fun ChatListFab(
     onOpenGlobalSearch: () -> Unit,
     onOpenNotificationCenter: () -> Unit,
     onOpenScan: () -> Unit,
+    onOpenPublicChannelLookup: () -> Unit = {},
 ) {
     if (!liquidGlass && !state.selectionMode) {
         Box(
@@ -96,6 +98,14 @@ internal fun ChatListFab(
                         onNavigateToTab(MainTab.CONTACTS)
                     },
                     leadingIcon = { Icon(Icons.Outlined.Campaign, contentDescription = null) }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.channel_lookup_entry)) },
+                    onClick = {
+                        onShowCreateMenuChange(false)
+                        onOpenPublicChannelLookup()
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Public, contentDescription = null) }
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.contacts_scan)) },

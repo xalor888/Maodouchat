@@ -51,6 +51,9 @@ internal fun ChatListPane(
             onOpenProfile = { userId ->
                 navController.navigate(Routes.authorProfile(userId)) { launchSingleTop = true }
             },
+            onOpenPublicChannel = { username ->
+                navController.navigate(Routes.publicChannel(username)) { launchSingleTop = true }
+            },
             scrollToTopTrigger = scrollToTopTrigger,
             onSelectionModeChange = onSelectionModeChange,
         )

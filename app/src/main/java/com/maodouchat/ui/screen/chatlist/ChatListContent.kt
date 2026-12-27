@@ -95,6 +95,7 @@ internal fun ChatListContent(
     onOpenMediaCenter: (String) -> Unit,
     onOpenNotificationCenter: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    onOpenPublicChannel: (String) -> Unit = {},
     onOpenScan: () -> Unit,
     onOpenStarredMessages: (String) -> Unit,
     onVideoCall: (String, String) -> Unit,
@@ -210,7 +211,11 @@ internal fun ChatListContent(
                 onOpenGlobalSearch = {
                     focusManager.clearFocus()
                     onOpenGlobalSearch()
-                }
+                },
+                onOpenPublicChannel = { username ->
+                    focusManager.clearFocus()
+                    onOpenPublicChannel(username)
+                },
             )
             return@Column
         }
