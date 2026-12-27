@@ -2868,6 +2868,28 @@
     <string name="sticker_store_remote_refresh">刷新</string>
     <string name="sticker_store_remote_empty">暂无可用远程贴纸包</string>
     <string name="sticker_store_remote_download">下载</string>
+    <string name="sticker_store_tab_builtin">内置</string>
+    <string name="sticker_store_tab_store">贴纸商店</string>
+    <string name="sticker_store_search_hint">搜索贴纸包、作者或标签</string>
+    <string name="sticker_store_filter_all">全部</string>
+    <string name="sticker_store_filter_installed">已下载</string>
+    <string name="sticker_store_filter_available">未下载</string>
+    <string name="sticker_store_cache_summary">已缓存 %1$d/%2$d 包 · %3$s / %4$s</string>
+    <string name="sticker_store_clear_cache">清理缓存</string>
+    <string name="sticker_store_cache_cleared">已清理远程贴纸缓存</string>
+    <string name="sticker_store_loading">正在加载贴纸商店…</string>
+    <string name="sticker_store_retry">重试</string>
+    <string name="sticker_store_search_empty">没有匹配的贴纸包</string>
+    <string name="sticker_store_installed_badge">已下载</string>
+    <string name="sticker_store_partial_badge">部分下载 %1$d/%2$d</string>
+    <string name="sticker_store_repair">补全</string>
+    <string name="sticker_store_remove">移除</string>
+    <string name="sticker_store_removed">已移除贴纸包</string>
+    <string name="sticker_store_remove_failed">移除贴纸包失败</string>
+    <string name="sticker_store_author_format">作者：%1$s</string>
+    <plurals name="sticker_store_pack_count">
+        <item quantity="other">%1$d 张贴纸</item>
+    </plurals>
     <!-- 群玩法：投票、签到排行、接龙、PK -->
     <string name="group_play_poll_title">群投票</string>
     <string name="group_play_poll_question_hint">投票问题（≤200 字）</string>

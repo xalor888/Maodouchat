@@ -10,6 +10,10 @@ import com.maodouchat.domain.messaging.StickerFilePolicy
 import com.maodouchat.domain.messaging.StickerManifestPolicy
 import com.maodouchat.domain.messaging.StickerNamePolicy
 import com.maodouchat.domain.messaging.StickerPackDownloadResult
+import com.maodouchat.domain.messaging.StickerPackLocalInfo
+import com.maodouchat.domain.messaging.StickerStoreItem
+import com.maodouchat.domain.messaging.StickerStorePolicy
+import com.maodouchat.domain.messaging.StickerStoreSummary
 import com.maodouchat.network.ApiConfig
 import java.io.File
 import java.util.UUID
@@ -100,6 +104,107 @@ object OnDemandStickerStore {
     fun localStickerFile(context: Context, packId: String, name: String): File =
         File(packDir(context, packId), StickerNamePolicy.sanitizeFileName(name))
 
+    /** 当前内存中缓存的远程贴纸包清单快照。 */
+    fun cachedManifestPacks(): List<RemotePack> = cachedManifest
+
+    private fun existingPackDir(context: Context, packId: String): File? {
+        val safeId = StickerNamePolicy.sanitizePackId(packId)
+        if (safeId.isEmpty()) return null
+        return File(File(context.filesDir, DIR_NAME), safeId)
+    }
+
+    private suspend fun <T> withPackLock(safeId: String, block: suspend () -> T): T {
+        val lock = packLocks.compute(safeId) { _, existing ->
+            (existing ?: PackLock()).also { it.users++ }
+        }!!
+        return try {
+            lock.mutex.withLock { block() }
+        } finally {
+            packLocks.computeIfPresent(safeId) { _, current ->
+                if (current === lock) {
+                    if (current.users > 1) {
+                        current.users--
+                        current
+                    } else {
+                        null
+                    }
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
+    /** 读取指定贴纸包的本地校验状态与占用字节（仅在 IO 线程执行，不创建空目录）。 */
+    suspend fun packLocalInfo(context: Context, pack: RemotePack): StickerPackLocalInfo = withContext(Dispatchers.IO) {
+        val dir = existingPackDir(context, pack.id)
+        val verifiedSizes = if (dir != null && dir.isDirectory) {
+            buildMap {
+                for (sticker in pack.stickers) {
+                    val fileName = StickerNamePolicy.sanitizeFileName(sticker.name)
+                    if (fileName.isEmpty() || containsKey(fileName)) continue
+                    val candidate = File(dir, fileName)
+                    if (StickerFilePolicy.isCurrent(candidate, sticker.sha256)) {
+                        put(fileName, candidate.length())
+                    }
+                }
+            }
+        } else {
+            emptyMap()
+        }
+        StickerStorePolicy.computeLocalInfo(pack, verifiedSizes)
+    }
+
+    /** 批量计算贴纸商店条目及各自本地安装状态。 */
+    suspend fun loadStoreItems(context: Context, packs: List<RemotePack>): List<StickerStoreItem> =
+        withContext(Dispatchers.IO) {
+            packs.map { pack -> StickerStoreItem(pack = pack, local = packLocalInfo(context, pack)) }
+        }
+
+    /** 统计贴纸缓存目录当前占用的包数与总字节（含已不在清单内的残留目录）。 */
+    suspend fun totalCacheStats(context: Context): StickerStoreSummary = withContext(Dispatchers.IO) {
+        val root = File(context.filesDir, DIR_NAME)
+        val packSizes = if (root.isDirectory) {
+            root.listFiles { f -> f.isDirectory }
+                ?.associate { dir ->
+                    dir.name to (dir.listFiles { f -> f.isFile }?.sumOf { it.length() } ?: 0L)
+                }
+                .orEmpty()
+        } else {
+            emptyMap()
+        }
+        StickerStorePolicy.summarizeDiskCache(
+            packSizesBytes = packSizes,
+            maxPacks = MAX_PACKS,
+            maxTotalBytes = MAX_TOTAL_BYTES,
+        )
+    }
+
+    /** 移除指定远程贴纸包的本地缓存（与下载共用包级互斥锁）。 */
+    suspend fun removePack(context: Context, packId: String): Boolean = withContext(Dispatchers.IO) {
+        val safeId = StickerNamePolicy.sanitizePackId(packId)
+        if (safeId.isEmpty()) return@withContext false
+        withPackLock(safeId) {
+            val dir = existingPackDir(context, safeId) ?: return@withPackLock false
+            if (!dir.exists()) return@withPackLock true
+            dir.deleteRecursively()
+        }
+    }
+
+    /** 清理全部远程贴纸缓存目录。 */
+    suspend fun clearAllCachedPacks(context: Context): Boolean = withContext(Dispatchers.IO) {
+        val root = File(context.filesDir, DIR_NAME)
+        if (!root.isDirectory) return@withContext true
+        val dirs = root.listFiles { f -> f.isDirectory }?.toList().orEmpty()
+        var allRemoved = true
+        for (dir in dirs) {
+            if (!removePack(context, dir.name)) {
+                allRemoved = false
+            }
+        }
+        allRemoved
+    }
+
     /**
      * 按需取贴纸文件：
      * 1) 本地缓存命中（限定所属包目录，避免跨包同名文件误取）直接返回；
@@ -135,10 +240,17 @@ object OnDemandStickerStore {
     }
 
     /** 刷新贴纸包清单（带 TTL 与内存缓存，失败静默保留旧清单）。 */
-    suspend fun refreshManifest(context: Context): Result<List<String>> = withContext(Dispatchers.IO) {
+    suspend fun refreshManifest(context: Context): Result<List<String>> =
+        refreshManifestPacks(context).map { packs -> packs.map { it.id } }
+
+    /** 刷新并返回完整贴纸包清单（含商店可选元数据）；合法空清单按成功返回。 */
+    suspend fun refreshManifestPacks(
+        context: Context,
+        forceRefresh: Boolean = false,
+    ): Result<List<RemotePack>> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (cachedManifest.isNotEmpty() && now - manifestFetchedAtMs < MANIFEST_TTL_MS) {
-            return@withContext Result.success(cachedManifest.map { it.id })
+        if (!forceRefresh && cachedManifest.isNotEmpty() && now - manifestFetchedAtMs < MANIFEST_TTL_MS) {
+            return@withContext Result.success(cachedManifest)
         }
         runCatching {
             val request = Request.Builder()
@@ -150,10 +262,9 @@ object OnDemandStickerStore {
                 val body = response.body?.string().orEmpty()
                 if (body.length > MAX_MANIFEST_BYTES) throw IllegalStateException("manifest too large")
                 val parsed = StickerManifestPolicy.parseManifest(body, ApiConfig.BASE_URL)
-                if (parsed.isEmpty()) throw IllegalStateException("manifest empty")
                 cachedManifest = parsed
                 manifestFetchedAtMs = now
-                parsed.map { it.id }
+                parsed
             }
         }
     }
@@ -195,26 +306,8 @@ object OnDemandStickerStore {
         }
 
         // 整个下载+淘汰流程按包加锁（并发 getSticker / 手动下载不再互相覆盖 .part）
-        val lock = packLocks.compute(safeId) { _, existing ->
-            (existing ?: PackLock()).also { it.users++ }
-        }!!
-        try {
-            lock.mutex.withLock {
-                downloadPackLocked(context, safeId, pack)
-            }
-        } finally {
-            packLocks.computeIfPresent(safeId) { _, current ->
-                if (current === lock) {
-                    if (current.users > 1) {
-                        current.users--
-                        current
-                    } else {
-                        null
-                    }
-                } else {
-                    current
-                }
-            }
+        withPackLock(safeId) {
+            downloadPackLocked(context, safeId, pack)
         }
     }
 

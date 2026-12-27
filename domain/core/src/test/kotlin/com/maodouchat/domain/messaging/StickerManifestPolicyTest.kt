@@ -91,4 +91,44 @@ class StickerManifestPolicyTest {
         assertNull(StickerManifestPolicy.findPackContaining(packs, "missing.webp"))
         assertTrue(StickerManifestPolicy.findPackContaining(emptyList(), "cat01.webp") == null)
     }
+
+    @Test
+    fun `optional store metadata is parsed safely and stays backwards compatible`() {
+        val richPack = pack("cats", sticker("cat01.webp", "/s/cat01.webp", sha))
+            .put("title", "  Cozy Cats  ")
+            .put("author", "Maodou Studio")
+            .put("description", "Daily cat mood stickers")
+            .put("tags", JSONArray(listOf("Cute", "CUTE", " ", "cats", "t1", "t2", "t3", "t4", "extra")))
+            .put("cover", "/static/stickers/cats/cover.webp")
+        val fallbackNamePack = pack("dogs", sticker("dog01.webp", "/s/dog01.webp", sha))
+            .put("name", "Shiba Pack")
+            .put("author", JSONObject.NULL)
+            .put("coverUrl", "javascript:alert(1)")
+        val minimalPack = pack("minimal", sticker("m01.webp", "/s/m01.webp", sha))
+
+        val parsed = StickerManifestPolicy.parseManifest(
+            manifest(richPack, fallbackNamePack, minimalPack),
+            base,
+        )
+        assertEquals(3, parsed.size)
+
+        val cats = parsed[0]
+        assertEquals("Cozy Cats", cats.title)
+        assertEquals("Maodou Studio", cats.author)
+        assertEquals("Daily cat mood stickers", cats.description)
+        assertEquals(listOf("cute", "cats", "t1", "t2", "t3", "t4"), cats.tags)
+        assertEquals("https://example.com/static/stickers/cats/cover.webp", cats.coverUrl)
+
+        val dogs = parsed[1]
+        assertEquals("Shiba Pack", dogs.title)
+        assertNull(dogs.author)
+        assertNull(dogs.coverUrl)
+
+        val minimal = parsed[2]
+        assertNull(minimal.title)
+        assertNull(minimal.author)
+        assertNull(minimal.description)
+        assertTrue(minimal.tags.isEmpty())
+        assertNull(minimal.coverUrl)
+    }
 }

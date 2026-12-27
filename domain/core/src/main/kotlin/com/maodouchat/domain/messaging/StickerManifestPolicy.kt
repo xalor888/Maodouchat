@@ -1,5 +1,6 @@
 package com.maodouchat.domain.messaging
 
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -9,6 +10,11 @@ object StickerManifestPolicy {
 
     const val MAX_MANIFEST_PACKS = 64
     const val MAX_STICKERS_PER_PACK = 300
+    const val MAX_TITLE_LENGTH = 60
+    const val MAX_AUTHOR_LENGTH = 40
+    const val MAX_DESCRIPTION_LENGTH = 160
+    const val MAX_TAGS_PER_PACK = 6
+    const val MAX_TAG_LENGTH = 24
 
     private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
 
@@ -40,7 +46,25 @@ object StickerManifestPolicy {
                     }
                 }
                 if (items.isNotEmpty()) {
-                    add(RemotePack(id, items))
+                    val title = optCleanText(pack, "title", MAX_TITLE_LENGTH)
+                        ?: optCleanText(pack, "name", MAX_TITLE_LENGTH)
+                    val author = optCleanText(pack, "author", MAX_AUTHOR_LENGTH)
+                    val description = optCleanText(pack, "description", MAX_DESCRIPTION_LENGTH)
+                    val tags = parseTags(pack.optJSONArray("tags"))
+                    val rawCover = optCleanText(pack, "coverUrl", 512)
+                        ?: optCleanText(pack, "cover", 512)
+                    val coverUrl = rawCover?.let { StickerSourcePolicy.resolve(it, baseUrl) }
+                    add(
+                        RemotePack(
+                            id = id,
+                            stickers = items,
+                            title = title,
+                            author = author,
+                            description = description,
+                            tags = tags,
+                            coverUrl = coverUrl,
+                        )
+                    )
                     packCount++
                 }
             }
@@ -49,4 +73,26 @@ object StickerManifestPolicy {
 
     fun findPackContaining(packs: List<RemotePack>, fileName: String): RemotePack? =
         packs.firstOrNull { pack -> pack.stickers.any { StickerNamePolicy.sanitizeFileName(it.name) == fileName } }
+
+    private fun optCleanText(obj: JSONObject, key: String, maxLen: Int): String? {
+        if (obj.isNull(key)) return null
+        val raw = obj.opt(key) as? String ?: return null
+        return raw.trim().takeIf { it.isNotEmpty() }?.take(maxLen)
+    }
+
+    private fun parseTags(rawTags: JSONArray?): List<String> {
+        if (rawTags == null) return emptyList()
+        val unique = LinkedHashSet<String>()
+        for (idx in 0 until rawTags.length()) {
+            if (unique.size >= MAX_TAGS_PER_PACK) break
+            if (rawTags.isNull(idx)) continue
+            val value = (rawTags.opt(idx) as? String)
+                ?.trim()
+                ?.lowercase(Locale.ROOT)
+                ?.take(MAX_TAG_LENGTH)
+                ?: continue
+            if (value.isNotEmpty()) unique.add(value)
+        }
+        return unique.toList()
+    }
 }
