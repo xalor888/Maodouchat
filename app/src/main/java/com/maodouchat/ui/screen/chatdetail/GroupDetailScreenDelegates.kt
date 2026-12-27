@@ -8,12 +8,14 @@ fun GroupEditScreen(
     onBack: () -> Unit,
     onDissolved: () -> Unit,
     onOpenFederation: () -> Unit = {},
+    onOpenPublicChannel: (String) -> Unit = {},
     viewModel: GroupDetailViewModel = viewModel()
 ) {
     com.maodouchat.ui.screen.chatdetail.group.GroupEditScreen(
         onBack = onBack,
         onDissolved = onDissolved,
         onOpenFederation = onOpenFederation,
+        onOpenPublicChannel = onOpenPublicChannel,
         viewModel = viewModel,
     )
 }

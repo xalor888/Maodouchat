@@ -65,6 +65,7 @@ fun GroupEditScreen(
     onBack: () -> Unit,
     onDissolved: () -> Unit,
     onOpenFederation: () -> Unit = {},
+    onOpenPublicChannel: (String) -> Unit = {},
     viewModel: GroupDetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -237,6 +238,31 @@ fun GroupEditScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
+                        }
+                    }
+                    if (state.isChannel && state.canManageGroup) {
+                        item(key = "edit_channel_username_title", contentType = "section_header") {
+                            SectionTitle(stringResource(R.string.channel_username_section_title))
+                        }
+                        item(key = "edit_channel_username", contentType = "setting") {
+                            ChannelUsernameSection(
+                                chatId = chatId,
+                                channelName = state.groupName,
+                                enabled = !state.isUpdating,
+                                onOpenPublicChannel = onOpenPublicChannel,
+                            )
+                        }
+                    }
+                    if (state.isChannel) {
+                        item(key = "edit_channel_discussion_title", contentType = "section_header") {
+                            SectionTitle(stringResource(R.string.channel_discussion_section_title))
+                        }
+                        item(key = "edit_channel_discussion", contentType = "setting") {
+                            ChannelDiscussionGroupSection(
+                                chatId = chatId,
+                                isOwner = state.isOwner,
+                                enabled = !state.isUpdating,
+                            )
                         }
                     }
                     item(key = "edit_nickname", contentType = "setting") {

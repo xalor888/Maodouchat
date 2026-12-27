@@ -79,6 +79,7 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         GroupEditScreen(
             onBack = { navController.popBackStack() },
             onOpenFederation = { navController.navigate(Routes.channelFederation(groupChatId)) },
+            onOpenPublicChannel = { username -> navController.navigate(Routes.publicChannel(username)) },
             onDissolved = {
                 chatListViewModel.removeDissolvedChat(groupChatId)
                 if (!navController.popBackStack(Routes.MAIN, inclusive = false)) {
