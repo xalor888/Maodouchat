@@ -71,7 +71,7 @@ class PostgresAccountDeactivationP0Test {
     }
 
     @Test
-    fun `deactivation deletes comment likes before the deleted users comments`() {
+    fun `deactivation deletes comment likes before the deleted users comments`() = runBlocking {
         newScopedDatabase()
         val password = "correct horse battery staple"
         val now = System.currentTimeMillis()
@@ -209,7 +209,7 @@ class PostgresAccountDeactivationP0Test {
     }
 
     @Test
-    fun `last member deactivation removes pending invitations before the empty group`() {
+    fun `last member deactivation removes pending invitations before the empty group`() = runBlocking {
         newScopedDatabase()
         val password = "correct horse battery staple"
         val now = System.currentTimeMillis()

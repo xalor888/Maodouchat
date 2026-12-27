@@ -8,6 +8,7 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.deleteAccount
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -32,7 +33,7 @@ import kotlin.test.assertNotNull
 class AccountDeactivationGroupInvitationCleanupTest {
 
     @Test
-    fun `deactivating the last member removes pending group invitations before deleting the chat`() {
+    fun `deactivating the last member removes pending group invitations before deleting the chat`() = runBlocking {
         val dbUrl =
             "jdbc:h2:mem:deactivate-invite-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
         Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")

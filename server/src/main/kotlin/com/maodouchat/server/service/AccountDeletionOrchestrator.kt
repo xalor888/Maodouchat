@@ -1,10 +1,14 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.AccountDeletionJobs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.repository.EncryptedAttachmentRepository
 import com.maodouchat.server.repository.GroupMediaReferenceRepository
 import com.maodouchat.server.repository.PostRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.SortOrder
@@ -15,7 +19,6 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import org.slf4j.LoggerFactory
 
@@ -44,12 +47,12 @@ class AccountDeletionOrchestrator(
     /** 执行一个用户的注销清理作业；步骤幂等，可被重试或并发认领保护。 */
     suspend fun run(userId: String): AccountDeletionCleanupOutcome {
         val now = clock()
-        val job = transaction {
+        val job = serverTransaction {
             AccountDeletionJobs.selectAll().where { AccountDeletionJobs.userId eq userId }.firstOrNull()
         } ?: return AccountDeletionCleanupNotFound
         if (job[AccountDeletionJobs.status] == STATUS_DONE) return AccountDeletionCleanupAlreadyDone
 
-        val claimed = transaction {
+        val claimed = serverTransaction {
             AccountDeletionJobs.update({
                 (AccountDeletionJobs.userId eq userId) and (
                     (
@@ -84,10 +87,12 @@ class AccountDeletionOrchestrator(
                 block()
             } catch (error: CancellationException) {
                 // 取消时释放认领，下一轮可立即重跑（所有步骤幂等）。
-                transaction {
-                    AccountDeletionJobs.update({ AccountDeletionJobs.userId eq userId }) {
-                        it[status] = STATUS_PENDING
-                        it[updatedAt] = clock()
+                withContext(NonCancellable) {
+                    serverTransaction {
+                        AccountDeletionJobs.update({ AccountDeletionJobs.userId eq userId }) {
+                            it[status] = STATUS_PENDING
+                            it[updatedAt] = clock()
+                        }
                     }
                 }
                 throw error
@@ -99,18 +104,35 @@ class AccountDeletionOrchestrator(
 
         step("revokeSessions") { sessionService.revokeAllUserSessions(userId) }
         step("disconnectSessions") { disconnectSessions(userId, "账号已注销") }
-        step("orphanedAttachments") { payload.orphanedAttachmentIds.forEach(BlobStore::delete) }
+        step("orphanedAttachments") {
+            withContext(Dispatchers.IO) {
+                payload.orphanedAttachmentIds.forEach(BlobStore::delete)
+            }
+        }
         step("uploaderAttachments") {
-            encryptedAttachmentRepo.deleteForUploader(userId).forEach(BlobStore::delete)
+            val deletedIds = encryptedAttachmentRepo.deleteForUploader(userId)
+            withContext(Dispatchers.IO) {
+                deletedIds.forEach(BlobStore::delete)
+            }
         }
         step("posts") { postRepo.deleteAllPostsForAuthor(userId) }
-        step("postImages") { FileStorageService.deletePostImagesForUser(userId) }
-        step("groupAvatars") {
-            payload.groupAvatarCandidates
-                .filterNot(groupMediaReferenceRepo::isAvatarUrlReferenced)
-                .forEach { FileStorageService.deleteGroupAvatarUrl(it) }
+        step("postImages") {
+            withContext(Dispatchers.IO) {
+                FileStorageService.deletePostImagesForUser(userId)
+            }
         }
-        step("avatar") { FileStorageService.deleteAvatarUrl(payload.avatarUrl, userId) }
+        step("groupAvatars") {
+            val unreferenced = payload.groupAvatarCandidates
+                .filterNot { url -> groupMediaReferenceRepo.isAvatarUrlReferenced(url) }
+            withContext(Dispatchers.IO) {
+                unreferenced.forEach { url -> FileStorageService.deleteGroupAvatarUrl(url) }
+            }
+        }
+        step("avatar") {
+            withContext(Dispatchers.IO) {
+                FileStorageService.deleteAvatarUrl(payload.avatarUrl, userId)
+            }
+        }
         step("groupBroadcasts") {
             payload.groupSnapshots.forEach { snapshot ->
                 val remaining = snapshot.recipientIds.filter { it != userId }
@@ -120,7 +142,7 @@ class AccountDeletionOrchestrator(
 
         if (failures.isEmpty()) {
             val finishedAt = clock()
-            transaction {
+            serverTransaction {
                 AccountDeletionJobs.update({ AccountDeletionJobs.userId eq userId }) {
                     it[status] = STATUS_DONE
                     it[lastError] = null
@@ -139,7 +161,7 @@ class AccountDeletionOrchestrator(
     /** 维护循环入口：认领并执行到期的 pending 作业与租约过期的 running 作业。 */
     suspend fun runDue(limit: Int = DEFAULT_SWEEP_LIMIT): Int {
         val now = clock()
-        val due = transaction {
+        val due = serverTransaction {
             AccountDeletionJobs.selectAll().where {
                 (
                     (AccountDeletionJobs.status eq STATUS_PENDING) and
@@ -165,11 +187,11 @@ class AccountDeletionOrchestrator(
         return due.size
     }
 
-    private fun scheduleRetry(userId: String, attempts: Int, error: String): AccountDeletionCleanupRetryScheduled {
+    private suspend fun scheduleRetry(userId: String, attempts: Int, error: String): AccountDeletionCleanupRetryScheduled {
         val now = clock()
         val retryAt = now + backoffMs(attempts)
         val summary = error.take(MAX_ERROR_LENGTH)
-        transaction {
+        serverTransaction {
             AccountDeletionJobs.update({ AccountDeletionJobs.userId eq userId }) {
                 it[AccountDeletionJobs.status] = STATUS_PENDING
                 it[AccountDeletionJobs.attempts] = attempts

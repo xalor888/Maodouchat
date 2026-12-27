@@ -23,6 +23,7 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.deleteAccount
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -37,7 +38,7 @@ import kotlin.test.assertTrue
 class AccountDeactivationCleanupTest {
 
     @Test
-    fun `account deactivation removes per user operational and group records`() {
+    fun `account deactivation removes per user operational and group records`() = runBlocking {
         val dbUrl =
             "jdbc:h2:mem:deactivate-test-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
         Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")

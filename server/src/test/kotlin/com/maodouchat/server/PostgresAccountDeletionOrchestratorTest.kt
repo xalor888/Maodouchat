@@ -119,7 +119,7 @@ class PostgresAccountDeletionOrchestratorTest {
     )
 
     @Test
-    fun `deactivation persists a retryable cleanup job atomically with the tombstone`() {
+    fun `deactivation persists a retryable cleanup job atomically with the tombstone`() = runBlocking {
         newScopedDatabase()
         val password = "correct horse battery staple"
         insertUser("u_del", "deljob-persist@example.test", password)
@@ -149,7 +149,7 @@ class PostgresAccountDeletionOrchestratorTest {
     }
 
     @Test
-    fun `wrong password does not leave a cleanup job behind`() {
+    fun `wrong password does not leave a cleanup job behind`() = runBlocking {
         newScopedDatabase()
         val password = "correct horse battery staple"
         insertUser("u_del", "deljob-wrongpw@example.test", password)

@@ -6,22 +6,22 @@ import com.maodouchat.server.model.*
 import com.maodouchat.server.repository.AccountDeactivationResult
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.GroupMediaReferenceRepository
+import com.maodouchat.server.tx.withSerializationRetrySuspend
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.security.SecureRandom
 import java.util.Base64
 
 /** 账号注销编排（B02「拆 AccountLifecycleService」）：删除账号并清理全部关联数据。 */
 class AccountLifecycleService {
 
-    fun deleteAccount(userId: String, password: String): AccountDeactivationResult? =
+    suspend fun deleteAccount(userId: String, password: String): AccountDeactivationResult? =
         deactivateAccount(userId, authorized = { row ->
             BCrypt.verifyer().verify(password.toCharArray(), row[Users.passwordHash]).verified
         })
 
-    fun adminDeactivateAccount(userId: String, actorId: String): AccountDeactivationResult? = deactivateAccount(
+    suspend fun adminDeactivateAccount(userId: String, actorId: String): AccountDeactivationResult? = deactivateAccount(
         userId = userId,
         authorized = { true },
         onDeactivated = { deletedAt ->
@@ -35,23 +35,23 @@ class AccountLifecycleService {
         }
     )
 
-    private fun deactivateAccount(
+    private suspend fun deactivateAccount(
         userId: String,
         authorized: (ResultRow) -> Boolean,
         onDeactivated: (Long) -> Unit = {}
     ): AccountDeactivationResult? {
         // 大事务并发下可能死锁：回滚后整体重跑安全（deletedAt 守卫保证幂等），仅串行化失败重试。
-        return com.maodouchat.server.tx.withSerializationRetry {
-            transaction {
+        return withSerializationRetrySuspend {
+            serverTransaction {
             val row = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-                ?: return@transaction null
-            if (row[Users.deletedAt] != null) return@transaction null
-            if (!authorized(row)) return@transaction null
+                ?: return@serverTransaction null
+            if (row[Users.deletedAt] != null) return@serverTransaction null
+            if (!authorized(row)) return@serverTransaction null
 
             val now = System.currentTimeMillis()
             val avatarUrl = row[Users.avatar]
             // 注销清理作业载荷：群头像候选与群成员快照必须在退群/转让之前采集。
-            val groupAvatarCandidates = GroupMediaReferenceRepository().avatarUrlsForParticipant(userId)
+            val groupAvatarCandidates = GroupMediaReferenceRepository().avatarUrlsForParticipantInTx(userId)
             val groupSnapshots = ConversationParticipantRepository().groupMembershipSnapshotForDeletionInTx(userId)
             val deletedEmail = "deleted_${userId}_${now}@deleted.maodouchat.local"
             val randomPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(48).also(secureRandom::nextBytes))
