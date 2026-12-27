@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 4ed53c233 | **refactor(app)：第十二轮统计页与语义色**——`ChannelStatsScreen` 939→329 行拆成 Summary/Insight 两组件簇；44 个 UI 文件的未读红误用改语义 error，新增 `SemanticColorTokenTest` 棘轮；app **579 suites / 6511 / 0 / 1 skip**。 |
+| 98eb395a2 | **refactor(server)：群邀请事务簇**——GroupInvitation* 6 文件的阻塞事务/重试改 `suspend` + `serverTransaction` / `withSerializationRetrySuspend`，建群邀请复用单事务 `*InTx`；server **1590+155=1745 / 0**（403+36 suites）。 |
+| c843e0784 | **feat(topics)：群聊话题跨设备闭环**——迁移 v24 两表、CRUD/消息归属 API、角色/禁言/关闭权限、`CHAT_TOPICS_CHANGED` 与客户端同步；服务端不读消息正文，core **178 / 1509 / 0**、domain **914 / 7101 / 0**、parity **3495**、路由 **611**。 |
 | d6b6dc2c0 | **refactor(app)：第十一轮生命周期收集**——30 文件 46 处 `.collectAsState()` 全量迁移 `collectAsStateWithLifecycle()`，新增 `ComposeStateCollectionTest` 源码棘轮；app **577 suites / 6502 / 0 / 1 skip**。 |
 | a3cb1d9c6 | **refactor(server)：群成员事务簇**——GroupMember* / GroupMembershipService / GroupModerationRepository / GroupAuditRepository 6 文件 15 处 `serverTransaction`，单事务复用 `*InTx` 与协程语义；server **1579+155=1734 / 0**（399+36 suites）。 |
 | 0c96d3fab | **feat(stories)：文字故事端到端**——迁移 v23 + Stories/Views/CloseFriends 表与 API、隐私/密友/过期/账号清理、`STORIES_CHANGED` 实时刷新、客户端 StoryApi/缓存同步/查看/发布/改隐私/删除/密友管理；domain **914 / 7100 / 0**，parity **3486**，路由 **606**。 |
