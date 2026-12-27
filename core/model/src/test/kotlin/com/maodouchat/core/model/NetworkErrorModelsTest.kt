@@ -19,7 +19,7 @@ class NetworkErrorModelsTest {
     @Test
     fun `websocket error kinds keep declaration order and valueOf round trip`() {
         val kinds = WebSocketErrorKind.entries.toList()
-        assertEquals(13, kinds.size)
+        assertEquals(14, kinds.size)
         assertEquals(WebSocketErrorKind.CONNECTION, kinds.first())
         assertEquals(
             WebSocketErrorKind.FRIEND_REQUEST_PARSE,

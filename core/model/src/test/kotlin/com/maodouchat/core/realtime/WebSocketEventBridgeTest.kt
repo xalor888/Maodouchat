@@ -29,6 +29,7 @@ class WebSocketEventBridgeTest {
         override val callSignalingEvents: Flow<RealtimeDomainEvent.CallSignaling> = emptyFlow()
         override val groupRevisionEvents: Flow<RealtimeDomainEvent.GroupRevision> = emptyFlow()
         override val groupPlayEvents: Flow<RealtimeDomainEvent.GroupPlay> = emptyFlow()
+        override val groupTopicsEvents: Flow<RealtimeDomainEvent.GroupTopicsChanged> = emptyFlow()
         override val groupInviteEvents: Flow<RealtimeDomainEvent.GroupInvite> = emptyFlow()
         override val adminNoticeEvents: Flow<RealtimeDomainEvent.AdminNotice> = emptyFlow()
         override val socialEvents: Flow<RealtimeDomainEvent.SocialUpdate> = emptyFlow()
@@ -165,5 +166,18 @@ class WebSocketEventBridgeTest {
         runCurrent()
         assertTrue(dispatcher.dispatched.isEmpty())
         assertTrue(dispatcher.states.isEmpty())
+    }
+
+    @Test
+    fun chatTopicsChangedDispatchesGroupTopicsChanged() = runTest {
+        val (dispatcher, events, bridge) = harness()
+        bridge.start(events, backgroundScope)
+        runCurrent()
+        events.emit(WebSocketEvent.ChatTopicsChanged("chat-42"))
+        runCurrent()
+        assertEquals(
+            RealtimeDomainEvent.GroupTopicsChanged("chat-42"),
+            dispatcher.dispatched.single(),
+        )
     }
 }

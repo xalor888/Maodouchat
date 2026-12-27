@@ -63,6 +63,11 @@ sealed class RealtimeDomainEvent {
         val payloadJson: String
     ) : RealtimeDomainEvent()
 
+    /** 群聊话题或消息话题归属元数据变更事件（不含消息正文与话题明文）。 */
+    data class GroupTopicsChanged(
+        val chatId: String,
+    ) : RealtimeDomainEvent()
+
     /** 群邀请变更事件。 */
     data class GroupInvite(
         val action: String,

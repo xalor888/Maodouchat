@@ -200,4 +200,28 @@ class ChatTopicPolicyTest {
         assertEquals(listOf("t1"), decoded.topics.map { it.id })
         assertEquals(mapOf("m1" to "t1"), decoded.messageTopicIds)
     }
+
+    @Test
+    fun `permission helpers distinguish local mode, managers, members, muted, and closed topics`() {
+        assertTrue(ChatTopicPolicy.canManageTopics(isSyncedGroup = false, myMemberRole = "MEMBER"))
+        assertTrue(ChatTopicPolicy.canManageTopics(isSyncedGroup = true, myMemberRole = "owner"))
+        assertTrue(ChatTopicPolicy.canManageTopics(isSyncedGroup = true, myMemberRole = "ADMIN"))
+        assertFalse(ChatTopicPolicy.canManageTopics(isSyncedGroup = true, myMemberRole = "MEMBER"))
+        assertFalse(ChatTopicPolicy.canManageTopics(isSyncedGroup = true, myMemberRole = null))
+
+        assertTrue(ChatTopicPolicy.canAssignMessage(true, "ADMIN", "admin", "other", isMuted = true))
+        assertTrue(ChatTopicPolicy.canAssignMessage(true, "MEMBER", "u1", "u1", isMuted = false))
+        assertFalse(ChatTopicPolicy.canAssignMessage(true, "MEMBER", "u1", "u2", isMuted = false))
+        assertFalse(ChatTopicPolicy.canAssignMessage(true, "MEMBER", "u1", "u1", isMuted = true))
+
+        assertTrue(ChatTopicPolicy.canUnassignMessage(true, "OWNER", "o1", "u2", isMuted = true, topicIsClosed = true))
+        assertTrue(ChatTopicPolicy.canUnassignMessage(true, "MEMBER", "u1", "u1", isMuted = false, topicIsClosed = false))
+        assertFalse(ChatTopicPolicy.canUnassignMessage(true, "MEMBER", "u1", "u1", isMuted = false, topicIsClosed = true))
+        assertFalse(ChatTopicPolicy.canUnassignMessage(true, "MEMBER", "u1", "u1", isMuted = true, topicIsClosed = false))
+
+        assertTrue(ChatTopicPolicy.canSelectTopic(isSyncedGroup = false, myMemberRole = "MEMBER", topicIsClosed = true))
+        assertTrue(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "ADMIN", topicIsClosed = true))
+        assertTrue(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = false))
+        assertFalse(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = true))
+    }
 }

@@ -105,6 +105,11 @@ class LiteProfileSurfaceTest {
                 client.code("/api/stories"),
                 "lite 档必须注册动态路由（未登录应为 401）",
             )
+            assertEquals(
+                HttpStatusCode.Unauthorized,
+                client.code("/api/chats/ch_x/topics"),
+                "lite 档必须注册群聊话题路由（未登录应为 401）",
+            )
         } finally {
             System.clearProperty("SERVER_PROFILE")
         }

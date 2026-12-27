@@ -85,6 +85,11 @@ internal fun ChatTopicsSheet(
     onTogglePin: (String) -> Unit,
     onToggleClosed: (String) -> Unit,
     onDeleteTopic: (String) -> Unit,
+    isSyncedGroup: Boolean = false,
+    canManageTopics: Boolean = true,
+    isBusy: Boolean = false,
+    error: ChatTopicValidationError? = null,
+    onClearError: () -> Unit = {},
 ) {
     val palette = LocalChatPalette.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -108,21 +113,35 @@ internal fun ChatTopicsSheet(
                         .weight(1f)
                         .semantics { heading() },
                 )
-                TextButton(onClick = onCreateTopic) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                    )
-                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                    Text(stringResource(R.string.chat_topic_create))
+                if (canManageTopics) {
+                    TextButton(onClick = onCreateTopic, enabled = !isBusy) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                        )
+                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                        Text(stringResource(R.string.chat_topic_create))
+                    }
                 }
             }
             Text(
-                text = stringResource(R.string.chat_topics_local_hint),
+                text = stringResource(
+                    if (isSyncedGroup) R.string.chat_topics_synced_hint else R.string.chat_topics_local_hint,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textSecondary,
             )
+            if (isSyncedGroup && !canManageTopics) {
+                Text(
+                    text = stringResource(R.string.chat_topics_member_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textHint,
+                )
+            }
+            if (error != null) {
+                ChatTopicErrorBanner(error = error, onDismiss = onClearError)
+            }
             if (summaries.isEmpty()) {
                 Column(
                     modifier = Modifier
@@ -141,21 +160,25 @@ internal fun ChatTopicsSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textHint,
                     )
-                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
-                    OutlinedButton(onClick = onCreateTopic) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(MaodouDesign.Size.iconDense),
-                        )
-                        Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
-                        Text(stringResource(R.string.chat_topic_create))
+                    if (canManageTopics) {
+                        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                        OutlinedButton(onClick = onCreateTopic, enabled = !isBusy) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(MaodouDesign.Size.iconDense),
+                            )
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                            Text(stringResource(R.string.chat_topic_create))
+                        }
                     }
                 }
             } else {
                 summaries.forEachIndexed { index, summary ->
                     TopicSummaryRow(
                         summary = summary,
+                        canManageTopics = canManageTopics,
+                        isBusy = isBusy,
                         onOpen = { onOpenTopic(summary.topic.id) },
                         onEdit = { onEditTopic(summary.topic) },
                         onTogglePin = { onTogglePin(summary.topic.id) },
@@ -175,6 +198,8 @@ internal fun ChatTopicsSheet(
 @Composable
 private fun TopicSummaryRow(
     summary: ChatTopicSummary,
+    canManageTopics: Boolean,
+    isBusy: Boolean,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onTogglePin: () -> Unit,
@@ -254,8 +279,9 @@ private fun TopicSummaryRow(
                 )
             }
         }
-        Box {
-            IconButton(onClick = { showMenu = true }) {
+        if (canManageTopics) {
+            Box {
+                IconButton(onClick = { showMenu = true }, enabled = !isBusy) {
                 Icon(
                     imageVector = Icons.Outlined.MoreVert,
                     contentDescription = stringResource(R.string.chat_more),
@@ -342,8 +368,60 @@ private fun TopicSummaryRow(
                     },
                 )
             }
+            }
         }
     }
+}
+
+@Composable
+internal fun ChatTopicErrorBanner(
+    error: ChatTopicValidationError,
+    onDismiss: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs),
+    ) {
+        Text(
+            text = chatTopicErrorMessage(error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onDismiss) {
+            Text(stringResource(R.string.common_cancel))
+        }
+    }
+}
+
+@Composable
+internal fun chatTopicErrorMessage(error: ChatTopicValidationError): String = when (error) {
+    ChatTopicValidationError.BLANK_TITLE -> stringResource(R.string.chat_topic_error_blank)
+    ChatTopicValidationError.TITLE_TOO_LONG -> pluralStringResource(
+        R.plurals.chat_topic_error_too_long,
+        ChatTopicPolicy.MAX_TITLE_LENGTH,
+        ChatTopicPolicy.MAX_TITLE_LENGTH,
+    )
+    ChatTopicValidationError.DUPLICATE_TITLE -> stringResource(R.string.chat_topic_error_duplicate)
+    ChatTopicValidationError.LIMIT_REACHED -> stringResource(
+        R.string.chat_topic_error_limit,
+        ChatTopicPolicy.MAX_TOPICS_PER_CHAT,
+    )
+    ChatTopicValidationError.NOT_FOUND -> stringResource(R.string.chat_topic_error_not_found)
+    ChatTopicValidationError.ASSIGNMENT_LIMIT_REACHED -> stringResource(
+        R.string.chat_topic_error_assignment_limit,
+        ChatTopicPolicy.MAX_ASSIGNMENTS_PER_CHAT,
+    )
+    ChatTopicValidationError.FORBIDDEN -> stringResource(R.string.chat_topic_error_forbidden)
+    ChatTopicValidationError.MUTED -> stringResource(R.string.chat_topic_error_muted)
+    ChatTopicValidationError.TOPIC_CLOSED -> stringResource(R.string.chat_topic_error_closed)
+    ChatTopicValidationError.RATE_LIMITED -> stringResource(R.string.chat_topic_error_rate_limited)
+    ChatTopicValidationError.MAINTENANCE -> stringResource(R.string.chat_topic_error_maintenance)
+    ChatTopicValidationError.NETWORK_ERROR -> stringResource(R.string.chat_topic_error_network)
 }
 
 @Composable
@@ -354,6 +432,11 @@ internal fun ChatTopicPickerDialog(
     onAssign: (String?) -> Unit,
     onCreateNew: () -> Unit,
     onDismiss: () -> Unit,
+    canCreateNew: Boolean = true,
+    canRemoveCurrent: Boolean = true,
+    isTopicSelectable: (ChatTopic) -> Boolean = { true },
+    isBusy: Boolean = false,
+    error: ChatTopicValidationError? = null,
 ) {
     val palette = LocalChatPalette.current
     AlertDialog(
@@ -369,6 +452,13 @@ internal fun ChatTopicPickerDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
             ) {
+                if (error != null) {
+                    Text(
+                        text = chatTopicErrorMessage(error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (topics.isEmpty()) {
                     Text(
                         text = stringResource(R.string.chat_topics_empty_subtitle),
@@ -378,6 +468,7 @@ internal fun ChatTopicPickerDialog(
                 } else {
                     topics.forEach { topic ->
                         val isSelected = topic.id == currentTopicId
+                        val selectable = !isBusy && isTopicSelectable(topic)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -391,7 +482,7 @@ internal fun ChatTopicPickerDialog(
                                         MaterialTheme.colorScheme.surface
                                     },
                                 )
-                                .clickable { onAssign(topic.id) }
+                                .clickable(enabled = selectable) { onAssign(topic.id) }
                                 .padding(
                                     horizontal = MaodouDesign.Spacing.md,
                                     vertical = MaodouDesign.Spacing.sm,
@@ -405,7 +496,11 @@ internal fun ChatTopicPickerDialog(
                             Text(
                                 text = topic.title,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (selectable || isSelected) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    palette.textHint
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -430,13 +525,14 @@ internal fun ChatTopicPickerDialog(
                         }
                     }
                 }
-                if (hasDirectAssignment) {
+                if (hasDirectAssignment && canRemoveCurrent) {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = MaodouDesign.Spacing.xs),
                         color = palette.divider,
                     )
                     TextButton(
                         onClick = { onAssign(null) },
+                        enabled = !isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -448,8 +544,10 @@ internal fun ChatTopicPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onCreateNew) {
-                Text(stringResource(R.string.chat_topic_create))
+            if (canCreateNew) {
+                TextButton(onClick = onCreateNew, enabled = !isBusy) {
+                    Text(stringResource(R.string.chat_topic_create))
+                }
             }
         },
         dismissButton = {
@@ -468,6 +566,7 @@ internal fun ChatTopicEditorDialog(
     onClearError: () -> Unit,
     onSave: (title: String, iconEmoji: String) -> Unit,
     onDismiss: () -> Unit,
+    isSaving: Boolean = false,
 ) {
     val titleState = androidx.compose.runtime.key(initialTopic?.id) {
         rememberTextFieldState(initialText = initialTopic?.title.orEmpty())
@@ -483,21 +582,7 @@ internal fun ChatTopicEditorDialog(
     var selectedIcon by remember(initialTopic?.id) {
         mutableStateOf(initialTopic?.iconEmoji ?: ChatTopicPolicy.DEFAULT_ICON_EMOJI)
     }
-    val errorMessage = when (error) {
-        ChatTopicValidationError.BLANK_TITLE -> stringResource(R.string.chat_topic_error_blank)
-        ChatTopicValidationError.TITLE_TOO_LONG -> pluralStringResource(
-            R.plurals.chat_topic_error_too_long,
-            ChatTopicPolicy.MAX_TITLE_LENGTH,
-            ChatTopicPolicy.MAX_TITLE_LENGTH,
-        )
-        ChatTopicValidationError.DUPLICATE_TITLE -> stringResource(R.string.chat_topic_error_duplicate)
-        ChatTopicValidationError.LIMIT_REACHED -> stringResource(
-            R.string.chat_topic_error_limit,
-            ChatTopicPolicy.MAX_TOPICS_PER_CHAT,
-        )
-        ChatTopicValidationError.NOT_FOUND -> stringResource(R.string.chat_topic_error_not_found)
-        null -> null
-    }
+    val errorMessage = error?.let { chatTopicErrorMessage(it) }
     val titleLabel = stringResource(R.string.chat_topic_title_label)
     val titleHint = stringResource(R.string.chat_topic_title_hint)
     val palette = LocalChatPalette.current
@@ -619,7 +704,7 @@ internal fun ChatTopicEditorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(titleDraft, selectedIcon) }) {
+            Button(onClick = { onSave(titleDraft, selectedIcon) }, enabled = !isSaving) {
                 Text(stringResource(R.string.common_save))
             }
         },

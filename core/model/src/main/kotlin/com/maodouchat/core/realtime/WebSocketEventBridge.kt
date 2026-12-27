@@ -137,6 +137,11 @@ class WebSocketEventBridge(
                             )
                         )
                     }
+                    is WebSocketEvent.ChatTopicsChanged -> {
+                        dispatcher.dispatch(
+                            RealtimeDomainEvent.GroupTopicsChanged(chatId = wsEvent.chatId)
+                        )
+                    }
                     is WebSocketEvent.Connected -> {
                         if (wsEvent.success) {
                             dispatcher.updateConnectionState(RealtimeConnectionState.CONNECTED)

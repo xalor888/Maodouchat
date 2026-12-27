@@ -2,6 +2,8 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotCommandLogs
 import com.maodouchat.server.db.ChatParticipants
+import com.maodouchat.server.db.ChatTopicMessages
+import com.maodouchat.server.db.ChatTopics
 import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.DirectChatPairs
@@ -89,6 +91,8 @@ internal object ConversationStateDeletion {
         }
         GroupPkRounds.deleteWhere { GroupPkRounds.chatId eq chatId }
         GroupCheckins.deleteWhere { GroupCheckins.chatId eq chatId }
+        ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
+        ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
         ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
         Chats.deleteWhere { Chats.id eq chatId }
         return attachmentIds

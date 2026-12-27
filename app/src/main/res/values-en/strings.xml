@@ -3593,6 +3593,8 @@
     <string name="chat_topics_title">Topics</string>
     <string name="chat_topics_menu_with_count">Topics (%1$d)</string>
     <string name="chat_topics_local_hint">Topics are stored locally for this account only and are never uploaded in plaintext.</string>
+    <string name="chat_topics_synced_hint">Group topics and message assignment metadata sync across member devices. Message content stays end-to-end encrypted.</string>
+    <string name="chat_topics_member_hint">Only owners and admins can manage topics. Members can assign their own messages to open topics.</string>
     <string name="chat_topics_empty_title">No topics yet</string>
     <string name="chat_topics_empty_subtitle">Create a topic to group messages from the message action menu and browse them together.</string>
     <string name="chat_topic_create">New topic</string>
@@ -3615,7 +3617,14 @@
     </plurals>
     <string name="chat_topic_error_duplicate">A topic with this name already exists</string>
     <string name="chat_topic_error_limit">Topic limit per chat: %1$d</string>
+    <string name="chat_topic_error_assignment_limit">Topic message assignment limit reached (%1$d)</string>
     <string name="chat_topic_error_not_found">Topic not found</string>
+    <string name="chat_topic_error_forbidden">You do not have permission for this topic action</string>
+    <string name="chat_topic_error_muted">You are muted and cannot change message topic assignments</string>
+    <string name="chat_topic_error_closed">This topic is closed. Only admins can change assignments</string>
+    <string name="chat_topic_error_rate_limited">Too many requests. Please try again later</string>
+    <string name="chat_topic_error_maintenance">Service is in maintenance mode. Please try again later</string>
+    <string name="chat_topic_error_network">Could not sync topics. Please check your connection and try again</string>
     <string name="chat_topic_picker_title">Choose topic</string>
     <string name="chat_topic_move_to">Move to topic</string>
     <string name="chat_topic_unassigned">Not in a topic</string>

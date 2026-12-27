@@ -81,3 +81,5 @@ internal val postDeleteBroadcastLimiter = BoundedRateLimiter()
 internal val postCommentsBroadcastLimiter = BoundedRateLimiter()
 
 internal val storiesBroadcastLimiter = BoundedRateLimiter()
+
+internal val chatTopicsBroadcastLimiter = BoundedRateLimiter()

@@ -53,6 +53,7 @@ internal class RoutingServiceAssembly(
     /** 频道 `@username` 读取（联邦 actor 路径段）；与 `ChannelSubscriptionService` 共用同一实现。 */
     val channelSubscriptionRepo: ChannelSubscriptionRepository,
     val storyRepo: StoryRepository,
+    val chatTopicRepo: ChatTopicRepository,
 )
 
 internal fun buildRoutingServiceAssembly(
@@ -110,6 +111,7 @@ internal fun buildRoutingServiceAssembly(
     val channelPostCommentRepo = ChannelPostCommentRepository()
     val channelSubscriptionRepo = ChannelSubscriptionRepository()
     val storyRepo = StoryRepository()
+    val chatTopicRepo = ChatTopicRepository()
     return RoutingServiceAssembly(
         signalKeyRepo = signalKeyRepo,
         starMessageRepo = starMessageRepo,
@@ -150,5 +152,6 @@ internal fun buildRoutingServiceAssembly(
         channelPostCommentRepo = channelPostCommentRepo,
         channelSubscriptionRepo = channelSubscriptionRepo,
         storyRepo = storyRepo,
+        chatTopicRepo = chatTopicRepo,
     )
 }

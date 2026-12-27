@@ -539,5 +539,57 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 24
+            override val description = "Add chat_topics and chat_topic_messages metadata tables for group Topics sync"
+
+            override fun apply() {
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_topics (
+                        id VARCHAR(64) NOT NULL,
+                        chat_id VARCHAR(50) NOT NULL,
+                        title VARCHAR(64) NOT NULL,
+                        title_normalized VARCHAR(64) NOT NULL,
+                        icon_emoji VARCHAR(32) NOT NULL DEFAULT '💬',
+                        is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+                        is_closed BOOLEAN NOT NULL DEFAULT FALSE,
+                        created_by VARCHAR(50) NOT NULL,
+                        created_at BIGINT NOT NULL,
+                        updated_at BIGINT NOT NULL,
+                        CONSTRAINT pk_chat_topics PRIMARY KEY (id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uidx_chat_topics_chat_title " +
+                        "ON chat_topics (chat_id, title_normalized)"
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_chat_topics_chat_sort " +
+                        "ON chat_topics (chat_id, is_pinned, updated_at, id)"
+                )
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_topic_messages (
+                        chat_id VARCHAR(50) NOT NULL,
+                        message_id VARCHAR(100) NOT NULL,
+                        topic_id VARCHAR(64) NOT NULL,
+                        assigned_by VARCHAR(50) NOT NULL,
+                        assigned_at BIGINT NOT NULL,
+                        CONSTRAINT pk_chat_topic_messages PRIMARY KEY (chat_id, message_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_chat_topic_messages_topic " +
+                        "ON chat_topic_messages (chat_id, topic_id, assigned_at, message_id)"
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_chat_topic_messages_message " +
+                        "ON chat_topic_messages (message_id)"
+                )
+            }
+        },
     )
 }

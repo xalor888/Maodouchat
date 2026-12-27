@@ -239,6 +239,10 @@ fun Application.configureRouting(
             userRepo = userRepo,
             storyRepo = services.storyRepo,
         )
+        configureChatTopicRoutes(
+            userRepo = userRepo,
+            chatTopicRepo = services.chatTopicRepo,
+        )
         configureGroupAdminRoutes(
             userRepo = userRepo,
             groupMembershipService = services.groupMembershipService,

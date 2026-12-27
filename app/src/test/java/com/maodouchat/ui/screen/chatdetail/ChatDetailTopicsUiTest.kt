@@ -23,8 +23,11 @@ import com.maodouchat.domain.conversation.ChatTopic
 import com.maodouchat.domain.conversation.ChatTopicStoreData
 import com.maodouchat.domain.conversation.ChatTopicSummary
 import com.maodouchat.domain.conversation.ChatTopicValidationError
+import com.maodouchat.network.api.ChatTopicsSnapshot
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -284,5 +287,128 @@ class ChatDetailTopicsUiTest {
         state.deleteTopic("topic-1")
         assertNull(state.activeTopicId)
         assertTrue(state.data.isEmpty)
+    }
+
+    @Test
+    fun `synced member sheet hides management controls and shows permission hints`() {
+        val open = ChatTopic(id = "t-open", title = "Open", iconEmoji = "💬", isClosed = false)
+        val closed = ChatTopic(id = "t-closed", title = "Closed", iconEmoji = "📋", isClosed = true)
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicsSheet(
+                    summaries = listOf(
+                        ChatTopicSummary(open, messageCount = 1),
+                        ChatTopicSummary(closed, messageCount = 0),
+                    ),
+                    onDismiss = {},
+                    onOpenTopic = {},
+                    onCreateTopic = {},
+                    onEditTopic = {},
+                    onTogglePin = {},
+                    onToggleClosed = {},
+                    onDeleteTopic = {},
+                    isSyncedGroup = true,
+                    canManageTopics = false,
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topics_synced_hint)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topics_member_hint)).assertExists()
+        compose.onAllNodesWithText(context.getString(R.string.chat_topic_create)).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription(context.getString(R.string.chat_more)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `synced member picker hides create and remove and disables closed topics`() {
+        val assigned = mutableListOf<String?>()
+        val open = ChatTopic(id = "t-open", title = "Open", iconEmoji = "💬", isClosed = false)
+        val closed = ChatTopic(id = "t-closed", title = "Closed", iconEmoji = "📋", isClosed = true)
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicPickerDialog(
+                    topics = listOf(open, closed),
+                    currentTopicId = null,
+                    hasDirectAssignment = true,
+                    onAssign = { assigned += it },
+                    onCreateNew = {},
+                    onDismiss = {},
+                    canCreateNew = false,
+                    canRemoveCurrent = false,
+                    isTopicSelectable = { !it.isClosed },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithText(context.getString(R.string.chat_topic_create)).assertCountEquals(0)
+        compose.onAllNodesWithText(context.getString(R.string.chat_topic_remove_from_topic)).assertCountEquals(0)
+        compose.onNodeWithText("Closed").performClick()
+        assertTrue(assigned.isEmpty())
+        compose.onNodeWithText("Open").performClick()
+        assertEquals(listOf("t-open"), assigned)
+    }
+
+    @Test
+    fun `synced topic state applies snapshot permissions and blocks member management mutations`() = runTest {
+        var persisted: ChatTopicStoreData? = null
+        val syncedTopic = ChatTopic(id = "t-srv", title = "Roadmap", iconEmoji = "📌", isPinned = true, updatedAtMs = 500L)
+        val gateway = object : ChatTopicSyncGateway {
+            override suspend fun getTopics(): Result<ChatTopicsSnapshot> = Result.success(
+                ChatTopicsSnapshot(
+                    data = ChatTopicStoreData(
+                        topics = listOf(syncedTopic),
+                        messageTopicIds = mapOf("m-own" to "t-srv"),
+                    ),
+                    canManageTopics = false,
+                    canAssignOwnMessages = true,
+                    serverTimeMs = 500L,
+                ),
+            )
+            override suspend fun createTopic(title: String, iconEmoji: String): Result<ChatTopic> =
+                Result.failure(AssertionError("member cannot create topic"))
+            override suspend fun updateTopic(
+                topicId: String,
+                title: String?,
+                iconEmoji: String?,
+                isPinned: Boolean?,
+                isClosed: Boolean?,
+            ): Result<ChatTopic> = Result.failure(AssertionError("member cannot update topic"))
+            override suspend fun deleteTopic(topicId: String): Result<Boolean> =
+                Result.failure(AssertionError("member cannot delete topic"))
+            override suspend fun assignMessage(messageId: String, topicId: String?): Result<Long> =
+                Result.success(600L)
+        }
+        val state = ChatDetailTopicState(
+            persist = { persisted = it },
+            isSyncedGroup = true,
+            syncGateway = gateway,
+            scope = this,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+            myMemberRoleProvider = { "MEMBER" },
+            isMutedProvider = { false },
+        )
+        val snapshot = gateway.getTopics().getOrThrow()
+        state.applySyncedSnapshot(snapshot, expectedVersion = state.mutationVersion, expectedUserId = "u1")
+        assertFalse(state.canManageTopics)
+        assertEquals(listOf("t-srv"), state.data.topics.map { it.id })
+        assertEquals("t-srv", persisted?.messageTopicIds?.get("m-own"))
+
+        state.openCreateTopic()
+        assertFalse(state.showEditorDialog)
+        assertEquals(ChatTopicValidationError.FORBIDDEN, state.actionError)
+
+        val ownMessage = Message(id = "m-own", chatId = "g1", senderId = "u1", content = "Hi")
+        val otherMessage = Message(id = "m-other", chatId = "g1", senderId = "u2", content = "Yo")
+        assertTrue(state.canAssignMessage(ownMessage))
+        assertFalse(state.canAssignMessage(otherMessage))
+
+        state.applySyncedSnapshot(
+            snapshot.copy(data = ChatTopicStoreData(), canManageTopics = true, canAssignOwnMessages = true),
+            expectedVersion = state.mutationVersion,
+            expectedUserId = "u2",
+        )
+        assertEquals(1, state.data.topics.size)
+        assertFalse(state.canManageTopics)
     }
 }

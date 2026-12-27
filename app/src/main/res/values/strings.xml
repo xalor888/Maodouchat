@@ -3543,6 +3543,8 @@
     <string name="chat_topics_title">话题</string>
     <string name="chat_topics_menu_with_count">话题（%1$d）</string>
     <string name="chat_topics_local_hint">话题仅保存在本机当前账号，不会将明文主题上传至服务器。</string>
+    <string name="chat_topics_synced_hint">群聊话题与消息归属元数据会同步至本群成员的其他设备，消息正文始终保持端到端加密。</string>
+    <string name="chat_topics_member_hint">仅群主或管理员可创建和管理话题；成员可将自己的消息归入未关闭话题。</string>
     <string name="chat_topics_empty_title">还没有话题</string>
     <string name="chat_topics_empty_subtitle">创建话题后，可在消息长按菜单中将消息归入话题，并按主题集中浏览。</string>
     <string name="chat_topic_create">新建话题</string>
@@ -3564,7 +3566,14 @@
     </plurals>
     <string name="chat_topic_error_duplicate">已存在同名话题</string>
     <string name="chat_topic_error_limit">单个会话最多创建 %1$d 个话题</string>
+    <string name="chat_topic_error_assignment_limit">单个群聊的话题消息归属已达上限（%1$d）</string>
     <string name="chat_topic_error_not_found">未找到该话题</string>
+    <string name="chat_topic_error_forbidden">当前角色无权执行该话题操作</string>
+    <string name="chat_topic_error_muted">你已被禁言，暂时无法修改消息话题归属</string>
+    <string name="chat_topic_error_closed">该话题已关闭，仅管理员可调整归属</string>
+    <string name="chat_topic_error_rate_limited">操作太频繁，请稍后再试</string>
+    <string name="chat_topic_error_maintenance">系统维护中，请稍后再试</string>
+    <string name="chat_topic_error_network">话题同步失败，请检查网络后重试</string>
     <string name="chat_topic_picker_title">选择话题</string>
     <string name="chat_topic_move_to">移到话题</string>
     <string name="chat_topic_unassigned">未归入话题</string>

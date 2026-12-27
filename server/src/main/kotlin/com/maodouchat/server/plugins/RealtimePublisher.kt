@@ -102,6 +102,27 @@ internal suspend fun broadcastStoriesChangedToUsers(
     targets.forEach { LocalRealtimeBus.publish(it, message) }
 }
 
+internal suspend fun broadcastChatTopicsChanged(
+    chatId: String,
+    recipientUserIds: Collection<String>,
+    actorId: String? = null,
+) {
+    if (chatId.isBlank() || recipientUserIds.isEmpty()) return
+    if (actorId != null && !chatTopicsBroadcastLimiter.acquire(actorId, maxPerMinute = 120)) return
+    if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
+    val online = ConnectionRegistry.onlineUserIds()
+    val targets = recipientUserIds.asSequence().filter { it.isNotBlank() && it in online }.distinct().toList()
+    if (targets.isEmpty()) return
+    val message = wsJson.encodeToString(
+        WsMessage.serializer(),
+        WsMessage(
+            "CHAT_TOPICS_CHANGED",
+            wsJson.encodeToString(ChatTopicsChangedPayload.serializer(), ChatTopicsChangedPayload(chatId)),
+        ),
+    )
+    targets.forEach { LocalRealtimeBus.publish(it, message) }
+}
+
 /**
  * 评论增删改后向可见范围内的在线客户端广播轻量刷新信号（payload 仅 postId，不含评论正文）。
  * 作者主页与详情页据此重新拉取评论数/评论列表，避免外部删除后页面长期显示旧计数。

@@ -5,6 +5,7 @@ sealed class WebSocketEvent {
     /** 评论增删改后的轻量刷新信号；payload 只带 postId，不含评论正文。 */
     data class PostCommentsChanged(val postId: String) : WebSocketEvent()
     data class StoriesChanged(val authorId: String) : WebSocketEvent()
+    data class ChatTopicsChanged(val chatId: String) : WebSocketEvent()
     data class PinnedMessagesUpdated(
         val chatId: String,
         val actorId: String,

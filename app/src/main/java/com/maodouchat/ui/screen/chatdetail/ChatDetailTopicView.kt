@@ -43,6 +43,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.conversation.ChatTopic
+import com.maodouchat.domain.conversation.ChatTopicValidationError
 import com.maodouchat.domain.messaging.MessagePreviewText
 import com.maodouchat.domain.messaging.forwardPreviewText
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -60,6 +61,10 @@ internal fun ChatDetailTopicView(
     onEditTopic: (ChatTopic) -> Unit,
     onJumpToMessage: (String) -> Unit,
     onUnassignMessage: (String) -> Unit,
+    canManageTopics: Boolean = true,
+    canUnassignMessage: (Message) -> Boolean = { it.id in directAssignedMessageIds },
+    error: ChatTopicValidationError? = null,
+    onClearError: () -> Unit = {},
 ) {
     val palette = LocalChatPalette.current
     val context = LocalContext.current
@@ -127,13 +132,20 @@ internal fun ChatDetailTopicView(
                     color = palette.textHint,
                 )
             }
-            IconButton(onClick = { onEditTopic(topic) }) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.chat_topic_edit),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(MaodouDesign.Size.iconCompact),
-                )
+            if (canManageTopics) {
+                IconButton(onClick = { onEditTopic(topic) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.chat_topic_edit),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact),
+                    )
+                }
+            }
+        }
+        if (error != null) {
+            Box(modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)) {
+                ChatTopicErrorBanner(error = error, onDismiss = onClearError)
             }
         }
 
@@ -202,7 +214,7 @@ internal fun ChatDetailTopicView(
                         timeText = if (message.timestamp > 0L) timeFormatter.format(Date(message.timestamp)) else "",
                         preview = preview,
                         isInheritedReply = isReply && !isDirect,
-                        canUnassign = isDirect,
+                        canUnassign = isDirect && canUnassignMessage(message),
                         onClick = { onJumpToMessage(message.id) },
                         onUnassign = { onUnassignMessage(message.id) },
                     )

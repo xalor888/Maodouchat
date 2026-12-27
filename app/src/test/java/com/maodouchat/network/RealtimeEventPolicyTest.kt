@@ -123,6 +123,7 @@ class RealtimeEventPolicyTest {
 
         val frozen = setOf(
             "AdminBroadcast",
+            "ChatTopicsChanged",
             "Connected",
             "DisappearingMessagesUpdated",
             "Disconnected",

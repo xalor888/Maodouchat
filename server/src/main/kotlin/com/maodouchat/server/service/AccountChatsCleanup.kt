@@ -155,6 +155,8 @@ internal fun AccountLifecycleService.tearDownEmptyChat(chatId: String): List<Str
     SecretChatPairs.deleteWhere { SecretChatPairs.chatId eq chatId }
     ChatUserSettings.deleteWhere { ChatUserSettings.chatId eq chatId }
     GroupAuditLogs.deleteWhere { GroupAuditLogs.chatId eq chatId }
+    ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
+    ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
     ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
     Chats.deleteWhere { Chats.id eq chatId }
     return attachmentIds

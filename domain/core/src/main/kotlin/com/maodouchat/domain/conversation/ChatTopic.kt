@@ -31,6 +31,13 @@ enum class ChatTopicValidationError {
     DUPLICATE_TITLE,
     LIMIT_REACHED,
     NOT_FOUND,
+    ASSIGNMENT_LIMIT_REACHED,
+    FORBIDDEN,
+    MUTED,
+    TOPIC_CLOSED,
+    RATE_LIMITED,
+    MAINTENANCE,
+    NETWORK_ERROR,
 }
 
 data class ChatTopicMutationResult(

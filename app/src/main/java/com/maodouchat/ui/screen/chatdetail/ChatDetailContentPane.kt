@@ -79,7 +79,19 @@ internal fun ChatDetailContentPane(
     onOpenAiTasks: (chatId: String) -> Unit,
 ) {
     val effectiveChatId = state.chat?.id?.ifBlank { viewModel.activeChatId }.orEmpty().ifBlank { viewModel.chatId }
-    val topicState = rememberChatDetailTopicState(chatId = effectiveChatId, context = context)
+    val isSyncedGroupChat = state.chatIsGroup &&
+        state.chat?.isChannel != true &&
+        state.chat?.isSecret != true &&
+        state.isSecretChat != true
+    val isMutedInGroup = state.myMutedUntil > System.currentTimeMillis()
+    val topicState = rememberChatDetailTopicState(
+        chatId = effectiveChatId,
+        context = context,
+        isSyncedGroup = isSyncedGroupChat,
+        currentUserId = state.currentUserId,
+        myMemberRole = state.myMemberRole,
+        isMuted = isMutedInGroup,
+    )
     // 横屏手机 + IME 时顶栏让位：不收起的话 411dp 屏上 body 只剩个位数 dp，
     // 消息列表被 weight(1f) 压成 0（顶栏 84 + 输入区 66 + IME 252 > 屏高）。
     val density = LocalDensity.current
@@ -308,6 +320,10 @@ internal fun ChatDetailContentPane(
             onUnassignMessage = { messageId ->
                 topicState.assignMessage(messageId, null)
             },
+            canManageTopics = topicState.canManageTopics,
+            canUnassignMessage = { msg -> topicState.canUnassignMessage(msg, activeTopic) },
+            error = topicState.actionError,
+            onClearError = { topicState.clearActionError() },
         )
     }
 

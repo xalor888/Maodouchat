@@ -101,6 +101,12 @@ internal fun ChatDetailLowerDialogHost(
         val messageTopic = topicState?.let {
             ChatTopicPolicy.resolveTopicForMessage(it.data, message.id, messagesById)
         }
+        val directTopic = topicState?.data?.messageTopicIds?.get(message.id)?.let { topicId ->
+            topicState.data.topics.firstOrNull { it.id == topicId }
+        }
+        val canModifyMessageTopic = topicState != null &&
+            topicState.canAssignMessage(message) &&
+            (directTopic == null || topicState.canUnassignMessage(message, directTopic))
         ChatDetailMessageActionsSheet(
             onMessageToActionsDismiss = { messageActions.messageToActions = null },
             chatCopiedMsg = chatCopiedMsg,
@@ -137,7 +143,7 @@ internal fun ChatDetailLowerDialogHost(
             } else {
                 null
             },
-            onAssignTopic = if (topicState != null) {
+            onAssignTopic = if (canModifyMessageTopic) {
                 { topicState.openTopicPicker(message) }
             } else {
                 null
@@ -169,6 +175,11 @@ internal fun ChatDetailLowerDialogHost(
             onTogglePin = { topicId -> topicState.togglePinned(topicId) },
             onToggleClosed = { topicId -> topicState.toggleClosed(topicId) },
             onDeleteTopic = { topicId -> topicState.deleteTopic(topicId) },
+            isSyncedGroup = topicState.isSyncedGroup,
+            canManageTopics = topicState.canManageTopics,
+            isBusy = topicState.isMutating,
+            error = topicState.actionError,
+            onClearError = { topicState.clearActionError() },
         )
     }
 
@@ -179,16 +190,24 @@ internal fun ChatDetailLowerDialogHost(
             targetMessage.id,
             messagesById,
         )
+        val directTopicId = topicState.data.messageTopicIds[targetMessage.id]
+        val directTopic = directTopicId?.let { id -> topicState.data.topics.firstOrNull { it.id == id } }
+        val canRemoveCurrent = directTopic?.let { topicState.canUnassignMessage(targetMessage, it) } ?: false
         ChatTopicPickerDialog(
             topics = topicState.data.topics,
             currentTopicId = resolvedTopic?.id,
-            hasDirectAssignment = targetMessage.id in topicState.data.messageTopicIds,
+            hasDirectAssignment = directTopicId != null,
             onAssign = { topicId -> topicState.assignMessage(targetMessage.id, topicId) },
             onCreateNew = {
                 topicState.dismissTopicPicker()
                 topicState.openCreateTopic(assignMessageId = targetMessage.id)
             },
             onDismiss = { topicState.dismissTopicPicker() },
+            canCreateNew = topicState.canManageTopics,
+            canRemoveCurrent = canRemoveCurrent,
+            isTopicSelectable = { topic -> topicState.canSelectTopic(topic) },
+            isBusy = topicState.isMutating,
+            error = topicState.actionError,
         )
     }
 
@@ -199,6 +218,7 @@ internal fun ChatDetailLowerDialogHost(
             onClearError = { topicState.editorError = null },
             onSave = { title, iconEmoji -> topicState.saveTopic(title, iconEmoji) },
             onDismiss = { topicState.dismissEditor() },
+            isSaving = topicState.isMutating,
         )
     }
 
