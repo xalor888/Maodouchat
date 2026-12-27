@@ -51,6 +51,12 @@ internal fun StickerPackManagerDialog(
     var loadedPacks by remember { mutableStateOf<List<RemotePack>>(OnDemandStickerStore.cachedManifestPacks()) }
     var storeState by remember { mutableStateOf(StickerStoreUiState()) }
     val remoteScope = rememberCoroutineScope()
+    // LocalContext.current 的资源读取不感知配置变化（LocalContextGetResourceValueCall）；
+    // 组合期取好字符串，协程回调里直接复用的就是当前配置的值。
+    val downloadFailedMessage = stringResource(R.string.sticker_store_download_failed)
+    val removedMessage = stringResource(R.string.sticker_store_removed)
+    val removeFailedMessage = stringResource(R.string.sticker_store_remove_failed)
+    val cacheClearedMessage = stringResource(R.string.sticker_store_cache_cleared)
 
     suspend fun syncLocalSnapshot(packs: List<RemotePack>) {
         val items = OnDemandStickerStore.loadStoreItems(context, packs)
@@ -79,7 +85,7 @@ internal fun StickerPackManagerDialog(
                         summary = summary,
                         isLoading = false,
                         loadFailed = true,
-                        statusMessage = context.getString(R.string.sticker_store_download_failed),
+                        statusMessage = downloadFailedMessage,
                     )
                 }
         }
@@ -112,9 +118,7 @@ internal fun StickerPackManagerDialog(
             val removed = OnDemandStickerStore.removePack(context, packId)
             syncLocalSnapshot(loadedPacks)
             storeState = storeState.copy(
-                statusMessage = context.getString(
-                    if (removed) R.string.sticker_store_removed else R.string.sticker_store_remove_failed
-                ),
+                statusMessage = if (removed) removedMessage else removeFailedMessage,
                 removingPackId = null,
             )
         }
@@ -126,9 +130,7 @@ internal fun StickerPackManagerDialog(
             val cleared = OnDemandStickerStore.clearAllCachedPacks(context)
             syncLocalSnapshot(loadedPacks)
             storeState = storeState.copy(
-                statusMessage = context.getString(
-                    if (cleared) R.string.sticker_store_cache_cleared else R.string.sticker_store_remove_failed
-                )
+                statusMessage = if (cleared) cacheClearedMessage else removeFailedMessage
             )
         }
     }

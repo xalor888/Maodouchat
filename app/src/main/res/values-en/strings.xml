@@ -2910,7 +2910,7 @@
     <string name="sticker_store_filter_all">All</string>
     <string name="sticker_store_filter_installed">Installed</string>
     <string name="sticker_store_filter_available">Available</string>
-    <string name="sticker_store_cache_summary">Cached %1$d/%2$d packs · %3$s / %4$s</string>
+    <string name="sticker_store_cache_summary">Cached packs: %1$d/%2$d · %3$s / %4$s</string>
     <string name="sticker_store_clear_cache">Clear cache</string>
     <string name="sticker_store_cache_cleared">Remote sticker cache cleared</string>
     <string name="sticker_store_loading">Loading sticker store…</string>
