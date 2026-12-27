@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 5272c250a | **refactor(core/domain)：第七轮清理**——GroupPlayClassic 再合并、`ChatSendControllerSupport`、`MessageActionOrderPolicy`/`QuickReply` 收口 + 测试；core **174 / 1494 / 0**、domain **908 / 7064 / 0**。 |
+| 27ac075fe | **feat(app)：会话主题（Topics）**——`ChatTopic` / `ChatTopicPolicy` / `ChatTopicJsonPolicy` + `ChatTopicsSheet` + `ChatDetailTopicView` + `ChatDetailMessageActionsTopics` + `ChatTopicPreferences`；`chat_topic_error_too_long` 改 plurals；app **567 suites / 6462 / 0**。 |
+| 56e3b515b | **refactor(server)：AdminManagement 仓库 17 个入口改 suspend serverTransaction**——六个 AdminManagement* 文件；新增事务模式/行为测试；server **1542+155=1697 / 0**（389+36 suites）。 |
 | c952262a1 | **refactor(core/domain)：第六轮清理**——GroupPlayClassic 再合并、ChatListVisibleChats/ChatModerationController/AiCost* 收口、AccountGeneration 测试；core **174 suites / 1494 / 0**、domain **906 / 7038 / 0**。 |
 | 2dff8250a | **feat(app)：Telegram 规则文件夹**——`ChatFolderRule` / `ChatFolderRulePolicy` / `ChatFolderRuleJsonPolicy` + `ChatFolderRuleDialog` + `ChatFolderRulePreferences`（账号隔离）+ 文件夹弹层接线；app **565 suites / 6453 / 0**。 |
 | 80565c944 | **refactor(server)：AuthToken 仓库事务模式统一 suspend serverTransaction**——AuthTokenCleanup/Issuing/Rotation/SessionQueries/SessionRevocation/Versioning/Revocation 等；`AuthTokenTransactionModeTest` 扩展 + `AuthTokenBehaviorTest`；server **1532+155=1687 / 0**（387+36 suites）。 |
