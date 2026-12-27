@@ -10,12 +10,38 @@ data class ChatTopic(
     val updatedAtMs: Long = 0L,
 )
 
+data class ChatTopicMessageMeta(
+    val senderUserId: String = "",
+    val serverTimestampMs: Long = 0L,
+)
+
+data class ChatTopicReadState(
+    val topicId: String,
+    val lastReadMessageId: String? = null,
+    val lastReadTimestampMs: Long = 0L,
+    val markedUnread: Boolean = false,
+    val unreadCount: Int? = null,
+    val firstUnreadMessageId: String? = null,
+    val updatedAtMs: Long = 0L,
+)
+
+data class ChatTopicUnreadInfo(
+    val unreadCount: Int = 0,
+    val isMarkedUnread: Boolean = false,
+    val firstUnreadMessageId: String? = null,
+) {
+    val hasUnread: Boolean
+        get() = unreadCount > 0 || isMarkedUnread
+}
+
 data class ChatTopicStoreData(
     val topics: List<ChatTopic> = emptyList(),
     val messageTopicIds: Map<String, String> = emptyMap(),
+    val messageMetaById: Map<String, ChatTopicMessageMeta> = emptyMap(),
+    val readStates: Map<String, ChatTopicReadState> = emptyMap(),
 ) {
     val isEmpty: Boolean
-        get() = topics.isEmpty() && messageTopicIds.isEmpty()
+        get() = topics.isEmpty() && messageTopicIds.isEmpty() && readStates.isEmpty()
 }
 
 data class ChatTopicSummary(
@@ -23,7 +49,13 @@ data class ChatTopicSummary(
     val messageCount: Int,
     val latestTimestampMs: Long? = null,
     val latestMessagePreview: String? = null,
-)
+    val unreadCount: Int = 0,
+    val isMarkedUnread: Boolean = false,
+    val firstUnreadMessageId: String? = null,
+) {
+    val hasUnread: Boolean
+        get() = unreadCount > 0 || isMarkedUnread
+}
 
 enum class ChatTopicValidationError {
     BLANK_TITLE,

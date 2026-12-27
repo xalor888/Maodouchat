@@ -26,6 +26,7 @@ interface RealtimeEventDispatcher {
     val groupRevisionEvents: Flow<RealtimeDomainEvent.GroupRevision>
     val groupPlayEvents: Flow<RealtimeDomainEvent.GroupPlay>
     val groupTopicsEvents: Flow<RealtimeDomainEvent.GroupTopicsChanged>
+    val groupTopicReadEvents: Flow<RealtimeDomainEvent.GroupTopicReadChanged>
     val groupInviteEvents: Flow<RealtimeDomainEvent.GroupInvite>
     val adminNoticeEvents: Flow<RealtimeDomainEvent.AdminNotice>
     val socialEvents: Flow<RealtimeDomainEvent.SocialUpdate>
@@ -67,6 +68,9 @@ class DefaultRealtimeEventDispatcher(
         _allEvents.filterIsInstance()
 
     override val groupTopicsEvents: Flow<RealtimeDomainEvent.GroupTopicsChanged> =
+        _allEvents.filterIsInstance()
+
+    override val groupTopicReadEvents: Flow<RealtimeDomainEvent.GroupTopicReadChanged> =
         _allEvents.filterIsInstance()
 
     override val groupInviteEvents: Flow<RealtimeDomainEvent.GroupInvite> =

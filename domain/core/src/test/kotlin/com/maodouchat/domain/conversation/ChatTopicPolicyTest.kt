@@ -276,4 +276,141 @@ class ChatTopicPolicyTest {
         )
         assertTrue(ChatTopicPolicy.visibleMessagesInTopic(data, "missing", all, currentUserId = "u1").isEmpty())
     }
+
+    @Test
+    fun `mergeReadState is monotonic for watermarks and handles tie unread count and LWW markedUnread`() {
+        val localRead = ChatTopicReadState(
+            topicId = "t1",
+            lastReadMessageId = "m1",
+            lastReadTimestampMs = 100L,
+            markedUnread = false,
+            unreadCount = 0,
+            firstUnreadMessageId = null,
+            updatedAtMs = 100L,
+        )
+        val newIncomingSameUpdatedAt = localRead.copy(unreadCount = 2, firstUnreadMessageId = "m2")
+        val mergedIncoming = ChatTopicPolicy.mergeReadState(localRead, newIncomingSameUpdatedAt)
+        assertEquals(2, mergedIncoming?.unreadCount)
+        assertEquals("m2", mergedIncoming?.firstUnreadMessageId)
+
+        val localMarkedUnread = localRead.copy(markedUnread = true, updatedAtMs = 200L)
+        val staleSnapshot = localRead.copy(markedUnread = false, unreadCount = 0, updatedAtMs = 150L)
+        val preservedUnread = ChatTopicPolicy.mergeReadState(localMarkedUnread, staleSnapshot)
+        assertTrue(preservedUnread?.markedUnread == true)
+        assertEquals("m1", preservedUnread?.lastReadMessageId)
+
+        val siblingReadAhead = ChatTopicReadState(
+            topicId = "t1",
+            lastReadMessageId = "m3",
+            lastReadTimestampMs = 300L,
+            markedUnread = false,
+            unreadCount = 0,
+            firstUnreadMessageId = null,
+            updatedAtMs = 180L,
+        )
+        val advanced = ChatTopicPolicy.mergeReadState(localMarkedUnread, siblingReadAhead)
+        assertEquals("m3", advanced?.lastReadMessageId)
+        assertEquals(300L, advanced?.lastReadTimestampMs)
+        assertFalse(advanced?.markedUnread == true)
+        assertEquals(0, advanced?.unreadCount)
+    }
+
+    @Test
+    fun `synced unread calculation uses server timestamps to avoid clock skew and excludes own messages`() {
+        val topic = ChatTopic(id = "t1", title = "Ops", updatedAtMs = 500L)
+        val m1 = msg("m1", "Old", timestamp = 900_000L).copy(senderId = "u2")
+        val m2 = msg("m2", "Skewed incoming", timestamp = 50L).copy(senderId = "u2")
+        val m3 = msg("m3", "Own message", timestamp = 1_000_000L).copy(senderId = "u1")
+        val data = ChatTopicStoreData(
+            topics = listOf(topic),
+            messageTopicIds = mapOf("m1" to "t1", "m2" to "t1", "m3" to "t1"),
+            messageMetaById = mapOf(
+                "m1" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 100L),
+                "m2" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 200L),
+                "m3" to ChatTopicMessageMeta(senderUserId = "u1", serverTimestampMs = 300L),
+            ),
+            readStates = mapOf(
+                "t1" to ChatTopicReadState(
+                    topicId = "t1",
+                    lastReadMessageId = "m1",
+                    lastReadTimestampMs = 100L,
+                    unreadCount = 1,
+                    firstUnreadMessageId = "m2",
+                    updatedAtMs = 100L,
+                ),
+            ),
+        )
+        val summary = ChatTopicPolicy.summarizeTopics(
+            data = data,
+            messages = listOf(m1, m2, m3),
+            previewOf = { it.content },
+            currentUserId = "u1",
+            isSyncedGroup = true,
+        ).single()
+        assertEquals(1, summary.unreadCount)
+        assertEquals("m2", summary.firstUnreadMessageId)
+        assertTrue(summary.hasUnread)
+
+        val readData = ChatTopicPolicy.markTopicReadLocal(
+            data = data,
+            topicId = "t1",
+            messageId = "m2",
+            timestampMs = 0L,
+            nowMs = 400L,
+            isSyncedGroup = true,
+            messages = listOf(m1, m2, m3),
+            currentUserId = "u1",
+        )
+        assertEquals(0, readData.readStates["t1"]?.unreadCount)
+        assertEquals(200L, readData.readStates["t1"]?.lastReadTimestampMs)
+
+        val unreadData = ChatTopicPolicy.markTopicUnreadLocal(
+            data = readData,
+            topicId = "t1",
+            nowMs = 500L,
+            messages = listOf(m1, m2, m3),
+            isSyncedGroup = true,
+        )
+        assertTrue(unreadData.readStates["t1"]?.markedUnread == true)
+        assertEquals(0, unreadData.readStates["t1"]?.unreadCount)
+        assertEquals(1, ChatTopicPolicy.totalUnreadTopics(
+            ChatTopicPolicy.summarizeTopics(unreadData, listOf(m1, m2, m3), { it.content }, "u1", true),
+        ))
+    }
+
+    @Test
+    fun `json codec round trips message meta and read states and cascades deletes`() {
+        val original = ChatTopicStoreData(
+            topics = listOf(
+                ChatTopic(id = "t1", title = "Pinned", iconEmoji = "📌", isPinned = true, updatedAtMs = 9L),
+                ChatTopic(id = "t2", title = "Archive", iconEmoji = "📋", isClosed = true, updatedAtMs = 5L),
+            ),
+            messageTopicIds = mapOf("m1" to "t1", "m2" to "t2"),
+            messageMetaById = mapOf(
+                "m1" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 100L),
+                "m2" to ChatTopicMessageMeta(senderUserId = "u3", serverTimestampMs = 200L),
+            ),
+            readStates = mapOf(
+                "t1" to ChatTopicReadState(
+                    topicId = "t1",
+                    lastReadMessageId = "m1",
+                    lastReadTimestampMs = 100L,
+                    markedUnread = true,
+                    unreadCount = 3,
+                    firstUnreadMessageId = "m9",
+                    updatedAtMs = 300L,
+                ),
+            ),
+        )
+        val encoded = ChatTopicJsonPolicy.encodeChatData(original)
+        assertEquals(original, ChatTopicJsonPolicy.decodeChatData(encoded))
+
+        val deleted = ChatTopicPolicy.deleteTopic(original, "t1")
+        assertNull(deleted.readStates["t1"])
+        assertNull(deleted.messageMetaById["m1"])
+        assertEquals("u3", deleted.messageMetaById["m2"]?.senderUserId)
+
+        val unassigned = ChatTopicPolicy.assignMessage(deleted, "m2", null, 400L)
+        assertTrue(unassigned.messageMetaById.isEmpty())
+    }
 }

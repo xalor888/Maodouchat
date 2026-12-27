@@ -36,3 +36,20 @@ object ChatTopicMessages : Table("chat_topic_messages") {
         index("idx_chat_topic_messages_message", false, messageId)
     }
 }
+
+/** 成员维度的话题已读水位与手动未读标记表；仅存消息 ID/时间戳游标，不存储正文或信封。 */
+object ChatTopicReadStates : Table("chat_topic_read_states") {
+    val chatId = varchar("chat_id", 50)
+    val topicId = varchar("topic_id", 64)
+    val userId = varchar("user_id", 50)
+    val lastReadMessageId = varchar("last_read_message_id", 100).nullable()
+    val lastReadTimestamp = long("last_read_timestamp").default(0L)
+    val markedUnread = bool("marked_unread").default(false)
+    val updatedAt = long("updated_at").default(0L)
+    override val primaryKey = PrimaryKey(chatId, topicId, userId, name = "pk_chat_topic_read_states")
+
+    init {
+        index("idx_chat_topic_read_states_user_chat", false, userId, chatId)
+        index("idx_chat_topic_read_states_chat_topic", false, chatId, topicId)
+    }
+}

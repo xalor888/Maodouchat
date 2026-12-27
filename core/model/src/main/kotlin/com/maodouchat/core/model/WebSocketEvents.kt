@@ -6,6 +6,16 @@ sealed class WebSocketEvent {
     data class PostCommentsChanged(val postId: String) : WebSocketEvent()
     data class StoriesChanged(val authorId: String) : WebSocketEvent()
     data class ChatTopicsChanged(val chatId: String) : WebSocketEvent()
+    data class ChatTopicReadChanged(
+        val chatId: String,
+        val topicId: String,
+        val lastReadMessageId: String? = null,
+        val lastReadTimestampMs: Long = 0L,
+        val markedUnread: Boolean = false,
+        val unreadCount: Int = 0,
+        val firstUnreadMessageId: String? = null,
+        val updatedAtMs: Long = 0L,
+    ) : WebSocketEvent()
     data class PinnedMessagesUpdated(
         val chatId: String,
         val actorId: String,

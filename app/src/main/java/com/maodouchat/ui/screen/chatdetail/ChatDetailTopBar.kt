@@ -73,6 +73,8 @@ internal fun ChatDetailTopBar(
     scrollProgress: Float,
     onOpenTopics: (() -> Unit)? = null,
     topicsCount: Int = 0,
+    topicsUnreadCount: Int = 0,
+    hasUnreadTopics: Boolean = false,
 ) {
     val context = LocalContext.current
 FloatingGlassTopBar(
@@ -203,7 +205,14 @@ FloatingGlassTopBar(
         }
         Box {
             IconButton(onClick = { dialogs.showChatOverflow = true }) {
-                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.chat_more), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconMedium))
+                Box {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.chat_more), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.iconMedium))
+                    if (topicsUnreadCount > 0 || hasUnreadTopics) {
+                        TopicUnreadDot(
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        )
+                    }
+                }
             }
             DropdownMenu(expanded = dialogs.showChatOverflow, onDismissRequest = { dialogs.showChatOverflow = false }) {
                 // 会话内置顶/取消置顶
@@ -322,6 +331,13 @@ FloatingGlassTopBar(
                                     stringResource(R.string.chat_topics_title)
                                 },
                             )
+                        },
+                        trailingIcon = if (topicsUnreadCount > 0) {
+                            { TopicUnreadCountPill(count = topicsUnreadCount) }
+                        } else if (hasUnreadTopics) {
+                            { TopicUnreadDot() }
+                        } else {
+                            null
                         },
                         onClick = {
                             dialogs.showChatOverflow = false

@@ -93,6 +93,22 @@ internal fun ChatDetailContentPane(
         isMuted = isMutedInGroup,
         isContactBlocked = state.isContactBlocked,
     )
+    val topicSummaries = androidx.compose.runtime.remember(
+        topicState.data,
+        state.messages,
+        state.currentUserId,
+        topicState.isSyncedGroup,
+    ) {
+        ChatTopicPolicy.summarizeTopics(
+            data = topicState.data,
+            messages = state.messages,
+            previewOf = { "" },
+            currentUserId = state.currentUserId,
+            isSyncedGroup = topicState.isSyncedGroup,
+        )
+    }
+    val topicsUnreadCount = ChatTopicPolicy.totalUnreadMessages(topicSummaries)
+    val hasUnreadTopics = ChatTopicPolicy.totalUnreadTopics(topicSummaries) > 0
     // 横屏手机 + IME 时顶栏让位：不收起的话 411dp 屏上 body 只剩个位数 dp，
     // 消息列表被 weight(1f) 压成 0（顶栏 84 + 输入区 66 + IME 252 > 屏高）。
     val density = LocalDensity.current
@@ -157,6 +173,8 @@ internal fun ChatDetailContentPane(
                     scrollProgress = topBarScrollProgress,
                     onOpenTopics = { topicState.openTopicsSheet() },
                     topicsCount = topicState.data.topics.size,
+                    topicsUnreadCount = topicsUnreadCount,
+                    hasUnreadTopics = hasUnreadTopics,
                 )
             }
         },
@@ -308,6 +326,13 @@ internal fun ChatDetailContentPane(
             .filterValues { it == activeTopic.id }
             .keys
         val canSendInTopic = topicState.canSendInTopic(activeTopic)
+        val liveTopicUnread = ChatTopicPolicy.unreadInfoForTopic(
+            data = topicState.data,
+            topicId = activeTopic.id,
+            messages = state.messages,
+            currentUserId = state.currentUserId,
+            isSyncedGroup = topicState.isSyncedGroup,
+        )
         ChatDetailTopicView(
             topic = activeTopic,
             messages = topicMessages,
@@ -332,6 +357,26 @@ internal fun ChatDetailContentPane(
             isBlocked = state.isContactBlocked,
             sendWarning = topicState.sendWarning,
             onClearSendWarning = { topicState.clearSendWarning() },
+            entryUnreadInfo = topicState.entryUnreadFor(activeTopic.id),
+            liveUnreadCount = liveTopicUnread.unreadCount,
+            isMarkedUnread = liveTopicUnread.isMarkedUnread,
+            suppressAutoRead = topicState.suppressAutoReadTopicId == activeTopic.id,
+            onMarkRead = { messageId, timestampMs, clearSuppress ->
+                topicState.markTopicRead(
+                    topicId = activeTopic.id,
+                    lastReadMessageId = messageId,
+                    lastReadTimestampMs = timestampMs,
+                    messages = state.messages,
+                    clearSuppress = clearSuppress,
+                )
+            },
+            onMarkUnread = {
+                topicState.markTopicUnread(
+                    topicId = activeTopic.id,
+                    messages = state.messages,
+                    closeIfActive = true,
+                )
+            },
             onSendMessage = { body ->
                 if (!topicState.canSendInTopic(activeTopic)) {
                     topicState.actionError = topicState.blockedSendError(activeTopic)

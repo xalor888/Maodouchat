@@ -23,7 +23,7 @@ class ChatChannelUsernameMigrationTest {
         transaction {
             TransactionManager.current().exec("ALTER TABLE chats DROP COLUMN channel_username")
         }
-        assertEquals(listOf(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24), runDatabaseMigrations(), "既有 v11 库应补跑 v12/v13/v14/v15/v16/v17/v18/v19/v20/v21/v22/v23/v24")
+        assertEquals(listOf(12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25), runDatabaseMigrations(), "既有 v11 库应补跑 v12/v13/v14/v15/v16/v17/v18/v19/v20/v21/v22/v23/v24/v25")
         assertEquals(emptyList(), runDatabaseMigrations(), "v12/v13/v14/v15/v16/v17/v18/v19/v20/v21 迁移必须幂等")
         transaction {
             assertTrue(columnExists("chats", "channel_username"))
@@ -60,9 +60,9 @@ class ChatChannelUsernameMigrationTest {
     @Test
     fun `a fresh database reaches v12 with the column present`() {
         connectDatabase()
-        assertEquals((1..24).toList(), runDatabaseMigrations())
-        assertEquals(24, expectedMigrationVersion())
-        assertEquals(24, appliedMigrationVersion())
+        assertEquals((1..25).toList(), runDatabaseMigrations())
+        assertEquals(25, expectedMigrationVersion())
+        assertEquals(25, appliedMigrationVersion())
         transaction { assertTrue(columnExists("chats", "channel_username")) }
     }
 

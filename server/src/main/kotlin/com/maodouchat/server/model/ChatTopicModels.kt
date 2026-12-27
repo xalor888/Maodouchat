@@ -21,6 +21,19 @@ data class ChatTopicAssignmentDto(
     val topicId: String,
     val assignedBy: String,
     val assignedAtMs: Long,
+    val senderUserId: String,
+    val serverTimestampMs: Long,
+)
+
+@Serializable
+data class ChatTopicReadStateDto(
+    val topicId: String,
+    val lastReadMessageId: String? = null,
+    val lastReadTimestampMs: Long,
+    val markedUnread: Boolean,
+    val unreadCount: Int,
+    val firstUnreadMessageId: String? = null,
+    val updatedAtMs: Long,
 )
 
 @Serializable
@@ -28,6 +41,7 @@ data class ChatTopicsSnapshotResponse(
     val chatId: String,
     val topics: List<ChatTopicDto>,
     val assignments: List<ChatTopicAssignmentDto>,
+    val readStates: List<ChatTopicReadStateDto>,
     val canManageTopics: Boolean,
     val canAssignOwnMessages: Boolean,
     val serverTimeMs: Long,
@@ -67,4 +81,26 @@ data class MessageTopicAssignmentResponse(
     val messageId: String,
     val topicId: String? = null,
     val updatedAtMs: Long,
+)
+
+@Serializable
+data class UpdateTopicReadStateRequest(
+    val lastReadMessageId: String? = null,
+    val markedUnread: Boolean = false,
+)
+
+@Serializable
+data class ChatTopicReadStateResponse(
+    val ok: Boolean,
+    val chatId: String,
+    val readState: ChatTopicReadStateDto,
+    val changed: Boolean,
+)
+
+@Serializable
+data class ChatTopicsReadAllResponse(
+    val ok: Boolean,
+    val chatId: String,
+    val readStates: List<ChatTopicReadStateDto>,
+    val changedCount: Int,
 )

@@ -3592,6 +3592,20 @@
     <plurals name="chat_topic_message_count">
         <item quantity="other">%1$d 条消息</item>
     </plurals>
+    <plurals name="chat_topic_unread_divider">
+        <item quantity="other">以下为 %1$d 条未读消息</item>
+    </plurals>
+    <string name="chat_topic_unread_dot_cd">未读话题</string>
+    <string name="chat_topic_mark_read">标为已读</string>
+    <string name="chat_topic_mark_unread">标为未读</string>
+    <string name="chat_topics_mark_all_read">全部已读</string>
+    <string name="chat_topics_filter_all">全部</string>
+    <string name="chat_topics_filter_unread">未读</string>
+    <string name="chat_topics_filter_unread_empty">当前没有未读话题</string>
+    <string name="chat_topics_show_all">查看全部</string>
+    <string name="chat_topic_jump_to_latest">回到最新</string>
+    <string name="chat_topic_no_messages">暂无消息</string>
+    <string name="chat_topic_marked_unread_label">已标未读</string>
     <string name="story_my_story">我的动态</string>
     <string name="story_add_cd">发布新动态</string>
     <string name="story_open_cd">查看 %1$s 的动态</string>

@@ -44,7 +44,20 @@ class ChatTopicApiClientTest {
                               "messageId": "m1",
                               "topicId": "t1",
                               "assignedBy": "u1",
-                              "assignedAtMs": 150
+                              "assignedAtMs": 150,
+                              "senderUserId": "u2",
+                              "serverTimestampMs": 140
+                            }
+                          ],
+                          "readStates": [
+                            {
+                              "topicId": "t1",
+                              "lastReadMessageId": "m0",
+                              "lastReadTimestampMs": 120,
+                              "markedUnread": true,
+                              "unreadCount": 2,
+                              "firstUnreadMessageId": "m1",
+                              "updatedAtMs": 250
                             }
                           ],
                           "canManageTopics": true,
@@ -65,6 +78,12 @@ class ChatTopicApiClientTest {
                     req.method == "DELETE" && req.url.encodedPath == "/api/chats/grp%201/topics/t2" -> Result.success(
                         """{"ok":true,"chatId":"grp 1","topicId":"t2","deleted":true}""",
                     )
+                    req.method == "PUT" && req.url.encodedPath == "/api/chats/grp%201/topics/t1/read" -> Result.success(
+                        """{"ok":true,"chatId":"grp 1","changed":true,"readState":{"topicId":"t1","lastReadMessageId":"m1","lastReadTimestampMs":140,"markedUnread":false,"unreadCount":0,"firstUnreadMessageId":null,"updatedAtMs":500}}""",
+                    )
+                    req.method == "POST" && req.url.encodedPath == "/api/chats/grp%201/topics/read" -> Result.success(
+                        """{"ok":true,"chatId":"grp 1","changedCount":1,"readStates":[{"topicId":"t1","lastReadMessageId":"m1","lastReadTimestampMs":140,"markedUnread":false,"unreadCount":0,"firstUnreadMessageId":null,"updatedAtMs":550}]}""",
+                    )
                     else -> Result.failure(AssertionError("unexpected request: ${req.method} ${req.url}"))
                 }
             },
@@ -73,6 +92,11 @@ class ChatTopicApiClientTest {
         val snapshot = client.getTopics("tok", "grp 1").getOrThrow()
         assertEquals(listOf("t1"), snapshot.data.topics.map { it.id })
         assertEquals(mapOf("m1" to "t1"), snapshot.data.messageTopicIds)
+        assertEquals("u2", snapshot.data.messageMetaById["m1"]?.senderUserId)
+        assertEquals(140L, snapshot.data.messageMetaById["m1"]?.serverTimestampMs)
+        assertEquals(2, snapshot.data.readStates["t1"]?.unreadCount)
+        assertTrue(snapshot.data.readStates["t1"]?.markedUnread == true)
+        assertEquals("m1", snapshot.data.readStates["t1"]?.firstUnreadMessageId)
         assertTrue(snapshot.canManageTopics)
         assertTrue(snapshot.canAssignOwnMessages)
         assertEquals(300L, snapshot.serverTimeMs)
@@ -86,6 +110,15 @@ class ChatTopicApiClientTest {
 
         val updatedAtMs = client.assignMessage("tok", "grp 1", "m 1", "t2").getOrThrow()
         assertEquals(450L, updatedAtMs)
+
+        val readState = client.updateTopicReadState("tok", "grp 1", "t1", lastReadMessageId = "m1").getOrThrow()
+        assertEquals("m1", readState.lastReadMessageId)
+        assertEquals(0, readState.unreadCount)
+        assertEquals(500L, readState.updatedAtMs)
+
+        val allReadStates = client.markAllTopicsRead("tok", "grp 1").getOrThrow()
+        assertEquals(1, allReadStates.size)
+        assertEquals(550L, allReadStates.single().updatedAtMs)
 
         assertTrue(client.deleteTopic("tok", "grp 1", "t2").getOrThrow())
         assertTrue(seenRequests.all { it.header("Authorization") == "Bearer tok" })

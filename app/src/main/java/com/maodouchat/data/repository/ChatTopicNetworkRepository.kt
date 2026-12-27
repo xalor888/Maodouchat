@@ -1,6 +1,7 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.domain.conversation.ChatTopic
+import com.maodouchat.domain.conversation.ChatTopicReadState
 import com.maodouchat.network.api.ChatTopicApi
 import com.maodouchat.network.api.ChatTopicsSnapshot
 import com.maodouchat.network.api.HttpChatTopicApiClient
@@ -48,4 +49,26 @@ internal class ChatTopicNetworkRepository(
         topicId: String?,
         token: String? = null,
     ): Result<Long> = api.assignMessage(token ?: currentAccessToken(), chatId, messageId, topicId)
+
+    suspend fun updateTopicReadState(
+        chatId: String,
+        topicId: String,
+        lastReadMessageId: String? = null,
+        markedUnread: Boolean = false,
+        token: String? = null,
+    ): Result<ChatTopicReadState> = api.updateTopicReadState(
+        token = token ?: currentAccessToken(),
+        chatId = chatId,
+        topicId = topicId,
+        lastReadMessageId = lastReadMessageId,
+        markedUnread = markedUnread,
+    )
+
+    suspend fun markAllTopicsRead(
+        chatId: String,
+        token: String? = null,
+    ): Result<List<ChatTopicReadState>> = api.markAllTopicsRead(
+        token = token ?: currentAccessToken(),
+        chatId = chatId,
+    )
 }

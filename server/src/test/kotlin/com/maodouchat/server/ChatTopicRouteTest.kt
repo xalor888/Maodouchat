@@ -4,6 +4,7 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatTopicMessages
+import com.maodouchat.server.db.ChatTopicReadStates
 import com.maodouchat.server.db.ChatTopics
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Envelopes
@@ -654,6 +655,296 @@ class ChatTopicRouteTest {
                 assertEquals(setOf("m_ok_1", "m_closed_admin"), messageIds)
             }
         }
+    }
+
+    @Test
+    fun `topic read state syncs per user across devices without leaking to other members and respects mute closed and delete`() = testApplication {
+        application { moduleUnderTest() }
+        val wsClient = createClient { install(WebSockets) }
+        val (ownerId, ownerToken) = client.registerUser("Owner", "topic_read_owner@example.com")
+        val (memberId, memberToken) = client.registerUser("Member", "topic_read_member@example.com")
+        val (outsiderId, outsiderToken) = client.registerUser("Outsider", "topic_read_outsider@example.com")
+        val groupId = "grp_topic_read_1"
+        seedChat(
+            chatId = groupId,
+            chatType = "GROUP",
+            isGroup = true,
+            members = listOf(
+                Triple(ownerId, "OWNER", 0L),
+                Triple(memberId, "MEMBER", System.currentTimeMillis() + 60_000L),
+            ),
+        )
+        seedMessage("rm_1", groupId, ownerId, memberId, "SECRET-READ-1")
+        seedMessage("rm_2", groupId, ownerId, memberId, "SECRET-READ-2")
+        transaction {
+            MessagingV2Messages.update({ MessagingV2Messages.id eq "rm_1" }) { it[serverTimestamp] = 1_000L }
+            MessagingV2Messages.update({ MessagingV2Messages.id eq "rm_2" }) { it[serverTimestamp] = 2_000L }
+        }
+        val createResp = client.post("/api/chats/$groupId/topics") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Roadmap","iconEmoji":"📌"}""")
+        }
+        assertEquals(HttpStatusCode.Created, createResp.status)
+        val topicId = json.parseToJsonElement(createResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+        listOf("rm_1", "rm_2").forEach { msgId ->
+            val assignResp = client.put("/api/chats/$groupId/messages/$msgId/topic") {
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"topicId":"$topicId"}""")
+            }
+            assertEquals(HttpStatusCode.OK, assignResp.status)
+        }
+        val closeResp = client.put("/api/chats/$groupId/topics/$topicId") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"isClosed":true}""")
+        }
+        assertEquals(HttpStatusCode.OK, closeResp.status)
+
+        val ownerSnapshot = json.parseToJsonElement(
+            client.get("/api/chats/$groupId/topics") {
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            }.bodyAsText(),
+        ).jsonObject
+        val ownerReadState = ownerSnapshot["readStates"]!!.jsonArray.single().jsonObject
+        assertEquals(0, ownerReadState["unreadCount"]!!.jsonPrimitive.content.toInt())
+
+        val memberSnapshot = json.parseToJsonElement(
+            client.get("/api/chats/$groupId/topics") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+            }.bodyAsText(),
+        ).jsonObject
+        val memberAssignment = memberSnapshot["assignments"]!!.jsonArray.first().jsonObject
+        assertEquals(ownerId, memberAssignment["senderUserId"]!!.jsonPrimitive.content)
+        val memberReadState = memberSnapshot["readStates"]!!.jsonArray.single().jsonObject
+        assertEquals(2, memberReadState["unreadCount"]!!.jsonPrimitive.content.toInt())
+        assertEquals("rm_1", memberReadState["firstUnreadMessageId"]!!.jsonPrimitive.content)
+        assertFalse(memberSnapshot.toString().contains("SECRET-READ-1"))
+
+        val outsiderResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $outsiderToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"lastReadMessageId":"rm_1"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, outsiderResp.status)
+
+        wsClient.webSocket(request = {
+            url("/ws")
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+        }) {
+            val memberIncoming = incoming
+            wsClient.webSocket(request = {
+                url("/ws")
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            }) {
+                val ownerIncoming = incoming
+                val registered = withTimeoutOrNull(3_000L) {
+                    while (
+                        ConnectionRegistry.onlineUsers[memberId].isNullOrEmpty() ||
+                        ConnectionRegistry.onlineUsers[ownerId].isNullOrEmpty()
+                    ) {
+                        delay(20)
+                    }
+                    true
+                }
+                assertTrue(registered == true)
+
+                val partialReadResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+                    header(HttpHeaders.Authorization, "Bearer $memberToken")
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"lastReadMessageId":"rm_1"}""")
+                }
+                assertEquals(HttpStatusCode.OK, partialReadResp.status, partialReadResp.bodyAsText())
+                val partialJson = json.parseToJsonElement(partialReadResp.bodyAsText()).jsonObject
+                assertTrue(partialJson["changed"]!!.jsonPrimitive.boolean)
+                val partialState = partialJson["readState"]!!.jsonObject
+                assertEquals("rm_1", partialState["lastReadMessageId"]!!.jsonPrimitive.content)
+                assertEquals(1, partialState["unreadCount"]!!.jsonPrimitive.content.toInt())
+                assertEquals("rm_2", partialState["firstUnreadMessageId"]!!.jsonPrimitive.content)
+
+                val readFrame = withTimeout(3_000L) {
+                    var matched: WsMessage? = null
+                    while (matched == null) {
+                        val text = (memberIncoming.receive() as? Frame.Text)?.readText() ?: continue
+                        val msg = json.decodeFromString(WsMessage.serializer(), text)
+                        if (msg.type == "CHAT_TOPIC_READ_CHANGED") {
+                            matched = msg
+                        }
+                    }
+                    matched
+                }
+                val readPayload = json.parseToJsonElement(readFrame.payload).jsonObject
+                assertEquals(groupId, readPayload["chatId"]!!.jsonPrimitive.content)
+                assertEquals(topicId, readPayload["topicId"]!!.jsonPrimitive.content)
+                assertEquals("rm_1", readPayload["lastReadMessageId"]!!.jsonPrimitive.content)
+                assertEquals(1, readPayload["unreadCount"]!!.jsonPrimitive.content.toInt())
+                assertEquals("rm_2", readPayload["firstUnreadMessageId"]!!.jsonPrimitive.content)
+                assertFalse(readFrame.payload.contains("Roadmap"))
+                assertFalse(readFrame.payload.contains("SECRET-READ"))
+
+                val ownerLeaked = withTimeoutOrNull(300L) {
+                    while (true) {
+                        val text = (ownerIncoming.receive() as? Frame.Text)?.readText() ?: continue
+                        val msg = json.decodeFromString(WsMessage.serializer(), text)
+                        if (msg.type == "CHAT_TOPIC_READ_CHANGED") return@withTimeoutOrNull true
+                    }
+                }
+                assertTrue(ownerLeaked != true, "other group members must never receive CHAT_TOPIC_READ_CHANGED")
+            }
+        }
+
+        val advanceToRm2Resp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"lastReadMessageId":"rm_2"}""")
+        }
+        assertEquals(HttpStatusCode.OK, advanceToRm2Resp.status)
+
+        val unreadResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"markedUnread":true}""")
+        }
+        assertEquals(HttpStatusCode.OK, unreadResp.status)
+        val unreadState = json.parseToJsonElement(unreadResp.bodyAsText()).jsonObject["readState"]!!.jsonObject
+        assertTrue(unreadState["markedUnread"]!!.jsonPrimitive.boolean)
+        assertEquals("rm_2", unreadState["lastReadMessageId"]!!.jsonPrimitive.content)
+        assertEquals(0, unreadState["unreadCount"]!!.jsonPrimitive.content.toInt())
+
+        val staleReadResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"lastReadMessageId":"rm_1"}""")
+        }
+        assertEquals(HttpStatusCode.OK, staleReadResp.status)
+        val staleReadJson = json.parseToJsonElement(staleReadResp.bodyAsText()).jsonObject
+        assertEquals("rm_2", staleReadJson["readState"]!!.jsonObject["lastReadMessageId"]!!.jsonPrimitive.content)
+        assertTrue(staleReadJson["readState"]!!.jsonObject["markedUnread"]!!.jsonPrimitive.boolean)
+        assertFalse(staleReadJson["changed"]!!.jsonPrimitive.boolean)
+
+        val markAllResp = client.post("/api/chats/$groupId/topics/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+        }
+        assertEquals(HttpStatusCode.OK, markAllResp.status)
+        val markAllJson = json.parseToJsonElement(markAllResp.bodyAsText()).jsonObject
+        assertEquals(1, markAllJson["changedCount"]!!.jsonPrimitive.content.toInt())
+        val clearedState = markAllJson["readStates"]!!.jsonArray.single().jsonObject
+        assertEquals("rm_2", clearedState["lastReadMessageId"]!!.jsonPrimitive.content)
+        assertEquals(0, clearedState["unreadCount"]!!.jsonPrimitive.content.toInt())
+        assertFalse(clearedState["markedUnread"]!!.jsonPrimitive.boolean)
+
+        val markAllReplayResp = client.post("/api/chats/$groupId/topics/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+        }
+        assertEquals(0, json.parseToJsonElement(markAllReplayResp.bodyAsText()).jsonObject["changedCount"]!!.jsonPrimitive.content.toInt())
+
+        val missingMsgResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"lastReadMessageId":"does_not_exist"}""")
+        }
+        assertEquals(HttpStatusCode.NotFound, missingMsgResp.status)
+        assertEquals("MESSAGE_NOT_FOUND", json.parseToJsonElement(missingMsgResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        val deleteResp = client.delete("/api/chats/$groupId/topics/$topicId") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+        }
+        assertEquals(HttpStatusCode.OK, deleteResp.status)
+        transaction {
+            assertEquals(
+                0L,
+                ChatTopicReadStates.selectAll().where { ChatTopicReadStates.chatId eq groupId }.count(),
+            )
+        }
+    }
+
+    @Test
+    fun `sending v2 topic message advances sender own read state without leaving unread`() = testApplication {
+        application { moduleUnderTest() }
+        val (ownerId, ownerToken) = client.registerUser("Owner", "topic_send_read_o@example.com")
+        val (memberId, memberToken) = client.registerUser("Member", "topic_send_read_m@example.com")
+        val groupId = "grp_topic_send_read_1"
+        seedChat(
+            chatId = groupId,
+            chatType = "GROUP",
+            isGroup = true,
+            members = listOf(
+                Triple(ownerId, "OWNER", 0L),
+                Triple(memberId, "MEMBER", 0L),
+            ),
+        )
+        transaction {
+            listOf(ownerId to 1, memberId to 1).forEach { (uid, devId) ->
+                SignalDevices.insert {
+                    it[userId] = uid
+                    it[deviceId] = devId
+                    it[deviceName] = "$uid-$devId"
+                    it[status] = "CONFIRMED"
+                    it[confirmedAt] = 1L
+                    it[confirmedByDeviceId] = devId
+                    it[createdAt] = 1L
+                    it[lastSeenAt] = 1L
+                }
+                listOf("identity_key", "registration_id", "signed_pre_key", "signed_pre_key_signature").forEach { kt ->
+                    SignalKeys.insert {
+                        it[id] = "$uid-$devId-$kt"
+                        it[userId] = uid
+                        it[deviceId] = devId
+                        it[keyType] = kt
+                        it[keyData] = "k"
+                        it[createdAt] = 1L
+                    }
+                }
+                AuthSessions.update({ AuthSessions.userId eq uid }) {
+                    it[signalDeviceId] = devId
+                }
+            }
+        }
+        val memberRevision = transaction {
+            Chats.selectAll().where { Chats.id eq groupId }.single()[Chats.memberRevision]
+        }
+        val createResp = client.post("/api/chats/$groupId/topics") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Sync","iconEmoji":"💬"}""")
+        }
+        val topicId = json.parseToJsonElement(createResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+
+        val markUnreadResp = client.put("/api/chats/$groupId/topics/$topicId/read") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"markedUnread":true}""")
+        }
+        assertEquals(HttpStatusCode.OK, markUnreadResp.status)
+
+        val sendResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"id":"m_own_topic_1","conversationId":"$groupId","kind":"DATA","clientTimestamp":1000,"groupRevision":$memberRevision,"attachmentIds":[],"topicId":"$topicId","envelopes":[{"recipientUserId":"$memberId","recipientDeviceId":1,"ciphertextType":"SENDER_KEY","ciphertext":"OPAQUE-OWN-TOPIC"}]}""",
+            )
+        }
+        assertEquals(HttpStatusCode.Accepted, sendResp.status, sendResp.bodyAsText())
+
+        val ownerSnapshot = json.parseToJsonElement(
+            client.get("/api/chats/$groupId/topics") {
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            }.bodyAsText(),
+        ).jsonObject
+        val ownerReadState = ownerSnapshot["readStates"]!!.jsonArray.single().jsonObject
+        assertEquals("m_own_topic_1", ownerReadState["lastReadMessageId"]!!.jsonPrimitive.content)
+        assertFalse(ownerReadState["markedUnread"]!!.jsonPrimitive.boolean)
+        assertEquals(0, ownerReadState["unreadCount"]!!.jsonPrimitive.content.toInt())
+
+        val memberSnapshot = json.parseToJsonElement(
+            client.get("/api/chats/$groupId/topics") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+            }.bodyAsText(),
+        ).jsonObject
+        val memberReadState = memberSnapshot["readStates"]!!.jsonArray.single().jsonObject
+        assertEquals(1, memberReadState["unreadCount"]!!.jsonPrimitive.content.toInt())
+        assertEquals("m_own_topic_1", memberReadState["firstUnreadMessageId"]!!.jsonPrimitive.content)
     }
 
     private companion object {

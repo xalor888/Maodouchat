@@ -43,7 +43,7 @@ class StoriesMigrationTest {
             assertFalse(tableExists("story_views"))
             assertFalse(tableExists("story_close_friends"))
         }
-        assertEquals(listOf(23, 24), runDatabaseMigrations())
+        assertEquals(listOf(23, 24, 25), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 23 }.apply()
@@ -53,9 +53,9 @@ class StoriesMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..24).toList(), runDatabaseMigrations())
-        assertEquals(24, expectedMigrationVersion())
-        assertEquals(24, appliedMigrationVersion())
+        assertEquals((1..25).toList(), runDatabaseMigrations())
+        assertEquals(25, expectedMigrationVersion())
+        assertEquals(25, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 

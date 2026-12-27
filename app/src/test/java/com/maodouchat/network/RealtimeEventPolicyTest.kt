@@ -123,6 +123,7 @@ class RealtimeEventPolicyTest {
 
         val frozen = setOf(
             "AdminBroadcast",
+            "ChatTopicReadChanged",
             "ChatTopicsChanged",
             "Connected",
             "DisappearingMessagesUpdated",
@@ -170,6 +171,8 @@ class RealtimeEventPolicyTest {
         //   chatId/messageId/pinnedBy/pinnedAt（见 PinnedMessageDto），不含正文；
         //   PostCommentsChanged 只带 postId，是「去重拉」信号，不含评论正文；
         //   StoriesChanged 只带 authorId，是「去重拉」信号，不含动态正文；
+        //   ChatTopicReadChanged 只带操作者本人的话题已读游标/未读计数/首条未读消息 ID，
+        //   仅推给本人多端，不含消息正文、标题或每设备信封；
         //   AdminBroadcast 的 text 是运营公告，不是用户消息；
         //   InboxAvailableV2WithPts 只带单个 per-user 的 Long 序号 pts（最新可见事件提示），不含正文。
         assertTrue(

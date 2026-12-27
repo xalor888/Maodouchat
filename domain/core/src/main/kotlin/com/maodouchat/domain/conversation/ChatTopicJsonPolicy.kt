@@ -23,9 +23,38 @@ object ChatTopicJsonPolicy {
         for ((messageId, topicId) in normalized.messageTopicIds) {
             assignmentsObject.put(messageId, topicId)
         }
+        val metaObject = JSONObject()
+        for ((messageId, meta) in normalized.messageMetaById) {
+            metaObject.put(
+                messageId,
+                JSONObject()
+                    .put("senderUserId", meta.senderUserId)
+                    .put("serverTimestampMs", meta.serverTimestampMs),
+            )
+        }
+        val readStatesObject = JSONObject()
+        for ((topicId, state) in normalized.readStates) {
+            val item = JSONObject()
+                .put("topicId", state.topicId)
+                .put("lastReadTimestampMs", state.lastReadTimestampMs)
+                .put("markedUnread", state.markedUnread)
+                .put("updatedAtMs", state.updatedAtMs)
+            if (!state.lastReadMessageId.isNullOrBlank()) {
+                item.put("lastReadMessageId", state.lastReadMessageId)
+            }
+            if (state.unreadCount != null) {
+                item.put("unreadCount", state.unreadCount)
+            }
+            if (!state.firstUnreadMessageId.isNullOrBlank()) {
+                item.put("firstUnreadMessageId", state.firstUnreadMessageId)
+            }
+            readStatesObject.put(topicId, item)
+        }
         return JSONObject()
             .put("topics", topicsArray)
             .put("messageTopicIds", assignmentsObject)
+            .put("messageMetaById", metaObject)
+            .put("readStates", readStatesObject)
             .toString()
     }
 
@@ -65,10 +94,58 @@ object ChatTopicJsonPolicy {
                 }
             }
         }
+        val metaObject = root.optJSONObject("messageMetaById")
+        val metaById = LinkedHashMap<String, ChatTopicMessageMeta>()
+        if (metaObject != null) {
+            val keys = metaObject.keys()
+            while (keys.hasNext()) {
+                val messageId = keys.next().trim()
+                val item = metaObject.optJSONObject(messageId) ?: continue
+                metaById[messageId] = ChatTopicMessageMeta(
+                    senderUserId = item.optString("senderUserId", "").trim(),
+                    serverTimestampMs = item.optLong("serverTimestampMs", 0L),
+                )
+            }
+        }
+        val readStatesObject = root.optJSONObject("readStates")
+        val readStates = LinkedHashMap<String, ChatTopicReadState>()
+        if (readStatesObject != null) {
+            val keys = readStatesObject.keys()
+            while (keys.hasNext()) {
+                val topicId = keys.next().trim()
+                val item = readStatesObject.optJSONObject(topicId) ?: continue
+                val lastReadMessageId = if (item.has("lastReadMessageId") && !item.isNull("lastReadMessageId")) {
+                    item.optString("lastReadMessageId", "").trim().takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+                val unreadCount = if (item.has("unreadCount") && !item.isNull("unreadCount")) {
+                    item.optInt("unreadCount", 0).coerceAtLeast(0)
+                } else {
+                    null
+                }
+                val firstUnreadMessageId = if (item.has("firstUnreadMessageId") && !item.isNull("firstUnreadMessageId")) {
+                    item.optString("firstUnreadMessageId", "").trim().takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+                readStates[topicId] = ChatTopicReadState(
+                    topicId = item.optString("topicId", topicId).trim().ifEmpty { topicId },
+                    lastReadMessageId = lastReadMessageId,
+                    lastReadTimestampMs = item.optLong("lastReadTimestampMs", 0L),
+                    markedUnread = item.optBoolean("markedUnread", false),
+                    unreadCount = unreadCount,
+                    firstUnreadMessageId = firstUnreadMessageId,
+                    updatedAtMs = item.optLong("updatedAtMs", 0L),
+                )
+            }
+        }
         ChatTopicPolicy.normalizeData(
             ChatTopicStoreData(
                 topics = topics,
                 messageTopicIds = assignments,
+                messageMetaById = metaById,
+                readStates = readStates,
             ),
         )
     }.getOrDefault(ChatTopicStoreData())

@@ -126,6 +126,7 @@ class WebSocketContractTest {
     private val frozenDownstreamTypes: Set<String> = setOf(
         "ADMIN_BROADCAST",              // AdminManagementRouting
         "CHAT_TOPICS_CHANGED",          // RealtimePublisher（群聊话题元数据刷新信号，不含正文与标题）
+        "CHAT_TOPIC_READ_CHANGED",      // RealtimePublisher（本人多端话题已读水位同步，不含正文或标题）
         "DISAPPEARING_MESSAGES_UPDATED", // ConversationSettingsRouting（设置变更通知）
         "ERROR",                        // Sockets
         "FRIEND_REQUEST",               // FriendRouting

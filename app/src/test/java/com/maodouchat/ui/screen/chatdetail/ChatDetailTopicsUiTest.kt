@@ -20,8 +20,11 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.conversation.ChatTopic
+import com.maodouchat.domain.conversation.ChatTopicMessageMeta
+import com.maodouchat.domain.conversation.ChatTopicReadState
 import com.maodouchat.domain.conversation.ChatTopicStoreData
 import com.maodouchat.domain.conversation.ChatTopicSummary
+import com.maodouchat.domain.conversation.ChatTopicUnreadInfo
 import com.maodouchat.domain.conversation.ChatTopicValidationError
 import com.maodouchat.network.api.ChatTopicsSnapshot
 import io.mockk.mockk
@@ -538,5 +541,188 @@ class ChatDetailTopicsUiTest {
         state.applyTopicSendFailure(403, "TOPIC_CLOSED")
         assertEquals(ChatTopicValidationError.TOPIC_CLOSED, state.actionError)
         assertEquals(ChatTopicValidationError.MUTED, state.blockedSendError(closed))
+    }
+
+    @Test
+    fun `topics sheet shows unread pill, dot, filter, mark all read, and member read action`() {
+        val markedReadIds = mutableListOf<String>()
+        val markedUnreadIds = mutableListOf<String>()
+        var markAllClicked = false
+        val unreadTopic = ChatTopic(id = "t-unread", title = "Alerts", iconEmoji = "📢", updatedAtMs = 200L)
+        val dotTopic = ChatTopic(id = "t-dot", title = "Design", iconEmoji = "💡", updatedAtMs = 150L)
+        val readTopic = ChatTopic(id = "t-read", title = "Notes", iconEmoji = "📋", updatedAtMs = 100L)
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicsSheet(
+                    summaries = listOf(
+                        ChatTopicSummary(unreadTopic, messageCount = 3, latestMessagePreview = "New alert", unreadCount = 3),
+                        ChatTopicSummary(dotTopic, messageCount = 1, latestMessagePreview = "Check mock", isMarkedUnread = true),
+                        ChatTopicSummary(readTopic, messageCount = 2, latestMessagePreview = "All caught up"),
+                    ),
+                    onDismiss = {},
+                    onOpenTopic = {},
+                    onCreateTopic = {},
+                    onEditTopic = {},
+                    onTogglePin = {},
+                    onToggleClosed = {},
+                    onDeleteTopic = {},
+                    isSyncedGroup = true,
+                    canManageTopics = false,
+                    onMarkTopicRead = { markedReadIds += it },
+                    onMarkTopicUnread = { markedUnreadIds += it },
+                    onMarkAllRead = { markAllClicked = true },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("3").assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_unread_dot_cd)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topics_mark_all_read)).performClick()
+        assertTrue(markAllClicked)
+
+        compose.onNodeWithText("${context.getString(R.string.chat_topics_filter_unread)} 2").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Alerts").assertExists()
+        compose.onNodeWithText("Design").assertExists()
+        compose.onAllNodesWithText("Notes").assertCountEquals(0)
+
+        compose.onAllNodesWithContentDescription(context.getString(R.string.chat_more))[0].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_mark_read)).performClick()
+        assertEquals(listOf("t-unread"), markedReadIds)
+    }
+
+    @Test
+    fun `topic view renders anchored unread divider, auto-reads confirmed message, and supports mark unread`() {
+        val readCalls = mutableListOf<Triple<String?, Long, Boolean>>()
+        var markUnreadCalls = 0
+        val topic = ChatTopic(id = "t1", title = "Release", iconEmoji = "📢")
+        val m1 = Message(id = "m1", chatId = "g1", senderId = "u2", content = "Old", timestamp = 100L, status = MessageStatus.SENT)
+        val m2 = Message(id = "m2", chatId = "g1", senderId = "u2", content = "Fresh", timestamp = 200L, status = MessageStatus.SENT)
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailTopicView(
+                    topic = topic,
+                    messages = listOf(m1, m2),
+                    directAssignedMessageIds = setOf("m1", "m2"),
+                    currentUserId = "u1",
+                    resolveSenderName = { "Bob" },
+                    onClose = {},
+                    onEditTopic = {},
+                    onJumpToMessage = {},
+                    onUnassignMessage = {},
+                    entryUnreadInfo = ChatTopicUnreadInfo(unreadCount = 1, firstUnreadMessageId = "m2"),
+                    liveUnreadCount = 1,
+                    isMarkedUnread = false,
+                    onMarkRead = { messageId, timestampMs, clearSuppress ->
+                        readCalls += Triple(messageId, timestampMs, clearSuppress)
+                    },
+                    onMarkUnread = { markUnreadCalls++ },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(
+            context.resources.getQuantityString(R.plurals.chat_topic_unread_divider, 1, 1),
+        ).assertExists()
+        assertTrue(readCalls.any { it.first == "m2" && it.second == 200L && !it.third })
+        assertEquals(0, markUnreadCalls)
+    }
+
+    @Test
+    fun `topic state protects in-flight read state against stale snapshot and applies WS read sync`() = runTest {
+        val topic = ChatTopic(id = "t1", title = "General", updatedAtMs = 100L)
+        val initialSnapshot = ChatTopicsSnapshot(
+            data = ChatTopicStoreData(
+                topics = listOf(topic),
+                messageTopicIds = mapOf("m1" to "t1", "m2" to "t1"),
+                messageMetaById = mapOf(
+                    "m1" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 100L),
+                    "m2" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 200L),
+                ),
+                readStates = mapOf(
+                    "t1" to ChatTopicReadState(
+                        topicId = "t1",
+                        lastReadMessageId = "m1",
+                        lastReadTimestampMs = 100L,
+                        unreadCount = 1,
+                        firstUnreadMessageId = "m2",
+                        updatedAtMs = 100L,
+                    ),
+                ),
+            ),
+            canManageTopics = false,
+            canAssignOwnMessages = true,
+            serverTimeMs = 200L,
+        )
+        val gateway = object : ChatTopicSyncGateway {
+            override suspend fun getTopics(): Result<ChatTopicsSnapshot> = Result.success(initialSnapshot)
+            override suspend fun createTopic(title: String, iconEmoji: String): Result<ChatTopic> = error("unused")
+            override suspend fun updateTopic(
+                topicId: String,
+                title: String?,
+                iconEmoji: String?,
+                isPinned: Boolean?,
+                isClosed: Boolean?,
+            ): Result<ChatTopic> = error("unused")
+            override suspend fun deleteTopic(topicId: String): Result<Boolean> = error("unused")
+            override suspend fun assignMessage(messageId: String, topicId: String?): Result<Long> = error("unused")
+            override suspend fun updateTopicReadState(
+                topicId: String,
+                lastReadMessageId: String?,
+                markedUnread: Boolean,
+            ): Result<ChatTopicReadState> = Result.success(
+                ChatTopicReadState(
+                    topicId = topicId,
+                    lastReadMessageId = lastReadMessageId ?: "m2",
+                    lastReadTimestampMs = 200L,
+                    markedUnread = markedUnread,
+                    unreadCount = 0,
+                    firstUnreadMessageId = null,
+                    updatedAtMs = if (markedUnread) 300L else 250L,
+                ),
+            )
+        }
+        val state = ChatDetailTopicState(
+            isSyncedGroup = true,
+            syncGateway = gateway,
+            scope = this,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+            myMemberRoleProvider = { "MEMBER" },
+        )
+        state.applySyncedSnapshot(initialSnapshot, state.mutationVersion, "u1")
+        val preMutationReadVersions = state.snapshotReadVersions()
+        state.openTopic("t1")
+        assertEquals(1, state.entryUnreadFor("t1")?.unreadCount)
+
+        state.markTopicRead("t1", lastReadMessageId = "m2", lastReadTimestampMs = 200L)
+        testScheduler.advanceUntilIdle()
+        assertEquals("m2", state.data.readStates["t1"]?.lastReadMessageId)
+        assertEquals(0, state.data.readStates["t1"]?.unreadCount)
+
+        state.applySyncedSnapshot(initialSnapshot, state.mutationVersion, "u1", preMutationReadVersions)
+        assertEquals("m2", state.data.readStates["t1"]?.lastReadMessageId)
+        assertEquals(0, state.data.readStates["t1"]?.unreadCount)
+
+        state.markTopicUnread("t1", closeIfActive = true)
+        testScheduler.advanceUntilIdle()
+        assertNull(state.activeTopicId)
+        assertTrue(state.data.readStates["t1"]?.markedUnread == true)
+        assertEquals("t1", state.suppressAutoReadTopicId)
+
+        state.applySyncedReadState(
+            ChatTopicReadState(
+                topicId = "t1",
+                lastReadMessageId = "m2",
+                lastReadTimestampMs = 200L,
+                markedUnread = false,
+                unreadCount = 0,
+                firstUnreadMessageId = null,
+                updatedAtMs = 400L,
+            ),
+            expectedUserId = "u1",
+        )
+        assertFalse(state.data.readStates["t1"]?.markedUnread == true)
     }
 }

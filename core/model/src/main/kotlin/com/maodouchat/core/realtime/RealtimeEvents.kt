@@ -68,6 +68,18 @@ sealed class RealtimeDomainEvent {
         val chatId: String,
     ) : RealtimeDomainEvent()
 
+    /** 当前账号其他设备上的群聊话题已读/未读状态变更（仅推送给本人多端，不含正文或话题标题）。 */
+    data class GroupTopicReadChanged(
+        val chatId: String,
+        val topicId: String,
+        val lastReadMessageId: String? = null,
+        val lastReadTimestampMs: Long = 0L,
+        val markedUnread: Boolean = false,
+        val unreadCount: Int = 0,
+        val firstUnreadMessageId: String? = null,
+        val updatedAtMs: Long = 0L,
+    ) : RealtimeDomainEvent()
+
     /** 群邀请变更事件。 */
     data class GroupInvite(
         val action: String,

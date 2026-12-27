@@ -243,6 +243,13 @@ class MessageAdmissionPolicy(
                     assignedAt = now,
                     previousTopicUpdatedAt = targetTopic.updatedAt,
                 )
+                chatTopics.advanceReadStateForOwnMessageInTx(
+                    chatId = command.conversationId,
+                    topicId = requestedTopicId,
+                    senderUserId = command.senderUserId,
+                    messageId = command.id,
+                    serverTimestampMs = now,
+                )
             }
             SendMessageV2Result(
                 messageId = command.id,

@@ -30,6 +30,7 @@ class WebSocketEventBridgeTest {
         override val groupRevisionEvents: Flow<RealtimeDomainEvent.GroupRevision> = emptyFlow()
         override val groupPlayEvents: Flow<RealtimeDomainEvent.GroupPlay> = emptyFlow()
         override val groupTopicsEvents: Flow<RealtimeDomainEvent.GroupTopicsChanged> = emptyFlow()
+        override val groupTopicReadEvents: Flow<RealtimeDomainEvent.GroupTopicReadChanged> = emptyFlow()
         override val groupInviteEvents: Flow<RealtimeDomainEvent.GroupInvite> = emptyFlow()
         override val adminNoticeEvents: Flow<RealtimeDomainEvent.AdminNotice> = emptyFlow()
         override val socialEvents: Flow<RealtimeDomainEvent.SocialUpdate> = emptyFlow()
@@ -177,6 +178,39 @@ class WebSocketEventBridgeTest {
         runCurrent()
         assertEquals(
             RealtimeDomainEvent.GroupTopicsChanged("chat-42"),
+            dispatcher.dispatched.single(),
+        )
+    }
+
+    @Test
+    fun `ChatTopicReadChanged bridges to GroupTopicReadChanged`() = runTest {
+        val (dispatcher, events, bridge) = harness()
+        bridge.start(events, backgroundScope)
+        runCurrent()
+        events.emit(
+            WebSocketEvent.ChatTopicReadChanged(
+                chatId = "chat-42",
+                topicId = "topic-9",
+                lastReadMessageId = "m-5",
+                lastReadTimestampMs = 500L,
+                markedUnread = false,
+                unreadCount = 1,
+                firstUnreadMessageId = "m-6",
+                updatedAtMs = 600L,
+            ),
+        )
+        runCurrent()
+        assertEquals(
+            RealtimeDomainEvent.GroupTopicReadChanged(
+                chatId = "chat-42",
+                topicId = "topic-9",
+                lastReadMessageId = "m-5",
+                lastReadTimestampMs = 500L,
+                markedUnread = false,
+                unreadCount = 1,
+                firstUnreadMessageId = "m-6",
+                updatedAtMs = 600L,
+            ),
             dispatcher.dispatched.single(),
         )
     }

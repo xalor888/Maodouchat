@@ -139,7 +139,7 @@ internal fun ChatDetailLowerDialogHost(
             onMessageForComments = { messageActions.messageForComments = it },
             currentTopic = messageTopic,
             onViewInTopic = if (topicState != null && messageTopic != null) {
-                { topicState.openTopic(messageTopic.id) }
+                { topicState.openTopic(messageTopic.id, state.messages) }
             } else {
                 null
             },
@@ -157,19 +157,31 @@ internal fun ChatDetailLowerDialogHost(
             forwardPreviewText(type)?.let { resources.getString(chatMessagePreviewTextResId(it)) }
                 ?: encryptedLabel
         }
-        val summaries = remember(topicState.data, state.messages, encryptedLabel) {
-            ChatTopicPolicy.summarizeTopics(topicState.data, state.messages) { msg ->
-                MessagePreviewText.replyOrQuote(
-                    message = msg,
-                    mediaLabel = mediaLabel,
-                    encryptedPlaceholder = encryptedLabel,
-                )
-            }
+        val summaries = remember(
+            topicState.data,
+            state.messages,
+            encryptedLabel,
+            state.currentUserId,
+            topicState.isSyncedGroup,
+        ) {
+            ChatTopicPolicy.summarizeTopics(
+                data = topicState.data,
+                messages = state.messages,
+                previewOf = { msg ->
+                    MessagePreviewText.replyOrQuote(
+                        message = msg,
+                        mediaLabel = mediaLabel,
+                        encryptedPlaceholder = encryptedLabel,
+                    )
+                },
+                currentUserId = state.currentUserId,
+                isSyncedGroup = topicState.isSyncedGroup,
+            )
         }
         ChatTopicsSheet(
             summaries = summaries,
             onDismiss = { topicState.dismissTopicsSheet() },
-            onOpenTopic = { topicId -> topicState.openTopic(topicId) },
+            onOpenTopic = { topicId -> topicState.openTopic(topicId, state.messages) },
             onCreateTopic = { topicState.openCreateTopic() },
             onEditTopic = { topic -> topicState.openEditTopic(topic) },
             onTogglePin = { topicId -> topicState.togglePinned(topicId) },
@@ -180,6 +192,22 @@ internal fun ChatDetailLowerDialogHost(
             isBusy = topicState.isMutating,
             error = topicState.actionError,
             onClearError = { topicState.clearActionError() },
+            onMarkTopicRead = { topicId ->
+                topicState.markTopicRead(
+                    topicId = topicId,
+                    messages = state.messages,
+                    clearSuppress = true,
+                )
+            },
+            onMarkTopicUnread = { topicId ->
+                topicState.markTopicUnread(
+                    topicId = topicId,
+                    messages = state.messages,
+                )
+            },
+            onMarkAllRead = {
+                topicState.markAllTopicsRead(messages = state.messages)
+            },
         )
     }
 

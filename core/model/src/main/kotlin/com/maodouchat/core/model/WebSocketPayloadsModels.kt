@@ -104,6 +104,18 @@ data class IncomingStoriesChanged(val authorId: String)
 data class IncomingChatTopicsChanged(val chatId: String)
 
 @Serializable
+data class IncomingChatTopicReadChanged(
+    val chatId: String,
+    val topicId: String,
+    val lastReadMessageId: String? = null,
+    val lastReadTimestampMs: Long = 0L,
+    val markedUnread: Boolean = false,
+    val unreadCount: Int = 0,
+    val firstUnreadMessageId: String? = null,
+    val updatedAtMs: Long = 0L,
+)
+
+@Serializable
 data class IncomingPinnedMessagesUpdated(
     val chatId: String,
     val actorId: String = "",

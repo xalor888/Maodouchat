@@ -231,6 +231,7 @@ private class CountingTypingDispatcher : RealtimeEventDispatcher {
     override val groupRevisionEvents: Flow<RealtimeDomainEvent.GroupRevision> = emptyFlow()
     override val groupPlayEvents: Flow<RealtimeDomainEvent.GroupPlay> = emptyFlow()
     override val groupTopicsEvents: Flow<RealtimeDomainEvent.GroupTopicsChanged> = emptyFlow()
+    override val groupTopicReadEvents: Flow<RealtimeDomainEvent.GroupTopicReadChanged> = emptyFlow()
     override val groupInviteEvents: Flow<RealtimeDomainEvent.GroupInvite> = emptyFlow()
     override val adminNoticeEvents: Flow<RealtimeDomainEvent.AdminNotice> = emptyFlow()
     override val socialEvents: Flow<RealtimeDomainEvent.SocialUpdate> = emptyFlow()

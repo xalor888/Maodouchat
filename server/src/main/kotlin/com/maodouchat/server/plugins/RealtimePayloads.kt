@@ -45,6 +45,18 @@ internal data class StoriesChangedPayload(val authorId: String)
 internal data class ChatTopicsChangedPayload(val chatId: String)
 
 @kotlinx.serialization.Serializable
+internal data class ChatTopicReadChangedPayload(
+    val chatId: String,
+    val topicId: String,
+    val lastReadMessageId: String? = null,
+    val lastReadTimestampMs: Long,
+    val markedUnread: Boolean,
+    val unreadCount: Int,
+    val firstUnreadMessageId: String? = null,
+    val updatedAtMs: Long,
+)
+
+@kotlinx.serialization.Serializable
 internal data class UserStatusPayload(
     val userId: String,
     val isOnline: Boolean,

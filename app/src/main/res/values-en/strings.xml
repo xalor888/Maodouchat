@@ -3644,6 +3644,21 @@
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
     </plurals>
+    <plurals name="chat_topic_unread_divider">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
+    <string name="chat_topic_unread_dot_cd">Unread topic</string>
+    <string name="chat_topic_mark_read">Mark as read</string>
+    <string name="chat_topic_mark_unread">Mark as unread</string>
+    <string name="chat_topics_mark_all_read">Mark all read</string>
+    <string name="chat_topics_filter_all">All</string>
+    <string name="chat_topics_filter_unread">Unread</string>
+    <string name="chat_topics_filter_unread_empty">No unread topics</string>
+    <string name="chat_topics_show_all">Show all</string>
+    <string name="chat_topic_jump_to_latest">Jump to latest</string>
+    <string name="chat_topic_no_messages">No messages yet</string>
+    <string name="chat_topic_marked_unread_label">Marked unread</string>
     <string name="story_my_story">My Story</string>
     <string name="story_add_cd">Add story</string>
     <string name="story_open_cd">View %1$s\'s story</string>

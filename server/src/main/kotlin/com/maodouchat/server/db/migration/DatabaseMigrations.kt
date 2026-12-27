@@ -591,5 +591,34 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 25
+            override val description = "Add chat_topic_read_states table for per-user topic read cursors and cross-device unread sync"
+
+            override fun apply() {
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_topic_read_states (
+                        chat_id VARCHAR(50) NOT NULL,
+                        topic_id VARCHAR(64) NOT NULL,
+                        user_id VARCHAR(50) NOT NULL,
+                        last_read_message_id VARCHAR(100) NULL,
+                        last_read_timestamp BIGINT NOT NULL DEFAULT 0,
+                        marked_unread BOOLEAN NOT NULL DEFAULT FALSE,
+                        updated_at BIGINT NOT NULL DEFAULT 0,
+                        CONSTRAINT pk_chat_topic_read_states PRIMARY KEY (chat_id, topic_id, user_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_chat_topic_read_states_user_chat " +
+                        "ON chat_topic_read_states (user_id, chat_id)"
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_chat_topic_read_states_chat_topic " +
+                        "ON chat_topic_read_states (chat_id, topic_id)"
+                )
+            }
+        },
     )
 }

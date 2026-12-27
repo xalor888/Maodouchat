@@ -123,6 +123,25 @@ internal suspend fun broadcastChatTopicsChanged(
     targets.forEach { LocalRealtimeBus.publish(it, message) }
 }
 
+/** 仅向该用户自己的在线多端推送话题已读水位变化；绝不向其他群成员泄露。 */
+internal suspend fun broadcastChatTopicReadChanged(
+    recipientUserId: String,
+    payload: ChatTopicReadChangedPayload,
+) {
+    if (recipientUserId.isBlank() || payload.chatId.isBlank() || payload.topicId.isBlank()) return
+    if (!chatTopicReadBroadcastLimiter.acquire(recipientUserId, maxPerMinute = 240)) return
+    if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
+    if (recipientUserId !in ConnectionRegistry.onlineUserIds()) return
+    val message = wsJson.encodeToString(
+        WsMessage.serializer(),
+        WsMessage(
+            "CHAT_TOPIC_READ_CHANGED",
+            wsJson.encodeToString(ChatTopicReadChangedPayload.serializer(), payload),
+        ),
+    )
+    LocalRealtimeBus.publish(recipientUserId, message)
+}
+
 /**
  * 评论增删改后向可见范围内的在线客户端广播轻量刷新信号（payload 仅 postId，不含评论正文）。
  * 作者主页与详情页据此重新拉取评论数/评论列表，避免外部删除后页面长期显示旧计数。

@@ -1,16 +1,21 @@
 package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.AssignMessageTopicRequest
+import com.maodouchat.server.model.ChatTopicReadStateResponse
+import com.maodouchat.server.model.ChatTopicsReadAllResponse
 import com.maodouchat.server.model.CreateChatTopicRequest
 import com.maodouchat.server.model.DeleteChatTopicResponse
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.model.MessageTopicAssignmentResponse
 import com.maodouchat.server.model.UpdateChatTopicRequest
+import com.maodouchat.server.model.UpdateTopicReadStateRequest
 import com.maodouchat.server.repository.ChatTopicAssignResult
 import com.maodouchat.server.repository.ChatTopicDeleteResult
 import com.maodouchat.server.repository.ChatTopicError
 import com.maodouchat.server.repository.ChatTopicListResult
 import com.maodouchat.server.repository.ChatTopicMutateResult
+import com.maodouchat.server.repository.ChatTopicReadAllResult
+import com.maodouchat.server.repository.ChatTopicReadStateResult
 import com.maodouchat.server.repository.ChatTopicRepository
 import com.maodouchat.server.repository.UserRepository
 import io.ktor.http.HttpStatusCode
@@ -28,12 +33,14 @@ private const val TOPIC_CREATE_LIMIT_PER_MIN = 30
 private const val TOPIC_UPDATE_LIMIT_PER_MIN = 60
 private const val TOPIC_DELETE_LIMIT_PER_MIN = 30
 private const val TOPIC_ASSIGN_LIMIT_PER_MIN = 120
+private const val TOPIC_READ_LIMIT_PER_MIN = 240
 
 internal fun Route.configureChatTopicRoutes(
     userRepo: UserRepository,
     chatTopicRepo: ChatTopicRepository,
     writeRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     assignRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    readRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
         get("/api/chats/{chatId}/topics") {
@@ -175,6 +182,93 @@ internal fun Route.configureChatTopicRoutes(
                     )
                 }
                 is ChatTopicAssignResult.Failed -> call.respondChatTopicError(result.error)
+            }
+        }
+
+        put("/api/chats/{chatId}/topics/{topicId}/read") {
+            if (call.rejectIfMaintenance()) return@put
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@put
+            if (!readRateLimiter.acquire("topic-read:$userId", maxPerMinute = TOPIC_READ_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@put
+            }
+            val chatId = call.requirePathParamOr400("chatId", "缺少会话 ID") ?: return@put
+            val topicId = call.requirePathParamOr400("topicId", "缺少话题 ID") ?: return@put
+            val req = call.receiveJsonOr400<UpdateTopicReadStateRequest>(message = "已读状态参数无效") ?: return@put
+            when (
+                val result = chatTopicRepo.updateTopicReadState(
+                    chatId = chatId,
+                    topicId = topicId,
+                    actorId = userId,
+                    lastReadMessageId = req.lastReadMessageId,
+                    markedUnread = req.markedUnread,
+                )
+            ) {
+                is ChatTopicReadStateResult.Updated -> {
+                    if (result.changed) {
+                        val state = result.readState
+                        broadcastChatTopicReadChanged(
+                            recipientUserId = userId,
+                            payload = ChatTopicReadChangedPayload(
+                                chatId = result.chatId,
+                                topicId = state.topicId,
+                                lastReadMessageId = state.lastReadMessageId,
+                                lastReadTimestampMs = state.lastReadTimestampMs,
+                                markedUnread = state.markedUnread,
+                                unreadCount = state.unreadCount,
+                                firstUnreadMessageId = state.firstUnreadMessageId,
+                                updatedAtMs = state.updatedAtMs,
+                            ),
+                        )
+                    }
+                    call.respond(
+                        ChatTopicReadStateResponse(
+                            ok = true,
+                            chatId = result.chatId,
+                            readState = result.readState,
+                            changed = result.changed,
+                        ),
+                    )
+                }
+                is ChatTopicReadStateResult.Failed -> call.respondChatTopicError(result.error)
+            }
+        }
+
+        post("/api/chats/{chatId}/topics/read") {
+            if (call.rejectIfMaintenance()) return@post
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@post
+            if (!readRateLimiter.acquire("topic-read-all:$userId", maxPerMinute = TOPIC_READ_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@post
+            }
+            val chatId = call.requirePathParamOr400("chatId", "缺少会话 ID") ?: return@post
+            when (val result = chatTopicRepo.markAllTopicsRead(chatId = chatId, actorId = userId)) {
+                is ChatTopicReadAllResult.Updated -> {
+                    if (result.changedCount > 0) {
+                        broadcastChatTopicsChanged(
+                            chatId = result.chatId,
+                            recipientUserIds = listOf(userId),
+                            actorId = userId,
+                        )
+                    }
+                    call.respond(
+                        ChatTopicsReadAllResponse(
+                            ok = true,
+                            chatId = result.chatId,
+                            readStates = result.readStates,
+                            changedCount = result.changedCount,
+                        ),
+                    )
+                }
+                is ChatTopicReadAllResult.Failed -> call.respondChatTopicError(result.error)
             }
         }
     }

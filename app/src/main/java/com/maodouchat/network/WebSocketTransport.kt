@@ -512,6 +512,23 @@ internal object WebSocketTransport : RealtimeTransport {
                 runCatching { json.decodeFromString<IncomingChatTopicsChanged>(wsMsg.payload) }
                     .onSuccess { postEvent(WebSocketEvent.ChatTopicsChanged(it.chatId)) }
                     .onFailure { emitError(WebSocketErrorKind.CHAT_TOPICS_CHANGED_PARSE, it) }
+            "CHAT_TOPIC_READ_CHANGED" ->
+                runCatching { json.decodeFromString<IncomingChatTopicReadChanged>(wsMsg.payload) }
+                    .onSuccess {
+                        postEvent(
+                            WebSocketEvent.ChatTopicReadChanged(
+                                chatId = it.chatId,
+                                topicId = it.topicId,
+                                lastReadMessageId = it.lastReadMessageId,
+                                lastReadTimestampMs = it.lastReadTimestampMs,
+                                markedUnread = it.markedUnread,
+                                unreadCount = it.unreadCount,
+                                firstUnreadMessageId = it.firstUnreadMessageId,
+                                updatedAtMs = it.updatedAtMs,
+                            ),
+                        )
+                    }
+                    .onFailure { emitError(WebSocketErrorKind.CHAT_TOPIC_READ_CHANGED_PARSE, it) }
             "PINNED_MESSAGES_UPDATED" -> {
                 try {
                     val data = json.decodeFromString<IncomingPinnedMessagesUpdated>(wsMsg.payload)

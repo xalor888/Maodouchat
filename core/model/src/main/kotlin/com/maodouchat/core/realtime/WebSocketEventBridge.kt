@@ -142,6 +142,20 @@ class WebSocketEventBridge(
                             RealtimeDomainEvent.GroupTopicsChanged(chatId = wsEvent.chatId)
                         )
                     }
+                    is WebSocketEvent.ChatTopicReadChanged -> {
+                        dispatcher.dispatch(
+                            RealtimeDomainEvent.GroupTopicReadChanged(
+                                chatId = wsEvent.chatId,
+                                topicId = wsEvent.topicId,
+                                lastReadMessageId = wsEvent.lastReadMessageId,
+                                lastReadTimestampMs = wsEvent.lastReadTimestampMs,
+                                markedUnread = wsEvent.markedUnread,
+                                unreadCount = wsEvent.unreadCount,
+                                firstUnreadMessageId = wsEvent.firstUnreadMessageId,
+                                updatedAtMs = wsEvent.updatedAtMs,
+                            )
+                        )
+                    }
                     is WebSocketEvent.Connected -> {
                         if (wsEvent.success) {
                             dispatcher.updateConnectionState(RealtimeConnectionState.CONNECTED)
