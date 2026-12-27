@@ -11,14 +11,36 @@ internal fun Route.configureBotPresentationCardsRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotPresentationCardsSimpleRoutes(
+    configureBotJsonActionTableRoutes(
+        specs = BOT_JSON_ACTION_TABLE.filter { it.path == "/api/bot/echo" },
+        botSendRateLimiter = botRateLimiter,
+    )
+    configureBotSimpleSendTableRoutes(
+        specs = BOT_SIMPLE_SEND_TABLE,
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
         botRateLimiter = botRateLimiter,
         json = json,
     )
-    configureBotPresentationCardsRichRoutes(
+    configureBotCardsSendTableRoutes(
+        specs = BOT_CARDS_SEND_TABLE.filter { it.kind in BOT_CARDS_QUOTE_SEND_KINDS },
+        userRepository = userRepository,
+        participantRepository = participantRepository,
+        serviceMessageRepository = serviceMessageRepository,
+        botRateLimiter = botRateLimiter,
+        json = json,
+    )
+    configureBotCardsSendTableRoutes(
+        specs = BOT_CARDS_SEND_TABLE.filter { it.kind in BOT_CARDS_DATA_SEND_KINDS },
+        userRepository = userRepository,
+        participantRepository = participantRepository,
+        serviceMessageRepository = serviceMessageRepository,
+        botRateLimiter = botRateLimiter,
+        json = json,
+    )
+    configureBotCardsSendTableRoutes(
+        specs = BOT_CARDS_SEND_TABLE.filter { it.kind in BOT_CARDS_FLOW_SEND_KINDS },
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,

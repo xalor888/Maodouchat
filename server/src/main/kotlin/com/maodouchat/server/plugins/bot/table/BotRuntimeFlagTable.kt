@@ -84,12 +84,6 @@ import com.maodouchat.server.service.isVideoCallEnabled
 import com.maodouchat.server.service.isVideoSendEnabled
 import com.maodouchat.server.service.isViewOnceEnabled
 import com.maodouchat.server.service.isVoiceCallEnabled
-import io.ktor.server.routing.Route
-
-/** Runtime-flag projections backed by the unified declarative bot route table. */
-internal fun Route.configureBotRuntimeFlagProjectionRoutes(botRateLimiter: BoundedRateLimiter) {
-    configureBotRouteTable(BOT_RUNTIME_FLAG_PROJECTION_ROUTES, botRateLimiter)
-}
 
 internal val BOT_CORE_FLAGS = listOf(
     "chatArchiveEnabled", "nearbyEnabled", "chatPinEnabled", "markedUnreadEnabled",

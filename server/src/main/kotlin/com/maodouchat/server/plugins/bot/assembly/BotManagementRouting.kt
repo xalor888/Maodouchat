@@ -16,14 +16,12 @@ internal fun Route.configureBotManagementRoutes(
     botTokenRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotManagementLifecycleRoutes(
+    configureBotManagementTableRoutes(
+        specs = BOT_MANAGEMENT_TABLE,
         userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         botCreateRateLimiter = botCreateRateLimiter,
-        json = json,
-    )
-    configureBotManagementSettingsRoutes(
-        userRepo = userRepo,
         botTokenRateLimiter = botTokenRateLimiter,
+        json = json,
     )
 }

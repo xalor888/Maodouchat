@@ -300,14 +300,16 @@ class BotActionTableTest {
             "BotActionTable.kt must exist under plugins/bot/table/",
         )
 
-        val chatActionWrite = File(root, "bot/routes/BotChatActionWriteRoutes.kt").readText()
-        val mediaProfile = File(root, "bot/routes/BotMediaProfileRoutes.kt").readText()
-        assertTrue("configureBotActionTableRoutes(" in chatActionWrite)
-        assertTrue("it.command == \"sendChatAction\"" in chatActionWrite)
-        assertTrue("configureBotActionTableRoutes(" in mediaProfile)
-        assertTrue("it.command == \"logEvent\"" in mediaProfile)
-        assertTrue("it.command == \"deleteUpdates\"" in mediaProfile)
-        assertFalse("configureBotChatActionSendRoutes" in chatActionWrite)
-        assertFalse("configureBotMediaBehaviorRoutes" in mediaProfile)
+        val chatActionRouting = File(root, "bot/assembly/BotChatActionRouting.kt").readText()
+        val coreRouting = File(root, "bot/assembly/BotCoreRouting.kt").readText()
+        assertFalse(File(root, "bot/routes/BotChatActionWriteRoutes.kt").exists())
+        assertFalse(File(root, "bot/routes/BotMediaProfileRoutes.kt").exists())
+        assertTrue("configureBotActionTableRoutes(" in chatActionRouting)
+        assertTrue("it.command == \"sendChatAction\"" in chatActionRouting)
+        assertTrue("configureBotActionTableRoutes(" in coreRouting)
+        assertTrue("it.command == \"logEvent\"" in coreRouting)
+        assertTrue("it.command == \"deleteUpdates\"" in coreRouting)
+        assertFalse("configureBotChatActionSendRoutes" in chatActionRouting)
+        assertFalse("configureBotMediaBehaviorRoutes" in coreRouting)
     }
 }

@@ -16,14 +16,17 @@ internal fun Route.configureBotMemberPromotionRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotMemberRestrictRoutes(
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
-        groupInvitationService = groupInvitationService,
+    configureBotMemberModerationTableRoutes(
+        specs = BOT_MEMBER_MODERATION_TABLE.filter {
+            it.command == "restrictChatMember" || it.command == "unbanChatMember"
+        },
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
+        groupMembershipService = groupMembershipService,
+        groupModerationRepo = groupModerationRepo,
+        groupInvitationService = groupInvitationService,
     )
     configureBotMemberRoleTableRoutes(
         specs = BOT_MEMBER_ROLE_TABLE,

@@ -151,40 +151,48 @@ internal fun Route.configureBotCoreRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotMediaSendRoutes(
+    configureBotMediaSendTableRoutes(
+        specs = BOT_MEDIA_SEND_TABLE,
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotMediaGroupRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
+    configureBotEntityReadTableRoutes(
+        specs = BOT_ENTITY_READ_TABLE.filter { it.path == "/api/bot/getFile" },
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
-        json = json,
-        messagingV2Repository = messagingV2Repository,
+        serviceMessageRepo = serviceMessageRepo,
     )
 
-    configureBotMediaProfileRoutes(
-        userRepo = userRepo,
-        serviceMessageRepo = serviceMessageRepo,
-        groupMembershipService = groupMembershipService,
-        groupModerationRepo = groupModerationRepo,
+    configureBotInviteLinkTableRoutes(
+        specs = BOT_INVITE_LINK_TABLE.filter { it.command == "getInviteLink" },
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        conversationQueryRepo = conversationQueryRepo,
+    )
+
+    configureBotMemberModerationTableRoutes(
+        specs = BOT_MEMBER_MODERATION_TABLE.filter { it.command == "setChatPermissions" },
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
-        messagingV2Repository = messagingV2Repository,
+        groupModerationRepo = groupModerationRepo,
+    )
+
+    configureBotReadProbeTableRoutes(
+        specs = BOT_MEDIA_PROFILE_READ_PROBE_ROUTES,
+        botRateLimiter = botSendRateLimiter,
+    )
+
+    configureBotActionTableRoutes(
+        specs = BOT_ACTION_TABLE.filter { it.command == "logEvent" || it.command == "deleteUpdates" },
+        botSendRateLimiter = botSendRateLimiter,
+        conversationParticipantRepo = conversationParticipantRepo,
     )
 
     configureBotMessagingVariantsRoutes(

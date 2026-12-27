@@ -11,8 +11,12 @@ internal fun Route.configureBotPresentationStatusRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotPresentationStatusQueryRoutes(botRateLimiter = botRateLimiter)
-    configureBotPresentationStatusPushRoutes(
+    configureBotReadProbeTableRoutes(
+        specs = BOT_STATUS_META_READ_PROBE_ROUTES,
+        botRateLimiter = botRateLimiter,
+    )
+    configureBotWidgetsStatusSendTableRoutes(
+        specs = BOT_WIDGETS_STATUS_SEND_TABLE.filter { it.kind in BOT_STATUS_PUSH_SEND_KINDS },
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,

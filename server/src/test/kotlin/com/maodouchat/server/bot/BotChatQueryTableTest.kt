@@ -228,10 +228,15 @@ class BotChatQueryTableTest {
         )
         val wiredCommands = mutableListOf<String>()
         val commandPattern = Regex("""it\.command == "([^"]+)"""")
+        // 只看 configureBotChatQueryTableRoutes(...) 调用块内的过滤条件：同文件里还装配了
+        // BOT_ACTION_TABLE / BOT_MEMBER_MODERATION_TABLE（sendChatAction / restrictChatMember 等），
+        // 它们不属于 BOT_CHAT_QUERY_TABLE 的覆盖集合。
+        val queryCallPattern = Regex("""configureBotChatQueryTableRoutes\s*\((.*?)\)""", RegexOption.DOT_MATCHES_ALL)
         assemblyFiles.forEach { rel ->
             val text = File(root, rel).readText()
-            assertTrue("configureBotChatQueryTableRoutes(" in text, "$rel must call configureBotChatQueryTableRoutes")
-            commandPattern.findAll(text).forEach { m -> wiredCommands += m.groupValues[1] }
+            val callBlock = queryCallPattern.find(text)?.groupValues?.get(1)
+            assertNotNull(callBlock, "$rel must call configureBotChatQueryTableRoutes")
+            commandPattern.findAll(callBlock).forEach { m -> wiredCommands += m.groupValues[1] }
         }
         assertEquals(wiredCommands.size, wiredCommands.toSet().size, "duplicate command wiring across assemblies: $wiredCommands")
         assertEquals(

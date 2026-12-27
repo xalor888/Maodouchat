@@ -15,5 +15,13 @@ internal fun Route.configureBotMessageForwardingRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotMessageForwardRoutes(userRepo, serviceMessageRepo, conversationParticipantRepo, botSendRateLimiter, json, messagingV2Repository)
+    configureBotForwardCopyTableRoutes(
+        specs = BOT_FORWARD_COPY_TABLE,
+        userRepo = userRepo,
+        serviceMessageRepo = serviceMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        json = json,
+        messagingV2Repository = messagingV2Repository,
+    )
 }

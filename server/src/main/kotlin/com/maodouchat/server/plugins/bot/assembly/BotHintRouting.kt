@@ -14,7 +14,8 @@ internal fun Route.configureBotHintRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotHintSpecRoutes(
+    configureBotHintSpecTableRoutes(
+        specs = BOT_HINT_SPEC_TABLE,
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,

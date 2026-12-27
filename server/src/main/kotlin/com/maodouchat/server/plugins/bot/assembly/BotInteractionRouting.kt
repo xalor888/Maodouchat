@@ -24,12 +24,17 @@ internal fun Route.configureBotInteractionRoutes(
         conversationParticipantRepo = conversationParticipantRepo,
     )
 
-    configureBotInteractionDeliveryRoutes(
+    configureBotUserInteractionTableRoutes(
+        specs = BOT_USER_INTERACTION_TABLE,
         userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
-        commandService = commandService,
-        conversationQueryRepo = conversationQueryRepo,
         botCreateRateLimiter = botCreateRateLimiter,
+    )
+
+    configureBotInteractionDmRoutes(
+        userRepo = userRepo,
+        conversationQueryRepo = conversationQueryRepo,
+        commandService = commandService,
         createChatRateLimiter = createChatRateLimiter,
     )
 

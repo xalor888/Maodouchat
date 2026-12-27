@@ -55,6 +55,15 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Bot hint 规范总表与统一表驱动注册。 */
+internal data class BotHintSpec(
+    val path: String,
+    val enabled: () -> Boolean,
+    val disabledError: String,
+    val defaultHint: String,
+    val contentPrefix: String,
+    val sanitize: Boolean = false,
+)
+
 internal val BOT_HINT_SPEC_TABLE: List<BotHintSpec> = listOf(
     // CALL_THEME (4)
     BotHintSpec("sendVoiceCallHint", { RuntimeConfigService.isVoiceCallEnabled() }, "voice_call_disabled", "Voice call can be toggled separately from master calls", "CALL:VOICE "),

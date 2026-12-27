@@ -208,8 +208,8 @@ class BotInviteLinkTableTest {
         )
 
         val assemblyFiles = listOf(
-            "bot/routes/BotChatInviteLinkRoutes.kt",
-            "bot/routes/BotMediaGroupRoutes.kt",
+            "bot/assembly/BotChatInviteRouting.kt",
+            "bot/assembly/BotCoreRouting.kt",
             "bot/assembly/BotMessagingVariantsRouting.kt",
         )
         val wiredCommands = mutableListOf<String>()

@@ -27,11 +27,14 @@ internal fun Route.configureBotChatInviteRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotChatInviteLinkRoutes(
-        groupInvitationService = groupInvitationService,
+    configureBotInviteLinkTableRoutes(
+        specs = BOT_INVITE_LINK_TABLE.filter {
+            it.command == "exportChatInviteLink" || it.command == "revokeChatInviteLink"
+        },
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
+        groupInvitationService = groupInvitationService,
+        conversationQueryRepo = conversationQueryRepo,
         json = json,
     )
 

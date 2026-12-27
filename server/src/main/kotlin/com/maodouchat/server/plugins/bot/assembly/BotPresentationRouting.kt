@@ -121,7 +121,8 @@ internal fun Route.configureBotPresentationRoutes(
         json = json,
     )
 
-    configureBotPresentationHintCardsRoutes(
+    configureBotCardsSendTableRoutes(
+        specs = BOT_CARDS_SEND_TABLE.filter { it.kind in BOT_HINT_CARDS_SEND_KINDS },
         userRepository = userRepository,
         participantRepository = participantRepository,
         serviceMessageRepository = serviceMessageRepository,
@@ -129,7 +130,7 @@ internal fun Route.configureBotPresentationRoutes(
         json = json,
     )
 
-    configureBotPresentationHintSafetyRoutes()
+    configureBotPresentationHintSafetySecretRoutes()
 
     configureBotPresentationHintTableRoutes(
         specs = BOT_PRESENTATION_HINT_TABLE,

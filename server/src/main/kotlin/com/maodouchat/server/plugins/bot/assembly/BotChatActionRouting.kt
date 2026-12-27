@@ -15,7 +15,22 @@ internal fun Route.configureBotChatActionRoutes(
     botSendRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotChatActionWriteRoutes(userRepo, pinnedMessageRepo, conversationParticipantRepo, conversationQueryRepo, botSendRateLimiter, json)
+    configureBotActionTableRoutes(
+        specs = BOT_ACTION_TABLE.filter { it.command == "sendChatAction" },
+        botSendRateLimiter = botSendRateLimiter,
+        conversationParticipantRepo = conversationParticipantRepo,
+        userRepo = userRepo,
+        json = json,
+    )
+    configureBotPinTableRoutes(
+        specs = BOT_PIN_TABLE,
+        userRepo = userRepo,
+        pinnedMessageRepo = pinnedMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
+        conversationQueryRepo = conversationQueryRepo,
+        botSendRateLimiter = botSendRateLimiter,
+        json = json,
+    )
     configureBotChatQueryTableRoutes(
         specs = BOT_CHAT_QUERY_TABLE.filter { it.command == "getChatPins" },
         conversationParticipantRepo = conversationParticipantRepo,

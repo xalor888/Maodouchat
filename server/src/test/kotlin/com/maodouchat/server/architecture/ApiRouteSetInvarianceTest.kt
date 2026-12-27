@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 227 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 220 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -157,11 +157,15 @@ class ApiRouteSetInvarianceTest {
          * `BOT_ENTITY_READ_TABLE`（2 GET）、`BOT_JSON_ACTION_TABLE`（6 POST）、
          * `BOT_POLL_CONTENT_TABLE`（3 POST），此处同步移除这 18 条字面量
          * （245 → 227，运行时快照不变）。
+         * Batch 43 将 7 条 Bot 管理路由 `GET/POST /api/bots`、`DELETE /api/bots/{botId}`、
+         * `POST /api/bots/{botId}/token`、`PUT /api/bots/{botId}/webhook`、
+         * `PUT /api/bots/{botId}/webapp-url`、`PUT /api/bots/{botId}/enabled` 收敛至
+         * `BOT_MANAGEMENT_TABLE`（227 → 220，运行时快照不变）；其余 19 个纯委托文件内联至装配层，
+         * `BotHintSpec` 移入 `BotHintSpecTable.kt`、运行时旗标读取表移入 `BotRuntimeFlagTable.kt`。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
             "DELETE /api/attachments/{id}",
-            "DELETE /api/bots/{botId}",
             "DELETE /api/channels/{channelId}/posts/{postId}/comments/{commentId}",
             "DELETE /api/channels/{chatId}/discussion-group",
             "DELETE /api/chats/{chatId}/members/{memberId}",
@@ -203,7 +207,6 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/simz",
             "GET /api/bot/sntz",
             "GET /api/bot/ttlz",
-            "GET /api/bots",
             "GET /api/calls/ice-config",
             "GET /api/chains/{chainId}",
             "GET /api/channels/{chatId}/federation-following",
@@ -304,9 +307,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
             "POST /api/bot/setMyDescription",
-            "POST /api/bots",
             "POST /api/bots/{botId}/dm",
-            "POST /api/bots/{botId}/token",
             "POST /api/bots/{botId}/webapp-session",
             "POST /api/chains/{chainId}/entries",
             "POST /api/channels/{channelId}/posts/{postId}/comments",
@@ -358,9 +359,6 @@ class ApiRouteSetInvarianceTest {
             "PUT /api/admin/moderation/rules/{ruleId}",
             "PUT /api/ai/settings",
             "PUT /api/attachment-uploads/{id}",
-            "PUT /api/bots/{botId}/enabled",
-            "PUT /api/bots/{botId}/webhook",
-            "PUT /api/bots/{botId}/webapp-url",
             "PUT /api/channels/{channelId}/posts/{postId}/comments/{commentId}",
             "PUT /api/channels/{chatId}/discussion-group",
             "PUT /api/chat-folders",

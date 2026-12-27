@@ -40,12 +40,16 @@ internal fun Route.configureBotGeoRoutes(
         serviceMessageRepo = serviceMessageRepo,
     )
 
-    configureBotGeoMiscRoutes(
+    configureBotJsonActionTableRoutes(
+        specs = BOT_JSON_ACTION_TABLE.filter { it.path == "/api/bot/setMyName" },
+        botSendRateLimiter = botSendRateLimiter,
+    )
+
+    configureBotMiscSendTableRoutes(
+        specs = BOT_MISC_SEND_TABLE.filter { it.kind in BOT_MISC_CONTACT_SEND_KINDS },
         userRepo = userRepo,
-        pinnedMessageRepo = pinnedMessageRepo,
-        conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         serviceMessageRepo = serviceMessageRepo,
+        conversationParticipantRepo = conversationParticipantRepo,
         botSendRateLimiter = botSendRateLimiter,
         json = json,
         messagingV2Repository = messagingV2Repository,
