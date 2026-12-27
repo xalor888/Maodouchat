@@ -7,34 +7,43 @@ import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun GroupMembershipRepository.removeMember(
+suspend fun GroupMembershipRepository.removeMember(
     chatId: String,
     actorId: String,
     targetUserId: String,
     requireBotDeliverable: Boolean = false,
-): com.maodouchat.server.repository.GroupMemberMutationResult = transaction {
+): com.maodouchat.server.repository.GroupMemberMutationResult = serverTransaction {
+    removeMemberInTx(chatId, actorId, targetUserId, requireBotDeliverable)
+}
+
+internal fun GroupMembershipRepository.removeMemberInTx(
+    chatId: String,
+    actorId: String,
+    targetUserId: String,
+    requireBotDeliverable: Boolean = false,
+): com.maodouchat.server.repository.GroupMemberMutationResult {
     if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-        return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
+        return com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
     }
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.CHAT_NOT_FOUND
-    if (!chat[Chats.isGroup]) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.NOT_GROUP
+        ?: return com.maodouchat.server.repository.GroupMemberMutationResult.CHAT_NOT_FOUND
+    if (!chat[Chats.isGroup]) return com.maodouchat.server.repository.GroupMemberMutationResult.NOT_GROUP
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     val actor = participants.firstOrNull { it[ChatParticipants.userId] == actorId }
-        ?: return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT
+        ?: return com.maodouchat.server.repository.GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT
     val target = participants.firstOrNull { it[ChatParticipants.userId] == targetUserId }
-        ?: return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+        ?: return com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
     val actorRole = actor[ChatParticipants.role]
     val targetRole = target[ChatParticipants.role]
-    if (actorRole !in ADMIN_ROLES) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
-    if (actorId == targetUserId) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.SELF_NOT_ALLOWED
-    if (targetRole == ROLE_OWNER) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.OWNER_PROTECTED
+    if (actorRole !in ADMIN_ROLES) return com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
+    if (actorId == targetUserId) return com.maodouchat.server.repository.GroupMemberMutationResult.SELF_NOT_ALLOWED
+    if (targetRole == ROLE_OWNER) return com.maodouchat.server.repository.GroupMemberMutationResult.OWNER_PROTECTED
     if (actorRole == ROLE_ADMIN && targetRole == ROLE_ADMIN) {
-        return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.PEER_ADMIN_PROTECTED
+        return com.maodouchat.server.repository.GroupMemberMutationResult.PEER_ADMIN_PROTECTED
     }
 
     ChatUserSettings.deleteWhere {
@@ -44,7 +53,7 @@ fun GroupMembershipRepository.removeMember(
     val deleted = ChatParticipants.deleteWhere {
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq targetUserId)
     }
-    if (deleted != 1) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+    if (deleted != 1) return com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
     Chats.update({ Chats.id eq chatId }) {
         it[memberRevision] = chat[Chats.memberRevision] + 1
     }
@@ -54,36 +63,46 @@ fun GroupMembershipRepository.removeMember(
         conversationId = chatId,
         payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
     )
-    com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
+    return com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
 }
 
 
-fun GroupMembershipRepository.updateRole(
+suspend fun GroupMembershipRepository.updateRole(
     chatId: String,
     actorId: String,
     targetUserId: String,
     role: String,
     requireBotDeliverable: Boolean = false,
-): com.maodouchat.server.repository.GroupMemberMutationResult = transaction {
-    if (role !in MUTABLE_MEMBER_ROLES) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
+): com.maodouchat.server.repository.GroupMemberMutationResult = serverTransaction {
+    updateRoleInTx(chatId, actorId, targetUserId, role, requireBotDeliverable)
+}
+
+internal fun GroupMembershipRepository.updateRoleInTx(
+    chatId: String,
+    actorId: String,
+    targetUserId: String,
+    role: String,
+    requireBotDeliverable: Boolean = false,
+): com.maodouchat.server.repository.GroupMemberMutationResult {
+    if (role !in MUTABLE_MEMBER_ROLES) return com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
     if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-        return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
+        return com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
     }
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.CHAT_NOT_FOUND
-    if (!chat[Chats.isGroup]) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.NOT_GROUP
+        ?: return com.maodouchat.server.repository.GroupMemberMutationResult.CHAT_NOT_FOUND
+    if (!chat[Chats.isGroup]) return com.maodouchat.server.repository.GroupMemberMutationResult.NOT_GROUP
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     val actor = participants.firstOrNull { it[ChatParticipants.userId] == actorId }
-        ?: return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT
-    if (actor[ChatParticipants.role] != ROLE_OWNER) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
-    if (actorId == targetUserId) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.SELF_NOT_ALLOWED
+        ?: return com.maodouchat.server.repository.GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT
+    if (actor[ChatParticipants.role] != ROLE_OWNER) return com.maodouchat.server.repository.GroupMemberMutationResult.FORBIDDEN
+    if (actorId == targetUserId) return com.maodouchat.server.repository.GroupMemberMutationResult.SELF_NOT_ALLOWED
     if (participants.none { it[ChatParticipants.userId] == targetUserId }) {
-        return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+        return com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
     }
     val updated = ChatParticipants.update({
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq targetUserId)
     }) { it[ChatParticipants.role] = role }
-    if (updated != 1) return@transaction com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+    if (updated != 1) return com.maodouchat.server.repository.GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
     Chats.update({ Chats.id eq chatId }) {
         it[memberRevision] = chat[Chats.memberRevision] + 1
     }
@@ -98,33 +117,41 @@ fun GroupMembershipRepository.updateRole(
         conversationId = chatId,
         payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
     )
-    com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
+    return com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED
 }
 
 
-fun GroupMembershipRepository.transferOwnership(
+suspend fun GroupMembershipRepository.transferOwnership(
     chatId: String,
     ownerId: String,
     targetUserId: String,
-): com.maodouchat.server.repository.TransferOwnershipResult = transaction {
-    if (ownerId == targetUserId) return@transaction com.maodouchat.server.repository.TransferOwnershipResult.SAME_USER
+): com.maodouchat.server.repository.TransferOwnershipResult = serverTransaction {
+    transferOwnershipInTx(chatId, ownerId, targetUserId)
+}
+
+internal fun GroupMembershipRepository.transferOwnershipInTx(
+    chatId: String,
+    ownerId: String,
+    targetUserId: String,
+): com.maodouchat.server.repository.TransferOwnershipResult {
+    if (ownerId == targetUserId) return com.maodouchat.server.repository.TransferOwnershipResult.SAME_USER
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction com.maodouchat.server.repository.TransferOwnershipResult.CHAT_NOT_FOUND
-    if (!chat[Chats.isGroup]) return@transaction com.maodouchat.server.repository.TransferOwnershipResult.NOT_GROUP
+        ?: return com.maodouchat.server.repository.TransferOwnershipResult.CHAT_NOT_FOUND
+    if (!chat[Chats.isGroup]) return com.maodouchat.server.repository.TransferOwnershipResult.NOT_GROUP
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     val owner = participants.firstOrNull { it[ChatParticipants.userId] == ownerId }
-        ?: return@transaction com.maodouchat.server.repository.TransferOwnershipResult.NOT_OWNER
-    if (owner[ChatParticipants.role] != ROLE_OWNER) return@transaction com.maodouchat.server.repository.TransferOwnershipResult.NOT_OWNER
+        ?: return com.maodouchat.server.repository.TransferOwnershipResult.NOT_OWNER
+    if (owner[ChatParticipants.role] != ROLE_OWNER) return com.maodouchat.server.repository.TransferOwnershipResult.NOT_OWNER
     if (participants.none { it[ChatParticipants.userId] == targetUserId }) {
-        return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_NOT_PARTICIPANT
+        return com.maodouchat.server.repository.TransferOwnershipResult.TARGET_NOT_PARTICIPANT
     }
     val targetUser = Users.selectAll().where { Users.id eq targetUserId }.firstOrNull()
     if (targetUser == null || targetUser[Users.deletedAt] != null) {
-        return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED
+        return com.maodouchat.server.repository.TransferOwnershipResult.TARGET_DEACTIVATED
     }
     // 群主不得把所有权转给 Bot 账号，避免群无人类可管理。
     if (BotApps.selectAll().where { BotApps.id eq targetUserId }.limit(1).firstOrNull() != null) {
-        return@transaction com.maodouchat.server.repository.TransferOwnershipResult.TARGET_IS_BOT
+        return com.maodouchat.server.repository.TransferOwnershipResult.TARGET_IS_BOT
     }
     ChatParticipants.update({
         (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq ownerId)
@@ -141,5 +168,5 @@ fun GroupMembershipRepository.transferOwnership(
         conversationId = chatId,
         payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
     )
-    com.maodouchat.server.repository.TransferOwnershipResult.TRANSFERRED
+    return com.maodouchat.server.repository.TransferOwnershipResult.TRANSFERRED
 }

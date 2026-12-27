@@ -61,7 +61,7 @@ class GroupOwnershipTransferTargetTest {
     }
 
     @Test
-    fun `transfer to deactivated account is rejected and roles unchanged`() {
+    fun `transfer to deactivated account is rejected and roles unchanged`() = runBlocking {
         setupDb()
         val group = ConversationCreationRepository().create(
             participantIds = listOf("u1", "u2", "u3"),
@@ -87,7 +87,7 @@ class GroupOwnershipTransferTargetTest {
     }
 
     @Test
-    fun `transfer to active member still succeeds`() {
+    fun `transfer to active member still succeeds`() = runBlocking {
         setupDb()
         val group = ConversationCreationRepository().create(
             participantIds = listOf("u1", "u2"),
@@ -109,7 +109,7 @@ class GroupOwnershipTransferTargetTest {
     }
 
     @Test
-    fun `group lifecycle service returns pre-mutation recipients and committed revision`() {
+    fun `group lifecycle service returns pre-mutation recipients and committed revision`() = runBlocking {
         setupDb()
         val queries = ConversationQueryRepository()
         val group = ConversationCreationRepository().create(
@@ -118,7 +118,7 @@ class GroupOwnershipTransferTargetTest {
             groupName = "service boundary",
             creatorId = "u1"
         )
-        val beforeRevision = runBlocking { queries.getById(group.id)!!.memberRevision }
+        val beforeRevision = queries.getById(group.id)!!.memberRevision
         val commit = GroupMembershipService(GroupMembershipRepository()).removeMember(group.id, "u1", "u3")
 
         assertEquals(com.maodouchat.server.repository.GroupMemberMutationResult.UPDATED, commit.result)
@@ -127,7 +127,7 @@ class GroupOwnershipTransferTargetTest {
     }
 
     @Test
-    fun `removing offline member deletes only their pending mailbox and bumps revision`() {
+    fun `removing offline member deletes only their pending mailbox and bumps revision`() = runBlocking {
         setupDb()
         val queries = ConversationQueryRepository()
         val group = ConversationCreationRepository().create(
@@ -136,7 +136,7 @@ class GroupOwnershipTransferTargetTest {
             groupName = "offline removal",
             creatorId = "u1",
         )
-        val revisionBefore = runBlocking { queries.getById(group.id)!!.memberRevision }
+        val revisionBefore = queries.getById(group.id)!!.memberRevision
         transaction {
             MessagingV2Messages.insert {
                 it[id] = "membership-envelope-message"

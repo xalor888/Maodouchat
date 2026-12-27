@@ -8,37 +8,47 @@ import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.lockUsersInTx
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun GroupMembershipRepository.addMembers(
+suspend fun GroupMembershipRepository.addMembers(
     chatId: String,
     actorId: String,
     requestedUserIds: List<String>,
     maxMembers: Int,
     requireBotDeliverable: Boolean = false,
-): AddGroupMembersResult = transaction {
+): AddGroupMembersResult = serverTransaction {
+    addMembersInTx(chatId, actorId, requestedUserIds, maxMembers, requireBotDeliverable)
+}
+
+internal fun GroupMembershipRepository.addMembersInTx(
+    chatId: String,
+    actorId: String,
+    requestedUserIds: List<String>,
+    maxMembers: Int,
+    requireBotDeliverable: Boolean = false,
+): AddGroupMembersResult {
     if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-        return@transaction AddGroupMembersResult(GroupMemberMutationResult.FORBIDDEN)
+        return AddGroupMembersResult(GroupMemberMutationResult.FORBIDDEN)
     }
     val requestedIds = requestedUserIds.distinct()
     val requestedUsers = lockUsersInTx(requestedIds)
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction AddGroupMembersResult(GroupMemberMutationResult.CHAT_NOT_FOUND)
-    if (!chat[Chats.isGroup]) return@transaction AddGroupMembersResult(GroupMemberMutationResult.NOT_GROUP)
+        ?: return AddGroupMembersResult(GroupMemberMutationResult.CHAT_NOT_FOUND)
+    if (!chat[Chats.isGroup]) return AddGroupMembersResult(GroupMemberMutationResult.NOT_GROUP)
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     val actor = participants.firstOrNull { it[ChatParticipants.userId] == actorId }
-        ?: return@transaction AddGroupMembersResult(GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT)
+        ?: return AddGroupMembersResult(GroupMemberMutationResult.ACTOR_NOT_PARTICIPANT)
     if (actor[ChatParticipants.role] !in ADMIN_ROLES) {
-        return@transaction AddGroupMembersResult(GroupMemberMutationResult.FORBIDDEN)
+        return AddGroupMembersResult(GroupMemberMutationResult.FORBIDDEN)
     }
     val existingIds = participants.mapTo(linkedSetOf()) { it[ChatParticipants.userId] }
     val addedIds = requestedIds.filterNot(existingIds::contains)
     val boundedLimit = effectiveGroupMemberLimit(chat, maxMembers)
     if (existingIds.size > boundedLimit || addedIds.size > boundedLimit - existingIds.size) {
-        return@transaction AddGroupMembersResult(GroupMemberMutationResult.MEMBER_LIMIT_EXCEEDED)
+        return AddGroupMembersResult(GroupMemberMutationResult.MEMBER_LIMIT_EXCEEDED)
     }
     val addedSet = addedIds.toSet()
     val activeIds = requestedUsers
@@ -46,7 +56,7 @@ fun GroupMembershipRepository.addMembers(
         .mapTo(hashSetOf()) { it[Users.id] }
     val missing = addedIds.firstOrNull { it !in activeIds }
     if (missing != null) {
-        return@transaction AddGroupMembersResult(
+        return AddGroupMembersResult(
             GroupMemberMutationResult.USER_NOT_FOUND,
             missingUserId = missing,
         )
@@ -66,7 +76,7 @@ fun GroupMembershipRepository.addMembers(
         }
     }
     if (blockedId != null) {
-        return@transaction AddGroupMembersResult(
+        return AddGroupMembersResult(
             GroupMemberMutationResult.BLOCKED,
             blockedUserId = blockedId,
         )
@@ -92,32 +102,41 @@ fun GroupMembershipRepository.addMembers(
             nowMs = now,
         )
     }
-    AddGroupMembersResult(GroupMemberMutationResult.UPDATED, addedUserIds = addedIds)
+    return AddGroupMembersResult(GroupMemberMutationResult.UPDATED, addedUserIds = addedIds)
 }
 
 
-fun GroupMembershipRepository.addOwnedBot(
+suspend fun GroupMembershipRepository.addOwnedBot(
     chatId: String,
     actorId: String,
     botId: String,
     maxMembers: Int,
-): AddOwnedBotResult = transaction {
+): AddOwnedBotResult = serverTransaction {
+    addOwnedBotInTx(chatId, actorId, botId, maxMembers)
+}
+
+internal fun GroupMembershipRepository.addOwnedBotInTx(
+    chatId: String,
+    actorId: String,
+    botId: String,
+    maxMembers: Int,
+): AddOwnedBotResult {
     val bot = BotApps.selectAll().where { BotApps.id eq botId }.forUpdate().firstOrNull()
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction AddOwnedBotResult.CHAT_NOT_FOUND
-    if (!chat[Chats.isGroup]) return@transaction AddOwnedBotResult.NOT_GROUP
+        ?: return AddOwnedBotResult.CHAT_NOT_FOUND
+    if (!chat[Chats.isGroup]) return AddOwnedBotResult.NOT_GROUP
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     val actor = participants.firstOrNull { it[ChatParticipants.userId] == actorId }
-        ?: return@transaction AddOwnedBotResult.FORBIDDEN
-    if (actor[ChatParticipants.role] !in ADMIN_ROLES) return@transaction AddOwnedBotResult.FORBIDDEN
-    if (bot == null) return@transaction AddOwnedBotResult.BOT_NOT_FOUND
-    if (bot[BotApps.ownerUserId] != actorId) return@transaction AddOwnedBotResult.BOT_NOT_OWNED
-    if (!bot[BotApps.enabled]) return@transaction AddOwnedBotResult.BOT_DISABLED
+        ?: return AddOwnedBotResult.FORBIDDEN
+    if (actor[ChatParticipants.role] !in ADMIN_ROLES) return AddOwnedBotResult.FORBIDDEN
+    if (bot == null) return AddOwnedBotResult.BOT_NOT_FOUND
+    if (bot[BotApps.ownerUserId] != actorId) return AddOwnedBotResult.BOT_NOT_OWNED
+    if (!bot[BotApps.enabled]) return AddOwnedBotResult.BOT_DISABLED
     if (participants.any { it[ChatParticipants.userId] == botId }) {
-        return@transaction AddOwnedBotResult.ALREADY_MEMBER
+        return AddOwnedBotResult.ALREADY_MEMBER
     }
     if (participants.size >= effectiveGroupMemberLimit(chat, maxMembers).coerceAtLeast(1)) {
-        return@transaction AddOwnedBotResult.MEMBER_LIMIT_EXCEEDED
+        return AddOwnedBotResult.MEMBER_LIMIT_EXCEEDED
     }
     val now = System.currentTimeMillis()
     ChatParticipants.insert {
@@ -136,5 +155,5 @@ fun GroupMembershipRepository.addOwnedBot(
         payloadRef = UserEventPayloadRef.MEMBERSHIP_CHANGED,
         nowMs = now,
     )
-    AddOwnedBotResult.ADDED
+    return AddOwnedBotResult.ADDED
 }

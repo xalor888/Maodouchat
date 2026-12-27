@@ -457,7 +457,7 @@ class BotCreateOutcomeTest {
     }
 
     @Test
-    fun `group management writes revalidate bot owner state inside transactions`() {
+    fun `group management writes revalidate bot owner state inside transactions`() = runBlocking {
         setupDb()
         val created = BotRepository.create("u1", "Group Write Bot", "group_write_bot", "description")
         assertIs<BotCreateResult.Success>(created)

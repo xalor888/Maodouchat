@@ -13,6 +13,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.AfterEach
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -110,7 +111,7 @@ class GroupProfileModerationRepositoryTest {
     }
 
     @Test
-    fun `bulk mute filters protected roles and bumps revision once`() {
+    fun `bulk mute filters protected roles and bumps revision once`() = runBlocking {
         setupDb()
         val mutedUntil = System.currentTimeMillis() + 60_000
 

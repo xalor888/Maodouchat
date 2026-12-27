@@ -1,15 +1,15 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.repository.GroupMembershipRepository
-import com.maodouchat.server.repository.addMembers
-import com.maodouchat.server.repository.addOwnedBot
-import com.maodouchat.server.repository.lockChat
-import com.maodouchat.server.repository.memberRevision
+import com.maodouchat.server.repository.addMembersInTx
+import com.maodouchat.server.repository.addOwnedBotInTx
+import com.maodouchat.server.repository.lockChatInTx
+import com.maodouchat.server.repository.memberRevisionInTx
 import com.maodouchat.server.repository.participantIds
-import com.maodouchat.server.repository.removeMember
-import com.maodouchat.server.repository.transferOwnership
-import com.maodouchat.server.repository.updateRole
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.repository.removeMemberInTx
+import com.maodouchat.server.repository.transferOwnershipInTx
+import com.maodouchat.server.repository.updateRoleInTx
 
 /**
  * B05 子项 1：群成员/角色/转让操作的唯一入口（domain facade）。
@@ -21,74 +21,74 @@ import org.jetbrains.exposed.sql.transactions.transaction
 class GroupMembershipService(
     private val membershipRepository: GroupMembershipRepository,
 ) {
-    fun addMembers(
+    suspend fun addMembers(
         chatId: String,
         actorId: String,
         requestedUserIds: List<String>,
         maxMembers: Int,
         requireBotDeliverable: Boolean = false,
-    ): AddMembersCommit = transaction {
-        val (result, recipientsBefore, revisionAfter) = mutateLocked(chatId) {
-            membershipRepository.addMembers(chatId, actorId, requestedUserIds, maxMembers, requireBotDeliverable)
+    ): AddMembersCommit = serverTransaction {
+        val (result, recipientsBefore, revisionAfter) = mutateLockedInTx(chatId) {
+            membershipRepository.addMembersInTx(chatId, actorId, requestedUserIds, maxMembers, requireBotDeliverable)
         }
         AddMembersCommit(result, recipientsBefore, revisionAfter)
     }
 
-    fun addOwnedBot(
+    suspend fun addOwnedBot(
         chatId: String,
         actorId: String,
         botId: String,
         maxMembers: Int,
-    ): AddOwnedBotCommit = transaction {
-        val (result, recipientsBefore, revisionAfter) = mutateLocked(chatId) {
-            membershipRepository.addOwnedBot(chatId, actorId, botId, maxMembers)
+    ): AddOwnedBotCommit = serverTransaction {
+        val (result, recipientsBefore, revisionAfter) = mutateLockedInTx(chatId) {
+            membershipRepository.addOwnedBotInTx(chatId, actorId, botId, maxMembers)
         }
         AddOwnedBotCommit(result, recipientsBefore, revisionAfter)
     }
 
-    fun removeMember(
+    suspend fun removeMember(
         chatId: String,
         actorId: String,
         targetUserId: String,
         requireBotDeliverable: Boolean = false,
-    ): MutationCommit = transaction {
-        val (result, recipientsBefore, revisionAfter) = mutateLocked(chatId) {
-            membershipRepository.removeMember(chatId, actorId, targetUserId, requireBotDeliverable)
+    ): MutationCommit = serverTransaction {
+        val (result, recipientsBefore, revisionAfter) = mutateLockedInTx(chatId) {
+            membershipRepository.removeMemberInTx(chatId, actorId, targetUserId, requireBotDeliverable)
         }
         MutationCommit(result, recipientsBefore, revisionAfter)
     }
 
-    fun updateRole(
+    suspend fun updateRole(
         chatId: String,
         ownerId: String,
         targetUserId: String,
         role: String,
         requireBotDeliverable: Boolean = false,
-    ): MutationCommit = transaction {
-        val (result, recipientsBefore, revisionAfter) = mutateLocked(chatId) {
-            membershipRepository.updateRole(chatId, ownerId, targetUserId, role, requireBotDeliverable)
+    ): MutationCommit = serverTransaction {
+        val (result, recipientsBefore, revisionAfter) = mutateLockedInTx(chatId) {
+            membershipRepository.updateRoleInTx(chatId, ownerId, targetUserId, role, requireBotDeliverable)
         }
         MutationCommit(result, recipientsBefore, revisionAfter)
     }
 
-    fun transferOwnership(
+    suspend fun transferOwnership(
         chatId: String,
         ownerId: String,
         targetUserId: String,
-    ): OwnershipCommit = transaction {
-        val (result, recipientsBefore, revisionAfter) = mutateLocked(chatId) {
-            membershipRepository.transferOwnership(chatId, ownerId, targetUserId)
+    ): OwnershipCommit = serverTransaction {
+        val (result, recipientsBefore, revisionAfter) = mutateLockedInTx(chatId) {
+            membershipRepository.transferOwnershipInTx(chatId, ownerId, targetUserId)
         }
         OwnershipCommit(result, recipientsBefore, revisionAfter)
     }
 
-    private fun <T> mutateLocked(
+    private fun <T> mutateLockedInTx(
         chatId: String,
         operation: () -> T,
     ): Triple<T, List<String>, Long?> {
-        membershipRepository.lockChat(chatId)
+        membershipRepository.lockChatInTx(chatId)
         val recipientsBefore = membershipRepository.participantIds(chatId)
         val result = operation()
-        return Triple(result, recipientsBefore, membershipRepository.memberRevision(chatId))
+        return Triple(result, recipientsBefore, membershipRepository.memberRevisionInTx(chatId))
     }
 }

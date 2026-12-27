@@ -295,9 +295,9 @@ class GroupPlayBlockedVisibilityTest {
         val members = runBlocking { ConversationParticipantRepository().groupMembers("g1", viewerId = "u1") }
         assertEquals(setOf("u1", "u3"), members.map { it.userId }.toSet())
 
-        val audit = GroupAuditRepository().list("g1", 100, 0, viewerId = "u1")
+        val audit = runBlocking { GroupAuditRepository().list("g1", 100, 0, viewerId = "u1") }
         assertEquals(listOf("gal_2"), audit.map { it.id })
-        val auditFirstPage = GroupAuditRepository().list("g1", 1, 0, viewerId = "u1")
+        val auditFirstPage = runBlocking { GroupAuditRepository().list("g1", 1, 0, viewerId = "u1") }
         assertEquals(listOf("gal_2"), auditFirstPage.map { it.id })
 
         val chat = runBlocking { ConversationQueryRepository().getById("g1", viewerId = "u1") }!!

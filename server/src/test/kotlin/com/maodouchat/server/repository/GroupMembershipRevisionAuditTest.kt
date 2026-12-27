@@ -13,6 +13,7 @@ import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.AfterEach
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,7 +52,7 @@ class GroupMembershipRevisionAuditTest {
     }
 
     @Test
-    fun `each membership mutation increments revision exactly once and writes audit`() {
+    fun `each membership mutation increments revision exactly once and writes audit`() = runBlocking {
         setupDb()
         val membership = GroupMembershipRepository()
         val creation = ConversationCreationRepository()

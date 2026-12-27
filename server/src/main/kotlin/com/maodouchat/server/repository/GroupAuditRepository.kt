@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.GroupAuditLogs
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.GroupAuditLogResponse
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -13,23 +14,22 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** Retention and filtered read boundary for group audit events. */
 class GroupAuditRepository {
-    fun purgeOlderThan(retentionDays: Int = 365): Int {
+    suspend fun purgeOlderThan(retentionDays: Int = 365): Int {
         val cutoff = System.currentTimeMillis() - retentionDays.coerceAtLeast(0) * MILLIS_PER_DAY
-        return transaction {
+        return serverTransaction {
             GroupAuditLogs.deleteWhere { GroupAuditLogs.createdAt less cutoff }
         }
     }
 
-    fun list(
+    suspend fun list(
         chatId: String,
         limit: Int = 50,
         offset: Int = 0,
         viewerId: String? = null,
-    ): List<GroupAuditLogResponse> = transaction {
+    ): List<GroupAuditLogResponse> = serverTransaction {
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
         val rows = GroupAuditLogs.selectAll()
             .where {

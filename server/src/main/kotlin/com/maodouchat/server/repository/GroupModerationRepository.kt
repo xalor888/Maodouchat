@@ -2,43 +2,43 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** Owns group mute policy and its transactional persistence. */
 class GroupModerationRepository {
-    fun updateMemberMute(
+    suspend fun updateMemberMute(
         chatId: String,
         actorId: String,
         targetUserId: String,
         mutedUntil: Long,
         requireBotDeliverable: Boolean = false,
-    ): GroupMemberMutationResult = transaction {
+    ): GroupMemberMutationResult = serverTransaction {
         if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-            return@transaction GroupMemberMutationResult.FORBIDDEN
+            return@serverTransaction GroupMemberMutationResult.FORBIDDEN
         }
         val access = GroupMutationTransaction.lockForAdmin(chatId, actorId)
-        if (access is Denied) return@transaction access.result
+        if (access is Denied) return@serverTransaction access.result
         val chat = (access as Allowed).chat
         val participants = ChatParticipants.selectAll()
             .where { ChatParticipants.chatId eq chatId }
             .toList()
         val actorRole = participants.first { it[ChatParticipants.userId] == actorId }[ChatParticipants.role]
         val target = participants.firstOrNull { it[ChatParticipants.userId] == targetUserId }
-            ?: return@transaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+            ?: return@serverTransaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
         val targetRole = target[ChatParticipants.role]
         when {
-            actorId == targetUserId -> return@transaction GroupMemberMutationResult.SELF_NOT_ALLOWED
+            actorId == targetUserId -> return@serverTransaction GroupMemberMutationResult.SELF_NOT_ALLOWED
             targetRole == GroupMutationTransaction.ROLE_OWNER -> {
-                return@transaction GroupMemberMutationResult.OWNER_PROTECTED
+                return@serverTransaction GroupMemberMutationResult.OWNER_PROTECTED
             }
             actorRole == GroupMutationTransaction.ROLE_ADMIN &&
                 targetRole == GroupMutationTransaction.ROLE_ADMIN -> {
-                return@transaction GroupMemberMutationResult.PEER_ADMIN_PROTECTED
+                return@serverTransaction GroupMemberMutationResult.PEER_ADMIN_PROTECTED
             }
         }
         val normalizedUntil = mutedUntil.coerceAtLeast(0)
@@ -48,7 +48,7 @@ class GroupModerationRepository {
         }) {
             it[ChatParticipants.mutedUntil] = normalizedUntil
         }
-        if (updated != 1) return@transaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
+        if (updated != 1) return@serverTransaction GroupMemberMutationResult.TARGET_NOT_PARTICIPANT
         GroupMutationTransaction.bumpRevision(chatId, chat[Chats.memberRevision])
         GroupMutationTransaction.insertAudit(
             chatId,
@@ -64,18 +64,18 @@ class GroupModerationRepository {
         GroupMemberMutationResult.UPDATED
     }
 
-    fun updateMembersMute(
+    suspend fun updateMembersMute(
         chatId: String,
         actorId: String,
         targetUserIds: List<String>,
         mutedUntil: Long,
         requireBotDeliverable: Boolean = false,
-    ): GroupBulkMuteResult = transaction {
+    ): GroupBulkMuteResult = serverTransaction {
         if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-            return@transaction GroupBulkMuteResult(GroupMemberMutationResult.FORBIDDEN)
+            return@serverTransaction GroupBulkMuteResult(GroupMemberMutationResult.FORBIDDEN)
         }
         val access = GroupMutationTransaction.lockForAdmin(chatId, actorId)
-        if (access is Denied) return@transaction GroupBulkMuteResult(access.result)
+        if (access is Denied) return@serverTransaction GroupBulkMuteResult(access.result)
         val chat = (access as Allowed).chat
         val participants = ChatParticipants.selectAll()
             .where { ChatParticipants.chatId eq chatId }
@@ -93,7 +93,7 @@ class GroupModerationRepository {
                     targetRole == GroupMutationTransaction.ROLE_ADMIN)
         }
         if (targets.isEmpty()) {
-            return@transaction GroupBulkMuteResult(GroupMemberMutationResult.UPDATED)
+            return@serverTransaction GroupBulkMuteResult(GroupMemberMutationResult.UPDATED)
         }
         val normalizedUntil = mutedUntil.coerceAtLeast(0)
         val updated = ChatParticipants.update({
