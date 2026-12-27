@@ -5,6 +5,11 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 4906c21ea | **server：bot 路由表驱动收敛第二轮（28→7 文件）**——新增 `BotManagementTable` / `BotRuntimeFlagTable` 两表，合并 21 个单路由文件；`BotChatQueryTableTest` 的装配断言改为只扫描 `configureBotChatQueryTableRoutes(...)` 调用块（同文件还装配了其它表）。server **1504+155=1659 / 0**（382+36 suites）。 |
+| 3de1f59fa | **fix(lint)：贴纸商店——LocalContext 资源读取提到组合期**（`stringResource` 值在协程回调复用）+ 英文缓存摘要避开 `%d`+单词（`Cached packs: %1$d/%2$d · …`）。3 条 `LocalContextGetResourceValueCall` + 1 条 `PluralsCandidate` 清零。 |
+| 3138077eb | **refactor(domain)：core/domain 第二轮去重**——`QrPayloadCodec/Parser`、`GroupPlayClassic*`（数据表 302→18 行）、`OpenAiCompat*` HTTP 共享、`Agent*` / `Attachment*` 策略收敛；domain **896 suites / 6959 / 0**。 |
+| c25706e0b | **feat(app)：贴纸商店**——`StickerStorePolicy`（筛选/安装状态/摘要）+ `OnDemandStickerStore` 本地状态/清缓存/移除 + `StickerPackStoreContent`（内置/商店两标签，搜索/筛选/已下载徽标/缓存概况/补全/移除）+ 中英字符串 +20（parity **3227**）。app **556 suites / 6416 / 0**。 |
+| 011aa1140 | **docs：补第一轮进度行**并把 `telegram-t3-plan.md` 中已落地的 1/2/5/6/8/18 标为已实现（`ChatListSwipePreferences`、`ChatListLayoutMode`、`ChatDetailThreadView`、`MessageActionOrderPolicy`、`MessageActionSheetItem.subtitle`、`ReplyCountBadge`）。 |
 | b56b55f44 | **文档口径同步**：server **1654** / app **6410** / core **1476** / domain:core **6951** / parity **3207** / bot 路由 **28** 文件。`check-doc-consistency` 14 项全过，`verify-fast` 19/20（唯一失败是当时工作区未提交）。 |
 | cbcaf3640 | **app：聊天列表三行模式 + 消息操作面板 Telegram 槽位/副标题**。`ChatListLayoutMode`/`ChatListLayoutPolicy`（70dp/76dp，三行预览 2 行）+ 账号隔离偏好 `ChatListLayoutPreferences` + 通用设置入口；`MessageActionOrderPolicy` 按 Telegram 槽位排序（回复→查看回复→置顶→翻译→编辑→复制→AI→管理→撤回→举报→删除）并带副标题；`GroupPlayMode*` 编解码收敛为 `GroupPlayFieldEscape.formatTaggedMode/parseTaggedMode`。app **6410 / 0**、domain **6951 / 0**。 |
 | 50a2e0f73 | **server：bot 路由表驱动收敛尾数**——新增 `BotEntityReadTable` / `BotJsonActionTable` / `BotPollContentTable` / `BotReadQueryTable`，收口 18 个单路由文件（46→28），运行时快照零变化。server **1499+155=1654 / 0**。 |
