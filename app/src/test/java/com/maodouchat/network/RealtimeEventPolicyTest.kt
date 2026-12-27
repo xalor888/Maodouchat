@@ -138,6 +138,7 @@ class RealtimeEventPolicyTest {
             "PostDeleted",
             "ServerError",
             "SignalingReceived",
+            "StoriesChanged",
             "UserOnline",
             "UserTyping",
         )
@@ -167,6 +168,7 @@ class RealtimeEventPolicyTest {
         //   *MessagesUpdated 是「置顶/阅后即焚设置变更」通知，载荷只有
         //   chatId/messageId/pinnedBy/pinnedAt（见 PinnedMessageDto），不含正文；
         //   PostCommentsChanged 只带 postId，是「去重拉」信号，不含评论正文；
+        //   StoriesChanged 只带 authorId，是「去重拉」信号，不含动态正文；
         //   AdminBroadcast 的 text 是运营公告，不是用户消息；
         //   InboxAvailableV2WithPts 只带单个 per-user 的 Long 序号 pts（最新可见事件提示），不含正文。
         assertTrue(

@@ -2,11 +2,13 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.model.WsMessage
 import com.maodouchat.server.repository.PostBroadcastAudience
+import com.maodouchat.server.repository.StoryBroadcastAudience
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.blockedEitherWayIds
 import com.maodouchat.server.repository.shouldBroadcastOnline
 import com.maodouchat.server.repository.onlineVisibleViewerIds
 import com.maodouchat.server.service.postEventRecipientIds
+import com.maodouchat.server.service.storyEventRecipientIds
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.CancellationException
@@ -63,6 +65,41 @@ internal suspend fun broadcastPostDeleted(
     )
     postEventRecipientIds(audience, ConnectionRegistry.onlineUserIds())
         .forEach { LocalRealtimeBus.publish(it, message) }
+}
+
+internal suspend fun broadcastStoriesChangedForAudiences(
+    authorId: String,
+    audiences: List<StoryBroadcastAudience>,
+    actorId: String? = null,
+) {
+    if (authorId.isBlank() || audiences.isEmpty()) return
+    if (actorId != null && !storiesBroadcastLimiter.acquire(actorId, maxPerMinute = 60)) return
+    if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
+    val recipients = storyEventRecipientIds(audiences, ConnectionRegistry.onlineUserIds())
+    if (recipients.isEmpty()) return
+    val message = wsJson.encodeToString(
+        WsMessage.serializer(),
+        WsMessage("STORIES_CHANGED", wsJson.encodeToString(StoriesChangedPayload.serializer(), StoriesChangedPayload(authorId))),
+    )
+    recipients.forEach { LocalRealtimeBus.publish(it, message) }
+}
+
+internal suspend fun broadcastStoriesChangedToUsers(
+    authorId: String,
+    recipientUserIds: Collection<String>,
+    actorId: String? = null,
+) {
+    if (authorId.isBlank() || recipientUserIds.isEmpty()) return
+    if (actorId != null && !storiesBroadcastLimiter.acquire(actorId, maxPerMinute = 60)) return
+    if (ConnectionRegistry.onlineUsers.size > PRESENCE_FANOUT_CAP) return
+    val online = ConnectionRegistry.onlineUserIds()
+    val targets = recipientUserIds.asSequence().filter { it.isNotBlank() && it in online }.distinct().toList()
+    if (targets.isEmpty()) return
+    val message = wsJson.encodeToString(
+        WsMessage.serializer(),
+        WsMessage("STORIES_CHANGED", wsJson.encodeToString(StoriesChangedPayload.serializer(), StoriesChangedPayload(authorId))),
+    )
+    targets.forEach { LocalRealtimeBus.publish(it, message) }
 }
 
 /**

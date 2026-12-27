@@ -10,7 +10,7 @@ class ThemePackageActionsTest {
 
     @Test
     fun `readTextBounded reads valid utf8 within limit`() {
-        val text = "猫豆主题 maodou-theme/1"
+        val text = "毛豆主题 maodou-theme/1"
         val result = readTextBounded(maxBytes = 64) {
             ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
         }

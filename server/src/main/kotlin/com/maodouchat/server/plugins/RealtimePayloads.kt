@@ -39,6 +39,9 @@ internal data class PostDeletedPayload(val postId: String)
 internal data class PostCommentsChangedPayload(val postId: String)
 
 @kotlinx.serialization.Serializable
+internal data class StoriesChangedPayload(val authorId: String)
+
+@kotlinx.serialization.Serializable
 internal data class UserStatusPayload(
     val userId: String,
     val isOnline: Boolean,

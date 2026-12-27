@@ -98,6 +98,9 @@ data class IncomingPostDeleted(val postId: String)
 data class IncomingPostCommentsChanged(val postId: String)
 
 @Serializable
+data class IncomingStoriesChanged(val authorId: String)
+
+@Serializable
 data class IncomingPinnedMessagesUpdated(
     val chatId: String,
     val actorId: String = "",

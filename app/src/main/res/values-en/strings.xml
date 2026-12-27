@@ -3632,7 +3632,7 @@
     <string name="story_open_cd">View %1$s\'s story</string>
     <string name="story_open_mine_cd">View my story</string>
     <string name="story_unseen_cd">Unseen story</string>
-    <string name="story_local_only_hint">Stories are stored locally for this account only and are not uploaded to the server.</string>
+    <string name="story_synced_hint">Text stories sync across your devices according to privacy and disappear when expired.</string>
     <string name="story_composer_title">New story</string>
     <string name="story_text_label">Story text</string>
     <string name="story_text_hint">Share what\'s on your mind…</string>
@@ -3665,6 +3665,7 @@
     </plurals>
     <string name="story_expired">Expired</string>
     <string name="story_publish">Publish</string>
+    <string name="story_publishing">Publishing…</string>
     <string name="story_pause_cd">Pause story</string>
     <string name="story_resume_cd">Resume story</string>
     <string name="story_prev_cd">Previous story</string>
@@ -3673,7 +3674,7 @@
     <string name="story_delete">Delete</string>
     <string name="story_delete_cd">Delete story</string>
     <string name="story_delete_confirm_title">Delete this story?</string>
-    <string name="story_delete_confirm_body">This removes the story from this device and cannot be undone.</string>
+    <string name="story_delete_confirm_body">This removes the story from all devices and cannot be undone.</string>
     <string name="story_error_blank_text">Enter story text</string>
     <plurals name="story_error_text_too_long">
         <item quantity="one">Story text cannot exceed %1$d character</item>
@@ -3688,9 +3689,26 @@
         <item quantity="other">You can keep up to %1$d active stories at a time</item>
     </plurals>
     <string name="story_error_invalid_expiry">Choose a valid duration</string>
+    <string name="story_error_invalid_privacy">Invalid privacy setting</string>
     <string name="story_error_not_found">Story not found</string>
     <string name="story_error_forbidden">You cannot modify this story</string>
+    <string name="story_error_rate_limited">Too many requests. Try again shortly.</string>
+    <string name="story_error_maintenance">Server is under maintenance. Try again later.</string>
+    <string name="story_error_network">Network error. Please try again.</string>
     <string name="story_char_counter">%1$d / %2$d</string>
+    <string name="story_manage_close_friends">Manage close friends</string>
+    <plurals name="story_manage_close_friends_count">
+        <item quantity="one">Close friends (%1$d)</item>
+        <item quantity="other">Close friends (%1$d)</item>
+    </plurals>
+    <string name="story_close_friends_title">Close friends</string>
+    <string name="story_close_friends_hint">Only selected friends can view stories shared with Close friends.</string>
+    <string name="story_close_friends_empty">No friends available yet</string>
+    <string name="story_close_friends_save">Save</string>
+    <plurals name="story_view_count">
+        <item quantity="one">%1$d view</item>
+        <item quantity="other">%1$d views</item>
+    </plurals>
     <string name="channel_publishers_section_title">Publishers &amp; signatures</string>
     <string name="channel_publishers_card_title">Admins &amp; publishing</string>
     <string name="channel_publishers_summary_owner_only">The server currently allows only the owner to post</string>

@@ -137,6 +137,7 @@ class WebSocketContractTest {
         "POST_COMMENTS_CHANGED",        // RealtimePublisher（评论增删改刷新信号）
         "POST_DELETED",                 // RealtimePublisher（动态删除）
         "SIGNALING",                    // Sockets（通话信令）
+        "STORIES_CHANGED",              // RealtimePublisher（Stories 轻量刷新，不含正文）
         "USER_STATUS",                  // RealtimePublisher（presence）
         "USER_TYPING",                  // TypingService
     )

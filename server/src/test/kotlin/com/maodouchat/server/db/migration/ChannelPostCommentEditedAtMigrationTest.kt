@@ -45,7 +45,7 @@ class ChannelPostCommentEditedAtMigrationTest {
                     "VALUES ('cmt_legacy', 'ch_1', 'post_1', 'u_1', 'legacy comment', 1700000000000, NULL)",
             )
         }
-        assertEquals(listOf(21, 22), runDatabaseMigrations(), "既有 v20 库应补跑 v21/v22")
+        assertEquals(listOf(21, 22, 23), runDatabaseMigrations(), "既有 v20 库应补跑 v21/v22/v23")
         assertEquals(emptyList(), runDatabaseMigrations(), "v21 迁移必须幂等")
         transaction {
             verifyColumns()
@@ -62,9 +62,9 @@ class ChannelPostCommentEditedAtMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..22).toList(), runDatabaseMigrations())
-        assertEquals(22, expectedMigrationVersion())
-        assertEquals(22, appliedMigrationVersion())
+        assertEquals((1..23).toList(), runDatabaseMigrations())
+        assertEquals(23, expectedMigrationVersion())
+        assertEquals(23, appliedMigrationVersion())
         transaction { verifyColumns() }
     }
 

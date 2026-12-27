@@ -49,7 +49,7 @@ class BotWebAppUrlMigrationTest {
                     "VALUES ('bot_legacy', 'u1', 'Legacy Bot', 'legacy_bot', NULL, 'hash', 'mdc_', NULL, NULL, TRUE, 1, 1)",
             )
         }
-        assertEquals(listOf(22), runDatabaseMigrations(), "既有 v21 库应补跑 v22")
+        assertEquals(listOf(22, 23), runDatabaseMigrations(), "既有 v21 库应补跑 v22/v23")
         assertEquals(emptyList(), runDatabaseMigrations(), "v22 迁移必须幂等")
         transaction {
             assertTrue(columnExists("bot_apps", "web_app_url"))
@@ -66,9 +66,9 @@ class BotWebAppUrlMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..22).toList(), runDatabaseMigrations())
-        assertEquals(22, expectedMigrationVersion())
-        assertEquals(22, appliedMigrationVersion())
+        assertEquals((1..23).toList(), runDatabaseMigrations())
+        assertEquals(23, expectedMigrationVersion())
+        assertEquals(23, appliedMigrationVersion())
         transaction { assertTrue(columnExists("bot_apps", "web_app_url")) }
     }
 

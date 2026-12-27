@@ -6,7 +6,7 @@ import com.maodouchat.domain.conversation.StoryJsonPolicy
 import com.maodouchat.domain.conversation.StoryStoreData
 
 /**
- * 动态（Stories）本地缓存：按账号隔离，仅保存在本机，不向服务器上传明文动态。
+ * 动态（Stories）按账号隔离的本地缓存，用于首屏秒开与离线回退；权威状态由服务端同步。
  */
 object StoryPreferences {
     private const val PREFS_NAME = "story_prefs"

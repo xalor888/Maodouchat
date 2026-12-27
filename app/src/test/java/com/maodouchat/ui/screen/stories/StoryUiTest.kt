@@ -22,6 +22,8 @@ import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
 import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.core.model.UserDto
+import com.maodouchat.network.api.StoryFeedSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -261,5 +263,85 @@ class StoryUiTest {
         assertEquals(StoryPrivacy.ONLY_ME, controller.currentStory?.privacy)
         assertTrue(controller.deleteCurrentStory("me"))
         assertEquals("bob", controller.currentRing?.authorId)
+    }
+
+    @Test
+    fun `sync reconciles open viewer with server updates and close friends dialog saves selection`() {
+        val now = baseTime
+        val controller = StoryStripController(
+            nowMs = { now },
+            trustServerVisibility = true,
+        )
+        val contactStory = Story(
+            id = "s_bob",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Bob live",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = now - 1_000L,
+            expiresAtMs = now + StoryPolicy.DEFAULT_TTL_MS,
+        )
+        val mine = Story(
+            id = "s_me",
+            authorId = "me",
+            authorName = "Alice",
+            text = "My live",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = now - 2_000L,
+            expiresAtMs = now + StoryPolicy.DEFAULT_TTL_MS,
+            viewCount = 0,
+        )
+        controller.applySyncedFeed(
+            snapshot = StoryFeedSnapshot(
+                data = StoryStoreData(stories = listOf(mine, contactStory)),
+                serverTimeMs = now + 5_000L,
+            ),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertEquals(5_000L, controller.serverTimeOffsetMs)
+        controller.openRing(0, viewerId = "me")
+        assertEquals("s_me", controller.currentStory?.id)
+        controller.applyServerUpdatedStory(mine.copy(viewCount = 2))
+        assertEquals(2, controller.currentStory?.viewCount)
+
+        controller.applySyncedFeed(
+            snapshot = StoryFeedSnapshot(
+                data = StoryStoreData(stories = listOf(mine.copy(viewCount = 3))),
+                serverTimeMs = now + 5_000L,
+            ),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertEquals(3, controller.currentStory?.viewCount)
+
+        controller.applySyncedFeed(
+            snapshot = StoryFeedSnapshot(
+                data = StoryStoreData(),
+                serverTimeMs = now + 5_000L,
+            ),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertFalse(controller.isViewerOpen)
+
+        var savedIds: Set<String>? = null
+        val friend = UserDto(id = "u2", name = "Carol", email = "carol@example.com")
+        compose.setContent {
+            MaterialTheme {
+                StoryCloseFriendsDialog(
+                    friends = listOf(friend),
+                    selectedIds = emptySet(),
+                    isLoading = false,
+                    isSaving = false,
+                    error = null,
+                    onSave = { savedIds = it },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Carol").performClick()
+        compose.onNodeWithText(context.getString(R.string.story_close_friends_save)).performClick()
+        assertEquals(setOf("u2"), savedIds)
     }
 }

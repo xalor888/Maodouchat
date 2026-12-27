@@ -3171,7 +3171,7 @@
     <string name="theme_package_export">导出主题包</string>
     <string name="theme_package_share">分享</string>
     <string name="theme_package_share_title">分享主题包</string>
-    <string name="theme_package_default_name">我的猫豆主题</string>
+    <string name="theme_package_default_name">我的毛豆主题</string>
     <string name="theme_package_import_ok">主题包已应用</string>
     <string name="theme_package_export_ok">主题包已导出</string>
     <string name="theme_package_export_failed">主题包导出失败</string>
@@ -3580,7 +3580,7 @@
     <string name="story_open_cd">查看 %1$s 的动态</string>
     <string name="story_open_mine_cd">查看我的动态</string>
     <string name="story_unseen_cd">有未读动态</string>
-    <string name="story_local_only_hint">动态仅保存在本机当前账号，不会上传至服务器。</string>
+    <string name="story_synced_hint">文字动态会按可见范围同步至其他设备，并在过期后自动移除。</string>
     <string name="story_composer_title">发布动态</string>
     <string name="story_text_label">动态内容</string>
     <string name="story_text_hint">分享此刻想法…</string>
@@ -3610,6 +3610,7 @@
     </plurals>
     <string name="story_expired">已过期</string>
     <string name="story_publish">发布</string>
+    <string name="story_publishing">发布中…</string>
     <string name="story_pause_cd">暂停播放</string>
     <string name="story_resume_cd">继续播放</string>
     <string name="story_prev_cd">上一条动态</string>
@@ -3618,7 +3619,7 @@
     <string name="story_delete">删除</string>
     <string name="story_delete_cd">删除动态</string>
     <string name="story_delete_confirm_title">删除这条动态？</string>
-    <string name="story_delete_confirm_body">删除后将无法恢复，且仅影响本机记录。</string>
+    <string name="story_delete_confirm_body">删除后会从所有设备移除，且无法恢复。</string>
     <string name="story_error_blank_text">请输入动态内容</string>
     <plurals name="story_error_text_too_long">
         <item quantity="other">动态内容不能超过 %1$d 个字符</item>
@@ -3630,9 +3631,24 @@
         <item quantity="other">每位用户最多同时保留 %1$d 条有效动态</item>
     </plurals>
     <string name="story_error_invalid_expiry">请选择有效的过期时长</string>
+    <string name="story_error_invalid_privacy">可见范围无效</string>
     <string name="story_error_not_found">未找到该动态</string>
     <string name="story_error_forbidden">无法操作此动态</string>
+    <string name="story_error_rate_limited">操作太频繁，请稍后再试</string>
+    <string name="story_error_maintenance">服务器正在维护，请稍后再试</string>
+    <string name="story_error_network">网络异常，请重试</string>
     <string name="story_char_counter">%1$d / %2$d</string>
+    <string name="story_manage_close_friends">管理密友名单</string>
+    <plurals name="story_manage_close_friends_count">
+        <item quantity="other">管理密友名单（%1$d）</item>
+    </plurals>
+    <string name="story_close_friends_title">密友名单</string>
+    <string name="story_close_friends_hint">仅勾选的好友可以查看你设为“密友”的动态。</string>
+    <string name="story_close_friends_empty">暂无可选择的好友</string>
+    <string name="story_close_friends_save">保存</string>
+    <plurals name="story_view_count">
+        <item quantity="other">%1$d 人已看</item>
+    </plurals>
     <string name="channel_publishers_section_title">发布者与署名</string>
     <string name="channel_publishers_card_title">管理员与发布权限</string>
     <string name="channel_publishers_summary_owner_only">当前服务端仅允许频道主发帖</string>

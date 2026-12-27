@@ -293,4 +293,43 @@ class StoryPolicyTest {
 
         assertTrue(StoryJsonPolicy.decode("{corrupt", nowMs = baseTime).isEmpty)
     }
+
+    @Test
+    fun `supports server visibility mode, upsert, removal, draft validation, and viewCount roundtrip`() {
+        val serverContactStory = Story(
+            id = "s_contact",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "From server",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+        )
+        val serverOnlyMeLeak = serverContactStory.copy(id = "s_priv", privacy = StoryPrivacy.ONLY_ME)
+        val data = StoryStoreData(stories = listOf(serverContactStory, serverOnlyMeLeak))
+
+        assertTrue(StoryPolicy.buildRings(data, viewerId = "me", nowMs = baseTime).isEmpty())
+        val serverRings = StoryPolicy.buildRings(
+            data = data,
+            viewerId = "me",
+            nowMs = baseTime,
+            trustServerVisibility = true,
+        )
+        assertEquals(listOf("s_contact"), serverRings.single().stories.map { it.id })
+
+        val mine = serverContactStory.copy(id = "s_mine", authorId = "me", viewCount = 3)
+        val upserted = StoryPolicy.upsertStory(data, mine, viewed = true, nowMs = baseTime)
+        assertTrue("s_mine" in upserted.viewedStoryIds)
+        assertEquals(3, StoryJsonPolicy.decode(StoryJsonPolicy.encode(upserted), nowMs = baseTime).stories.first { it.id == "s_mine" }.viewCount)
+
+        val removed = StoryPolicy.removeStoryById(upserted, "s_mine", nowMs = baseTime)
+        assertTrue(removed.stories.none { it.id == "s_mine" })
+        assertTrue("s_mine" !in removed.viewedStoryIds)
+
+        assertEquals(StoryValidationError.BLANK_TEXT, StoryPolicy.validateDraft("  ", "", 24))
+        assertEquals(StoryValidationError.TEXT_TOO_LONG, StoryPolicy.validateDraft("x".repeat(StoryPolicy.MAX_TEXT_LENGTH + 1), "", 24))
+        assertEquals(StoryValidationError.CAPTION_TOO_LONG, StoryPolicy.validateDraft("ok", "c".repeat(StoryPolicy.MAX_CAPTION_LENGTH + 1), 24))
+        assertEquals(StoryValidationError.INVALID_EXPIRY, StoryPolicy.validateDraft("ok", "", 5))
+        assertEquals(null, StoryPolicy.validateDraft("ok", "cap", 24))
+    }
 }

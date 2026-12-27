@@ -101,6 +101,7 @@ fun Application.configureRouting(
         authTokenRepo = services.authTokenRepo,
         mailboxRetention = com.maodouchat.server.messaging.retention.MailboxRetentionService(),
         accountDeletionOrchestrator = accountDeletionOrchestrator,
+        storyRepo = services.storyRepo,
     )
     val maintenanceJobs = maintenanceRunner.start(aiSummaryCleanupScope)
     val (cacheService, cacheLifecycleId) =
@@ -233,6 +234,10 @@ fun Application.configureRouting(
         configureClientSyncRoutes(
             chatFolderRepository = services.chatFolderRepo,
             clientPrefsRepository = services.clientPrefsRepo,
+        )
+        configureStoryRoutes(
+            userRepo = userRepo,
+            storyRepo = services.storyRepo,
         )
         configureGroupAdminRoutes(
             userRepo = userRepo,

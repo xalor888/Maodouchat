@@ -39,6 +39,7 @@ data class Story(
     val privacy: StoryPrivacy = StoryPrivacy.CONTACTS,
     val createdAtMs: Long = 0L,
     val expiresAtMs: Long = 0L,
+    val viewCount: Int? = null,
 )
 
 data class StoryStoreData(
@@ -65,8 +66,12 @@ enum class StoryValidationError {
     CAPTION_TOO_LONG,
     LIMIT_REACHED,
     INVALID_EXPIRY,
+    INVALID_PRIVACY,
     NOT_FOUND,
     FORBIDDEN,
+    RATE_LIMITED,
+    MAINTENANCE,
+    NETWORK_ERROR,
 }
 
 data class StoryMutationResult(

@@ -132,6 +132,17 @@ class AccountLifecycleService {
             PresenceExceptions.deleteWhere {
                 (PresenceExceptions.ownerId eq userId) or (PresenceExceptions.targetId eq userId)
             }
+            val authoredStoryIds = Stories.select(Stories.id)
+                .where { Stories.authorId eq userId }
+                .map { it[Stories.id] }
+            if (authoredStoryIds.isNotEmpty()) {
+                StoryViews.deleteWhere { StoryViews.storyId inList authoredStoryIds }
+            }
+            StoryViews.deleteWhere { StoryViews.viewerId eq userId }
+            Stories.deleteWhere { Stories.authorId eq userId }
+            StoryCloseFriends.deleteWhere {
+                (StoryCloseFriends.ownerId eq userId) or (StoryCloseFriends.friendId eq userId)
+            }
             // OIDC 绑定随账号注销清理，避免 (provider, subject) 永久占位导致该外部身份无法再绑定新账号。
             OauthIdentities.deleteWhere { OauthIdentities.userId eq userId }
 

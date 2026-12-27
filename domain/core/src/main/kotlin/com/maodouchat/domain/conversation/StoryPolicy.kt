@@ -75,6 +75,7 @@ object StoryPolicy {
                 text = cleanText.take(MAX_TEXT_LENGTH),
                 caption = cleanCaption,
                 backgroundPresetId = normalizedPreset,
+                viewCount = story.viewCount?.coerceAtLeast(0),
             )
             perAuthorCount[cleanAuthorId] = authorCount + 1
             if (keptById.size >= MAX_TOTAL_STORIES) break
@@ -232,23 +233,73 @@ object StoryPolicy {
         )
     }
 
+    fun upsertStory(
+        data: StoryStoreData,
+        story: Story,
+        viewed: Boolean? = null,
+        nowMs: Long,
+    ): StoryStoreData {
+        val nextStories = data.stories.filterNot { it.id == story.id } + story
+        val nextViewed = when (viewed) {
+            true -> data.viewedStoryIds + story.id
+            false -> data.viewedStoryIds - story.id
+            null -> data.viewedStoryIds
+        }
+        return normalizeData(
+            StoryStoreData(stories = nextStories, viewedStoryIds = nextViewed),
+            nowMs = nowMs,
+        )
+    }
+
+    fun removeStoryById(
+        data: StoryStoreData,
+        storyId: String,
+        nowMs: Long,
+    ): StoryStoreData = normalizeData(
+        data.copy(
+            stories = data.stories.filterNot { it.id == storyId },
+            viewedStoryIds = data.viewedStoryIds - storyId,
+        ),
+        nowMs = nowMs,
+    )
+
+    fun validateDraft(
+        text: String,
+        caption: String,
+        ttlHours: Int,
+    ): StoryValidationError? {
+        val cleanText = normalizeText(text)
+        if (cleanText.isEmpty()) return StoryValidationError.BLANK_TEXT
+        if (cleanText.length > MAX_TEXT_LENGTH) return StoryValidationError.TEXT_TOO_LONG
+        val cleanCaption = normalizeCaption(caption)
+        if (cleanCaption.length > MAX_CAPTION_LENGTH) return StoryValidationError.CAPTION_TOO_LONG
+        if (ttlHours !in TTL_HOUR_PRESETS) return StoryValidationError.INVALID_EXPIRY
+        return null
+    }
+
     fun buildRings(
         data: StoryStoreData,
         viewerId: String,
         nowMs: Long,
         contactIds: Set<String> = emptySet(),
         closeFriendIds: Set<String> = emptySet(),
+        trustServerVisibility: Boolean = false,
     ): List<StoryRing> {
         val cleanData = normalizeData(data, nowMs)
         val cleanViewer = viewerId.trim()
         val visibleStories = cleanData.stories.filter { story ->
-            canView(
-                story = story,
-                viewerId = cleanViewer,
-                nowMs = nowMs,
-                contactIds = contactIds,
-                closeFriendIds = closeFriendIds,
-            )
+            if (trustServerVisibility) {
+                !isExpired(story, nowMs) &&
+                    (story.authorId == cleanViewer || story.privacy != StoryPrivacy.ONLY_ME)
+            } else {
+                canView(
+                    story = story,
+                    viewerId = cleanViewer,
+                    nowMs = nowMs,
+                    contactIds = contactIds,
+                    closeFriendIds = closeFriendIds,
+                )
+            }
         }
         if (visibleStories.isEmpty()) return emptyList()
         return visibleStories

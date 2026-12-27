@@ -504,6 +504,10 @@ internal object WebSocketTransport : RealtimeTransport {
                 runCatching { json.decodeFromString<IncomingPostCommentsChanged>(wsMsg.payload) }
                     .onSuccess { postEvent(WebSocketEvent.PostCommentsChanged(it.postId)) }
                     .onFailure { emitError(WebSocketErrorKind.POST_COMMENTS_CHANGED_PARSE, it) }
+            "STORIES_CHANGED" ->
+                runCatching { json.decodeFromString<IncomingStoriesChanged>(wsMsg.payload) }
+                    .onSuccess { postEvent(WebSocketEvent.StoriesChanged(it.authorId)) }
+                    .onFailure { emitError(WebSocketErrorKind.STORIES_CHANGED_PARSE, it) }
             "PINNED_MESSAGES_UPDATED" -> {
                 try {
                     val data = json.decodeFromString<IncomingPinnedMessagesUpdated>(wsMsg.payload)

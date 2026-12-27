@@ -60,6 +60,9 @@ import com.maodouchat.ui.theme.MaodouDesign
 @Composable
 internal fun StoryComposerDialog(
     error: StoryValidationError?,
+    isPublishing: Boolean = false,
+    closeFriendsCount: Int = 0,
+    onManageCloseFriends: () -> Unit = {},
     onClearError: () -> Unit,
     onPublish: (
         text: String,
@@ -79,31 +82,10 @@ internal fun StoryComposerDialog(
         ?: StoryPrivacy.CONTACTS
     val previewBrush = remember(selectedPresetId) { storyBackgroundBrush(selectedPresetId) }
 
-    val errorMessage = when (error) {
-        StoryValidationError.BLANK_TEXT -> stringResource(R.string.story_error_blank_text)
-        StoryValidationError.TEXT_TOO_LONG -> pluralStringResource(
-            R.plurals.story_error_text_too_long,
-            StoryPolicy.MAX_TEXT_LENGTH,
-            StoryPolicy.MAX_TEXT_LENGTH,
-        )
-        StoryValidationError.CAPTION_TOO_LONG -> pluralStringResource(
-            R.plurals.story_error_caption_too_long,
-            StoryPolicy.MAX_CAPTION_LENGTH,
-            StoryPolicy.MAX_CAPTION_LENGTH,
-        )
-        StoryValidationError.LIMIT_REACHED -> pluralStringResource(
-            R.plurals.story_error_limit_reached,
-            StoryPolicy.MAX_STORIES_PER_AUTHOR,
-            StoryPolicy.MAX_STORIES_PER_AUTHOR,
-        )
-        StoryValidationError.INVALID_EXPIRY -> stringResource(R.string.story_error_invalid_expiry)
-        StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
-        StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
-        null -> null
-    }
+    val errorMessage = error?.let { storyErrorMessage(it) }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isPublishing) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
@@ -126,7 +108,7 @@ internal fun StoryComposerDialog(
                 )
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 Text(
-                    text = stringResource(R.string.story_local_only_hint),
+                    text = stringResource(R.string.story_synced_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -275,6 +257,24 @@ internal fun StoryComposerDialog(
                         )
                     }
                 }
+                if (selectedPrivacy == StoryPrivacy.CLOSE_FRIENDS) {
+                    TextButton(
+                        enabled = !isPublishing,
+                        onClick = onManageCloseFriends,
+                    ) {
+                        Text(
+                            if (closeFriendsCount > 0) {
+                                pluralStringResource(
+                                    R.plurals.story_manage_close_friends_count,
+                                    closeFriendsCount,
+                                    closeFriendsCount,
+                                )
+                            } else {
+                                stringResource(R.string.story_manage_close_friends)
+                            },
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
                 Text(
                     text = stringResource(R.string.story_expiry_label),
@@ -300,10 +300,11 @@ internal fun StoryComposerDialog(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(enabled = !isPublishing, onClick = onDismiss) {
                         Text(stringResource(R.string.common_cancel))
                     }
                     TextButton(
+                        enabled = !isPublishing,
                         onClick = {
                             onPublish(
                                 draftText,
@@ -314,7 +315,11 @@ internal fun StoryComposerDialog(
                             )
                         },
                     ) {
-                        Text(stringResource(R.string.story_publish))
+                        Text(
+                            stringResource(
+                                if (isPublishing) R.string.story_publishing else R.string.story_publish,
+                            ),
+                        )
                     }
                 }
             }

@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,10 +37,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
+import com.maodouchat.data.repository.StoryNetworkRepository
+import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryRing
+import com.maodouchat.network.api.mapStoryError
+import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun StoryStripHost(
@@ -48,12 +57,34 @@ internal fun StoryStripHost(
     currentUserAvatar: String? = null,
 ) {
     if (currentUserId.isBlank()) return
-    val controller = rememberStoryStripController(currentUserId)
+    val repository = remember { StoryNetworkRepository() }
+    val scope = rememberCoroutineScope()
+    val controller = rememberStoryStripController(currentUserId, repository = repository)
     val myStoryLabel = stringResource(R.string.story_my_story)
     val displayAuthorName = currentUserName.trim().ifEmpty { myStoryLabel }
     val rings = controller.visibleRings(viewerId = currentUserId)
     val ownRing = rings.firstOrNull { it.isMine }
     val otherRings = rings.filterNot { it.isMine }
+
+    val openCloseFriends: () -> Unit = {
+        if (controller.isViewerOpen) controller.isViewerPaused = true
+        controller.openCloseFriendsDialog()
+        controller.isLoadingCloseFriends = true
+        controller.closeFriendsError = null
+        scope.launch {
+            val (friendsResult, closeFriendsResult) = coroutineScope {
+                val friendsDeferred = async { repository.listCandidateFriends() }
+                val selectedDeferred = async { repository.getCloseFriends() }
+                friendsDeferred.await() to selectedDeferred.await()
+            }
+            if (CurrentSession.ownerUserId() != currentUserId) return@launch
+            controller.isLoadingCloseFriends = false
+            friendsResult.onSuccess { controller.availableFriends = it }
+                .onFailure { controller.closeFriendsError = mapStoryError(it) }
+            closeFriendsResult.onSuccess { controller.closeFriendIds = it.toSet() }
+                .onFailure { controller.closeFriendsError = mapStoryError(it) }
+        }
+    }
 
     StoryStripRow(
         myName = displayAuthorName,
@@ -79,41 +110,123 @@ internal fun StoryStripHost(
             story = activeStory,
             storyIndex = controller.activeStoryIndex,
             isPaused = controller.isViewerPaused,
+            error = controller.viewerError,
+            isBusy = controller.isMutating,
+            onClearError = controller::clearViewerError,
             onTogglePause = controller::togglePause,
             onPrevious = controller::previousStory,
             onNext = controller::nextStory,
-            onMarkViewed = controller::markViewed,
+            onMarkViewed = { storyId ->
+                val changed = controller.markViewed(storyId)
+                if (changed) {
+                    scope.launch {
+                        repository.markViewed(storyId = storyId)
+                    }
+                }
+            },
             onAddStory = {
                 controller.closeViewer()
                 controller.openComposer()
             },
+            onManageCloseFriends = openCloseFriends,
             onChangePrivacy = { privacy ->
-                controller.updateCurrentPrivacy(currentUserId, privacy)
+                if (controller.isMutating) return@StoryViewerDialog
+                controller.isMutating = true
+                controller.viewerError = null
+                val targetStoryId = activeStory.id
+                scope.launch {
+                    val result = repository.updatePrivacy(storyId = targetStoryId, privacy = privacy)
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isMutating = false
+                    result.onSuccess { updated ->
+                        controller.applyServerUpdatedStory(updated)
+                    }.onFailure { failure ->
+                        controller.viewerError = mapStoryError(failure)
+                    }
+                }
             },
             onDelete = {
-                controller.deleteCurrentStory(currentUserId)
+                if (controller.isMutating) return@StoryViewerDialog
+                controller.isMutating = true
+                controller.viewerError = null
+                val targetStoryId = activeStory.id
+                scope.launch {
+                    val result = repository.deleteStory(storyId = targetStoryId)
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isMutating = false
+                    result.onSuccess {
+                        controller.applyServerDeletedStory(targetStoryId)
+                    }.onFailure { failure ->
+                        controller.viewerError = mapStoryError(failure)
+                    }
+                }
             },
             onDismiss = controller::closeViewer,
+            nowMsProvider = controller::effectiveNowMs,
         )
     }
 
     if (controller.showComposer) {
         StoryComposerDialog(
             error = controller.composerError,
+            isPublishing = controller.isPublishing,
+            closeFriendsCount = controller.closeFriendIds.size,
+            onManageCloseFriends = openCloseFriends,
             onClearError = controller::clearComposerError,
             onPublish = { text, caption, backgroundPresetId, privacy, ttlHours ->
-                controller.publish(
-                    authorId = currentUserId,
-                    authorName = displayAuthorName,
-                    authorAvatar = currentUserAvatar,
-                    text = text,
-                    caption = caption,
-                    backgroundPresetId = backgroundPresetId,
-                    privacy = privacy,
-                    ttlHours = ttlHours,
-                )
+                if (controller.isPublishing) return@StoryComposerDialog
+                val localError = StoryPolicy.validateDraft(text, caption, ttlHours)
+                if (localError != null) {
+                    controller.composerError = localError
+                    return@StoryComposerDialog
+                }
+                controller.isPublishing = true
+                controller.composerError = null
+                scope.launch {
+                    val result = repository.createStory(
+                        text = text,
+                        caption = caption,
+                        backgroundPresetId = backgroundPresetId,
+                        privacy = privacy,
+                        ttlHours = ttlHours,
+                    )
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isPublishing = false
+                    result.onSuccess { created ->
+                        controller.applyServerCreatedStory(created)
+                    }.onFailure { failure ->
+                        controller.composerError = mapStoryError(failure)
+                    }
+                }
             },
             onDismiss = controller::closeComposer,
+        )
+    }
+
+    if (controller.showCloseFriendsDialog) {
+        StoryCloseFriendsDialog(
+            friends = controller.availableFriends,
+            selectedIds = controller.closeFriendIds,
+            isLoading = controller.isLoadingCloseFriends,
+            isSaving = controller.isSavingCloseFriends,
+            error = controller.closeFriendsError,
+            onSave = { nextSelection ->
+                controller.isSavingCloseFriends = true
+                controller.closeFriendsError = null
+                scope.launch {
+                    val result = repository.replaceCloseFriends(friendIds = nextSelection.toList())
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isSavingCloseFriends = false
+                    result.onSuccess { savedIds ->
+                        controller.closeFriendIds = savedIds.toSet()
+                        controller.showCloseFriendsDialog = false
+                        controller.closeFriendsError = null
+                    }.onFailure { failure ->
+                        controller.closeFriendsError = mapStoryError(failure)
+                    }
+                }
+            },
+            onDismiss = controller::closeCloseFriendsDialog,
         )
     }
 }

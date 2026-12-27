@@ -15,6 +15,7 @@ import com.maodouchat.server.repository.OidcAuthRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.SignalKeyRepository
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserSyncRepository
 import com.maodouchat.server.repository.purgeConsumedPreKeys
 import com.maodouchat.server.repository.purgeOldAuditLogs
@@ -47,6 +48,7 @@ class MaintenanceRunner(
     private val accountDeletionOrchestrator: AccountDeletionOrchestrator? = null,
     private val oidcAuthRepo: OidcAuthRepository = OidcAuthRepository(),
     private val userSyncRepo: UserSyncRepository = UserSyncRepository(),
+    private val storyRepo: StoryRepository = StoryRepository(),
 ) {
     private val log = LoggerFactory.getLogger(MaintenanceRunner::class.java)
 
@@ -99,6 +101,7 @@ class MaintenanceRunner(
                         val now = System.currentTimeMillis()
                         oidcAuthRepo.deleteExpiredLoginStates(now)
                         oidcAuthRepo.deleteExpiredExchangeCodes(now)
+                        storyRepo.purgeExpiredStories(now)
                     }
                     delay(15L * 60L * 1_000L)
                 }

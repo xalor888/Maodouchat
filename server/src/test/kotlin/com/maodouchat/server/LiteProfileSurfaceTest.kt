@@ -100,6 +100,11 @@ class LiteProfileSurfaceTest {
                 client.code("/api/channels/ch_x/posts/p_x/comments"),
                 "lite 档必须注册频道评论路由（未登录应为 401；404 说明被 isFullProfile 误裁掉）",
             )
+            assertEquals(
+                HttpStatusCode.Unauthorized,
+                client.code("/api/stories"),
+                "lite 档必须注册动态路由（未登录应为 401）",
+            )
         } finally {
             System.clearProperty("SERVER_PROFILE")
         }

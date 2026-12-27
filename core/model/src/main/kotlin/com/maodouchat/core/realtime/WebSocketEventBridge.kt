@@ -129,6 +129,14 @@ class WebSocketEventBridge(
                             )
                         )
                     }
+                    is WebSocketEvent.StoriesChanged -> {
+                        dispatcher.dispatch(
+                            RealtimeDomainEvent.SocialUpdate(
+                                kind = "stories_changed",
+                                targetId = wsEvent.authorId,
+                            )
+                        )
+                    }
                     is WebSocketEvent.Connected -> {
                         if (wsEvent.success) {
                             dispatcher.updateConnectionState(RealtimeConnectionState.CONNECTED)

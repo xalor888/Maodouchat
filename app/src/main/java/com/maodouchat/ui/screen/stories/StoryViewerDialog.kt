@@ -60,6 +60,7 @@ import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
+import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
@@ -73,11 +74,15 @@ internal fun StoryViewerDialog(
     story: Story,
     storyIndex: Int,
     isPaused: Boolean,
+    error: StoryValidationError? = null,
+    isBusy: Boolean = false,
+    onClearError: () -> Unit = {},
     onTogglePause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onMarkViewed: (String) -> Unit,
     onAddStory: () -> Unit,
+    onManageCloseFriends: () -> Unit = {},
     onChangePrivacy: (StoryPrivacy) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -120,6 +125,21 @@ internal fun StoryViewerDialog(
             remainingMinutes,
             remainingMinutes,
         )
+    }
+    val ownViewCount = story.viewCount
+    val viewCountLabel = if (ring.isMine && ownViewCount != null) {
+        pluralStringResource(R.plurals.story_view_count, ownViewCount, ownViewCount)
+    } else {
+        null
+    }
+    val metaLabel = buildString {
+        append(expiryLabel)
+        append(" · ")
+        append(storyPrivacyLabel(story.privacy))
+        if (viewCountLabel != null) {
+            append(" · ")
+            append(viewCountLabel)
+        }
     }
     val prevDescription = stringResource(R.string.story_prev_cd)
     val nextDescription = stringResource(R.string.story_next_cd)
@@ -217,7 +237,7 @@ internal fun StoryViewerDialog(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "$expiryLabel · ${storyPrivacyLabel(story.privacy)}",
+                            text = metaLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
@@ -249,6 +269,7 @@ internal fun StoryViewerDialog(
                         }
                         Box {
                             IconButton(
+                                enabled = !isBusy,
                                 onClick = { showPrivacyMenu = true },
                                 modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
                             ) {
@@ -267,13 +288,22 @@ internal fun StoryViewerDialog(
                                         text = { Text(storyPrivacyLabel(privacy)) },
                                         onClick = {
                                             showPrivacyMenu = false
+                                            onClearError()
                                             onChangePrivacy(privacy)
                                         },
                                     )
                                 }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.story_manage_close_friends)) },
+                                    onClick = {
+                                        showPrivacyMenu = false
+                                        onManageCloseFriends()
+                                    },
+                                )
                             }
                         }
                         IconButton(
+                            enabled = !isBusy,
                             onClick = { showDeleteConfirm = true },
                             modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
                         ) {
@@ -333,8 +363,26 @@ internal fun StoryViewerDialog(
                     }
                     Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 }
+                if (error != null) {
+                    Surface(
+                        shape = RoundedCornerShape(MaodouDesign.Radius.card),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.92f),
+                    ) {
+                        Text(
+                            text = storyErrorMessage(error),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(
+                                horizontal = MaodouDesign.Spacing.md,
+                                vertical = MaodouDesign.Spacing.xs,
+                            ),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                }
                 Text(
-                    text = stringResource(R.string.story_local_only_hint),
+                    text = stringResource(R.string.story_synced_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center,

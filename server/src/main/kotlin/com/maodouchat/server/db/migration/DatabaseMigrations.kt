@@ -481,5 +481,63 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 23
+            override val description = "Add stories, story_views, and story_close_friends tables for cross-device Stories"
+
+            override fun apply() {
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS stories (
+                        id VARCHAR(64) NOT NULL,
+                        author_id VARCHAR(50) NOT NULL,
+                        text TEXT NOT NULL,
+                        caption VARCHAR(120) NOT NULL DEFAULT '',
+                        background_preset_id VARCHAR(32) NOT NULL DEFAULT 'ocean',
+                        privacy VARCHAR(20) NOT NULL DEFAULT 'CONTACTS',
+                        created_at BIGINT NOT NULL,
+                        expires_at BIGINT NOT NULL,
+                        CONSTRAINT pk_stories PRIMARY KEY (id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_stories_expires_created " +
+                        "ON stories (expires_at, created_at, id)"
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_stories_author_expires " +
+                        "ON stories (author_id, expires_at, created_at)"
+                )
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS story_views (
+                        story_id VARCHAR(64) NOT NULL,
+                        viewer_id VARCHAR(50) NOT NULL,
+                        viewed_at BIGINT NOT NULL,
+                        CONSTRAINT pk_story_views PRIMARY KEY (story_id, viewer_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_story_views_viewer_viewed " +
+                        "ON story_views (viewer_id, viewed_at)"
+                )
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS story_close_friends (
+                        owner_id VARCHAR(50) NOT NULL,
+                        friend_id VARCHAR(50) NOT NULL,
+                        updated_at BIGINT NOT NULL,
+                        CONSTRAINT pk_story_close_friends PRIMARY KEY (owner_id, friend_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_story_close_friends_owner " +
+                        "ON story_close_friends (owner_id)"
+                )
+            }
+        },
     )
 }

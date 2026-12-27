@@ -79,3 +79,5 @@ internal val postDeleteBroadcastLimiter = BoundedRateLimiter()
  * 增删改评论放大；限每操作者 30 次/分钟（管理/审核路径不限额）。与删除广播同款取舍：
  * 丢弃超额广播不影响最终状态，客户端前台刷新回退收敛。 */
 internal val postCommentsBroadcastLimiter = BoundedRateLimiter()
+
+internal val storiesBroadcastLimiter = BoundedRateLimiter()

@@ -21,6 +21,9 @@ object StoryJsonPolicy {
             if (!story.authorAvatar.isNullOrBlank()) {
                 item.put("authorAvatar", story.authorAvatar)
             }
+            if (story.viewCount != null && story.viewCount >= 0) {
+                item.put("viewCount", story.viewCount)
+            }
             storiesArray.put(item)
         }
         val viewedArray = JSONArray()
@@ -48,6 +51,11 @@ object StoryJsonPolicy {
                     val privacy = StoryPrivacy.entries.firstOrNull { it.name == privacyName }
                         ?: StoryPrivacy.CONTACTS
                     val avatar = item.optString("authorAvatar", "").trim().takeIf { it.isNotEmpty() }
+                    val viewCount = if (item.has("viewCount") && !item.isNull("viewCount")) {
+                        item.optInt("viewCount", -1).takeIf { it >= 0 }
+                    } else {
+                        null
+                    }
                     add(
                         Story(
                             id = id,
@@ -63,6 +71,7 @@ object StoryJsonPolicy {
                             privacy = privacy,
                             createdAtMs = item.optLong("createdAtMs", 0L),
                             expiresAtMs = item.optLong("expiresAtMs", 0L),
+                            viewCount = viewCount,
                         ),
                     )
                 }
