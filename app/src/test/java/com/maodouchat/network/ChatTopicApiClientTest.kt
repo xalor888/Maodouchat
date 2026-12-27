@@ -5,6 +5,7 @@ import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.domain.conversation.ChatTopicValidationError
 import com.maodouchat.network.api.HttpChatTopicApiClient
 import com.maodouchat.network.api.mapChatTopicError
+import com.maodouchat.network.api.mapChatTopicErrorCode
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
 import org.junit.Assert.assertEquals
@@ -103,8 +104,13 @@ class ChatTopicApiClientTest {
         assertEquals(ChatTopicValidationError.LIMIT_REACHED, mapChatTopicError(apiErr(409, "TOPIC_LIMIT_REACHED")))
         assertEquals(ChatTopicValidationError.ASSIGNMENT_LIMIT_REACHED, mapChatTopicError(apiErr(409, "TOPIC_ASSIGNMENT_LIMIT_REACHED")))
         assertEquals(ChatTopicValidationError.MUTED, mapChatTopicError(apiErr(403, "TOPIC_MUTED")))
+        assertEquals(ChatTopicValidationError.MUTED, mapChatTopicErrorCode(403, "SENDER_MUTED"))
         assertEquals(ChatTopicValidationError.TOPIC_CLOSED, mapChatTopicError(apiErr(403, "TOPIC_CLOSED")))
         assertEquals(ChatTopicValidationError.FORBIDDEN, mapChatTopicError(apiErr(403, "TOPIC_FORBIDDEN")))
+        assertEquals(ChatTopicValidationError.FORBIDDEN, mapChatTopicErrorCode(403, "SENDER_RESTRICTED"))
+        assertEquals(ChatTopicValidationError.FORBIDDEN, mapChatTopicErrorCode(403, "NOT_PARTICIPANT"))
+        assertEquals(ChatTopicValidationError.FORBIDDEN, mapChatTopicErrorCode(403, "CONVERSATION_BLOCKED"))
+        assertEquals(ChatTopicValidationError.FORBIDDEN, mapChatTopicErrorCode(403, "CHANNEL_READ_ONLY"))
         assertEquals(ChatTopicValidationError.NOT_FOUND, mapChatTopicError(apiErr(404, "MESSAGE_NOT_FOUND")))
         assertEquals(ChatTopicValidationError.RATE_LIMITED, mapChatTopicError(apiErr(429)))
         assertEquals(ChatTopicValidationError.MAINTENANCE, mapChatTopicError(apiErr(503)))

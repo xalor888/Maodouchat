@@ -430,10 +430,7 @@ class ChatTopicRepository(
         }
 
         if (existingAssignment == null) {
-            val count = ChatTopicMessages.select(ChatTopicMessages.messageId)
-                .where { ChatTopicMessages.chatId eq chatId }
-                .count()
-            if (count >= MAX_ASSIGNMENTS_PER_CHAT) {
+            if (!hasTopicAssignmentCapacityInTx(chatId)) {
                 return@serverTransaction ChatTopicAssignResult.Failed(ChatTopicError.AssignmentLimitReached)
             }
             ChatTopicMessages.insert {
@@ -481,6 +478,74 @@ class ChatTopicRepository(
             }
             .limit(1)
             .firstOrNull()
+
+    /**
+     * V2 发送事务内的只读归属查询；调用方必须已在当前线程开启事务。
+     * 不读取正文或信封，只返回公开组织元数据。
+     */
+    internal fun findAssignedTopicIdInTx(chatId: String, messageId: String): String? =
+        ChatTopicMessages.select(ChatTopicMessages.topicId)
+            .where {
+                (ChatTopicMessages.chatId eq chatId) and
+                    (ChatTopicMessages.messageId eq messageId)
+            }
+            .limit(1)
+            .firstOrNull()
+            ?.get(ChatTopicMessages.topicId)
+
+    /**
+     * 在调用方事务内锁定目标话题，供消息准入与话题发送共用同一锁序。
+     */
+    internal fun lockTopicForSendInTx(chatId: String, topicId: String): LockedTopicForSend? =
+        ChatTopics.select(ChatTopics.id, ChatTopics.isClosed, ChatTopics.updatedAt)
+            .where { (ChatTopics.id eq topicId) and (ChatTopics.chatId eq chatId) }
+            .forUpdate()
+            .firstOrNull()
+            ?.let { row ->
+                LockedTopicForSend(
+                    id = row[ChatTopics.id],
+                    isClosed = row[ChatTopics.isClosed],
+                    updatedAt = row[ChatTopics.updatedAt],
+                )
+            }
+
+    /** 在当前事务内判断群话题归属是否仍有容量。 */
+    internal fun hasTopicAssignmentCapacityInTx(chatId: String): Boolean =
+        ChatTopicMessages.select(ChatTopicMessages.messageId)
+            .where { ChatTopicMessages.chatId eq chatId }
+            .count() < MAX_ASSIGNMENTS_PER_CHAT
+
+    /**
+     * 在调用方事务内为刚写入的消息建立话题归属并刷新话题排序时间。
+     * 返回写入后的 updatedAt。
+     */
+    internal fun assignNewMessageToTopicInTx(
+        chatId: String,
+        topicId: String,
+        messageId: String,
+        assignedBy: String,
+        assignedAt: Long,
+        previousTopicUpdatedAt: Long,
+    ): Long {
+        ChatTopicMessages.insert {
+            it[ChatTopicMessages.chatId] = chatId
+            it[ChatTopicMessages.messageId] = messageId
+            it[ChatTopicMessages.topicId] = topicId
+            it[ChatTopicMessages.assignedBy] = assignedBy
+            it[ChatTopicMessages.assignedAt] = assignedAt
+        }
+        val nextUpdatedAt = maxOf(assignedAt, previousTopicUpdatedAt)
+        ChatTopics.update({ (ChatTopics.id eq topicId) and (ChatTopics.chatId eq chatId) }) {
+            it[updatedAt] = nextUpdatedAt
+        }
+        return nextUpdatedAt
+    }
+
+    internal data class LockedTopicForSend(
+        val id: String,
+        val isClosed: Boolean,
+        val updatedAt: Long,
+    )
 
     private fun resolveGroupAccessInTx(
         chatId: String,

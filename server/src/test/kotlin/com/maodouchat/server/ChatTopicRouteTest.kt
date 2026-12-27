@@ -1,19 +1,26 @@
 package com.maodouchat.server
 
 import com.maodouchat.server.config.ServerConfig
+import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatTopicMessages
 import com.maodouchat.server.db.ChatTopics
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.initDatabase
+import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.model.WsMessage
+import com.maodouchat.server.plugins.ConnectionRegistry
 import com.maodouchat.server.plugins.configureAuthentication
+import com.maodouchat.server.plugins.configureMessagingV2Routing
 import com.maodouchat.server.plugins.configureRouting
 import com.maodouchat.server.plugins.configureSerialization
 import com.maodouchat.server.plugins.configureSockets
 import com.maodouchat.server.plugins.configureStatusPages
+import com.maodouchat.server.repository.ChatTopicRepository
 import com.maodouchat.server.repository.ConversationStateDeletion
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.SignalingRepository
@@ -38,7 +45,9 @@ import io.ktor.server.application.Application
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
@@ -86,6 +95,7 @@ class ChatTopicRouteTest {
             signalingRepo = signalingRepo,
             callInviteRateLimiter = callInviteRateLimiter,
         )
+        configureMessagingV2Routing(MessagingV2Repository())
     }
 
     private suspend fun HttpClient.registerUser(name: String, email: String): Pair<String, String> {
@@ -392,6 +402,257 @@ class ChatTopicRouteTest {
             ConversationStateDeletion.deleteConversation(groupId)
             assertEquals(0L, ChatTopics.selectAll().where { ChatTopics.chatId eq groupId }.count())
             assertEquals(0L, ChatTopicMessages.selectAll().where { ChatTopicMessages.chatId eq groupId }.count())
+        }
+    }
+
+    @Test
+    fun `sending v2 message with topicId enforces atomicity, permissions, mute, closed state, replay, and sync`() = testApplication {
+        application { moduleUnderTest() }
+        val wsClient = createClient { install(WebSockets) }
+        val (ownerId, ownerToken) = client.registerUser("SendOwner", "topic_send_owner@example.com")
+        val (adminId, adminToken) = client.registerUser("SendAdmin", "topic_send_admin@example.com")
+        val (memberId, memberToken) = client.registerUser("SendMember", "topic_send_member@example.com")
+
+        val groupId = "grp_topic_send"
+        val directId = "dir_topic_send"
+        val channelId = "ch_topic_send"
+        seedChat(
+            chatId = groupId,
+            chatType = "GROUP",
+            isGroup = true,
+            members = listOf(
+                Triple(ownerId, "OWNER", 0L),
+                Triple(adminId, "ADMIN", 0L),
+                Triple(memberId, "MEMBER", 0L),
+            ),
+        )
+        seedChat(
+            chatId = directId,
+            chatType = "DIRECT",
+            isGroup = false,
+            members = listOf(Triple(ownerId, "OWNER", 0L), Triple(memberId, "MEMBER", 0L)),
+        )
+        seedChat(
+            chatId = channelId,
+            chatType = "CHANNEL",
+            isGroup = false,
+            members = listOf(Triple(ownerId, "OWNER", 0L), Triple(memberId, "MEMBER", 0L)),
+        )
+        transaction {
+            listOf(ownerId to 1, adminId to 1, memberId to 1).forEach { (uid, devId) ->
+                SignalDevices.insert {
+                    it[userId] = uid
+                    it[deviceId] = devId
+                    it[deviceName] = "$uid-$devId"
+                    it[status] = "CONFIRMED"
+                    it[confirmedAt] = 1L
+                    it[confirmedByDeviceId] = devId
+                    it[createdAt] = 1L
+                    it[lastSeenAt] = 1L
+                }
+                listOf("identity_key", "registration_id", "signed_pre_key", "signed_pre_key_signature").forEach { kt ->
+                    SignalKeys.insert {
+                        it[id] = "$uid-$devId-$kt"
+                        it[userId] = uid
+                        it[deviceId] = devId
+                        it[keyType] = kt
+                        it[keyData] = "k"
+                        it[createdAt] = 1L
+                    }
+                }
+                AuthSessions.update({ AuthSessions.userId eq uid }) {
+                    it[signalDeviceId] = devId
+                }
+            }
+        }
+        val memberRevision = transaction {
+            Chats.selectAll().where { Chats.id eq groupId }.single()[Chats.memberRevision]
+        }
+
+        fun v2Body(
+            id: String,
+            chatId: String,
+            senderId: String,
+            topicId: String?,
+            kind: String = "DATA",
+            revision: Long? = memberRevision,
+            ciphertext: String = "OPAQUE-TOPIC-CIPHER-$id",
+        ): String {
+            val recipients = if (chatId == groupId) listOf(ownerId, adminId, memberId) else listOf(ownerId, memberId)
+            val envs = recipients.filterNot { it == senderId }.joinToString(",") { uid ->
+                """{"recipientUserId":"$uid","recipientDeviceId":1,"ciphertextType":"SENDER_KEY","ciphertext":"$ciphertext"}"""
+            }
+            val topicPart = if (topicId == null) "" else ""","topicId":"$topicId""""
+            val revPart = if (revision == null) "" else ""","groupRevision":$revision"""
+            return """{"id":"$id","conversationId":"$chatId","kind":"$kind","clientTimestamp":1000$revPart,"attachmentIds":[]$topicPart,"envelopes":[$envs]}"""
+        }
+
+        val createResp = client.post("/api/chats/$groupId/topics") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"title":"Ops","iconEmoji":"🛠️"}""")
+        }
+        assertEquals(HttpStatusCode.Created, createResp.status)
+        val topicId = json.parseToJsonElement(createResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+
+        val invalidTopicResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody(v2Body("m_bad_topic", groupId, memberId, topicId = "   "))
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalidTopicResp.status)
+        assertEquals("INVALID_MESSAGE", json.parseToJsonElement(invalidTopicResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        val nonDataResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody(v2Body("m_evt_topic", groupId, ownerId, topicId = topicId, kind = "EVENT"))
+        }
+        assertEquals(HttpStatusCode.BadRequest, nonDataResp.status)
+        assertEquals("INVALID_PROTOCOL_MESSAGE", json.parseToJsonElement(nonDataResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        val directResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody(v2Body("m_dir_topic", directId, ownerId, topicId = topicId, revision = null))
+        }
+        assertEquals(HttpStatusCode.BadRequest, directResp.status)
+        assertEquals("TOPIC_NOT_GROUP", json.parseToJsonElement(directResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        val channelResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody(v2Body("m_ch_topic", channelId, ownerId, topicId = topicId, revision = null))
+        }
+        assertEquals(HttpStatusCode.BadRequest, channelResp.status)
+        assertEquals("TOPIC_NOT_GROUP", json.parseToJsonElement(channelResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        val missingTopicResp = client.post("/api/v2/messages") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody(v2Body("m_missing_topic", groupId, memberId, topicId = "topic_does_not_exist"))
+        }
+        assertEquals(HttpStatusCode.NotFound, missingTopicResp.status)
+        assertEquals("TOPIC_NOT_FOUND", json.parseToJsonElement(missingTopicResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+        wsClient.webSocket(request = {
+            url("/ws")
+            header(HttpHeaders.Authorization, "Bearer $adminToken")
+        }) {
+            val registered = withTimeoutOrNull(3_000L) {
+                while (ConnectionRegistry.onlineUsers[adminId].isNullOrEmpty()) delay(20)
+                true
+            }
+            assertTrue(registered == true)
+
+            val okBody = v2Body("m_ok_1", groupId, memberId, topicId = topicId, ciphertext = "SECRET-E2EE-TOPIC-PAYLOAD")
+            val okResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+                contentType(ContentType.Application.Json)
+                setBody(okBody)
+            }
+            assertEquals(HttpStatusCode.Accepted, okResp.status, okResp.bodyAsText())
+            val okJson = json.parseToJsonElement(okResp.bodyAsText()).jsonObject
+            assertEquals(topicId, okJson["topicId"]!!.jsonPrimitive.content)
+            assertFalse(okJson["idempotentReplay"]!!.jsonPrimitive.boolean)
+
+            val receivedTypes = mutableListOf<WsMessage>()
+            withTimeout(3_000L) {
+                while (receivedTypes.none { it.type == "CHAT_TOPICS_CHANGED" }) {
+                    val frame = incoming.receive() as Frame.Text
+                    receivedTypes += json.decodeFromString(WsMessage.serializer(), frame.readText())
+                }
+            }
+            val topicFrame = receivedTypes.first { it.type == "CHAT_TOPICS_CHANGED" }
+            val topicPayload = json.parseToJsonElement(topicFrame.payload).jsonObject
+            assertEquals(setOf("chatId"), topicPayload.keys)
+            assertEquals(groupId, topicPayload["chatId"]!!.jsonPrimitive.content)
+            assertFalse(topicFrame.payload.contains("Ops"))
+            assertFalse(topicFrame.payload.contains("SECRET-E2EE-TOPIC-PAYLOAD"))
+
+            val conflictResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+                contentType(ContentType.Application.Json)
+                setBody(v2Body("m_ok_1", groupId, memberId, topicId = null, ciphertext = "SECRET-E2EE-TOPIC-PAYLOAD"))
+            }
+            assertEquals(HttpStatusCode.Conflict, conflictResp.status)
+            assertEquals("MESSAGE_ID_CONFLICT", json.parseToJsonElement(conflictResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+            val closeResp = client.put("/api/chats/$groupId/topics/$topicId") {
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+                contentType(ContentType.Application.Json)
+                setBody("""{"isClosed":true}""")
+            }
+            assertEquals(HttpStatusCode.OK, closeResp.status)
+
+            val replayClosedResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+                contentType(ContentType.Application.Json)
+                setBody(okBody)
+            }
+            assertEquals(HttpStatusCode.Accepted, replayClosedResp.status, replayClosedResp.bodyAsText())
+            val replayClosedJson = json.parseToJsonElement(replayClosedResp.bodyAsText()).jsonObject
+            assertTrue(replayClosedJson["idempotentReplay"]!!.jsonPrimitive.boolean)
+            assertEquals(topicId, replayClosedJson["topicId"]!!.jsonPrimitive.content)
+
+            val memberClosedResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+                contentType(ContentType.Application.Json)
+                setBody(v2Body("m_closed_member", groupId, memberId, topicId = topicId))
+            }
+            assertEquals(HttpStatusCode.Forbidden, memberClosedResp.status)
+            assertEquals("TOPIC_CLOSED", json.parseToJsonElement(memberClosedResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+            val adminClosedResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $adminToken")
+                contentType(ContentType.Application.Json)
+                setBody(v2Body("m_closed_admin", groupId, adminId, topicId = topicId))
+            }
+            assertEquals(HttpStatusCode.Accepted, adminClosedResp.status, adminClosedResp.bodyAsText())
+
+            transaction {
+                ChatParticipants.update({
+                    (ChatParticipants.chatId eq groupId) and (ChatParticipants.userId eq memberId)
+                }) { it[mutedUntil] = System.currentTimeMillis() + 60_000L }
+            }
+            val mutedSendResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $memberToken")
+                contentType(ContentType.Application.Json)
+                setBody(v2Body("m_muted_member", groupId, memberId, topicId = topicId))
+            }
+            assertEquals(HttpStatusCode.Forbidden, mutedSendResp.status)
+            assertEquals("SENDER_MUTED", json.parseToJsonElement(mutedSendResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content)
+
+            transaction {
+                val existingCount = ChatTopicMessages.selectAll().where { ChatTopicMessages.chatId eq groupId }.count().toInt()
+                for (idx in existingCount until ChatTopicRepository.MAX_ASSIGNMENTS_PER_CHAT) {
+                    ChatTopicMessages.insert {
+                        it[ChatTopicMessages.chatId] = groupId
+                        it[ChatTopicMessages.messageId] = "cap_seed_$idx"
+                        it[ChatTopicMessages.topicId] = topicId
+                        it[assignedBy] = ownerId
+                        it[assignedAt] = 1L
+                    }
+                }
+            }
+            val capResp = client.post("/api/v2/messages") {
+                header(HttpHeaders.Authorization, "Bearer $ownerToken")
+                contentType(ContentType.Application.Json)
+                setBody(v2Body("m_over_cap", groupId, ownerId, topicId = topicId))
+            }
+            assertEquals(HttpStatusCode.Conflict, capResp.status)
+            assertEquals(
+                "TOPIC_ASSIGNMENT_LIMIT_REACHED",
+                json.parseToJsonElement(capResp.bodyAsText()).jsonObject["code"]!!.jsonPrimitive.content,
+            )
+
+            transaction {
+                val messageIds = MessagingV2Messages.selectAll()
+                    .where { MessagingV2Messages.conversationId eq groupId }
+                    .map { it[MessagingV2Messages.id] }
+                    .toSet()
+                assertEquals(setOf("m_ok_1", "m_closed_admin"), messageIds)
+            }
         }
     }
 

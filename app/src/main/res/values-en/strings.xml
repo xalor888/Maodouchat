@@ -3632,6 +3632,14 @@
     <string name="chat_view_in_topic">View in topic</string>
     <string name="chat_topic_view_empty">No messages in this topic yet. Long-press a message in the chat and choose Move to topic.</string>
     <string name="chat_topic_inherited_reply_cd">Message inherited from reply thread</string>
+    <string name="chat_topic_send_hint">Send to this topic…</string>
+    <string name="chat_topic_send_disabled_closed">This topic is closed. Only admins can send messages</string>
+    <string name="chat_topic_send_disabled_muted">You are muted and cannot send messages</string>
+    <string name="chat_topic_send_disabled_blocked">This chat is blocked and cannot receive messages</string>
+    <string name="chat_topic_muted_send_banner">You are muted and cannot send messages in this topic.</string>
+    <string name="chat_topic_message_sending">Sending…</string>
+    <string name="chat_topic_message_failed">Failed</string>
+    <string name="chat_topic_retry_send">Retry send</string>
     <plurals name="chat_topic_message_count">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>

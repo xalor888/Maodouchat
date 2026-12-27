@@ -41,6 +41,7 @@ data class SendMessageV2Request(
     val clientTimestamp: Long,
     val groupRevision: Long? = null,
     val attachmentIds: List<String> = emptyList(),
+    val topicId: String? = null,
     val envelopes: List<EncryptedDeviceEnvelopeRequest>,
 )
 
@@ -50,6 +51,7 @@ data class SendMessageV2Response(
     val serverTimestamp: Long,
     val envelopeCount: Int,
     val idempotentReplay: Boolean,
+    val topicId: String? = null,
 )
 
 @Serializable
@@ -113,6 +115,7 @@ data class SendMessageV2Command(
     val clientTimestamp: Long,
     val groupRevision: Long?,
     val attachmentIds: List<String> = emptyList(),
+    val topicId: String? = null,
     val envelopes: List<OutboundEnvelope>,
 )
 
@@ -122,6 +125,8 @@ data class SendMessageV2Result(
     val envelopeCount: Int,
     val idempotentReplay: Boolean,
     val recipientUserIds: Set<String>,
+    val topicId: String? = null,
+    val topicRecipientUserIds: Set<String> = emptySet(),
 )
 
 class MessagingV2DuplicateMessageException : IllegalArgumentException("message id already has different content")
@@ -142,3 +147,7 @@ class MessagingV2CoverageException(
 
 class MessagingV2AttachmentNotReadyException : IllegalStateException("attachment is not uploaded or does not belong to message")
 class MessagingV2ProtocolViolationException : IllegalArgumentException("invalid messaging v2 protocol command")
+class MessagingV2TopicNotGroupException : IllegalArgumentException("only group chats support topics")
+class MessagingV2TopicNotFoundException : IllegalArgumentException("topic not found")
+class MessagingV2TopicClosedException : IllegalStateException("topic is closed")
+class MessagingV2TopicAssignmentLimitException : IllegalStateException("topic assignment limit reached")

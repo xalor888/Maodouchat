@@ -1,6 +1,7 @@
 package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageStatus
 
 object ChatTopicPolicy {
     const val DEFAULT_ICON_EMOJI = "💬"
@@ -67,6 +68,20 @@ object ChatTopicPolicy {
         topicIsClosed: Boolean,
     ): Boolean {
         if (!isSyncedGroup) return true
+        if (isManagerRole(myMemberRole)) return true
+        return !topicIsClosed
+    }
+
+    fun canSendInTopic(
+        isSyncedGroup: Boolean,
+        myMemberRole: String?,
+        topicIsClosed: Boolean,
+        isMuted: Boolean,
+        isContactBlocked: Boolean = false,
+    ): Boolean {
+        if (isContactBlocked) return false
+        if (!isSyncedGroup) return true
+        if (isMuted) return false
         if (isManagerRole(myMemberRole)) return true
         return !topicIsClosed
     }
@@ -325,6 +340,27 @@ object ChatTopicPolicy {
         return messages
             .filter { message -> resolveTopicForMessage(data, message.id, messagesById)?.id == topicId }
             .sortedWith(compareBy<Message> { it.timestamp }.thenBy { it.id })
+    }
+
+    fun visibleMessagesInTopic(
+        data: ChatTopicStoreData,
+        topicId: String,
+        messages: List<Message>,
+        currentUserId: String = "",
+    ): List<Message> {
+        val cleanTopicId = topicId.trim()
+        if (cleanTopicId.isEmpty() || data.topics.none { it.id == cleanTopicId }) return emptyList()
+        val resolved = messagesInTopic(data, cleanTopicId, messages)
+        if (currentUserId.isBlank()) return resolved
+        val existingIds = resolved.mapTo(HashSet()) { it.id }
+        val pendingOwn = messages.filter { message ->
+            message.id !in existingIds &&
+                message.senderId == currentUserId &&
+                (message.status == MessageStatus.SENDING || message.status == MessageStatus.FAILED) &&
+                message.parsedMeta().topicId == cleanTopicId
+        }
+        if (pendingOwn.isEmpty()) return resolved
+        return (resolved + pendingOwn).sortedWith(compareBy<Message> { it.timestamp }.thenBy { it.id })
     }
 
     fun summarizeTopics(

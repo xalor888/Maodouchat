@@ -14,6 +14,10 @@ import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.messaging.v2.MessagingV2RevisionMismatchException
 import com.maodouchat.server.messaging.v2.MessagingV2SenderMutedException
 import com.maodouchat.server.messaging.v2.MessagingV2SenderRestrictedException
+import com.maodouchat.server.messaging.v2.MessagingV2TopicAssignmentLimitException
+import com.maodouchat.server.messaging.v2.MessagingV2TopicClosedException
+import com.maodouchat.server.messaging.v2.MessagingV2TopicNotFoundException
+import com.maodouchat.server.messaging.v2.MessagingV2TopicNotGroupException
 import com.maodouchat.server.messaging.v2.OutboundEnvelope
 import com.maodouchat.server.messaging.v2.SendMessageV2Command
 import com.maodouchat.server.messaging.v2.SendMessageV2Request
@@ -81,6 +85,7 @@ internal fun Route.configureMessagingV2SendRoutes(
             clientTimestamp = request.clientTimestamp,
             groupRevision = request.groupRevision,
             attachmentIds = request.attachmentIds,
+            topicId = request.topicId,
             envelopes = request.envelopes.map {
                 OutboundEnvelope(
                     target = DeviceTarget(it.recipientUserId, it.recipientDeviceId),
@@ -170,12 +175,43 @@ internal fun Route.configureMessagingV2SendRoutes(
                 ErrorResponse("协议控制消息与会话类型不匹配", "INVALID_PROTOCOL_MESSAGE"),
             )
             return@post
+        } catch (error: MessagingV2TopicNotGroupException) {
+            call.respond(
+                HttpStatusCode.BadRequest,
+                ErrorResponse("仅群聊支持跨设备话题同步", "TOPIC_NOT_GROUP"),
+            )
+            return@post
+        } catch (error: MessagingV2TopicNotFoundException) {
+            call.respond(
+                HttpStatusCode.NotFound,
+                ErrorResponse("未找到该话题", "TOPIC_NOT_FOUND"),
+            )
+            return@post
+        } catch (error: MessagingV2TopicClosedException) {
+            call.respond(
+                HttpStatusCode.Forbidden,
+                ErrorResponse("该话题已关闭，仅管理员可发送消息", "TOPIC_CLOSED"),
+            )
+            return@post
+        } catch (error: MessagingV2TopicAssignmentLimitException) {
+            call.respond(
+                HttpStatusCode.Conflict,
+                ErrorResponse("单个群聊的话题消息归属已达上限", "TOPIC_ASSIGNMENT_LIMIT_REACHED"),
+            )
+            return@post
         }
         publishInboxAvailableV2Wakeups(
             recipientUserIds = result.recipientUserIds,
             json = messagingV2Json,
             userSyncRepository = userSyncRepository,
         )
+        if (result.topicId != null && !result.idempotentReplay && result.topicRecipientUserIds.isNotEmpty()) {
+            broadcastChatTopicsChanged(
+                chatId = command.conversationId,
+                recipientUserIds = result.topicRecipientUserIds,
+                actorId = binding.userId,
+            )
+        }
         call.respond(
             HttpStatusCode.Accepted,
             SendMessageV2Response(
@@ -183,6 +219,7 @@ internal fun Route.configureMessagingV2SendRoutes(
                 result.serverTimestamp,
                 result.envelopeCount,
                 result.idempotentReplay,
+                result.topicId,
             ),
         )
     }
@@ -195,6 +232,7 @@ private fun SendMessageV2Request.isValid(): Boolean =
         clientTimestamp > 0L &&
         attachmentIds.size <= 8 &&
         attachmentIds.all { messageIdV2.matches(it) } &&
+        (topicId == null || topicIdV2.matches(topicId)) &&
         envelopes.size <= 500 &&
         envelopes.all {
             it.recipientUserId.isNotBlank() &&

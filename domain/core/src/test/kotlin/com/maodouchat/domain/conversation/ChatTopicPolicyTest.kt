@@ -2,6 +2,7 @@ package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
+import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -223,5 +224,56 @@ class ChatTopicPolicyTest {
         assertTrue(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "ADMIN", topicIsClosed = true))
         assertTrue(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = false))
         assertFalse(ChatTopicPolicy.canSelectTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = true))
+
+        assertFalse(ChatTopicPolicy.canSendInTopic(isSyncedGroup = false, myMemberRole = "MEMBER", topicIsClosed = false, isMuted = false, isContactBlocked = true))
+        assertTrue(ChatTopicPolicy.canSendInTopic(isSyncedGroup = false, myMemberRole = "MEMBER", topicIsClosed = true, isMuted = true))
+        assertTrue(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "OWNER", topicIsClosed = true, isMuted = false))
+        assertFalse(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "OWNER", topicIsClosed = false, isMuted = true))
+        assertTrue(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "ADMIN", topicIsClosed = true, isMuted = false))
+        assertTrue(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = false, isMuted = false))
+        assertFalse(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = true, isMuted = false))
+        assertFalse(ChatTopicPolicy.canSendInTopic(isSyncedGroup = true, myMemberRole = "MEMBER", topicIsClosed = false, isMuted = true))
+    }
+
+    @Test
+    fun `visibleMessagesInTopic includes only own pending or failed topic messages without mutating summaries`() {
+        val topic = ChatTopic(id = "t1", title = "Launch", updatedAtMs = 10L)
+        val confirmed = msg("m1", "Confirmed", 1L).copy(status = MessageStatus.SENT)
+        val ownSending = msg("m2", "Sending", 2L).copy(
+            senderId = "u1",
+            status = MessageStatus.SENDING,
+            meta = MessageMeta(topicId = "t1"),
+        )
+        val ownFailed = msg("m3", "Failed", 3L).copy(
+            senderId = "u1",
+            status = MessageStatus.FAILED,
+            meta = MessageMeta(topicId = "t1"),
+        )
+        val ownSentUnassigned = msg("m4", "MovedOut", 4L).copy(
+            senderId = "u1",
+            status = MessageStatus.SENT,
+            meta = MessageMeta(topicId = "t1"),
+        )
+        val otherSending = msg("m5", "Other", 5L).copy(
+            senderId = "u2",
+            status = MessageStatus.SENDING,
+            meta = MessageMeta(topicId = "t1"),
+        )
+        val all = listOf(confirmed, ownSending, ownFailed, ownSentUnassigned, otherSending)
+        val data = ChatTopicStoreData(topics = listOf(topic), messageTopicIds = mapOf("m1" to "t1"))
+
+        assertEquals(
+            listOf("m1", "m2", "m3"),
+            ChatTopicPolicy.visibleMessagesInTopic(data, "t1", all, currentUserId = "u1").map { it.id },
+        )
+        assertEquals(
+            listOf("m1"),
+            ChatTopicPolicy.messagesInTopic(data, "t1", all).map { it.id },
+        )
+        assertEquals(
+            1,
+            ChatTopicPolicy.summarizeTopics(data, all) { it.content }.single().messageCount,
+        )
+        assertTrue(ChatTopicPolicy.visibleMessagesInTopic(data, "missing", all, currentUserId = "u1").isEmpty())
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 internal val messagingV2Json = Json { ignoreUnknownKeys = true }
 internal val messageIdV2 = Regex("^[A-Za-z0-9._:-]{1,100}$")
 internal val conversationIdV2 = Regex("^[A-Za-z0-9._:-]{1,50}$")
+internal val topicIdV2 = Regex("^[A-Za-z0-9._:-]{1,64}$")
 internal val ciphertextTypeV2 = Regex("^[A-Z0-9_-]{1,32}$")
 internal val messageKindsV2 = setOf("DATA", "EVENT", "RECEIPT", "SENDER_KEY", "KEY_REQUEST")
 

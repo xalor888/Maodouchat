@@ -411,4 +411,132 @@ class ChatDetailTopicsUiTest {
         assertEquals(1, state.data.topics.size)
         assertFalse(state.canManageTopics)
     }
+
+    @Test
+    fun `topic view sends directly, retains draft on rejection, and renders retry for failed own message`() {
+        val sentBodies = mutableListOf<String>()
+        val retriedIds = mutableListOf<String>()
+        var acceptSend = false
+        val topic = ChatTopic(id = "t1", title = "Release", iconEmoji = "📢")
+        val failed = Message(
+            id = "m_failed",
+            chatId = "g1",
+            senderId = "u1",
+            content = "Retry me",
+            status = MessageStatus.FAILED,
+            meta = MessageMeta(topicId = "t1"),
+            timestamp = 1_000L,
+        )
+        val sending = Message(
+            id = "m_sending",
+            chatId = "g1",
+            senderId = "u1",
+            content = "In flight",
+            status = MessageStatus.SENDING,
+            meta = MessageMeta(topicId = "t1"),
+            timestamp = 2_000L,
+        )
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailTopicView(
+                    topic = topic,
+                    messages = listOf(failed, sending),
+                    directAssignedMessageIds = emptySet(),
+                    currentUserId = "u1",
+                    resolveSenderName = { "Alice" },
+                    onClose = {},
+                    onEditTopic = {},
+                    onJumpToMessage = {},
+                    onUnassignMessage = {},
+                    canSendInTopic = true,
+                    sendWarning = "Send blocked",
+                    onSendMessage = { body ->
+                        sentBodies += body
+                        acceptSend
+                    },
+                    onRetryMessage = { retriedIds += it },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Send blocked").assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_message_failed)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_message_sending)).assertExists()
+
+        val hint = context.getString(R.string.chat_topic_send_hint)
+        compose.onNodeWithContentDescription(hint).performTextInput("Hello topic")
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_send)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Hello topic"), sentBodies)
+        compose.onNodeWithText("Hello topic").assertExists()
+
+        acceptSend = true
+        compose.onNodeWithContentDescription(hint).performTextInput("!")
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_send)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Hello topic", "Hello topic!"), sentBodies)
+        compose.onAllNodesWithText("Hello topic!").assertCountEquals(0)
+
+        compose.onNodeWithContentDescription(context.getString(R.string.chat_topic_retry_send)).performClick()
+        assertEquals(listOf("m_failed"), retriedIds)
+    }
+
+    @Test
+    fun `topic view disables composer when muted or closed for member`() {
+        val closedTopic = ChatTopic(id = "t_closed", title = "Archive", iconEmoji = "📋", isClosed = true)
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailTopicView(
+                    topic = closedTopic,
+                    messages = emptyList(),
+                    directAssignedMessageIds = emptySet(),
+                    currentUserId = "u1",
+                    resolveSenderName = { "Alice" },
+                    onClose = {},
+                    onEditTopic = {},
+                    onJumpToMessage = {},
+                    onUnassignMessage = {},
+                    canManageTopics = false,
+                    canSendInTopic = false,
+                    isMuted = true,
+                    onSendMessage = { true },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_closed_banner)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_muted_send_banner)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_send_disabled_muted)).assertExists()
+    }
+
+    @Test
+    fun `topic state handles send confirmation, failure codes, and mute permission guards`() = runTest {
+        val topic = ChatTopic(id = "t1", title = "General", isClosed = false, updatedAtMs = 10L)
+        val closed = ChatTopic(id = "t2", title = "Closed", isClosed = true, updatedAtMs = 20L)
+        val snapshot = ChatTopicsSnapshot(
+            data = ChatTopicStoreData(topics = listOf(topic, closed)),
+            canManageTopics = false,
+            canAssignOwnMessages = false,
+            serverTimeMs = 30L,
+        )
+        val state = ChatDetailTopicState(
+            isSyncedGroup = true,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+            myMemberRoleProvider = { "MEMBER" },
+            isMutedProvider = { false },
+        )
+        state.applySyncedSnapshot(snapshot, expectedVersion = state.mutationVersion, expectedUserId = "u1")
+        assertTrue(state.isEffectivelyMuted)
+        assertFalse(state.canSendInTopic(topic))
+        assertEquals(ChatTopicValidationError.MUTED, state.blockedSendError(topic))
+
+        state.applyConfirmedMessageAssignment("m_sent", "t1", 100L)
+        assertEquals("t1", state.data.messageTopicIds["m_sent"])
+        state.applyTopicSendFailure(403, "SENDER_MUTED")
+        assertEquals(ChatTopicValidationError.MUTED, state.actionError)
+        state.applyTopicSendFailure(403, "TOPIC_CLOSED")
+        assertEquals(ChatTopicValidationError.TOPIC_CLOSED, state.actionError)
+        assertEquals(ChatTopicValidationError.MUTED, state.blockedSendError(closed))
+    }
 }

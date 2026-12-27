@@ -4,9 +4,13 @@ import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.realtime.RealtimeConnectionState
+import com.maodouchat.core.realtime.RealtimeDomainEvent
 import com.maodouchat.core.realtime.SyncCoordinator
 import com.maodouchat.data.repository.LocalMessageStore
+import com.maodouchat.domain.conversation.ChatTopicSendEvent
+import com.maodouchat.domain.messaging.OutboxKind
 import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
+import com.maodouchat.domain.messaging.outboxTopicId
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
@@ -161,6 +165,36 @@ class MessagingV2Runtime(
             preparer = envelopePreparer,
             onCompleted = { message ->
                 messageStore.updateMessageStatus(message.messageId, MessageStatus.SENT)
+            },
+            onTopicAssigned = { message, topicId, serverTimestamp ->
+                app.chatTopicSendEvents.emit(
+                    ChatTopicSendEvent.Assigned(
+                        ownerUserId = message.ownerUserId,
+                        chatId = message.conversationId,
+                        messageId = message.messageId,
+                        topicId = topicId,
+                        updatedAtMs = serverTimestamp,
+                    ),
+                )
+                realtimeDispatcher?.dispatch(
+                    RealtimeDomainEvent.GroupTopicsChanged(message.conversationId),
+                )
+            },
+            onTerminalFailure = { message, statusCode, serverCode ->
+                if (message.kind == OutboxKind.DATA) {
+                    outboxTopicId(message.localPayload)?.let { topicId ->
+                        app.chatTopicSendEvents.emit(
+                            ChatTopicSendEvent.Failed(
+                                ownerUserId = message.ownerUserId,
+                                chatId = message.conversationId,
+                                messageId = message.messageId,
+                                topicId = topicId,
+                                statusCode = statusCode,
+                                serverCode = serverCode,
+                            ),
+                        )
+                    }
+                }
             },
             terminalPort = MessagingV2OutboxTerminalStore(app.database),
             onSendInvalidation = { ownerUserId, conversationId, refreshPreKeys ->

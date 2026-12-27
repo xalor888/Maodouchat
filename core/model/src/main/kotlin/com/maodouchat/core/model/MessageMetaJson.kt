@@ -52,7 +52,8 @@ object MessageMetaJson {
                 mapOf("text" to btn.text, "callbackData" to btn.callbackData)
             }
         },
-        "forceReply" to meta.forceReply
+        "forceReply" to meta.forceReply,
+        "topicId" to meta.topicId
     )
 
     /** 从一段 JSON 字符串解析出 MessageMeta */
@@ -106,6 +107,7 @@ object MessageMetaJson {
         val spoilerMedia = element["spoilerMedia"]?.asStringOrNull()?.toBooleanStrictOrNull() ?: false
         val spoilerRevealed = element["spoilerRevealed"]?.asStringOrNull()?.toBooleanStrictOrNull() ?: false
         val forceReply = element["forceReply"]?.asStringOrNull()?.toBooleanStrictOrNull() ?: false
+        val topicId = element["topicId"]?.asStringOrNull()?.trim()?.takeIf { it.isNotEmpty() }
         val inlineKeyboard = (element["inlineKeyboard"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { rowEl ->
             val rowArr = rowEl as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
             rowArr.mapNotNull { btnEl ->
@@ -148,7 +150,8 @@ object MessageMetaJson {
             spoilerMedia = spoilerMedia,
             spoilerRevealed = spoilerRevealed,
             inlineKeyboard = inlineKeyboard,
-            forceReply = forceReply
+            forceReply = forceReply,
+            topicId = topicId
         )
     }
 

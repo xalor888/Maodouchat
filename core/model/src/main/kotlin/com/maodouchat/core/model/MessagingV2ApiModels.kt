@@ -18,6 +18,7 @@ data class SendMessageRequestV2(
     val clientTimestamp: Long,
     val groupRevision: Long? = null,
     val attachmentIds: List<String> = emptyList(),
+    val topicId: String? = null,
     val envelopes: List<EncryptedDeviceEnvelopeRequestV2>,
 )
 
@@ -27,6 +28,7 @@ data class SendMessageResponseV2(
     val serverTimestamp: Long,
     val envelopeCount: Int,
     val idempotentReplay: Boolean,
+    val topicId: String? = null,
 )
 
 @Serializable

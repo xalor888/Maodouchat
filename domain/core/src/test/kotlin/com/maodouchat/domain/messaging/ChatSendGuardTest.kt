@@ -472,4 +472,20 @@ class ChatSendGuardTest {
         assertIs<ChatRetryDecision.Reject>(result)
         assertEquals(RetryRejectReason.NOT_FAILED, result.reason, "只有 FAILED 才允许重试")
     }
+
+    @Test
+    fun `checkSend attaches trimmed topicId without disturbing main draft`() {
+        val result = ChatSendGuard.checkSend(
+            state = state(inputText = "unsent main draft", chatIsGroup = true, myMemberRole = "MEMBER"),
+            ownerUserId = "me",
+            token = "tok",
+            silent = false,
+            forceText = "hello topic",
+            mentionsEnabled = true,
+            topicId = "  topic_123  ",
+        )
+        assertIs<SendDecision.Allow>(result)
+        assertEquals("topic_123", result.meta.topicId)
+        assertEquals(false, result.clearDraft)
+    }
 }

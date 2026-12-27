@@ -469,14 +469,18 @@ class ChatDetailViewModel(
         silent: Boolean? = null,
         forceText: String? = null,
         forcedMeta: MessageMeta? = null,
+        topicId: String? = null,
         onDurableCommit: (() -> Unit)? = null,
+        onDurableCommitMessage: ((String) -> Unit)? = null,
         onDurableFailure: (() -> Unit)? = null,
     ) = composerSendController.sendMessage(
         replyTarget = replyTarget,
         silent = silent,
         forceText = forceText,
         forcedMeta = forcedMeta,
+        topicId = topicId,
         onDurableCommit = onDurableCommit,
+        onDurableCommitMessage = onDurableCommitMessage,
         onDurableFailure = onDurableFailure,
     )
 

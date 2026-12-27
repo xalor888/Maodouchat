@@ -32,6 +32,7 @@ class ForwardMetaPolicyTest {
             viewOnce = true,
             spoilerMedia = true,
             voiceDurationMs = 4_200L,
+            topicId = "topic_src",
         )
 
         val scrubbed = ForwardMetaPolicy.scrub(source, "Alice")
@@ -56,6 +57,7 @@ class ForwardMetaPolicyTest {
         assertTrue(scrubbed.viewOnce)
         assertTrue(scrubbed.spoilerMedia)
         assertEquals(4_200L, scrubbed.voiceDurationMs)
+        assertNull(scrubbed.topicId)
     }
 
     @Test

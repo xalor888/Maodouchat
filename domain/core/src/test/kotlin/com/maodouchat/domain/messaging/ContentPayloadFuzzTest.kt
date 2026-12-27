@@ -34,7 +34,7 @@ import kotlin.test.assertEquals
 //   - normalizeLocalMessage: content := parsedContent, meta :=
 //     parsedMeta, everything else untouched.
 //   - toJsonElement: null -> JsonNull, JsonElement -> itself,
-//     MessageMeta -> its 33-field map, Map -> JsonObject (keys via
+//     MessageMeta -> its 34-field map, Map -> JsonObject (keys via
 //     toString), List -> JsonArray, Number / Boolean -> JsonPrimitive,
 //     anything else -> JsonPrimitive(value.toString()).
 internal fun unescapeHtmlEntitiesOracle185(raw: String): String {
@@ -131,6 +131,7 @@ internal fun parseMetaJsonOracle185(text: String): MessageMeta {
         spoilerRevealed = element["spoilerRevealed"]?.asStringOrNullPayload185()?.toBooleanStrictOrNull() ?: false,
         inlineKeyboard = inlineKeyboard,
         forceReply = element["forceReply"]?.asStringOrNullPayload185()?.toBooleanStrictOrNull() ?: false,
+        topicId = element["topicId"]?.asStringOrNullPayload185()?.trim()?.takeIf { it.isNotEmpty() },
     )
 }
 
@@ -209,6 +210,7 @@ internal fun messageMetaMapOracle185(meta: MessageMeta): Map<String, Any?> = map
         row.map { btn -> mapOf("text" to btn.text, "callbackData" to btn.callbackData) }
     },
     "forceReply" to meta.forceReply,
+    "topicId" to meta.topicId,
 )
 
 internal fun toJsonElementOracle185(value: Any?): JsonElement = when (value) {
@@ -294,7 +296,7 @@ internal fun metaWireJson185(m: MessageMeta): String {
         "\"attachmentPlainSha256\":${optS(m.attachmentPlainSha256)},\"attachmentCipherSize\":${optL(m.attachmentCipherSize)}," +
         "\"markdown\":${m.markdown},\"viewOnce\":${m.viewOnce},\"viewOnceOpened\":${m.viewOnceOpened}," +
         "\"silent\":${m.silent},\"spoilerMedia\":${m.spoilerMedia},\"spoilerRevealed\":${m.spoilerRevealed}," +
-        "\"inlineKeyboard\":[$keyboard],\"forceReply\":${m.forceReply}}"
+        "\"inlineKeyboard\":[$keyboard],\"forceReply\":${m.forceReply},\"topicId\":${optS(m.topicId)}}"
 }
 
 internal fun messageWireJson185(m: Message): String {
@@ -438,6 +440,7 @@ internal fun randomMetaPayload185(rnd: Random): MessageMeta = MessageMeta(
     fileMimeType = if (rnd.nextBoolean()) null else "application/pdf",
     aiAssisted = rnd.nextBoolean(),
     markdown = rnd.nextBoolean(),
+    topicId = if (rnd.nextBoolean()) null else listOf("t1", "topic_42").random(rnd),
 )
 
 internal fun randomMessagePayload185(rnd: Random): Message {

@@ -14,10 +14,12 @@ import com.maodouchat.data.repository.ChatTopicNetworkRepository
 import com.maodouchat.domain.conversation.ChatTopic
 import com.maodouchat.domain.conversation.ChatTopicMutationResult
 import com.maodouchat.domain.conversation.ChatTopicPolicy
+import com.maodouchat.domain.conversation.ChatTopicSendEvent
 import com.maodouchat.domain.conversation.ChatTopicStoreData
 import com.maodouchat.domain.conversation.ChatTopicValidationError
 import com.maodouchat.network.api.ChatTopicsSnapshot
 import com.maodouchat.network.api.mapChatTopicError
+import com.maodouchat.network.api.mapChatTopicErrorCode
 import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.AppRuntime
 import com.maodouchat.session.CurrentSession
@@ -56,6 +58,7 @@ internal class ChatDetailTopicState(
     private val isSessionActive: (String) -> Boolean = { true },
     private val myMemberRoleProvider: () -> String? = { null },
     private val isMutedProvider: () -> Boolean = { false },
+    private val isContactBlockedProvider: () -> Boolean = { false },
     private val onRequestSync: () -> Unit = {},
 ) {
     var data by mutableStateOf(ChatTopicStoreData())
@@ -67,6 +70,7 @@ internal class ChatDetailTopicState(
     var pendingAssignMessageId by mutableStateOf<String?>(null)
     var editorError by mutableStateOf<ChatTopicValidationError?>(null)
     var actionError by mutableStateOf<ChatTopicValidationError?>(null)
+    var sendWarning by mutableStateOf<String?>(null)
     var isSyncing by mutableStateOf(false)
     var isMutating by mutableStateOf(false)
     private var serverCanManageTopics by mutableStateOf<Boolean?>(null)
@@ -83,6 +87,9 @@ internal class ChatDetailTopicState(
         } else {
             serverCanManageTopics ?: ChatTopicPolicy.canManageTopics(true, myMemberRoleProvider())
         }
+
+    val isEffectivelyMuted: Boolean
+        get() = isSyncedGroup && (isMutedProvider() || (!canManageTopics && serverCanAssignOwnMessages == false))
 
     fun canAssignMessage(message: Message): Boolean {
         if (!isSyncedGroup) return true
@@ -107,8 +114,51 @@ internal class ChatDetailTopicState(
             topicIsClosed = topic.isClosed,
         )
 
+    fun canSendInTopic(topic: ChatTopic): Boolean =
+        ChatTopicPolicy.canSendInTopic(
+            isSyncedGroup = isSyncedGroup,
+            myMemberRole = if (canManageTopics) "OWNER" else "MEMBER",
+            topicIsClosed = topic.isClosed,
+            isMuted = isEffectivelyMuted,
+            isContactBlocked = isContactBlockedProvider(),
+        )
+
+    fun blockedSendError(topic: ChatTopic): ChatTopicValidationError = when {
+        isContactBlockedProvider() -> ChatTopicValidationError.FORBIDDEN
+        isEffectivelyMuted -> ChatTopicValidationError.MUTED
+        topic.isClosed -> ChatTopicValidationError.TOPIC_CLOSED
+        else -> ChatTopicValidationError.FORBIDDEN
+    }
+
     fun clearActionError() {
         actionError = null
+    }
+
+    fun clearSendWarning() {
+        sendWarning = null
+    }
+
+    fun applyConfirmedMessageAssignment(
+        messageId: String,
+        topicId: String,
+        updatedAtMs: Long,
+    ) {
+        val cleanMessageId = messageId.trim()
+        val cleanTopicId = topicId.trim()
+        if (cleanMessageId.isEmpty() || cleanTopicId.isEmpty()) return
+        if (data.topics.none { it.id == cleanTopicId }) return
+        if (cleanMessageId in data.messageTopicIds) return
+        val nextData = ChatTopicPolicy.assignMessage(
+            data = data,
+            messageId = cleanMessageId,
+            topicId = cleanTopicId,
+            nowMs = updatedAtMs.takeIf { it > 0L } ?: nowMs(),
+        )
+        commit(nextData)
+    }
+
+    fun applyTopicSendFailure(statusCode: Int?, serverCode: String?) {
+        actionError = mapChatTopicErrorCode(statusCode, serverCode)
     }
 
     fun invalidateServerPermissions() {
@@ -165,6 +215,7 @@ internal class ChatDetailTopicState(
     fun closeTopicView() {
         activeTopicId = null
         actionError = null
+        sendWarning = null
     }
 
     fun openTopicPicker(message: Message) {
@@ -466,6 +517,7 @@ internal fun rememberChatDetailTopicState(
     currentUserId: String = "",
     myMemberRole: String? = null,
     isMuted: Boolean = false,
+    isContactBlocked: Boolean = false,
 ): ChatDetailTopicState {
     val appContext = context.applicationContext
     val coroutineScope = rememberCoroutineScope()
@@ -473,6 +525,7 @@ internal fun rememberChatDetailTopicState(
     var syncRequestTick by remember(chatId, isSyncedGroup) { mutableIntStateOf(0) }
     val latestRole = androidx.compose.runtime.rememberUpdatedState(myMemberRole)
     val latestMuted = androidx.compose.runtime.rememberUpdatedState(isMuted)
+    val latestBlocked = androidx.compose.runtime.rememberUpdatedState(isContactBlocked)
     val latestUserId = androidx.compose.runtime.rememberUpdatedState(currentUserId)
     val topicState = remember(chatId, isSyncedGroup) {
         val gateway = if (isSyncedGroup && chatId.isNotBlank()) {
@@ -527,6 +580,7 @@ internal fun rememberChatDetailTopicState(
             },
             myMemberRoleProvider = { latestRole.value },
             isMutedProvider = { latestMuted.value },
+            isContactBlockedProvider = { latestBlocked.value },
             onRequestSync = { syncRequestTick += 1 },
         )
     }
@@ -538,12 +592,12 @@ internal fun rememberChatDetailTopicState(
         }
         topicState.applyLoadedData(loaded, expectedVersion)
     }
-    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole) {
+    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, isMuted) {
         if (isSyncedGroup) {
             topicState.invalidateServerPermissions()
         }
     }
-    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, syncRequestTick) {
+    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, isMuted, syncRequestTick) {
         if (!isSyncedGroup || chatId.isBlank() || currentUserId.isBlank()) return@LaunchedEffect
         if (!BackgroundSessionGate.mayContinue(currentUserId)) return@LaunchedEffect
         val expectedVersion = topicState.mutationVersion
@@ -581,5 +635,47 @@ internal fun rememberChatDetailTopicState(
             }
         }
     }
+    LaunchedEffect(appContext, chatId, isSyncedGroup, currentUserId) {
+        if (!isSyncedGroup || chatId.isBlank() || currentUserId.isBlank()) return@LaunchedEffect
+        val application = appContext as? android.app.Application ?: return@LaunchedEffect
+        val bus = AppRuntime.chatTopicSendEventsOrNull(application) ?: return@LaunchedEffect
+        bus.events
+            .filter { it.chatId == chatId && it.ownerUserId == currentUserId }
+            .collect { event ->
+                if (CurrentSession.ownerUserId() != currentUserId ||
+                    !BackgroundSessionGate.mayContinue(currentUserId)
+                ) {
+                    return@collect
+                }
+                when (event) {
+                    is ChatTopicSendEvent.Assigned -> {
+                        topicState.applyConfirmedMessageAssignment(
+                            messageId = event.messageId,
+                            topicId = event.topicId,
+                            updatedAtMs = event.updatedAtMs,
+                        )
+                        syncRequestTick += 1
+                    }
+                    is ChatTopicSendEvent.Failed -> {
+                        topicState.applyTopicSendFailure(
+                            statusCode = event.statusCode,
+                            serverCode = event.serverCode,
+                        )
+                        if (event.serverCode in TOPIC_SYNC_ON_FAILURE_CODES) {
+                            syncRequestTick += 1
+                        }
+                    }
+                }
+            }
+    }
     return topicState
 }
+
+private val TOPIC_SYNC_ON_FAILURE_CODES = setOf(
+    "TOPIC_CLOSED",
+    "TOPIC_NOT_FOUND",
+    "TOPIC_FORBIDDEN",
+    "TOPIC_MUTED",
+    "SENDER_MUTED",
+    "GROUP_REVISION_MISMATCH",
+)

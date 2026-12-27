@@ -197,6 +197,9 @@ class MaodouchatApp : Application() {
     internal val messagingV2MutationEvents
         get() = appGraph.messagingV2MutationEvents
 
+    internal val chatTopicSendEvents
+        get() = appGraph.chatTopicSendEvents
+
     /** 通知中心聚合仓库：统一持久化所有的应用层通知事件 */
     val notificationCenter: NotificationCenterRepository get() = repositoryCache.notificationCenter
 

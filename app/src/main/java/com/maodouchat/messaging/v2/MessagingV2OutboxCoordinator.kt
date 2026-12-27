@@ -10,10 +10,12 @@ import com.maodouchat.domain.messaging.OutboxClaimAction
 import com.maodouchat.domain.messaging.OutboxFailurePolicy
 import com.maodouchat.domain.messaging.OutboxFlushLimits
 import com.maodouchat.domain.messaging.OutboxGiveUpPolicy
+import com.maodouchat.domain.messaging.OutboxKind
 import com.maodouchat.domain.messaging.OutboxRetryPolicy
 import com.maodouchat.domain.messaging.OutboxTerminalPort
 import com.maodouchat.domain.messaging.decideOutboxClaimAction
 import com.maodouchat.domain.messaging.outboxAttachmentIds
+import com.maodouchat.domain.messaging.outboxTopicId
 import com.maodouchat.network.ApiService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +28,8 @@ class MessagingV2OutboxCoordinator(
     private val dao: MessagingV2Dao,
     private val preparer: MessagingV2EnvelopePreparer,
     private val onCompleted: suspend (MessagingV2OutboxEntity) -> Unit = {},
+    private val onTopicAssigned: suspend (message: MessagingV2OutboxEntity, topicId: String, serverTimestamp: Long) -> Unit = { _, _, _ -> },
+    private val onTerminalFailure: suspend (message: MessagingV2OutboxEntity, statusCode: Int?, serverCode: String?) -> Unit = { _, _, _ -> },
     /**
      * 放弃终态的落库端口（删 outbox 行 + 消息置 FAILED，单事务）。只有真的走到放弃路径才需要，
      * 生产装配必须提供；纯逻辑单测可以不给。
@@ -106,7 +110,8 @@ class MessagingV2OutboxCoordinator(
                 ListSerializer(EncryptedDeviceEnvelopeRequestV2.serializer()),
                 encoded,
             )
-            ApiService.sendMessageV2(
+            val topicId = if (message.kind == OutboxKind.DATA) outboxTopicId(message.localPayload) else null
+            val response = ApiService.sendMessageV2(
                 token,
                 SendMessageRequestV2(
                     id = message.messageId,
@@ -115,9 +120,19 @@ class MessagingV2OutboxCoordinator(
                     clientTimestamp = message.clientTimestamp,
                     groupRevision = message.groupRevision,
                     attachmentIds = outboxAttachmentIds(message.localPayload),
+                    topicId = topicId,
                     envelopes = envelopes,
                 ),
             ).getOrThrow()
+            val confirmedTopicId = response.topicId?.trim()?.takeIf { it.isNotEmpty() }
+            if (confirmedTopicId != null) {
+                try {
+                    onTopicAssigned(message, confirmedTopicId, response.serverTimestamp)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                }
+            }
             onCompleted(message)
             check(dao.completeOutbox(message.messageId, message.ownerUserId) == 1) {
                 "messaging_v2_outbox_send_state_lost"
@@ -176,12 +191,24 @@ class MessagingV2OutboxCoordinator(
         ) {
             // 放弃终态：不再安排下一次重试，而是删掉 outbox 行并把消息标记 FAILED，
             // 否则它会永远占着槽位、每 5 分钟打一次必然失败的请求，界面上一直转圈。
-            requireNotNull(terminalPort) { "messaging_v2_outbox_terminal_port_missing" }
+            val failed = requireNotNull(terminalPort) { "messaging_v2_outbox_terminal_port_missing" }
                 .failTerminal(
                     messageId = message.messageId,
                     ownerUserId = message.ownerUserId,
                     expectedState = expectedState,
                 )
+            if (failed) {
+                try {
+                    onTerminalFailure(
+                        message,
+                        OutboxFailurePolicy.statusCode(error),
+                        OutboxFailurePolicy.serverCode(error),
+                    )
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                }
+            }
             return authenticationFailure
         }
         val decision = OutboxRetryPolicy.decide(

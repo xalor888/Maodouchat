@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.realtime.RealtimeEventDispatcher
+import com.maodouchat.domain.conversation.ChatTopicSendEventBus
 import kotlinx.coroutines.CoroutineScope
 
 object AppRuntime {
@@ -19,6 +20,9 @@ object AppRuntime {
     /** 实时事件分发器；非本应用实例（测试替身等）返回 null。 */
     fun realtimeDispatcherOrNull(application: Application): RealtimeEventDispatcher? =
         (application as? MaodouchatApp)?.realtimeEventDispatcher
+
+    fun chatTopicSendEventsOrNull(application: Application): ChatTopicSendEventBus? =
+        (application as? MaodouchatApp)?.chatTopicSendEvents
 
     /**
      * 尝试拉起实时连接（已登录时）；调用方传 applicationContext。

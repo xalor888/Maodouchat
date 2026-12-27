@@ -3581,6 +3581,14 @@
     <string name="chat_view_in_topic">在主题中查看</string>
     <string name="chat_topic_view_empty">此话题暂无消息，可在会话中长按消息并选择“移到话题”。</string>
     <string name="chat_topic_inherited_reply_cd">来自回复串的话题消息</string>
+    <string name="chat_topic_send_hint">发送到此话题…</string>
+    <string name="chat_topic_send_disabled_closed">该话题已关闭，仅管理员可发送消息</string>
+    <string name="chat_topic_send_disabled_muted">你已被禁言，暂时无法发送消息</string>
+    <string name="chat_topic_send_disabled_blocked">已屏蔽此会话，无法发送消息</string>
+    <string name="chat_topic_muted_send_banner">你已被禁言，暂时无法在此话题发送消息。</string>
+    <string name="chat_topic_message_sending">发送中…</string>
+    <string name="chat_topic_message_failed">发送失败</string>
+    <string name="chat_topic_retry_send">重试发送</string>
     <plurals name="chat_topic_message_count">
         <item quantity="other">%1$d 条消息</item>
     </plurals>

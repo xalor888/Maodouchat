@@ -56,6 +56,7 @@ object ChatSendGuard {
         mentionsEnabled: Boolean,
         replyTarget: Message? = null,
         forcedMeta: MessageMeta? = null,
+        topicId: String? = null,
     ): SendDecision {
         // 允许快速连续发消息（多条在途）：不再因 state.isSending 硬拒绝。
         // 输入框发送后同步清空，重复双击自然命中下方 BLANK 守卫。
@@ -84,12 +85,19 @@ object ChatSendGuard {
         }
 
         val looksMd = MarkdownDetectionPolicy.looksLikeMarkdown(text)
-        val meta = forcedMeta ?: MessageMeta(
+        val cleanTopicId = topicId?.trim()?.takeIf { it.isNotEmpty() }
+        val baseMeta = forcedMeta ?: MessageMeta(
             mentions = extractedMentions,
             replyToId = replyTarget?.id,
             markdown = looksMd,
             silent = wantSilent,
+            topicId = cleanTopicId,
         )
+        val meta = if (cleanTopicId != null && baseMeta.topicId == null) {
+            baseMeta.copy(topicId = cleanTopicId)
+        } else {
+            baseMeta
+        }
         val messageType = if (looksMd) MessageType.MARKDOWN else MessageType.TEXT
 
         return SendDecision.Allow(

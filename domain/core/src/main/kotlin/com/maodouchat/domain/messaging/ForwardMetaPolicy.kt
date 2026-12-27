@@ -28,5 +28,6 @@ object ForwardMetaPolicy {
         spoilerRevealed = false,
         inlineKeyboard = emptyList(),
         forceReply = false,
+        topicId = null,
     )
 }

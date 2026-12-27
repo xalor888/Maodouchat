@@ -8,6 +8,7 @@ import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.tx.withSerializationRetry
 import com.maodouchat.server.repository.AttachmentStatus
+import com.maodouchat.server.repository.ChatTopicRepository
 import com.maodouchat.server.repository.recordMessageSyncEventsInTx
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -30,6 +31,7 @@ private val sha256ThreadLocal = ThreadLocal.withInitial { MessageDigest.getInsta
 class MessageAdmissionPolicy(
     private val snapshotStore: ConversationDeviceSnapshotStore,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val chatTopics: ChatTopicRepository = ChatTopicRepository(),
 ) {
 
     fun send(
@@ -99,6 +101,11 @@ class MessageAdmissionPolicy(
                 val envelopeRows = MessagingV2Envelopes.selectAll()
                     .where { MessagingV2Envelopes.messageId eq command.id }
                     .toList()
+                val existingTopicId = if (command.topicId != null) {
+                    chatTopics.findAssignedTopicIdInTx(command.conversationId, command.id)
+                } else {
+                    null
+                }
                 return@transaction SendMessageV2Result(
                     messageId = command.id,
                     serverTimestamp = existing[MessagingV2Messages.serverTimestamp],
@@ -107,7 +114,31 @@ class MessageAdmissionPolicy(
                     recipientUserIds = envelopeRows.mapTo(linkedSetOf()) {
                         it[MessagingV2Envelopes.recipientUserId]
                     },
+                    topicId = existingTopicId,
                 )
+            }
+            val requestedTopicId = command.topicId
+            val targetTopic = if (requestedTopicId != null) {
+                if (command.kind != KIND_DATA) {
+                    throw MessagingV2ProtocolViolationException()
+                }
+                if (!isGroup || chat[Chats.chatType] != CHAT_TYPE_GROUP) {
+                    throw MessagingV2TopicNotGroupException()
+                }
+                val topic = chatTopics.lockTopicForSendInTx(command.conversationId, requestedTopicId)
+                    ?: throw MessagingV2TopicNotFoundException()
+                if (
+                    senderParticipant[ChatParticipants.role] !in ADMIN_ROLES &&
+                    topic.isClosed
+                ) {
+                    throw MessagingV2TopicClosedException()
+                }
+                if (!chatTopics.hasTopicAssignmentCapacityInTx(command.conversationId)) {
+                    throw MessagingV2TopicAssignmentLimitException()
+                }
+                topic
+            } else {
+                null
             }
             if (!admitNewMessage()) throw MessagingV2RateLimitedException()
 
@@ -203,12 +234,24 @@ class MessageAdmissionPolicy(
                     nowMs = now,
                 )
             }
+            if (targetTopic != null && requestedTopicId != null) {
+                chatTopics.assignNewMessageToTopicInTx(
+                    chatId = command.conversationId,
+                    topicId = requestedTopicId,
+                    messageId = command.id,
+                    assignedBy = command.senderUserId,
+                    assignedAt = now,
+                    previousTopicUpdatedAt = targetTopic.updatedAt,
+                )
+            }
             SendMessageV2Result(
                 messageId = command.id,
                 serverTimestamp = now,
                 envelopeCount = command.envelopes.size,
                 idempotentReplay = false,
                 recipientUserIds = command.envelopes.mapTo(linkedSetOf()) { it.target.userId },
+                topicId = requestedTopicId,
+                topicRecipientUserIds = if (requestedTopicId != null) participantIds.toSet() else emptySet(),
             )
         }
     }
@@ -226,6 +269,10 @@ class MessageAdmissionPolicy(
         add(command.kind)
         add(command.clientTimestamp.toString())
         add(command.groupRevision?.toString().orEmpty())
+        if (command.topicId != null) {
+            add(TOPIC_DIGEST_MARKER)
+            add(command.topicId)
+        }
         command.attachmentIds.sorted().forEach(::add)
         command.envelopes.sortedWith(compareBy({ it.target.userId }, { it.target.deviceId })).forEach {
             add(it.target.userId)
@@ -239,7 +286,9 @@ class MessageAdmissionPolicy(
     private companion object {
         val USER_MUTATION_KINDS = setOf("DATA", "EVENT")
         val GROUP_CONTROL_KINDS = setOf("SENDER_KEY", "KEY_REQUEST")
+        const val CHAT_TYPE_GROUP = "GROUP"
         const val CHAT_TYPE_CHANNEL = "CHANNEL"
+        const val TOPIC_DIGEST_MARKER = "\u0000topicId"
         const val ROLE_OWNER = "OWNER"
         const val ROLE_ADMIN = "ADMIN"
         val ADMIN_ROLES = setOf(ROLE_OWNER, ROLE_ADMIN)

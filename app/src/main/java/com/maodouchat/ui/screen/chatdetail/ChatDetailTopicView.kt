@@ -11,36 +11,52 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SubdirectoryArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.conversation.ChatTopic
 import com.maodouchat.domain.conversation.ChatTopicValidationError
@@ -65,6 +81,13 @@ internal fun ChatDetailTopicView(
     canUnassignMessage: (Message) -> Boolean = { it.id in directAssignedMessageIds },
     error: ChatTopicValidationError? = null,
     onClearError: () -> Unit = {},
+    canSendInTopic: Boolean = true,
+    isMuted: Boolean = false,
+    isBlocked: Boolean = false,
+    sendWarning: String? = null,
+    onClearSendWarning: () -> Unit = {},
+    onSendMessage: ((String) -> Boolean)? = null,
+    onRetryMessage: ((String) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val context = LocalContext.current
@@ -76,6 +99,22 @@ internal fun ChatDetailTopicView(
             ?: encryptedLabel
     }
     val timeFormatter = remember(context) { DateFormat.getTimeFormat(context) }
+    val listState = rememberLazyListState()
+    var input by rememberSaveable(topic.id) { mutableStateOf("") }
+    var previousCount by remember(topic.id) { mutableIntStateOf(messages.size) }
+    val sendHint = when {
+        isBlocked -> stringResource(R.string.chat_topic_send_disabled_blocked)
+        isMuted -> stringResource(R.string.chat_topic_send_disabled_muted)
+        !canSendInTopic && topic.isClosed -> stringResource(R.string.chat_topic_send_disabled_closed)
+        else -> stringResource(R.string.chat_topic_send_hint)
+    }
+
+    LaunchedEffect(topic.id, messages.size) {
+        if (messages.size > previousCount && messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+        previousCount = messages.size
+    }
 
     BackHandler { onClose() }
 
@@ -83,7 +122,8 @@ internal fun ChatDetailTopicView(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.chatBackground)
-            .navigationBarsPadding(),
+            .imePadding()
+            .then(if (onSendMessage == null) Modifier.navigationBarsPadding() else Modifier),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -148,6 +188,27 @@ internal fun ChatDetailTopicView(
                 ChatTopicErrorBanner(error = error, onDismiss = onClearError)
             }
         }
+        if (!sendWarning.isNullOrBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs),
+            ) {
+                Text(
+                    text = sendWarning,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onClearSendWarning) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        }
 
         if (topic.isClosed) {
             Row(
@@ -173,6 +234,24 @@ internal fun ChatDetailTopicView(
                 )
             }
         }
+        if (isMuted) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.xs)
+                    .clip(RoundedCornerShape(MaodouDesign.Radius.control))
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_topic_muted_send_banner),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
 
         if (messages.isEmpty()) {
             Box(
@@ -190,6 +269,7 @@ internal fun ChatDetailTopicView(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -199,6 +279,7 @@ internal fun ChatDetailTopicView(
                 items(messages, key = { it.id }) { message ->
                     val isDirect = message.id in directAssignedMessageIds
                     val isReply = !message.parsedMeta().replyToId.isNullOrBlank()
+                    val isOwnFailed = message.senderId == currentUserId && message.status == MessageStatus.FAILED
                     val senderName = if (message.senderId == currentUserId) {
                         youLabel
                     } else {
@@ -213,10 +294,85 @@ internal fun ChatDetailTopicView(
                         senderName = senderName,
                         timeText = if (message.timestamp > 0L) timeFormatter.format(Date(message.timestamp)) else "",
                         preview = preview,
+                        status = message.status,
                         isInheritedReply = isReply && !isDirect,
                         canUnassign = isDirect && canUnassignMessage(message),
+                        canRetry = isOwnFailed && onRetryMessage != null && canSendInTopic,
                         onClick = { onJumpToMessage(message.id) },
                         onUnassign = { onUnassignMessage(message.id) },
+                        onRetry = { onRetryMessage?.invoke(message.id) },
+                    )
+                }
+            }
+        }
+        if (onSendMessage != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.pill))
+                        .background(palette.chatInputBackground)
+                        .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (input.isBlank()) {
+                        Text(
+                            text = sendHint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.chatInputPlaceholder,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = {
+                            input = it
+                            if (!sendWarning.isNullOrBlank()) {
+                                onClearSendWarning()
+                            }
+                        },
+                        enabled = canSendInTopic,
+                        singleLine = false,
+                        maxLines = 4,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = if (canSendInTopic) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                palette.textHint
+                            },
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = sendHint },
+                    )
+                }
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                IconButton(
+                    enabled = canSendInTopic && input.isNotBlank(),
+                    onClick = {
+                        val body = input.trim()
+                        if (body.isNotEmpty() && onSendMessage(body)) {
+                            input = ""
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = stringResource(R.string.chat_send),
+                        tint = if (canSendInTopic && input.isNotBlank()) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            palette.textHint
+                        },
+                        modifier = Modifier.size(MaodouDesign.Size.iconCompact),
                     )
                 }
             }
@@ -229,10 +385,13 @@ private fun TopicMessageCard(
     senderName: String,
     timeText: String,
     preview: String,
+    status: MessageStatus = MessageStatus.SENT,
     isInheritedReply: Boolean,
     canUnassign: Boolean,
+    canRetry: Boolean = false,
     onClick: () -> Unit,
     onUnassign: () -> Unit,
+    onRetry: () -> Unit = {},
 ) {
     val palette = LocalChatPalette.current
     Row(
@@ -277,6 +436,19 @@ private fun TopicMessageCard(
                         color = palette.textHint,
                     )
                 }
+                when (status) {
+                    MessageStatus.SENDING -> Text(
+                        text = stringResource(R.string.chat_topic_message_sending),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textHint,
+                    )
+                    MessageStatus.FAILED -> Text(
+                        text = stringResource(R.string.chat_topic_message_failed),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    else -> Unit
+                }
             }
             Text(
                 text = preview,
@@ -285,6 +457,19 @@ private fun TopicMessageCard(
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (canRetry) {
+            IconButton(
+                onClick = onRetry,
+                modifier = Modifier.size(MaodouDesign.Size.controlDense),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.chat_topic_retry_send),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(MaodouDesign.Size.iconSmall),
+                )
+            }
         }
         if (canUnassign) {
             IconButton(

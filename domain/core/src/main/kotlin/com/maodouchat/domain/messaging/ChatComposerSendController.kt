@@ -54,7 +54,9 @@ class ChatComposerSendController(
         silent: Boolean? = null,
         forceText: String? = null,
         forcedMeta: MessageMeta? = null,
+        topicId: String? = null,
         onDurableCommit: (() -> Unit)? = null,
+        onDurableCommitMessage: ((String) -> Unit)? = null,
         onDurableFailure: (() -> Unit)? = null,
     ): Boolean {
         // 准入判定与 meta 组装全部下沉到纯函数 ChatSendGuard（可单测），这里只做副作用。
@@ -68,6 +70,7 @@ class ChatComposerSendController(
             mentionsEnabled = mentionsEnabled(),
             replyTarget = replyTarget,
             forcedMeta = forcedMeta,
+            topicId = topicId,
         )
         if (decision is SendDecision.Reject) {
             updateState { it.copy(groupEncryptionWarning = sendRejectMessage(decision.reason)) }
@@ -100,6 +103,7 @@ class ChatComposerSendController(
                 contentWithMeta = optimistic.content,
                 plaintext = allowed.text,
                 onDurableCommit = onDurableCommit,
+                onDurableCommitMessage = onDurableCommitMessage,
                 onDurableFailure = onDurableFailure,
                 sendFinished = sendFinished,
             )
@@ -118,6 +122,7 @@ class ChatComposerSendController(
         contentWithMeta: String,
         plaintext: String,
         onDurableCommit: (() -> Unit)?,
+        onDurableCommitMessage: ((String) -> Unit)?,
         onDurableFailure: (() -> Unit)?,
         sendFinished: AtomicBoolean,
     ) {
@@ -151,11 +156,13 @@ class ChatComposerSendController(
                     completeInFlightSendOnce(sendFinished, updateState) {
                         it.copy(messages = replaceMessage(it.messages, result.message))
                     }
+                    onDurableCommitMessage?.invoke(result.message.id)
                 }
                 is OutgoingMessageResult.Failed -> {
                     if (result.durableCommitCompleted) {
                         // durable 提交已成功：后置异常只记 convergence，气泡保持原状态，不能标红。
                         completeInFlightSendOnce(sendFinished, updateState)
+                        onDurableCommitMessage?.invoke(result.message.id)
                         logWarning(
                             "v2 text enqueue post-commit convergence warning: ${result.error.message}",
                             result.error,

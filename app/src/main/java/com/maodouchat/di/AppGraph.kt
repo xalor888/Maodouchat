@@ -10,6 +10,7 @@ import com.maodouchat.core.realtime.WebSocketEventBridge
 import com.maodouchat.domain.conversation.AttachmentFinalizedEvent
 import com.maodouchat.domain.conversation.ChatMessageSentEvent
 import com.maodouchat.domain.conversation.ChatReadEvent
+import com.maodouchat.domain.conversation.ChatTopicSendEventBus
 import com.maodouchat.domain.groups.GroupMembershipStore
 import com.maodouchat.domain.groups.InMemoryGroupMembershipStore
 import com.maodouchat.domain.messaging.MessagingV2MutationEventBus
@@ -53,6 +54,10 @@ internal class AppGraph(
 
     val messagingV2MutationEvents: MessagingV2MutationEventBus by lazy {
         MessagingV2MutationEventBus()
+    }
+
+    val chatTopicSendEvents: ChatTopicSendEventBus by lazy {
+        ChatTopicSendEventBus()
     }
 
     /** 群成员状态与快照存储（U06；登出/换号时由 SecureSessionManager 显式清空）。 */

@@ -83,7 +83,7 @@ internal fun ChatDetailContentPane(
         state.chat?.isChannel != true &&
         state.chat?.isSecret != true &&
         state.isSecretChat != true
-    val isMutedInGroup = state.myMutedUntil > System.currentTimeMillis()
+    val isMutedInGroup = muteExpiry.muteTick.let { state.myMutedUntil > System.currentTimeMillis() }
     val topicState = rememberChatDetailTopicState(
         chatId = effectiveChatId,
         context = context,
@@ -91,6 +91,7 @@ internal fun ChatDetailContentPane(
         currentUserId = state.currentUserId,
         myMemberRole = state.myMemberRole,
         isMuted = isMutedInGroup,
+        isContactBlocked = state.isContactBlocked,
     )
     // 横屏手机 + IME 时顶栏让位：不收起的话 411dp 屏上 body 只剩个位数 dp，
     // 消息列表被 weight(1f) 压成 0（顶栏 84 + 输入区 66 + IME 252 > 屏高）。
@@ -297,14 +298,16 @@ internal fun ChatDetailContentPane(
     }
 
     topicState.activeTopic?.let { activeTopic ->
-        val topicMessages = ChatTopicPolicy.messagesInTopic(
+        val topicMessages = ChatTopicPolicy.visibleMessagesInTopic(
             data = topicState.data,
             topicId = activeTopic.id,
             messages = state.messages,
+            currentUserId = state.currentUserId,
         )
         val directAssignedIds = topicState.data.messageTopicIds
             .filterValues { it == activeTopic.id }
             .keys
+        val canSendInTopic = topicState.canSendInTopic(activeTopic)
         ChatDetailTopicView(
             topic = activeTopic,
             messages = topicMessages,
@@ -324,6 +327,43 @@ internal fun ChatDetailContentPane(
             canUnassignMessage = { msg -> topicState.canUnassignMessage(msg, activeTopic) },
             error = topicState.actionError,
             onClearError = { topicState.clearActionError() },
+            canSendInTopic = canSendInTopic,
+            isMuted = topicState.isEffectivelyMuted,
+            isBlocked = state.isContactBlocked,
+            sendWarning = topicState.sendWarning,
+            onClearSendWarning = { topicState.clearSendWarning() },
+            onSendMessage = { body ->
+                if (!topicState.canSendInTopic(activeTopic)) {
+                    topicState.actionError = topicState.blockedSendError(activeTopic)
+                    false
+                } else {
+                    topicState.clearActionError()
+                    topicState.clearSendWarning()
+                    val accepted = viewModel.sendMessage(
+                        silent = false,
+                        forceText = body,
+                        topicId = if (topicState.isSyncedGroup) activeTopic.id else null,
+                        onDurableCommitMessage = if (!topicState.isSyncedGroup) {
+                            { messageId -> topicState.assignMessage(messageId, activeTopic.id) }
+                        } else {
+                            null
+                        },
+                    )
+                    if (!accepted) {
+                        topicState.sendWarning = viewModel.uiState.value.groupEncryptionWarning
+                    }
+                    accepted
+                }
+            },
+            onRetryMessage = { messageId ->
+                if (!topicState.canSendInTopic(activeTopic)) {
+                    topicState.actionError = topicState.blockedSendError(activeTopic)
+                } else {
+                    topicState.clearActionError()
+                    topicState.clearSendWarning()
+                    viewModel.retrySendMessage(messageId)
+                }
+            },
         )
     }
 

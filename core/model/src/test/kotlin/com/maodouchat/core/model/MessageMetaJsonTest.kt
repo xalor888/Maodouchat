@@ -39,6 +39,7 @@ class MessageMetaJsonTest {
             silent = true,
             spoilerMedia = true,
             forceReply = true,
+            topicId = "topic_abc123",
         )
         val encoded = MessageMetaJson.encodeMessageMeta(meta)
         val back = MessageMetaJson.fromJsonString(encoded)
@@ -57,6 +58,9 @@ class MessageMetaJsonTest {
         assertEquals("d".repeat(64), back.attachmentPlainSha256)
         assertEquals(2_112L, back.attachmentCipherSize)
         assertTrue(back.markdown && back.viewOnce && back.silent && back.spoilerMedia && back.forceReply)
+        assertEquals("topic_abc123", back.topicId)
+        assertNull(MessageMetaJson.fromJsonString("""{"topicId":"   "}""").topicId)
+        assertNull(MessageMetaJson.fromJsonString("""{"topicId":{"nested":true}}""").topicId)
     }
 
     @Test
@@ -189,6 +193,7 @@ class MessageMetaJsonTest {
                 spoilerMedia = true,
                 spoilerRevealed = true,
                 forceReply = true,
+                topicId = "topic_pair",
             )
         )
         val back = MessageMetaJson.fromJsonString(encoded)
@@ -201,6 +206,7 @@ class MessageMetaJsonTest {
             back.attachmentIvBase64, back.attachmentCipherSha256, back.attachmentPlainSha256,
             back.attachmentCipherSize, back.markdown, back.viewOnce, back.viewOnceOpened,
             back.silent, back.spoilerMedia, back.spoilerRevealed, back.forceReply,
+            back.topicId,
         ).forEachIndexed { idx, v ->
             assertNotNull(v, "第 $idx 个字段往返后为 null——编码/解码两侧漏配了")
         }

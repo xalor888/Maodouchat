@@ -124,7 +124,14 @@ interface ChatTopicApi {
 
 internal fun mapChatTopicError(error: Throwable?): ChatTopicValidationError {
     val apiError = error as? ApiException ?: return ChatTopicValidationError.NETWORK_ERROR
-    return when (apiError.serverCode) {
+    return mapChatTopicErrorCode(apiError.statusCode, apiError.serverCode)
+}
+
+internal fun mapChatTopicErrorCode(
+    statusCode: Int?,
+    serverCode: String?,
+): ChatTopicValidationError {
+    return when (serverCode) {
         "TOPIC_BLANK_TITLE" -> ChatTopicValidationError.BLANK_TITLE
         "TOPIC_TITLE_TOO_LONG" -> ChatTopicValidationError.TITLE_TOO_LONG
         "TOPIC_DUPLICATE_TITLE" -> ChatTopicValidationError.DUPLICATE_TITLE
@@ -132,12 +139,18 @@ internal fun mapChatTopicError(error: Throwable?): ChatTopicValidationError {
         "TOPIC_ASSIGNMENT_LIMIT_REACHED" -> ChatTopicValidationError.ASSIGNMENT_LIMIT_REACHED
         "TOPIC_NOT_FOUND" -> ChatTopicValidationError.NOT_FOUND
         "MESSAGE_NOT_FOUND" -> ChatTopicValidationError.NOT_FOUND
-        "TOPIC_MUTED" -> ChatTopicValidationError.MUTED
+        "TOPIC_MUTED", "SENDER_MUTED" -> ChatTopicValidationError.MUTED
         "TOPIC_CLOSED" -> ChatTopicValidationError.TOPIC_CLOSED
-        "TOPIC_FORBIDDEN", "TOPIC_NOT_GROUP" -> ChatTopicValidationError.FORBIDDEN
+        "TOPIC_FORBIDDEN",
+        "TOPIC_NOT_GROUP",
+        "SENDER_RESTRICTED",
+        "NOT_PARTICIPANT",
+        "CONVERSATION_BLOCKED",
+        "CHANNEL_READ_ONLY",
+        -> ChatTopicValidationError.FORBIDDEN
         "RATE_LIMITED" -> ChatTopicValidationError.RATE_LIMITED
         "MAINTENANCE" -> ChatTopicValidationError.MAINTENANCE
-        else -> when (apiError.statusCode) {
+        else -> when (statusCode) {
             403 -> ChatTopicValidationError.FORBIDDEN
             404 -> ChatTopicValidationError.NOT_FOUND
             409 -> ChatTopicValidationError.DUPLICATE_TITLE

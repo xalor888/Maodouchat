@@ -59,7 +59,8 @@ data class MessageMeta(
     /** Bot / system inline keyboard (Telegram-style). Rows of buttons. */
     val inlineKeyboard: List<List<InlineKeyboardButton>> = emptyList(),
     /** Bot force-reply: client should focus composer as reply to this message. */
-    val forceReply: Boolean = false
+    val forceReply: Boolean = false,
+    val topicId: String? = null
 )
 
 @Serializable
