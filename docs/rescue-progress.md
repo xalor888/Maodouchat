@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| c952262a1 | **refactor(core/domain)：第六轮清理**——GroupPlayClassic 再合并、ChatListVisibleChats/ChatModerationController/AiCost* 收口、AccountGeneration 测试；core **174 suites / 1494 / 0**、domain **906 / 7038 / 0**。 |
+| 2dff8250a | **feat(app)：Telegram 规则文件夹**——`ChatFolderRule` / `ChatFolderRulePolicy` / `ChatFolderRuleJsonPolicy` + `ChatFolderRuleDialog` + `ChatFolderRulePreferences`（账号隔离）+ 文件夹弹层接线；app **565 suites / 6453 / 0**。 |
+| 80565c944 | **refactor(server)：AuthToken 仓库事务模式统一 suspend serverTransaction**——AuthTokenCleanup/Issuing/Rotation/SessionQueries/SessionRevocation/Versioning/Revocation 等；`AuthTokenTransactionModeTest` 扩展 + `AuthTokenBehaviorTest`；server **1532+155=1687 / 0**（387+36 suites）。 |
 | 3bf6ebfcf | **refactor(core/domain)：第五轮清理**——`GroupPlayModePolicy.kt` 408 行删除并合并去重、`AiRetryThrottle`、`AppLinkSanitizers` 等；core **173 suites / 1492 / 0**、domain **903 / 7011 / 0**。 |
 | 692a08978 | **feat(app)：频道统计页**——`ChannelStatisticsPolicy` + `ChannelStatisticsRepository` + `ChannelStatsScreen`（每日活跃柱状图/反应 Top/分类占比/热门帖子）；`MaodouDesign.Size.channelStatsChartHeight` 收掉裸 84dp（ChatDetailTokenLiteralRatchetTest 16→保持 16）；app **563 suites / 6447 / 0**。 |
 | b14396e30 | **refactor(server)：Operations 查询改 suspend + serverTransaction**——9 个只读入口（auditLogs/auditLogsExport/dashboard/systemStats/trends/richTrends/ranking/storage/onlineUsers）+ `OperationsQueryTransactionModeTest` 守卫；server **1524+155=1679 / 0**（386+36 suites）。 |
