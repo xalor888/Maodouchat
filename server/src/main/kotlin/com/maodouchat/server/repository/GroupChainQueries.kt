@@ -3,22 +3,22 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupChainEntries
 import com.maodouchat.server.db.GroupChains
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 群接龙查询簇：列表与单条读取。 */
 
-fun GroupChainRepository.listChains(chatId: String, viewerId: String, limit: Int = 30): List<ChainDto> {
+suspend fun GroupChainRepository.listChains(chatId: String, viewerId: String, limit: Int = 30): List<ChainDto> {
     if (!isValidId(chatId) || !isValidId(viewerId)) return emptyList()
-    return transaction {
+    return serverTransaction {
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-            ?: return@transaction emptyList()
-        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@transaction emptyList()
+            ?: return@serverTransaction emptyList()
+        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@serverTransaction emptyList()
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
         val chainBase = GroupChains.selectAll().where { GroupChains.chatId eq chatId }
         val chainQuery = if (blocked.isEmpty()) chainBase
@@ -41,13 +41,13 @@ fun GroupChainRepository.listChains(chatId: String, viewerId: String, limit: Int
     }
 }
 
-fun GroupChainRepository.getChain(chainId: String, viewerId: String): ChainDto? {
+suspend fun GroupChainRepository.getChain(chainId: String, viewerId: String): ChainDto? {
     if (!isValidId(chainId) || !isValidId(viewerId)) return null
-    return transaction {
+    return serverTransaction {
         val chain = GroupChains.selectAll().where { GroupChains.id eq chainId }.firstOrNull()
-            ?: return@transaction null
-        if (!isMemberInTransaction(chain[GroupChains.chatId], viewerId)) return@transaction null
-        if (chain[GroupChains.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@transaction null
+            ?: return@serverTransaction null
+        if (!isMemberInTransaction(chain[GroupChains.chatId], viewerId)) return@serverTransaction null
+        if (chain[GroupChains.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@serverTransaction null
         toChainDto(chain, viewerId)
     }
 }

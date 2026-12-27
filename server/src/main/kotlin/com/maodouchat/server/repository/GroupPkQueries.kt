@@ -3,22 +3,22 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.GroupPkRounds
 import com.maodouchat.server.db.GroupPkVotes
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.notInList
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 群 PK 查询簇：列表与单条读取。 */
 
-fun GroupPkRepository.listChatPks(chatId: String, viewerId: String, limit: Int = 30): List<PkDto> {
+suspend fun GroupPkRepository.listChatPks(chatId: String, viewerId: String, limit: Int = 30): List<PkDto> {
     if (!isValidId(chatId) || !isValidId(viewerId)) return emptyList()
-    return transaction {
+    return serverTransaction {
         val chat = Chats.selectAll().where { Chats.id eq chatId }.firstOrNull()
-            ?: return@transaction emptyList()
-        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@transaction emptyList()
+            ?: return@serverTransaction emptyList()
+        if (!chat[Chats.isGroup] || !isMemberInTransaction(chatId, viewerId)) return@serverTransaction emptyList()
         val blocked = ConversationVisibility.blockedUserIdsInTx(viewerId)
         val pkBase = GroupPkRounds.selectAll().where { GroupPkRounds.chatId eq chatId }
         val pkQuery = if (blocked.isEmpty()) pkBase
@@ -40,13 +40,13 @@ fun GroupPkRepository.listChatPks(chatId: String, viewerId: String, limit: Int =
     }
 }
 
-fun GroupPkRepository.getPk(pkId: String, viewerId: String): PkDto? {
+suspend fun GroupPkRepository.getPk(pkId: String, viewerId: String): PkDto? {
     if (!isValidId(pkId) || !isValidId(viewerId)) return null
-    return transaction {
+    return serverTransaction {
         val pk = GroupPkRounds.selectAll().where { GroupPkRounds.id eq pkId }.firstOrNull()
-            ?: return@transaction null
-        if (!isMemberInTransaction(pk[GroupPkRounds.chatId], viewerId)) return@transaction null
-        if (pk[GroupPkRounds.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@transaction null
+            ?: return@serverTransaction null
+        if (!isMemberInTransaction(pk[GroupPkRounds.chatId], viewerId)) return@serverTransaction null
+        if (pk[GroupPkRounds.creatorId] in ConversationVisibility.blockedUserIdsInTx(viewerId)) return@serverTransaction null
         toPkDto(pk, viewerId)
     }
 }

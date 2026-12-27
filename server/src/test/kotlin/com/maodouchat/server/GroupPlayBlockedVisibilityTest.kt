@@ -243,29 +243,31 @@ class GroupPlayBlockedVisibilityTest {
             }
         }
 
-        val chains = GroupCheckinRepository.listChains("g1", "u1", 100)
-        assertEquals(listOf("chain_1"), chains.map { it.id })
-        assertEquals(listOf("u3"), chains.single().entries.map { it.userId })
-        assertNull(GroupCheckinRepository.getChain("chain_2", "u1"))
-        assertEquals(
-            listOf("u2", "u3"),
-            GroupCheckinRepository.getChain("chain_1", "u3")!!.entries.map { it.userId }
-        )
+        runBlocking {
+            val chains = GroupCheckinRepository.listChains("g1", "u1", 100)
+            assertEquals(listOf("chain_1"), chains.map { it.id })
+            assertEquals(listOf("u3"), chains.single().entries.map { it.userId })
+            assertNull(GroupCheckinRepository.getChain("chain_2", "u1"))
+            assertEquals(
+                listOf("u2", "u3"),
+                GroupCheckinRepository.getChain("chain_1", "u3")!!.entries.map { it.userId }
+            )
 
-        val pks = GroupCheckinRepository.listChatPks("g1", "u1", 100)
-        assertEquals(listOf("pk_1"), pks.map { it.id })
-        assertEquals(0, pks.single().leftCount)
-        assertEquals(1, pks.single().rightCount)
-        assertEquals(1, pks.single().totalVoters)
-        assertNull(GroupCheckinRepository.getPk("pk_2", "u1"))
-        val pkForU3 = GroupCheckinRepository.getPk("pk_1", "u3")!!
-        assertEquals(1, pkForU3.leftCount)
-        assertEquals(1, pkForU3.rightCount)
-        assertEquals(2, pkForU3.totalVoters)
-        val pkForU1 = GroupCheckinRepository.getPk("pk_1", "u1")!!
-        assertEquals(0, pkForU1.leftCount)
-        assertEquals(1, pkForU1.rightCount)
-        assertEquals(1, pkForU1.totalVoters)
+            val pks = GroupCheckinRepository.listChatPks("g1", "u1", 100)
+            assertEquals(listOf("pk_1"), pks.map { it.id })
+            assertEquals(0, pks.single().leftCount)
+            assertEquals(1, pks.single().rightCount)
+            assertEquals(1, pks.single().totalVoters)
+            assertNull(GroupCheckinRepository.getPk("pk_2", "u1"))
+            val pkForU3 = GroupCheckinRepository.getPk("pk_1", "u3")!!
+            assertEquals(1, pkForU3.leftCount)
+            assertEquals(1, pkForU3.rightCount)
+            assertEquals(2, pkForU3.totalVoters)
+            val pkForU1 = GroupCheckinRepository.getPk("pk_1", "u1")!!
+            assertEquals(0, pkForU1.leftCount)
+            assertEquals(1, pkForU1.rightCount)
+            assertEquals(1, pkForU1.totalVoters)
+        }
 
         runBlocking {
             val polls = PollRepository.listChatPolls("g1", "u1", 100)
@@ -345,10 +347,13 @@ class GroupPlayBlockedVisibilityTest {
         assertEquals("", inviteChat.lastMessage)
         assertEquals(setOf("u2", "u3"), inviteChat.participants.map { it.id }.toSet())
 
-        val seqChain = GroupCheckinRepository.createChain("g1", "u1", "Sequence", "", 3)!!
-        GroupCheckinRepository.joinChain(seqChain.id, "u2", "first")
-        GroupCheckinRepository.joinChain(seqChain.id, "u3", "middle")
-        GroupCheckinRepository.joinChain(seqChain.id, "u1", "last")
+        val seqChain = runBlocking {
+            val created = GroupCheckinRepository.createChain("g1", "u1", "Sequence", "", 3)!!
+            GroupCheckinRepository.joinChain(created.id, "u2", "first")
+            GroupCheckinRepository.joinChain(created.id, "u3", "middle")
+            GroupCheckinRepository.joinChain(created.id, "u1", "last")
+            created
+        }
         transaction {
             GroupChainEntries.deleteWhere {
                 (GroupChainEntries.chainId eq seqChain.id) and (GroupChainEntries.userId eq "u3")
@@ -357,11 +362,13 @@ class GroupPlayBlockedVisibilityTest {
                 (GroupChainEntries.chainId eq seqChain.id) and (GroupChainEntries.userId eq "u2")
             }
         }
-        GroupCheckinRepository.joinChain(seqChain.id, "u2", "again")
-        assertEquals(
-            listOf(3, 4),
-            GroupCheckinRepository.getChain(seqChain.id, "u3")!!.entries.map { it.sequence }
-        )
+        runBlocking {
+            GroupCheckinRepository.joinChain(seqChain.id, "u2", "again")
+            assertEquals(
+                listOf(3, 4),
+                GroupCheckinRepository.getChain(seqChain.id, "u3")!!.entries.map { it.sequence }
+            )
+        }
 
         assertEquals(
             LeaveConversationResult.LEFT,
@@ -412,6 +419,6 @@ class GroupPlayBlockedVisibilityTest {
             LeaveConversationResult.LEFT,
             ConversationLifecycleRepository().leave("g1", "u3").result
         )
-        assertNull(GroupCheckinRepository.closePk("pk_1", "u3"))
+        assertNull(runBlocking { GroupCheckinRepository.closePk("pk_1", "u3") })
     }
 }

@@ -88,7 +88,7 @@ class GroupCheckinRepositoryTest {
     }
 
     @Test
-    fun `closePk response is inactive with closedAt set`() {
+    fun `closePk response is inactive with closedAt set`() = runBlocking {
         setupDb()
         val created = GroupCheckinRepository.createPk("g1", "u1", "左", "右")!!
         assertTrue(created.active)
@@ -106,7 +106,7 @@ class GroupCheckinRepositoryTest {
     }
 
     @Test
-    fun `votePk can change choice without unique-violation 500`() {
+    fun `votePk can change choice without unique-violation 500`() = runBlocking {
         setupDb()
         val pk = GroupCheckinRepository.createPk("g1", "u1", "左", "右")!!
         val first = GroupCheckinRepository.votePk(pk.id, "u2", "left")!!
@@ -122,7 +122,7 @@ class GroupCheckinRepositoryTest {
     }
 
     @Test
-    fun `joinChain is idempotent for the same member`() {
+    fun `joinChain is idempotent for the same member`() = runBlocking {
         setupDb()
         val chain = GroupCheckinRepository.createChain("g1", "u1", "接龙", "主题", 10)!!
         val first = GroupCheckinRepository.joinChain(chain.id, "u2", "第一条")!!
