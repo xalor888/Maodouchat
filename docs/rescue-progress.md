@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 3343e471f | **docs：第三轮口径同步 + 重构总清单对账**——`full-project-refactor-checklist.md` open items **152→120**（对照代码大量 `[x]`、按 4 模块现状改写）；`checklist-stale-audit.md` 补 2026-12-27 后续变更。server 1668 / app 6431 / domain 6965 / parity 3269 / bot routes 2 / 表 38。 |
+| 0b54c4dae | **feat(app)：频道设置——公开 @username 与讨论群绑定**（Telegram 表3 第三轮）——`ChannelSettingsPolicy` 纯策略 + `ApiChannelEndpoints` / `ChannelSettingsRepository` / `ChannelUsernamePreferences` + `ChannelSettingsSection` + 群编辑页入口；中英字符串 +42。app **559 suites / 6431 / 0**、domain **897 / 6965 / 0**。 |
+| 99b43bfb6 | **refactor(server)：bot 路由表驱动收敛第三轮（7→2 文件）**——新增 `BotInteractionTable` / `BotUserFeatureTable` 两表，删 5 个单路由文件；server **1513+155=1668 / 0**（384+36 suites）。 |
 | 4906c21ea | **server：bot 路由表驱动收敛第二轮（28→7 文件）**——新增 `BotManagementTable` / `BotRuntimeFlagTable` 两表，合并 21 个单路由文件；`BotChatQueryTableTest` 的装配断言改为只扫描 `configureBotChatQueryTableRoutes(...)` 调用块（同文件还装配了其它表）。server **1504+155=1659 / 0**（382+36 suites）。 |
 | 3de1f59fa | **fix(lint)：贴纸商店——LocalContext 资源读取提到组合期**（`stringResource` 值在协程回调复用）+ 英文缓存摘要避开 `%d`+单词（`Cached packs: %1$d/%2$d · …`）。3 条 `LocalContextGetResourceValueCall` + 1 条 `PluralsCandidate` 清零。 |
 | 3138077eb | **refactor(domain)：core/domain 第二轮去重**——`QrPayloadCodec/Parser`、`GroupPlayClassic*`（数据表 302→18 行）、`OpenAiCompat*` HTTP 共享、`Agent*` / `Attachment*` 策略收敛；domain **896 suites / 6959 / 0**。 |
