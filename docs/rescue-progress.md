@@ -5,6 +5,11 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 9e0f6551f | **feat(topics)：话题未读与跨设备已读**——迁移 v25 `chat_topic_read_states`；单话题/全部已读 API（单调水位/标记未读）；`GET topics` 返回本人未读计数/首条未读；`CHAT_TOPIC_READ_CHANGED` 仅推本人多端，发送者同事务推进水位；客户端未读筛选、全部已读、未读分隔线、首条定位、回到最新与顶栏角标；服务端只读传输元数据；server **1626+155=1781 / 0**（412+36 suites），app **582 / 6534 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **915 / 7107 / 0**，parity **3514**，路由 **613·228·54**。 |
+| 775d4d3f6 | **fix(app)：频道设置配置感知资源**——lint 发现新建章节内 7 处组合函数使用 `LocalContext.getString`；改为 `stringResource`/错误映射预处理，lint 归零，app 全量 6534 绿。 |
+| acd507ba9 | **refactor(server)：群接龙与 PK 事务簇**——`GroupChainLifecycle/Queries`、`GroupPkLifecycle/Queries` 与 `GroupCheckinRepository` 9 个委托全部改 `suspend` + `serverTransaction`，保持 `Chats → GroupChains/GroupPkRounds` 锁序、唯一冲突重试边界与幂等语义，补事务模式/行为与并发投票测试；定向 12 例全绿。 |
+| 3849e58b9 | **refactor(app)：频道设置章节拆分**——`ChannelSettingsSection` 669→144 行，拆出 `ChannelUsernameSection`（247 行）与 `ChannelDiscussionGroupSection`（373 行）；收敛重复请求/错误/分享逻辑并补 live-region 与选中语义无障碍，新增 6 条测试；定向 64 例全绿。 |
+| 9277e192c | **refactor(server)：公告仓储事务簇**——`AnnouncementQueries` / `AnnouncementDrafting` / `AnnouncementPublishing` / `AnnouncementDeletion` 全部改 `suspend` + `serverTransaction`，写路径复用非挂起 `getInTx` 避免嵌套事务，补行为与事务模式测试；定向 30 例全绿。 |
 | 4bc629f65 | **refactor(app)：ChannelComments 拆页与 spacing token**——`ChannelCommentsSheet` 701→302 行，新增 Composer/Rows；`MaodouDesign` 增加 `Stroke.progressRing` 与 `Glass.blur*` token，37 处语义误用保持原几何值；新增 `SpacingTokenSemanticsTest`；app **582 suites / 6525 / 0 / 1 skip**。 |
 | f83ef2a64 | **refactor(server)：账户注销与群媒体事务簇**——`AccountDeletionOrchestrator` 6 处阻塞事务改 `suspend` + `serverTransaction`，取消路径 `NonCancellable` 释放认领、磁盘清理切 `Dispatchers.IO`；`AccountLifecycleService` / `GroupMediaReferenceRepository` / `UserRepositoryLifecycle` / `MediaReferenceService` 配套收敛；新增行为与事务模式测试；server 全量 **1607+155=1762 / 0**（407+36 suites）。 |
 | 9de22cb18 | **feat(topics)：话题内直发与原子归属闭环**——V2 `DATA` 支持可选 `topicId`，消息落库同事务校验并写入 `chat_topic_messages`、刷新 `chat_topics.updated_at`，非重放成功广播 `CHAT_TOPICS_CHANGED`；`MessageMeta.topicId` 本地投影、outbox 重试/终止态、转发剥离与话题 composer/禁言/关闭提示；`topicId` 纳入幂等摘要与错误码守卫（基线收紧 3 个码）；server **1607+155=1762 / 0**（407+36 suites），app **582 suites / 6525 / 0 / 1 skip**，core **178 / 1509 / 0**，domain **915 / 7104 / 0**，parity **3502**。 |

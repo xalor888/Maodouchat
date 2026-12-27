@@ -36,7 +36,7 @@
 
 ## D. 真实剩余项与前置条件（2026-12-28 校正）
 
-已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者 UI、频道 `OWNER`/`ADMIN` 发布权限（V2 + 附件）、文字 Stories 跨设备闭环（迁移 v23 + API + 同步/隐私/过期/实时刷新）、群聊 Topics 元数据与话题内直发闭环（迁移 v24 + API + 角色/禁言/实时同步 + V2 原子归属），以及 Matrix 真 homeserver E2E。
+已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者 UI、频道 `OWNER`/`ADMIN` 发布权限（V2 + 附件）、文字 Stories 跨设备闭环（迁移 v23 + API + 同步/隐私/过期/实时刷新）、群聊 Topics 元数据、话题内直发与未读/已读闭环（迁移 v24/v25 + API + 角色/禁言/实时同步 + V2 原子归属），以及 Matrix 真 homeserver E2E。
 
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
@@ -61,14 +61,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3502 en=3502 → parity OK
+python3 scripts/check-string-parity.py       # zh=3514 en=3514 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1762 / app 6525 / core 1509 / domain:core 7104 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3502 / 自包含产物 4 行 PASS / 路由不变量 611·245·54。
+- **全量门禁数字**：server 1781 / app 6534 / core 1510 / domain:core 7107 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3514 / 自包含产物 4 行 PASS / 路由不变量 613·228·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做
