@@ -425,9 +425,7 @@ internal fun Route.configureOidcRoutes(
             val displayName = identity.name?.takeIf { it.isNotBlank() } ?: verifiedEmail!!.substringBefore('@')
             // 随机不可猜密码：账号只能经 OIDC 登录，或走找回密码后设置密码。
             val randomPassword = oidcGenerateState() + UUID.randomUUID().toString()
-            val created = withContext(Dispatchers.IO) {
-                CredentialService().register(name = displayName, email = verifiedEmail!!, password = randomPassword)
-            }
+            val created = CredentialService().register(name = displayName, email = verifiedEmail!!, password = randomPassword)
             if (created == null) {
                 // 邮箱已存在：不自动合并，要求先用密码登录后在安全中心绑定。
                 call.respond(HttpStatusCode.Forbidden, ErrorResponse("账号未绑定第三方登录", code = "OIDC_ACCOUNT_NOT_LINKED"))
@@ -500,7 +498,7 @@ internal fun Route.configureOidcRoutes(
             return@post
         }
         // 本地 TOTP 是应用内第二因子：OIDC 登录不得绕过。P1 先 fail-closed，后续可加二步 totpCode 校验。
-        if (withContext(Dispatchers.IO) { MfaService().isTotpEnabled(userId) }) {
+        if (MfaService().isTotpEnabled(userId)) {
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("该账号启用了两步验证，请使用密码登录", code = "OIDC_TOTP_REQUIRED"))
             return@post
         }

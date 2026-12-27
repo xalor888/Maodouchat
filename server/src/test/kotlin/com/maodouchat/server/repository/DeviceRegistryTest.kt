@@ -5,6 +5,7 @@ import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import at.favre.lib.crypto.bcrypt.BCrypt
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -189,7 +190,7 @@ class DeviceRegistryTest {
     }
 
     @Test
-    fun `reset requires the current password at credential level`() {
+    fun `reset requires the current password at credential level`(): Unit = runBlocking {
         setupDb()
         val userRepo = UserRepository()
         assertFalse(userRepo.verifyPassword(USER_ID, "wrong-password"))

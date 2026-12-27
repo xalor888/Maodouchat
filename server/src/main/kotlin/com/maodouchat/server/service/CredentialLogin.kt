@@ -2,30 +2,30 @@ package com.maodouchat.server.service
 
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserResponse
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun CredentialService.login(email: String, password: String): UserResponse? {
+suspend fun CredentialService.login(email: String, password: String): UserResponse? {
     val result = loginWithFactors(email, password, totpCode = null)
     // Legacy path: only succeed when TOTP is not enabled.
     return if (result.passwordOk && !result.totpEnabled) result.user else null
 }
 
-fun CredentialService.loginWithFactors(email: String, password: String, totpCode: String?): LoginResult {
-    return transaction {
+suspend fun CredentialService.loginWithFactors(email: String, password: String, totpCode: String?): LoginResult {
+    return serverTransaction {
         val normalizedEmail = email.normalizedEmail()
         val user = Users.selectAll().where { Users.email eq normalizedEmail }.forUpdate().firstOrNull()
-            ?: return@transaction LoginResult(null, false, false, false)
-        if (user[Users.deletedAt] != null) return@transaction LoginResult(null, false, false, false)
+            ?: return@serverTransaction LoginResult(null, false, false, false)
+        if (user[Users.deletedAt] != null) return@serverTransaction LoginResult(null, false, false, false)
         if (user[Users.suspendedUntil] > System.currentTimeMillis()) {
-            return@transaction LoginResult(null, false, false, false)
+            return@serverTransaction LoginResult(null, false, false, false)
         }
         val hash = user[Users.passwordHash]
         val passwordOk = BCrypt.verifyer().verify(password.toCharArray(), hash).verified
-        if (!passwordOk) return@transaction LoginResult(null, false, false, false)
+        if (!passwordOk) return@serverTransaction LoginResult(null, false, false, false)
         val enabled = user[Users.totpEnabled] && !user[Users.totpSecret].isNullOrBlank()
         val secret = user[Users.totpSecret].orEmpty()
         val totpOk = if (!enabled) true else {

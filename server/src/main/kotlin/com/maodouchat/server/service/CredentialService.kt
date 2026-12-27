@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.model.UserResponse
+import kotlinx.coroutines.sync.Mutex
 import org.jetbrains.exposed.sql.ResultRow
 
 /** 姓名长度上限（包内共享；原 `UserRepository` companion 私有常量）。 */
@@ -89,6 +90,6 @@ class CredentialService(
     internal val mfaService: com.maodouchat.server.service.MfaService =
         com.maodouchat.server.service.MfaService(),
 ) {
-    internal val registrationLock = Any()
+    internal val registrationMutex = Mutex()
 
 }

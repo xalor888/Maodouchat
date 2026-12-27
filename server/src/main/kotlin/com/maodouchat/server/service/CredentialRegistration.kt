@@ -4,20 +4,21 @@ import at.favre.lib.crypto.bcrypt.BCrypt
 import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserResponse
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
-fun CredentialService.register(name: String, email: String, password: String): UserResponse? {
+suspend fun CredentialService.register(name: String, email: String, password: String): UserResponse? {
     val normalizedEmail = email.normalizedEmail()
     val safeName = name.trim().take(MAX_NAME_LENGTH)
-    val registerTx = {
-        transaction {
-            if (!Users.selectAll().where { Users.email eq normalizedEmail }.empty()) return@transaction null
+    val registerTx: suspend () -> UserResponse? = {
+        serverTransaction {
+            if (!Users.selectAll().where { Users.email eq normalizedEmail }.empty()) return@serverTransaction null
 
             // 完整 UUID，避免 take(8)（32-bit 熵）碰撞导致主键唯一冲突被 isUniqueViolation 吞掉、
             // 误报"邮箱已存在"而注册静默失败。
@@ -47,7 +48,7 @@ fun CredentialService.register(name: String, email: String, password: String): U
     }
     return try {
         if (ServerConfig.bootstrapFirstUserAsAdmin) {
-            synchronized(registrationLock) { registerTx() }
+            registrationMutex.withLock { registerTx() }
         } else {
             registerTx()
         }

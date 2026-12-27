@@ -2,9 +2,9 @@ package com.maodouchat.server.service
 
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * 管理后台二次确认：口令 +（账号启用时）第二因子。
@@ -19,23 +19,23 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * 而被 8.63 修过的正是这个「刚登录就无法立即二次确认」的形态。
  * 登录路径自身的重放保护不受影响，仍然生效。
  */
-fun CredentialService.verifyAdminCredentials(
+suspend fun CredentialService.verifyAdminCredentials(
     userId: String,
     password: String,
     totpCode: String?,
 ): AdminCredentialCheck {
-    return transaction {
+    return serverTransaction {
         val row = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@transaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
+            ?: return@serverTransaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
         if (row[Users.deletedAt] != null) {
-            return@transaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
+            return@serverTransaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
         }
         if (!BCrypt.verifyer().verify(password.toCharArray(), row[Users.passwordHash]).verified) {
-            return@transaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
+            return@serverTransaction AdminCredentialCheck(passwordOk = false, secondFactorOk = false, totpEnabled = false)
         }
         val enabled = row[Users.totpEnabled] && !row[Users.totpSecret].isNullOrBlank()
         if (!enabled) {
-            return@transaction AdminCredentialCheck(passwordOk = true, secondFactorOk = true, totpEnabled = false)
+            return@serverTransaction AdminCredentialCheck(passwordOk = true, secondFactorOk = true, totpEnabled = false)
         }
         val secret = row[Users.totpSecret].orEmpty()
         val totpAccepted = com.maodouchat.server.service.TotpService.verify(

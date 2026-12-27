@@ -2,16 +2,16 @@ package com.maodouchat.server.service
 
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** TOTP 校验原语：开关查询、防重放计数器、恢复码消费。 */
 
-fun MfaService.isTotpEnabled(userId: String): Boolean = transaction {
-    val row = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@transaction false
+suspend fun MfaService.isTotpEnabled(userId: String): Boolean = serverTransaction {
+    val row = Users.selectAll().where { Users.id eq userId }.firstOrNull() ?: return@serverTransaction false
     row[Users.totpEnabled] && !row[Users.totpSecret].isNullOrBlank()
 }
 

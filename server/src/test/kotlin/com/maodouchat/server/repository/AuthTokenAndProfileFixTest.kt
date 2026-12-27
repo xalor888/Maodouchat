@@ -105,7 +105,7 @@ class AuthTokenAndProfileFixTest {
     }
 
     @Test
-    fun `beginTotpSetup refuses to disable already enabled totp`() {
+    fun `beginTotpSetup refuses to disable already enabled totp`(): Unit = runBlocking {
         setupDb()
         val mfaService = MfaService()
         val setup = mfaService.beginTotpSetup("u1")
