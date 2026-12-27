@@ -4,6 +4,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.SystemAnnouncements
 import com.maodouchat.server.db.UserTagAssignments
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -16,21 +17,22 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AnnouncementRepository.get(id: String, now: Long = System.currentTimeMillis()): AnnouncementRow? = transaction {
+suspend fun AnnouncementRepository.get(id: String, now: Long = System.currentTimeMillis()): AnnouncementRow? =
+    serverTransaction { getInTx(id, now) }
+
+internal fun AnnouncementRepository.getInTx(id: String, now: Long = System.currentTimeMillis()): AnnouncementRow? =
     SystemAnnouncements.selectAll().where { SystemAnnouncements.id eq id }
         .firstOrNull()?.let { it.toAnnouncementRow().withDerivedStatus(now) }
-}
 
 /** 管理端列表：按状态/关键词过滤，createdAt DESC 分页。 */
-fun AnnouncementRepository.list(
+suspend fun AnnouncementRepository.list(
     status: String? = null,
     query: String? = null,
     limit: Int = 50,
     offset: Long = 0,
     now: Long = System.currentTimeMillis()
-): List<AnnouncementRow> = transaction {
+): List<AnnouncementRow> = serverTransaction {
     var base = SystemAnnouncements.selectAll()
     status?.takeIf { it.isNotBlank() }?.let { raw ->
         val st = raw.uppercase().take(20)
@@ -56,7 +58,7 @@ fun AnnouncementRepository.list(
         .map { it.toAnnouncementRow().withDerivedStatus(now) }
 }
 
-fun AnnouncementRepository.activeForUser(userId: String, now: Long, userTagIds: List<String>): List<AnnouncementRow> = transaction {
+suspend fun AnnouncementRepository.activeForUser(userId: String, now: Long, userTagIds: List<String>): List<AnnouncementRow> = serverTransaction {
     val rows = SystemAnnouncements.selectAll().where {
         (SystemAnnouncements.status eq "ACTIVE") and
             (SystemAnnouncements.startsAt lessEq now) and
@@ -71,9 +73,9 @@ fun AnnouncementRepository.activeForUser(userId: String, now: Long, userTagIds: 
 }
 
 /** 公告统计：目标受众规模 + 发布信息（供管理后台展示）。 */
-fun AnnouncementRepository.stats(id: String): AnnouncementStats? = transaction {
+suspend fun AnnouncementRepository.stats(id: String): AnnouncementStats? = serverTransaction {
     val row = SystemAnnouncements.selectAll().where { SystemAnnouncements.id eq id }
-        .firstOrNull() ?: return@transaction null
+        .firstOrNull() ?: return@serverTransaction null
     val audience = row[SystemAnnouncements.targetAudience]
     val tagId = row[SystemAnnouncements.targetTagId]
     val recipientCount = if (audience == "ALL") {

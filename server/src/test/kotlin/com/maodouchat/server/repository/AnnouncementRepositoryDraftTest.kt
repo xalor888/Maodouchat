@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -43,7 +44,7 @@ class AnnouncementRepositoryDraftTest {
     }
 
     @Test
-    fun `draft create can be deleted but live create cannot`() {
+    fun `draft create can be deleted but live create cannot`() = runBlocking {
         val repo = setupDb()
         val now = System.currentTimeMillis()
         val draft = repo.create(
@@ -77,7 +78,7 @@ class AnnouncementRepositoryDraftTest {
     }
 
     @Test
-    fun `publish promotes draft to ACTIVE`() {
+    fun `publish promotes draft to ACTIVE`() = runBlocking {
         val repo = setupDb()
         val now = System.currentTimeMillis()
         val draft = repo.create(
@@ -97,7 +98,7 @@ class AnnouncementRepositoryDraftTest {
     }
 
     @Test
-    fun `list derives EXPIRED from ACTIVE past window`() {
+    fun `list derives EXPIRED from ACTIVE past window`() = runBlocking {
         val repo = setupDb()
         val now = System.currentTimeMillis()
         val expired = repo.create(
@@ -119,7 +120,7 @@ class AnnouncementRepositoryDraftTest {
     }
 
     @Test
-    fun `updating a draft does not auto-activate`() {
+    fun `updating a draft does not auto-activate`() = runBlocking {
         val repo = setupDb()
         val now = System.currentTimeMillis()
         val draft = repo.create(
