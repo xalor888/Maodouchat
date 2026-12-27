@@ -9,6 +9,7 @@ import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.PushTokens
 import com.maodouchat.server.db.Reports
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.PushTokenAdminResponse
 import com.maodouchat.server.model.UserAdminResponse
@@ -24,14 +25,13 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AdminManagementRepository.listUsers(
+suspend fun AdminManagementRepository.listUsers(
     limit: Int,
     offset: Long,
     search: String?,
     status: String?,
-): List<UserAdminResponse> = transaction {
+): List<UserAdminResponse> = serverTransaction {
     val escapedSearch = search?.let { escapeLikePattern(it) }
     val base = if (escapedSearch != null) {
         val likePattern = LikePattern("%$escapedSearch%", '\\')
@@ -55,12 +55,12 @@ fun AdminManagementRepository.listUsers(
         .map { it.toUserAdminResponse() }
 }
 
-fun AdminManagementRepository.getUserAdmin(id: String): UserAdminResponse? = transaction {
+suspend fun AdminManagementRepository.getUserAdmin(id: String): UserAdminResponse? = serverTransaction {
     Users.selectAll().where { Users.id eq id }.firstOrNull()?.toUserAdminResponse()
 }
 
-fun AdminManagementRepository.getUserDetail(id: String): UserDetailAdminResponse? = transaction {
-    val row = Users.selectAll().where { Users.id eq id }.firstOrNull() ?: return@transaction null
+suspend fun AdminManagementRepository.getUserDetail(id: String): UserDetailAdminResponse? = serverTransaction {
+    val row = Users.selectAll().where { Users.id eq id }.firstOrNull() ?: return@serverTransaction null
     UserDetailAdminResponse(
         id = row[Users.id],
         name = row[Users.name],
@@ -87,7 +87,7 @@ fun AdminManagementRepository.getUserDetail(id: String): UserDetailAdminResponse
 }
 
 /** 管理后台推送令牌列表（只含元数据，绝不含推送内容）。可选按 userId 精确过滤。 */
-fun AdminManagementRepository.listPushTokens(limit: Int, offset: Long, userIdFilter: String?): List<PushTokenAdminResponse> = transaction {
+suspend fun AdminManagementRepository.listPushTokens(limit: Int, offset: Long, userIdFilter: String?): List<PushTokenAdminResponse> = serverTransaction {
     val query = PushTokens.selectAll()
     if (!userIdFilter.isNullOrBlank()) query.andWhere { PushTokens.userId eq userIdFilter }
     query.orderBy(

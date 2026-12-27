@@ -15,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.Database
@@ -64,7 +65,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `ops snapshot counts match the tables it aggregates`() {
+    fun `ops snapshot counts match the tables it aggregates`() = runBlocking {
         seedUser("u1")
         seedUser("u2")
         transaction {
@@ -100,7 +101,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin push token list filters by user and orders by recency`() {
+    fun `admin push token list filters by user and orders by recency`() = runBlocking {
         seedUser("u1")
         seedUser("u2")
         transaction {
@@ -143,7 +144,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin push token list paginates without overlap`() {
+    fun `admin push token list paginates without overlap`() = runBlocking {
         seedUser("u1")
         transaction {
             (1..4).forEach { i ->

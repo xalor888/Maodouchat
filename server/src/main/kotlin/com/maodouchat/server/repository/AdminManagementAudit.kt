@@ -4,6 +4,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.ModerationAuditLog
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatType
 import org.jetbrains.exposed.sql.SortOrder
@@ -16,15 +17,14 @@ import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AdminManagementRepository.recordAuditBatch(
+suspend fun AdminManagementRepository.recordAuditBatch(
     actorId: String,
     action: String,
     entries: List<Triple<String, String, Long>>,
 ) {
     if (entries.isEmpty()) return
-    transaction {
+    serverTransaction {
         ModerationAuditLog.batchInsert(entries) { (userId, detail, createdAt) ->
             this[ModerationAuditLog.userId] = userId
             this[ModerationAuditLog.action] = action
@@ -35,8 +35,8 @@ fun AdminManagementRepository.recordAuditBatch(
     }
 }
 
-fun AdminManagementRepository.recordAudit(actorId: String?, userId: String?, action: String, detail: String?) {
-    transaction {
+suspend fun AdminManagementRepository.recordAudit(actorId: String?, userId: String?, action: String, detail: String?) {
+    serverTransaction {
         ModerationAuditLog.insert {
             it[ModerationAuditLog.actorId] = actorId
             it[ModerationAuditLog.userId] = userId
@@ -48,7 +48,7 @@ fun AdminManagementRepository.recordAudit(actorId: String?, userId: String?, act
 }
 
 /** Metadata-only search. Human payloads remain opaque to the server. */
-fun AdminManagementRepository.searchMessageMetadata(filter: AdminMessageSearchFilter): List<AdminMessageMetadataRow> = transaction {
+suspend fun AdminManagementRepository.searchMessageMetadata(filter: AdminMessageSearchFilter): List<AdminMessageMetadataRow> = serverTransaction {
     var query = MessagingV2Messages.selectAll()
     if (filter.chatId.isNotBlank()) {
         query = query.andWhere { MessagingV2Messages.conversationId eq filter.chatId }

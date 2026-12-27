@@ -5,6 +5,7 @@ import com.maodouchat.server.common.toPostAdminResponse
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.CommentAdminResponse
 import com.maodouchat.server.model.PostAdminResponse
 import org.jetbrains.exposed.sql.SortOrder
@@ -15,15 +16,14 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AdminManagementRepository.listAdminPosts(
+suspend fun AdminManagementRepository.listAdminPosts(
     limit: Int,
     offset: Long,
     authorId: String?,
     status: String?,
     search: String?,
-): List<PostAdminResponse> = transaction {
+): List<PostAdminResponse> = serverTransaction {
     val query = Posts.selectAll()
     if (!authorId.isNullOrBlank()) query.andWhere { Posts.authorId eq authorId }
     if (!status.isNullOrBlank()) query.andWhere { Posts.status eq status }
@@ -44,11 +44,11 @@ fun AdminManagementRepository.listAdminPosts(
     rows.map { it.toPostAdminResponse(authorNames[it[Posts.authorId]].orEmpty()) }
 }
 
-fun AdminManagementRepository.listAdminComments(
+suspend fun AdminManagementRepository.listAdminComments(
     limit: Int,
     offset: Long,
     search: String?,
-): List<CommentAdminResponse> = transaction {
+): List<CommentAdminResponse> = serverTransaction {
     val query = (PostComments innerJoin Users).selectAll()
     val escapedSearch = search?.let { escapeLikePattern(it) }
     if (escapedSearch != null) {

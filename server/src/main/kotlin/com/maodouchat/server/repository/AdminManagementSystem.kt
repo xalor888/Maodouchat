@@ -7,14 +7,14 @@ import com.maodouchat.server.db.GroupPolls
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.RiskEvents
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.OpsSnapshotResponse
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AdminManagementRepository.systemOverviewStats(): Pair<Long, Long> = transaction {
+suspend fun AdminManagementRepository.systemOverviewStats(): Pair<Long, Long> = serverTransaction {
     val totalUsers = Users.selectAll().count()
     val openRiskEvents = runCatching {
         RiskEvents.selectAll().where { RiskEvents.needsReview eq true }.count()
@@ -22,7 +22,7 @@ fun AdminManagementRepository.systemOverviewStats(): Pair<Long, Long> = transact
     totalUsers to openRiskEvents
 }
 
-fun AdminManagementRepository.opsSnapshot(generatedAt: Long = System.currentTimeMillis()): OpsSnapshotResponse = transaction {
+suspend fun AdminManagementRepository.opsSnapshot(generatedAt: Long = System.currentTimeMillis()): OpsSnapshotResponse = serverTransaction {
     OpsSnapshotResponse(
         users = Users.selectAll().count(),
         messages = MessagingV2Messages.selectAll().where {

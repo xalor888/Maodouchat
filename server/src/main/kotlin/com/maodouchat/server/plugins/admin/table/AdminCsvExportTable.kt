@@ -329,7 +329,7 @@ internal fun Route.configureAdminCsvExportTableRoutes(
     exportService: AdminExportService = AdminExportService(AdminExportRepository(authTokenRepo)),
     specs: List<AdminCsvExportSpec> = ADMIN_CSV_EXPORT_ROUTES,
     onlineUserIds: () -> List<String> = ConnectionRegistry::onlineUserIds,
-    recordAudit: (actorId: String, action: String, detail: String) -> Unit = ::recordAdminAudit,
+    recordAudit: suspend (actorId: String, action: String, detail: String) -> Unit = ::recordAdminAudit,
     clock: () -> Long = System::currentTimeMillis,
 ) {
     validateAdminCsvExportSpecs(specs)

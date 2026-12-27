@@ -6,6 +6,7 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.PushTokens
 import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.model.ChatAdminResponse
 import com.maodouchat.server.model.ChatType
@@ -19,9 +20,8 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.max
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AdminManagementRepository.signalDevices(userId: String): List<AdminSignalDeviceRow> = transaction {
+suspend fun AdminManagementRepository.signalDevices(userId: String): List<AdminSignalDeviceRow> = serverTransaction {
     SignalDevices.selectAll()
         .where { SignalDevices.userId eq userId }
         .orderBy(SignalDevices.lastSeenAt to SortOrder.DESC)
@@ -36,7 +36,7 @@ fun AdminManagementRepository.signalDevices(userId: String): List<AdminSignalDev
         }
 }
 
-fun AdminManagementRepository.pushTokens(userId: String): List<AdminPushTokenRow> = transaction {
+suspend fun AdminManagementRepository.pushTokens(userId: String): List<AdminPushTokenRow> = serverTransaction {
     PushTokens.selectAll()
         .where { PushTokens.userId eq userId }
         .orderBy(PushTokens.updatedAt to SortOrder.DESC)
@@ -49,12 +49,12 @@ fun AdminManagementRepository.pushTokens(userId: String): List<AdminPushTokenRow
         }
 }
 
-fun AdminManagementRepository.listAdminChats(
+suspend fun AdminManagementRepository.listAdminChats(
     limit: Int,
     offset: Long,
     groupOnly: Boolean,
     search: String?,
-): List<ChatAdminResponse> = transaction {
+): List<ChatAdminResponse> = serverTransaction {
     val query = Chats.selectAll()
     query.andWhere { Chats.chatType neq ChatType.SECRET }
     if (groupOnly) query.andWhere { Chats.isGroup eq true }
@@ -105,11 +105,11 @@ fun AdminManagementRepository.listAdminChats(
     }
 }
 
-fun AdminManagementRepository.dissolveGroupChat(chatId: String): Triple<String, List<String>, String?> = transaction {
+suspend fun AdminManagementRepository.dissolveGroupChat(chatId: String): Triple<String, List<String>, String?> = serverTransaction {
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction Triple("missing", emptyList<String>(), null as String?)
+        ?: return@serverTransaction Triple("missing", emptyList<String>(), null as String?)
     if (!chat[Chats.isGroup] || chat[Chats.chatType] == ChatType.SECRET) {
-        return@transaction Triple("forbidden", emptyList<String>(), null)
+        return@serverTransaction Triple("forbidden", emptyList<String>(), null)
     }
     val attachmentIds = ConversationStateDeletion.deleteConversation(chatId)
     Triple("ok", attachmentIds, chat[Chats.groupAvatar])

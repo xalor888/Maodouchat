@@ -42,7 +42,7 @@ internal suspend fun bestEffortAdminDisconnect(block: suspend () -> Unit) {
 
 private val adminSupportAuditRepository = com.maodouchat.server.repository.AdminManagementRepository()
 
-internal fun recordAdminAudit(actorId: String, action: String, detail: String) {
+internal suspend fun recordAdminAudit(actorId: String, action: String, detail: String) {
     adminSupportAuditRepository.recordAudit(
         actorId = actorId,
         userId = null,
