@@ -5,34 +5,34 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun AuthTokenRepository.revokeSession(userId: String, sessionId: String): Boolean {
+suspend fun AuthTokenRepository.revokeSession(userId: String, sessionId: String): Boolean {
     if (userId.isBlank() || sessionId.isBlank()) return false
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@transaction false
+            ?: return@serverTransaction false
         AuthSessions.selectAll().where {
             (AuthSessions.id eq sessionId) and (AuthSessions.userId eq userId)
-        }.forUpdate().firstOrNull() ?: return@transaction false
+        }.forUpdate().firstOrNull() ?: return@serverTransaction false
         revokeSessionInCurrentTransaction(userId, sessionId, now) > 0
     }
 }
 
-fun AuthTokenRepository.revokeByHashPrefixWithSessions(userId: String, prefix: String): RevokeByPrefixResult {
+suspend fun AuthTokenRepository.revokeByHashPrefixWithSessions(userId: String, prefix: String): RevokeByPrefixResult {
     val p = prefix.trim().lowercase()
     // 8 字符（32bit）SHA-256 前缀可碰撞误吊销无关会话 → 下限提高到 12 字符
     if (p.length < 12) return RevokeByPrefixResult(0, emptySet())
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-            ?: return@transaction RevokeByPrefixResult(0, emptySet())
+            ?: return@serverTransaction RevokeByPrefixResult(0, emptySet())
         val candidates = RefreshTokens.selectAll()
             .where {
                 (RefreshTokens.userId eq userId) and

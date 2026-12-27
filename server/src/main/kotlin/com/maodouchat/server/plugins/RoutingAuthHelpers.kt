@@ -101,7 +101,7 @@ internal fun String?.bearerTokenOrNull(): String? {
 
 // 认证辅助
 
-internal fun issueAuthResponse(
+internal suspend fun issueAuthResponse(
     user: UserResponse,
     authTokenRepo: AuthTokenRepository,
     issuedRefreshToken: IssuedRefreshToken? = null

@@ -5,22 +5,22 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import java.util.UUID
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun AuthTokenRepository.issueRefreshToken(userId: String, existingSessionId: String? = null): IssuedRefreshToken {
+suspend fun AuthTokenRepository.issueRefreshToken(userId: String, existingSessionId: String? = null): IssuedRefreshToken {
     val token = generateRefreshToken()
     val now = System.currentTimeMillis()
     val expiresAt = now + AuthTokenRepository.REFRESH_TOKEN_VALIDITY_MS
     val hash = hashToken(token)
     val sessionId = existingSessionId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
-    transaction {
+    serverTransaction {
         val user = Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()

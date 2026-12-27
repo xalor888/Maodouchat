@@ -5,6 +5,7 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.RevokedAccessTokens
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
@@ -13,10 +14,9 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun AuthTokenRepository.deleteExpired(now: Long = System.currentTimeMillis()): Int {
-    val expiredSessions = transaction {
+suspend fun AuthTokenRepository.deleteExpired(now: Long = System.currentTimeMillis()): Int {
+    val expiredSessions = serverTransaction {
         RefreshTokens.select(RefreshTokens.userId, RefreshTokens.sessionId)
             .where {
                 (RefreshTokens.expiresAt lessEq now) and
@@ -27,13 +27,13 @@ fun AuthTokenRepository.deleteExpired(now: Long = System.currentTimeMillis()): I
             .sortedWith(compareBy<Pair<String, String>> { it.first }.thenBy { it.second })
     }
     expiredSessions.forEach { (userId, sessionId) ->
-        transaction {
+        serverTransaction {
             Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-                ?: return@transaction
+                ?: return@serverTransaction
             val session = AuthSessions.selectAll().where {
                 (AuthSessions.id eq sessionId) and (AuthSessions.userId eq userId)
-            }.forUpdate().firstOrNull() ?: return@transaction
-            if (session[AuthSessions.revokedAt] != null) return@transaction
+            }.forUpdate().firstOrNull() ?: return@serverTransaction
+            if (session[AuthSessions.revokedAt] != null) return@serverTransaction
             val hasActiveRefresh = RefreshTokens.selectAll().where {
                 (RefreshTokens.userId eq userId) and
                     (RefreshTokens.sessionId eq sessionId) and
@@ -43,7 +43,7 @@ fun AuthTokenRepository.deleteExpired(now: Long = System.currentTimeMillis()): I
             if (!hasActiveRefresh) revokeSessionInCurrentTransaction(userId, sessionId, now)
         }
     }
-    return transaction {
+    return serverTransaction {
         val refreshDeleted = RefreshTokens.deleteWhere { RefreshTokens.expiresAt lessEq now }
         RevokedAccessTokens.deleteWhere { RevokedAccessTokens.expiresAt lessEq now }
         // AuthSessions 行此前只置 revokedAt 从不物理删除，表随登录次数无界增长

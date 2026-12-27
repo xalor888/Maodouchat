@@ -4,6 +4,7 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -35,7 +36,7 @@ class AuthTokenRotationInvalidReasonTest {
     }
 
     @Test
-    fun `unknown refresh token reports token not found`() {
+    fun `unknown refresh token reports token not found`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val result = repo.rotateIfEligible("not-a-real-refresh-token")
@@ -44,7 +45,7 @@ class AuthTokenRotationInvalidReasonTest {
     }
 
     @Test
-    fun `consumed refresh token with a dead session reports token already used`() {
+    fun `consumed refresh token with a dead session reports token already used`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken(USER_ID)
@@ -60,7 +61,7 @@ class AuthTokenRotationInvalidReasonTest {
     }
 
     @Test
-    fun `expired refresh token reports token expired`() {
+    fun `expired refresh token reports token expired`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken(USER_ID)
@@ -76,7 +77,7 @@ class AuthTokenRotationInvalidReasonTest {
     }
 
     @Test
-    fun `revoked session reports session revoked`() {
+    fun `revoked session reports session revoked`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken(USER_ID)

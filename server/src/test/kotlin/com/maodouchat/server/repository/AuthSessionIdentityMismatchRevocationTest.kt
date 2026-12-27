@@ -5,6 +5,7 @@ import com.maodouchat.server.db.ModerationAuditLog
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.service.IdentitySecurityEventPolicy
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -53,7 +54,7 @@ class AuthSessionIdentityMismatchRevocationTest {
     }
 
     @Test
-    fun `another session publishing a different identity on an occupied slot must not kill the session`() {
+    fun `another session publishing a different identity on an occupied slot must not kill the session`(): Unit = runBlocking {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()
@@ -85,7 +86,7 @@ class AuthSessionIdentityMismatchRevocationTest {
     }
 
     @Test
-    fun `a bound session publishing a different identity must not kill the session`() {
+    fun `a bound session publishing a different identity must not kill the session`(): Unit = runBlocking {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()
@@ -115,7 +116,7 @@ class AuthSessionIdentityMismatchRevocationTest {
     }
 
     @Test
-    fun `a bound session stays on its confirmed slot after a mismatch`() {
+    fun `a bound session stays on its confirmed slot after a mismatch`(): Unit = runBlocking {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()
@@ -146,7 +147,7 @@ class AuthSessionIdentityMismatchRevocationTest {
     }
 
     @Test
-    fun `repeated mismatches on one session still revoke it`() {
+    fun `repeated mismatches on one session still revoke it`(): Unit = runBlocking {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()
@@ -179,7 +180,7 @@ class AuthSessionIdentityMismatchRevocationTest {
     }
 
     @Test
-    fun `mismatch is still audited and the server identity is never overwritten`() {
+    fun `mismatch is still audited and the server identity is never overwritten`(): Unit = runBlocking {
         setupDb()
         val repo = SignalKeyRepository()
         val tokens = AuthTokenRepository()

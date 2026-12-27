@@ -5,35 +5,35 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greater
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /**
  * 单事务原子轮换：行锁 → 校验用户/封禁 → 通过后才 revoke。
  * 封禁/账号缺失时不吊销 refresh，避免 peek→consume 竞态把有效 token 烧掉。
  */
-fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshResult {
+suspend fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshResult {
     val hash = hashToken(refreshToken)
     val now = System.currentTimeMillis()
     val replacementToken = generateRefreshToken()
     val replacementHash = hashToken(replacementToken)
     val replacementExpiresAt = now + AuthTokenRepository.REFRESH_TOKEN_VALIDITY_MS
-    return transaction {
+    return serverTransaction {
         val initialRow = RefreshTokens.selectAll()
             .where { RefreshTokens.tokenHash eq hash }
             .firstOrNull()
-            ?: return@transaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
+            ?: return@serverTransaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
         val userId = initialRow[RefreshTokens.userId]
         val sessionId = initialRow[RefreshTokens.sessionId]
         val user = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
         if (user == null || user[Users.deletedAt] != null) {
-            return@transaction UserMissing
+            return@serverTransaction UserMissing
         }
         val session = sessionId.takeIf { it.isNotBlank() }?.let { id ->
             AuthSessions.selectAll()
@@ -46,13 +46,13 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
             .where { RefreshTokens.tokenHash eq hash }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
+            ?: return@serverTransaction InvalidToken(InvalidTokenReason.TOKEN_NOT_FOUND)
         if (row[RefreshTokens.revokedAt] != null) {
             if (session != null && session[AuthSessions.revokedAt] == null) {
                 revokeSessionInCurrentTransaction(userId, sessionId, now)
-                return@transaction SessionCompromised(userId, sessionId)
+                return@serverTransaction SessionCompromised(userId, sessionId)
             }
-            return@transaction InvalidToken(
+            return@serverTransaction InvalidToken(
                 reason = InvalidTokenReason.TOKEN_ALREADY_USED,
                 userId = userId,
                 sessionId = sessionId,
@@ -69,20 +69,20 @@ fun AuthTokenRepository.rotateIfEligible(refreshToken: String): RotateRefreshRes
             if (!hasActiveReplacement && session != null && session[AuthSessions.revokedAt] == null) {
                 revokeSessionInCurrentTransaction(userId, sessionId, now)
             }
-            return@transaction InvalidToken(
+            return@serverTransaction InvalidToken(
                 reason = InvalidTokenReason.TOKEN_EXPIRED,
                 userId = userId,
                 sessionId = sessionId,
             )
         }
         if (user[Users.suspendedUntil] > now) {
-            return@transaction UserSuspended
+            return@serverTransaction UserSuspended
         }
         if (session == null || session[AuthSessions.revokedAt] != null) {
             RefreshTokens.update({ RefreshTokens.tokenHash eq hash }) {
                 it[revokedAt] = now
             }
-            return@transaction InvalidToken(
+            return@serverTransaction InvalidToken(
                 reason = InvalidTokenReason.SESSION_REVOKED,
                 userId = userId,
                 sessionId = sessionId,

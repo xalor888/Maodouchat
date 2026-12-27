@@ -46,7 +46,7 @@ class AuthTokenAndProfileFixTest {
     }
 
     @Test
-    fun `refresh rotate succeeds then reuse compromises the session`() {
+    fun `refresh rotate succeeds then reuse compromises the session`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken("u1")
@@ -72,11 +72,11 @@ class AuthTokenAndProfileFixTest {
     }
 
     @Test
-    fun `logout revokes refresh session so rotate fails`() {
+    fun `logout revokes refresh session so rotate fails`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val issued = repo.issueRefreshToken("u1")
-        val revoked = runBlocking { repo.revokeAndGetSession(issued.token) }
+        val revoked = repo.revokeAndGetSession(issued.token)
         assertNotNull(revoked)
         assertEquals("u1", revoked.userId)
         assertEquals(issued.sessionId, revoked.sessionId)

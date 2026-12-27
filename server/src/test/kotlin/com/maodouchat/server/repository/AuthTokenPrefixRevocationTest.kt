@@ -4,6 +4,7 @@ import com.maodouchat.server.db.AuthSessions
 import com.maodouchat.server.db.RefreshTokens
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -39,7 +40,7 @@ class AuthTokenPrefixRevocationTest {
     }
 
     @Test
-    fun `expired refresh token prefix does not revoke active session`() {
+    fun `expired refresh token prefix does not revoke active session`(): Unit = runBlocking {
         setupDb()
         val repo = AuthTokenRepository()
         val expiredIssued = repo.issueRefreshToken("u1")

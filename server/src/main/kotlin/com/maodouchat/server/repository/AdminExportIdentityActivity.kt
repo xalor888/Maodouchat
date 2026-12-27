@@ -39,7 +39,7 @@ suspend fun AdminExportRepository.sessionsSummary(limit: Int): List<List<Any?>> 
             .limit(limit)
             .toList()
         // 批量统计活跃会话（此前逐用户 count → N+1）
-        val activeByUser = authTokenRepo.countActiveRefreshSessionsBatch(users.map { it[Users.id] })
+        val activeByUser = authTokenRepo.countActiveRefreshSessionsBatchInTx(users.map { it[Users.id] })
         users.map { row ->
             val uid = row[Users.id]
             listOf(
