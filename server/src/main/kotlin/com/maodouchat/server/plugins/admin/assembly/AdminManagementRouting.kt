@@ -91,8 +91,7 @@ internal fun Application.configureAdminManagementRouting(
 
             // 系统安全快照 + 运营配置（见 AdminSystemRouting.kt）
             configureAdminSystemRoutes(services.adminManagementRepo)
-            configureAdminExportsUserRoutes(services.authTokenRepo)
-            configureAdminExportsContentRoutes(services.authTokenRepo)
+            configureAdminCsvExportTableRoutes(authTokenRepo = services.authTokenRepo)
             configureAdminExportsOpsRoutes()
             configureAdminBulkUserRoutes(
                 authTokenRepo = services.authTokenRepo,
