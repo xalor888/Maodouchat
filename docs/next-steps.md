@@ -4,6 +4,8 @@
 > **输入**：S1 `docs/read-through-s1-messaging.md`（PR #2485）、S2 `docs/read-through-s2-domain.md`（PR #2486）、S3 `docs/read-through-s3-app.md`（PR #2487）、S4 `docs/read-through-s4-app-ui.md`（PR #2489）、S5 `docs/read-through-s5-server.md`（PR #2488）。
 > **性质**：只读审计汇总。没有修改任何生产代码、测试、构建文件或主题 token；没有运行 Gradle、设备、模拟器或真实 PostgreSQL。
 > **证据口径**：下文所有 `file:line` 均来自五份切片报告或对 `origin/main` 对应文件的只读复核。跨切片合并的条目同时列出全部来源位置。
+>
+> **2026-12-28 阅读提示**：这是 2026-12-13 的历史审计快照，不是当前待办清单。后续多轮已修复/重构其中的消息投影、会话搜索隐私、账号隔离、数据库迁移、路由边界与同步事务等问题，也新增了联邦、OIDC、Inline Query、Mini App、Topics/Stories 客户端原型等能力。当前优先级以 `docs/rescue-roadmap.md`、`docs/telegram-t3-plan.md` 和 `docs/full-project-refactor-checklist.md` 的校正段落为准；引用本文件前必须先在当前源码复核，不能按旧行号直接施工。
 
 ---
 

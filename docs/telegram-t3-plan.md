@@ -3,6 +3,8 @@
 > 基线：`origin/main` @ `be91ade2c`，分支 `docs/parity-t3-plan`。
 > 本轮只做静态分析：未修改生产代码、未修改测试、未使用 Gradle 构建/测试、未使用模拟器/真机。
 > 表 3 原文见 `docs/telegram-parity.md:118`，该文基线为 `84a371bb4`；本文按当前 main 重新核对了每一项。
+>
+> **2026-12-28 校正**：第 3–9 轮已落地规则文件夹、话题、频道发现/统计/多发布者与故事等客户端模型、界面和账号隔离偏好；下表将“本地原型已实现”与“端到端完成”分开记账，不再把缺少服务端模型、消息元数据或生命周期接线的能力写成已完成。
 
 ## 读法与优先级口径
 
@@ -21,8 +23,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 滑动动作全局配置 | 已实现（`ChatListSwipePreferences` 账号隔离左滑动作 + 通用设置入口） | M | 手势回归；设备验收 | 无 | P0 |
 | 2 | 聊天列表三行模式 | 已实现（`ChatListLayoutPolicy` 两行 70dp / 三行 76dp；`ChatListLayoutPreferences` + 设置入口） | M | 列表密度/滚动；设备验收 | 可与 1 共用设置入口 | P0 |
-| 3 | 长按会话的「文件夹」动作 | 动作已有；文件夹模型是手动单归属，不是 TG 规则过滤器 | M（真对齐）/ S（仅验收） | 现有云同步回归 | 无 | P2 |
-| 4 | 消息「在主题中查看」 | 未实现，无 topic/forum 模型 | L | DB 迁移、协议、设备验收 | 5 | P2 |
+| 3 | 长按会话的「文件夹」动作 | 已有动作与手动文件夹；本地规则模型、规则编辑框与账号隔离偏好已实现，规则尚未与手动文件夹/服务端同步端到端合并 | M | 现有云同步回归 | 无 | P2 |
+| 4 | 消息「在主题中查看」 | 本地话题模型、话题列表/编辑/选择与聊天详情入口已实现；消息仍无 topicId、服务端无 topic 表与路由 | L | DB 迁移、协议、设备验收 | 5 | P2 |
 | 5 | 消息「查看回复 / 讨论串」 | 已实现（`ChatDetailThreadView` / `ChatDetailViewModelReplyThread`；长按面板「查看回复」） | L | DB 迁移、E2EE 元数据、设备验收 | 无（4/18 的前置） | P1 |
 | 6 | 消息「翻译」内置 | 已实现（`MessageActionOrderPolicy` 固定槽位 `TRANSLATE`；AI 翻译） | S（只调位次）/ M（去掉 AI 依赖） | AI 同意、密聊、设备验收 | 8 | P1 |
 | 7 | 消息「举报」 | 已有；已在管理组尾部，接近 TG 尾序 | S | 面板顺序回归 | 8 | P1 |
@@ -31,10 +33,10 @@
 | 10 | 表情回应（消息级 reaction） | 已实现 | S（验收） | 设备验收 | 无 | P2 |
 | 11 | 消息撤回时限提示 | 已实现 | S（验收） | 设备验收；撤回窗口本身另需对照 | 无 | P2 |
 | 12 | 付费 / Stars | 未实现，无支付/钱包/订阅模型 | L | 支付合规、DB、协议 | 产品决策 + 支付渠道 | P2 |
-| 13 | 频道 / 广播 | 部分实现：有 CHANNEL 类型和单向发布；已补频道设置（公开 @username + 讨论群绑定：`ChannelSettingsPolicy` / `ChannelSettingsSection`）；仍缺多发布者/公开目录/统计 | M | DB/协议、频道治理、设备验收 | 无 | P1 |
+| 13 | 频道 / 广播 | 部分实现：已有频道设置、公开频道查找、统计页与多发布者界面/偏好；服务端发布权限、公开目录治理与统计协议尚未端到端接通 | M | DB/协议、频道治理、设备验收 | 无 | P1 |
 | 14 | 贴纸商店 / 贴纸包管理 | 已实现客户端商店：`StickerStorePolicy` + `StickerPackStoreContent`（内置/商店两标签、搜索/筛选/已下载徽标/缓存概况/清缓存/补全/移除）；服务端仍为静态 manifest | M | 服务端元数据、资产审核 | 商店产品定义 | P2 |
 | 15 | Telegram Passport | 未实现，无 KYC/证件模型 | L | 合规、隐私、外部 KYC | 产品决策 | P2 |
-| 16 | 故事（Stories） | 未实现 | L | DB/协议、媒体生命周期 | 产品决策 | P2 |
+| 16 | 故事（Stories） | 本地故事条、查看器、发布与隐私模型已实现；服务端媒体上传、过期清理、跨设备同步与举报未实现 | L | DB/协议、媒体生命周期 | 产品决策 | P2 |
 | 17 | 消息搜索面板 | 已实现，且是会话内 panel，不是独立搜索页 | S（验收） | 设备验收 | 无 | P2 |
 | 18 | 消息线程回复计数徽章 | 已实现（`UnifiedBubbleChrome` 的 `ReplyCountBadge`；`state.replyCounts` → `replyCount`） | M | E2EE 下计数口径 | 5 | P1 |
 
@@ -100,7 +102,9 @@
 
 ### 3. 长按会话的「文件夹」动作
 
-**当前代码现状**：
+**2026-12-28 校正**：在原有手动单归属文件夹之外，新增了 `ChatFolderRule` / `ChatFolderRulePolicy` / `ChatFolderRuleJsonPolicy`、`ChatFolderRuleDialog` 与 `ChatFolderRulePreferences`。规则支持会话类型与排除项并随账号隔离持久化，但仍是客户端本地规则，尚未把规则结果写入现有服务端 `chat_folders` 同步模型，也尚未替换手动单归属。
+
+**原基线观察（以下旧结论由上方 2026-12-28 校正覆盖）**：
 
 - 长按菜单已经有“文件夹管理”项，点击后进入移动会话的文件夹弹层，见 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListScreenDialogs.kt:160`。
 - 弹层列出“显示全部”与全部自定义文件夹，点击调用 `moveChatToFolder(chat.id, folder.id)`，见 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListFolderDialogs.kt:258`、`:264`、`:266`。
@@ -131,7 +135,9 @@
 
 ### 4. 消息「在主题中查看」
 
-**当前代码现状**：
+**2026-12-28 校正**：已新增 `ChatTopic` / `ChatTopicPolicy` / `ChatTopicJsonPolicy`、`ChatTopicsSheet`、`ChatDetailTopicState` 与账号隔离的 `ChatTopicPreferences`，群聊详情可以管理、选择话题并按话题过滤本地消息。消息模型尚无 `topicId`，服务端也没有话题表、路由或跨设备聚合，因此仍属客户端本地原型。
+
+**原基线观察（以下旧结论由上方 2026-12-28 校正覆盖）**：
 
 - 消息元数据里与归属/回复树相关的字段只有 `replyToId`，没有 `topicId` / `threadId` / `forumTopicId`，见 `core/model/src/main/kotlin/com/maodouchat/core/model/MessageModels.kt:23`、`:25`。
 - `Chat` 没有 topic/forum 字段；现有类型/群标记只有 `chatType` / `isGroup` / `isChannel`，见 `core/model/src/main/kotlin/com/maodouchat/core/model/Chat.kt:7`、`:15`、`:32`。
@@ -384,7 +390,9 @@
 
 ### 13. 频道 / 广播
 
-**当前代码现状**：
+**2026-12-28 校正**：已新增频道设置（公开 `@username` 与讨论群）、公开频道查找（`ChannelDiscoveryPolicy` + `PublicChannelLookupDialog`）、频道统计页（`ChannelStatisticsPolicy` + `ChannelStatisticsRepository`）和多发布者设置/签名展示（`ChannelPublisherPolicy` + `ChannelPublishersSection`）。发布者设置与频道统计目前由客户端本地偏好和本地数据驱动；服务端发布授权、公开目录治理、统计聚合与跨设备同步仍需端到端接通。
+
+**原基线观察（以下旧结论由上方 2026-12-28 校正覆盖）**：
 
 - 已有 `CHANNEL` 会话类型与 `isChannel`，见 `core/model/src/main/kotlin/com/maodouchat/core/model/Chat.kt:15`、`:32`–`:33`。
 - 已有创建频道入口：会话列表 FAB 菜单 `ChatListFab.kt:92`–`:95`、会话列表顶部菜单 `ChatListScaffoldChrome.kt:231`–`:234`，创建对话框见 `app/src/main/java/com/maodouchat/ui/screen/contacts/ContactsCreateDialogs.kt:151`–`:234`。
@@ -471,7 +479,9 @@
 
 ### 16. 故事（Stories）
 
-**当前代码现状**：
+**2026-12-28 校正**：已新增 `Story` / `StoryRing` / `StoryPrivacy` / `StoryPolicy` / `StoryJsonPolicy`，会话列表故事条、故事查看器、发布框与账号隔离的 `StoryPreferences` 均可运行。当前数据全部保存在本机，尚无服务端媒体上传、过期清理、跨设备同步、举报或审核链路。
+
+**原基线观察（以下旧结论由上方 2026-12-28 校正覆盖）**：
 
 - 未实现。会话列表顶部是文件夹条、未读优先提示/未接来电/归档建议等卡片与归档快捷行，没有故事条，见 `app/src/main/java/com/maodouchat/ui/screen/chatlist/ChatListContent.kt:214`–`:226`、`:260`–`:277`、`:344`–`:354`。
 - 设置页没有故事入口/故事隐私设置，见 `SettingsScreen.kt:174`–`:224`。

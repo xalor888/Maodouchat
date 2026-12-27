@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 0783cead9 | **refactor(core/domain)：第十轮清理**——PIN PBKDF2 输入/异常收口、FrequencyWatermark 去重、MessageMetaJson 映射收敛、BotInbox 空白切分与 GroupPlay 边界修复、`ChatDto.toDomainChat()` 统一；core **178 suites / 1508 / 0**、domain **914 suites / 7099 / 0**。 |
+| de24eadfb | **feat(app)：通话结束评分**——`CallRatingPolicy` / `CallRatingCard` / 账号隔离 `CallRatingPreferences` + 通话历史星级回显、删除/清空同步清理；app **575 suites / 6497 / 0 / 1 skip**、parity **3474**。 |
+| 2c9106ec4 | **refactor(server)：动态写命令与图片占用事务化**——PostCommandWrite/Comment/Deletion、PostImageClaims、PostRepository.addComment 改 `suspend` + `serverTransaction`，图片锁换协程 `Mutex`，审核删除提交后清理文件；server **1567+155=1722 / 0**（395+36 suites）。 |
 | e1eb20e7e | **refactor(core/domain)：第九轮清理**——`AttachmentSha256` / `MarkdownDetectionPolicy` / `OutboxRetryGuard` 等收口、GroupPlayClassic 再合并；core **176 / 1500 / 0**、domain **912 / 7093 / 0**。 |
 | b343481c9 | **feat(app)：频道多发布者**——`ChannelPublisherPolicy` / `ChannelPublisherJsonPolicy` + `ChannelPublishersSection` + `ChannelPublisherPreferences` + `ChatMessageRowChannelSignature`（发布者签名展示）；app **572 suites / 6481 / 0**。 |
 | 6bb38a5ea | **refactor(server)：Credential/MFA 服务 suspend 事务化**——Credential* / MfaTotpLifecycle / MfaVerification / UserRepositoryCredentials / OidcRoutes；新增事务模式/行为测试；server **1558+155=1713 / 0**（393+36 suites）。 |

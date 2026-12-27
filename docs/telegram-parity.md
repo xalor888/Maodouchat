@@ -226,7 +226,7 @@
 | 故事（Stories） | 会话列表顶部故事条、故事录制 | TG:`ui/DialogsActivity.java:5166`、TG:`ui/DialogsActivity.java:5189` | 无 |
 | 消息搜索面板 | 聊天内搜索面板 + 过滤标签 | TG:`ui/DialogsActivity.java:8294` | 有独立搜索页，非面板 |
 | 消息线程回复计数徽章 | 消息旁显示回复数 | TG:`ui/ChatActivity.java:46005` | 有：气泡时间戳行显示直接回复数（0 条不显示），数据来自本地 Room 一次 GROUP BY 批量查询（`messages.replyToId` 列 + `(chatId, replyToId)` 索引，Room 49→50）。MD:`ui/component/ReplyCountBadge.kt`、`TextMessageBubble.kt`、`data/local/dao/MessageTimelineDao.kt` |
-| 通话结束评分 | 结束态弹 1–5 星评分（`RateCallLayout`） | TG:`ui/VoIPFragment.java:1049`、TG:`ui/Components/voip/RateCallLayout.java:32` | 无（需要服务端评分接口） |
+| 通话结束评分 | 结束态弹 1–5 星评分（`RateCallLayout`） | TG:`ui/VoIPFragment.java:1049`、TG:`ui/Components/voip/RateCallLayout.java:32` | 已实现本地评分卡（`CallRatingPolicy` / `CallRatingCard` / 账号隔离 `CallRatingPreferences` + 通话历史星级回显）；不上传服务端 |
 | 通话页表情 / 贴纸动画 | 通话中可发动画表情（`EmojiRationalLayout`，304dp 宽） | TG:`ui/VoIPFragment.java:1056` | 无（需要表情资源与发送通道） |
 
 ## 抽取覆盖的 Telegram 源文件清单

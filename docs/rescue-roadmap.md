@@ -12,11 +12,11 @@
 | A2 | `plugins/**` 物理子包 → 真实 Kotlin `package` 声明 | **`parse` 已完成（`8dfe13a89`）**，其余待做 | 实测影响面：`bot/parse` 87 文件 / 39 外部引用（已做）；`bot/table` 30 文件 / **333** 外部引用；`bot/assembly` 31 文件 / 326。**建议下一批做 `bot/table`**（影响面大，需脚本化 + 逐轮编译） | `grep -r "^package"` 与目录一致；全量绿 |
 | A3 | `BotRoutesAssembly` 内剩余手写注册行 | S | 随 A1 自然减少 | 见 A1 |
 
-## B. 用户愿景未做
+## B. 用户愿景剩余与已收敛项
 
 | # | 事项 | 规模 | 现状 / 关键约束 | 验收标准 |
 |---|---|---|---|---|
-| B1 | 联邦 **S2S 投递**：入站验签/摘要/时钟/重放/取钥/活动解析 + 出站签名/队列/worker/HTTP 投递 + 启动装配与 30s 循环——**协议与接线均已完成（24 片，`0a54d86a4`→`94a91b7f8`，含 Follow↔Accept 双向）** | M | 互通已由 `ActivityPubTwoInstanceLoopTest`（`c1a34ab68`，进程内双实例全链路）证明；仅剩：主动 Follow 的**频道侧接口/UI**——`followRemote` 已有**双实例端到端覆盖**（`c0796b596` 的反方向回路用例），但**仍无生产调用方**（与 B8 早期同类：协议就绪、缺入口）、多实例共享重放存储**已完成** `6f565c82c`：票据落库、跨实例唯一 | 与本地第二个实例对打：Follow → Accept → 投递成功；签名错误被拒；重试有上限与退避 |
+| B1 | 联邦 **S2S 投递**：入站验签/摘要/时钟/重放/取钥/活动解析 + 出站签名/队列/worker/HTTP 投递 + 启动装配与 30s 循环——**协议、双向关系与频道侧入口均已完成后收口** | — | `ActivityPubTwoInstanceLoopTest`（`c1a34ab68`）已证明 Follow → Accept → 投递回路；`POST /api/channels/{chatId}/federation-follow` 有生产调用方 `ChannelFederationScreen`（订阅者 / 我关注列表 + 发起关注）；多实例共享重放存储已落库。真正未闭环的是**公开频道内容按订阅者投递到对端**，它与 E2EE 信任边界绑定，见 B2 | 已完成协议与本机双实例验收；后续只做公开内容投影的独立协议设计 |
 | B2 | Matrix S2S / **跨实例身份映射** | M | **已落地（最小可用，双向）**：**入站**（对端 → 我）`federation_followers`（`(channel_actor_uri, actor_uri)` 唯一索引、id 由 SHA-256 派生 → 幂等）+ `FederationFollowerRepository.record/list/remove/count/listPage` + 入站 `Follow` 落库 + `Undo` 解绑 + AP `followers` 集合读表（分页 `first`/`next`）+ `GET /api/channels/{chatId}/federation-followers`；**出站**（我 → 对端）`federation_following`（`PENDING`/`ACCEPTED`）+ `FederationFollowingRepository` + 出站 `Follow` 记 `PENDING` + 入站 `Accept` 置 `ACCEPTED` + `GET /api/channels/{chatId}/federation-following`。用例：`FederationFollowerMappingTest` 5 例、`FederationFollowerUndoRouteTest` 3 例、`ChannelFederationFollowersRouteTest` 1 例、`FederationFollowingAcceptRouteTest` 2 例、`ChannelFederationFollowingRouteTest` 2 例；另有入站安全用例 `ActivityPubActorKeyMismatchTest` 3 例（钥属主必须等于活动 actor）。**剩余**：把映射用于出站投递决策（按订阅者主动推送）——**但这不只是"接线"，是一个设计取舍**：频道消息走 E2EE，服务端只存每设备一份的 `ciphertext`（`MessagingV2Envelopes`），**服务端没有可公开投递的明文**。所以 `outbox` 恒为空的原因不是"没实现投递"，而是内容模型本身；要真的把频道内容推到对端实例，必须先决定"公开频道是否额外存一份服务端明文"——那会改变 E2EE 的信任边界，属于产品决策而非排期问题。 | 已有 PoC 级实现；下一步是"按订阅投递" |
 | B3 | Mini App **客户端容器**（WebView + initData 注入） | M | **已落地（最小可用）**：`BotMiniAppScreen`（`AndroidView + WebView`）+ `BotMiniAppPolicy`（`initData` 放 **fragment** `#initData=…`，不进请求/日志；只认 https 入口；`shouldOverrideUrlLoading` 只放行同 host 的 https——`BotMiniAppPolicy.isNavigationAllowed`）+ 开发者中心 bot 卡片「打开小程序」入口（仅 `webAppUrl` 非空时显示）；服务端 `webapp-session` 带出 `webAppUrl`。**容器内导航只放行同 host 的 https**（`BotMiniAppPolicy.isNavigationAllowed`：外链/异域/明文 http/非 https scheme 一律拦下）；**页面 → 宿主的最小 `postMessage` bridge 已落地**：`MaodouchatMiniApp.postMessage(json)`（`MiniAppBridgePolicy` 白名单只认 `close` 与 `setTitle`，标题剥控制字符并截断到 40；调用前校验顶层文档仍在入口 host；回调切回主线程再改 Compose 状态）。**仍未做**：宿主 → 页面的消息通道、真机验证 | 打开 bot web app，注入 `initData`，bot 侧 `verifyWebAppInitData` 成功；越权 URL 被拦 |
 | B4 | 真单文件二进制 | L | 🟡 **单文件自解压分发已实现**（`scripts/package-single-file.sh` + `smoke-single-file.sh`，已接 `verify-all`）；**native 单二进制未做**（需 GraalVM 反射适配） | 见 §B4 验收标准 |
@@ -34,21 +34,20 @@
 | C2 | **真机 UI 冒烟** | M | 无 | **已完成（模拟器）**：`connectedDebugAndroidTest` 在 `kd2`(Android 16/arm64) 上 **350 用例 / 0 失败** |
 | ~~C3~~ | **已完成**（`b5dcd0cf1`：e2e 21a–21d，同账号双设备各自独立 SKDM 并共享同一哨兵，51 断言） | — | — | 已满足 |
 
-## D. 建议的推进顺序（按「价值 / 风险」）
+## D. 真实剩余项与前置条件（2026-12-28 校正）
 
-> **Round 254 更新**：下列第 1–5 项**均已完成**（B9 `edited_at`、B7 评论全项、B5 非对称签名、B1 联邦 26 片、A1 已成表 30 个文件）。**当前真正剩余的只有第 6 类**，且各有明确前置条件：
+已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者客户端原型，以及 Matrix 真 homeserver E2E。
 
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
-| A1 尾数（20 个单路由文件） | 无 | 纯收益但边际很低（每文件仅省 20–60 行），可最后一次扫尾 |
-| B1 频道侧「关注对端」入口 | — | **已完成（含客户端 UI）**（`01c60240a`：`POST /api/channels/{chatId}/federation-follow`，授权先于功能开关；4 条 route 测试）。**客户端**：`ChannelFederationScreen`（频道主在群编辑页「联邦关注」进入）列出订阅者 / 我关注的（PENDING/ACCEPTED）+ 输入 actor URI 发起关注；`ChannelFederationPolicy` 纯逻辑 5 例 |
-| B2 Matrix S2S | — | **本机可跑**：colima+docker+Synapse，`bash scripts/matrix-homeserver-e2e.sh` → 7 用例 / 0 失败 |
-| B3 Mini App 客户端容器 | 最小容器已落地（同 host 导航白名单 + 页面→宿主最小 bridge）；宿主→页面通道待定 | 本机无真机 |
-| B4 真单**文件**二进制 | **需 GraalVM native-image** | 本机未安装 |
-| ~~B6 插件 WASM 沙箱实现~~ | ~~需选定运行时~~ **已选 Chicory 1.7.5（纯 JVM，零 JNI/零原生库）并实现内核** | 内核 11 条单测 + 干跑端点 4 条用例；**剩执行链** |
-| C1/C2 真机 OIDC / UI 冒烟 | — | C2 **已在模拟器完成**（350/0）；C1 仍缺可回调浏览器 |
-
-**结论**（Round 300 更正）：**模拟器可用**（`~/Library/Android/sdk/emulator`，AVD `kd2`/`kd3`/`matrixshots`/`test`），C2 已完成、C1 只剩浏览器环节；仍受环境限制的是 GraalVM（B4）、真实 homeserver（B2）、WASM 运行时（B6）。
+| A2 `plugins/**` 剩余子包的真实 `package` 声明 | `bot/table` / `bot/assembly` 需分批迁移并让编译反馈收敛 | 纯结构收益，边际低于功能与一致性工作 |
+| B2 公开频道跨实例内容投递 | 需要决定“公开频道可选明文投影”模型，不能把 E2EE 私聊或私有频道内容带出去 | 协议与信任边界设计；Matrix 联邦互通本身已有可行 E2E 路径 |
+| B3 Mini App 宿主 → 页面通道与真机验收 | 最小页面 → 宿主 bridge 已存在，宿主消息必须继续走同源白名单 | 安全边界扩展 |
+| B4 native 单二进制 | 需 GraalVM native-image 与反射配置 | 本机未安装，不阻塞当前业务重构 |
+| B6 WASM 插件执行链 | 先决定沙箱只服务受信服务端插件，还是扩展客户端声明式边界 | 不能放宽现有 `PluginManifest` 禁止可执行内容的原则 |
+| C1 公网 HTTPS IdP 的 OIDC token 交换 | 客户端 SSRF 防线要求公网可解析地址 | 需要外部可达 IdP，不用内网绕过 |
+| Stories / Topics / 多发布者服务端闭环 | 目前主要是客户端模型、界面和账号隔离偏好 | 数据表、消息元数据、媒体生命周期、跨设备同步与权限校验 |
+| 性能、真机、故障注入与迁移基线 | 现有 JVM/模拟器门禁已绿，但缺稳定真机帧率、长时线与磁盘故障基线 | 验证与性能工程 |
 
 ## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
 
@@ -62,14 +61,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3461 en=3461 → parity OK
+python3 scripts/check-string-parity.py       # zh=3474 en=3474 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1713 / app 6481 / core 1500 / domain:core 7093 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3461 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
+- **全量门禁数字**：server 1722 / app 6497 / core 1508 / domain:core 7099 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3474 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做
