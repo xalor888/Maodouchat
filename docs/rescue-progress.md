@@ -5,6 +5,11 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 6910b070e | **fix(app)：图片选择使用 KTX toUri**——`StoryStripRow` 的 `Uri.parse` 改为 `androidx.core.net.toUri`，消除新建活跃 lint warning；round 16 全量门禁：server **1638+155=1793 / 0**（414+36 suites），app **582 / 6542 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **915 / 7108 / 0**，parity **3524**，路由 **616·231·54**，lint 零活跃。 |
+| 548bd9e14 | **test(server)：注销清理守卫覆盖图片步骤**——`AccountDeletionTransactionModeTest` 随图片 Stories 的 `storyImages` 清理步骤把 IO 断言从 5 提到 6，并新增正则守卫确保 `deleteStoryImagesForUser` 在 `Dispatchers.IO` 内执行。 |
+| c149e1096 | **refactor(app)：Topics 状态与弹窗拆分**——`ChatTopicsSheet` 928→388、`ChatDetailTopicState` 1017→392；拆出 SummaryRow/Dialogs/Mutations/ReadState/Sync 五文件，全部 <400 行；去重读写/重试/回滚逻辑并保留未读筛选/分隔线/权限/可访问性，新增 4 条测试；定向 39 例绿。 |
+| 2ef2bcd0b | **feat(stories)：图片 Stories 端到端**——迁移 v26 在 `stories` 增加 `media_*` 列与唯一索引；新增图片上传/未认领删除/受隐私实时校验的图片读取路由，复用 `FileStorageService` 图片校验与存储（EXIF 剥离、尺寸/像素上限、配额、孤儿 GC、账号注销清理）；客户端支持选图、压缩、预览、发布与图片查看；domain/app/server 定向测试通过。 |
+| 36e1f113b | **refactor(server)：设备目录事务簇**——`DeviceRegistry*` 6 文件与 `EncryptableDeviceDirectory` / `SignalKeyDevices` 的 14 处阻塞事务改 `suspend` + `serverTransaction`（12 个事务块）；`getDeviceInfos` 合并为单事务并复用 `getDeviceIdsInTx`，`deleteDeviceAndRevokeSessionsGuarded` 改调 `purgeRetiredDeviceInTx` 消除嵌套事务；新增事务模式/行为/多库切换测试，定向 40+ 例通过。 |
 | 9e0f6551f | **feat(topics)：话题未读与跨设备已读**——迁移 v25 `chat_topic_read_states`；单话题/全部已读 API（单调水位/标记未读）；`GET topics` 返回本人未读计数/首条未读；`CHAT_TOPIC_READ_CHANGED` 仅推本人多端，发送者同事务推进水位；客户端未读筛选、全部已读、未读分隔线、首条定位、回到最新与顶栏角标；服务端只读传输元数据；server **1626+155=1781 / 0**（412+36 suites），app **582 / 6534 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **915 / 7107 / 0**，parity **3514**，路由 **613·228·54**。 |
 | 775d4d3f6 | **fix(app)：频道设置配置感知资源**——lint 发现新建章节内 7 处组合函数使用 `LocalContext.getString`；改为 `stringResource`/错误映射预处理，lint 归零，app 全量 6534 绿。 |
 | acd507ba9 | **refactor(server)：群接龙与 PK 事务簇**——`GroupChainLifecycle/Queries`、`GroupPkLifecycle/Queries` 与 `GroupCheckinRepository` 9 个委托全部改 `suspend` + `serverTransaction`，保持 `Chats → GroupChains/GroupPkRounds` 锁序、唯一冲突重试边界与幂等语义，补事务模式/行为与并发投票测试；定向 12 例全绿。 |
