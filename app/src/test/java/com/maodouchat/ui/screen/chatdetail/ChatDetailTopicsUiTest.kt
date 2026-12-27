@@ -2,6 +2,9 @@ package com.maodouchat.ui.screen.chatdetail
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,6 +31,9 @@ import com.maodouchat.domain.conversation.ChatTopicUnreadInfo
 import com.maodouchat.domain.conversation.ChatTopicValidationError
 import com.maodouchat.network.api.ChatTopicsSnapshot
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], qualifiers = "w411dp-h1600dp")
@@ -724,5 +731,295 @@ class ChatDetailTopicsUiTest {
             expectedUserId = "u1",
         )
         assertFalse(state.data.readStates["t1"]?.markedUnread == true)
+    }
+
+    @Test
+    fun `topics sheet handles filtered unread empty state and mark unread action`() {
+        val markedUnreadIds = mutableListOf<String>()
+        val unreadTopic = ChatTopic(id = "t-unread", title = "Alerts", iconEmoji = "📢", updatedAtMs = 200L)
+        val readTopic = ChatTopic(id = "t-read", title = "Notes", iconEmoji = "📋", updatedAtMs = 100L)
+        var summaries by mutableStateOf(
+            listOf(
+                ChatTopicSummary(unreadTopic, messageCount = 1, latestMessagePreview = "New alert", unreadCount = 1),
+                ChatTopicSummary(readTopic, messageCount = 2, latestMessagePreview = "All caught up"),
+            ),
+        )
+        compose.setContent {
+            MaterialTheme {
+                ChatTopicsSheet(
+                    summaries = summaries,
+                    onDismiss = {},
+                    onOpenTopic = {},
+                    onCreateTopic = {},
+                    onEditTopic = {},
+                    onTogglePin = {},
+                    onToggleClosed = {},
+                    onDeleteTopic = {},
+                    isSyncedGroup = true,
+                    canManageTopics = false,
+                    onMarkTopicRead = {},
+                    onMarkTopicUnread = { markedUnreadIds += it },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithContentDescription(context.getString(R.string.chat_more))[1].performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topic_mark_unread)).performClick()
+        assertEquals(listOf("t-read"), markedUnreadIds)
+
+        compose.onNodeWithText("${context.getString(R.string.chat_topics_filter_unread)} 1").performClick()
+        compose.waitForIdle()
+        summaries = listOf(
+            ChatTopicSummary(unreadTopic, messageCount = 1, latestMessagePreview = "New alert", unreadCount = 0),
+            ChatTopicSummary(readTopic, messageCount = 2, latestMessagePreview = "All caught up"),
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.chat_topics_filter_unread_empty)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.chat_topics_show_all)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Alerts").assertExists()
+        compose.onNodeWithText("Notes").assertExists()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `topic state rolls back failed read and mark all read without clobbering newer mutations`() = runTest {
+        val firstTopic = ChatTopic(id = "t1", title = "General", updatedAtMs = 100L)
+        val secondTopic = ChatTopic(id = "t2", title = "Ops", updatedAtMs = 110L)
+        val firstInitialRead = ChatTopicReadState(
+            topicId = "t1",
+            lastReadMessageId = "m1",
+            lastReadTimestampMs = 100L,
+            unreadCount = 1,
+            firstUnreadMessageId = "m2",
+            updatedAtMs = 100L,
+        )
+        val secondInitialRead = ChatTopicReadState(
+            topicId = "t2",
+            lastReadMessageId = "m10",
+            lastReadTimestampMs = 100L,
+            unreadCount = 1,
+            firstUnreadMessageId = "m11",
+            updatedAtMs = 100L,
+        )
+        val snapshot = ChatTopicsSnapshot(
+            data = ChatTopicStoreData(
+                topics = listOf(firstTopic, secondTopic),
+                messageTopicIds = mapOf("m1" to "t1", "m2" to "t1", "m10" to "t2", "m11" to "t2"),
+                messageMetaById = mapOf(
+                    "m1" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 100L),
+                    "m2" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 200L),
+                    "m10" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 100L),
+                    "m11" to ChatTopicMessageMeta(senderUserId = "u2", serverTimestampMs = 200L),
+                ),
+                readStates = mapOf("t1" to firstInitialRead, "t2" to secondInitialRead),
+            ),
+            canManageTopics = true,
+            canAssignOwnMessages = true,
+            serverTimeMs = 200L,
+        )
+        var markReadGate: CompletableDeferred<Result<ChatTopicReadState>>? = null
+        var markAllGate: CompletableDeferred<Result<List<ChatTopicReadState>>>? = null
+        val gateway = object : ChatTopicSyncGateway {
+            override suspend fun getTopics(): Result<ChatTopicsSnapshot> = Result.success(snapshot)
+            override suspend fun createTopic(title: String, iconEmoji: String): Result<ChatTopic> = error("unused")
+            override suspend fun updateTopic(
+                topicId: String,
+                title: String?,
+                iconEmoji: String?,
+                isPinned: Boolean?,
+                isClosed: Boolean?,
+            ): Result<ChatTopic> = error("unused")
+            override suspend fun deleteTopic(topicId: String): Result<Boolean> = error("unused")
+            override suspend fun assignMessage(messageId: String, topicId: String?): Result<Long> = error("unused")
+            override suspend fun updateTopicReadState(
+                topicId: String,
+                lastReadMessageId: String?,
+                markedUnread: Boolean,
+            ): Result<ChatTopicReadState> {
+                val pending = markReadGate
+                if (!markedUnread && pending != null) {
+                    return pending.await()
+                }
+                return if (markedUnread) {
+                    Result.success(
+                        ChatTopicReadState(
+                            topicId = topicId,
+                            lastReadMessageId = "m2",
+                            lastReadTimestampMs = 200L,
+                            markedUnread = true,
+                            updatedAtMs = 300L,
+                        ),
+                    )
+                } else {
+                    Result.failure(IllegalStateException("network down"))
+                }
+            }
+            override suspend fun markAllTopicsRead(): Result<List<ChatTopicReadState>> =
+                markAllGate?.await() ?: Result.failure(IllegalStateException("network down"))
+        }
+        val state = ChatDetailTopicState(
+            isSyncedGroup = true,
+            syncGateway = gateway,
+            scope = this,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+        )
+        state.applySyncedSnapshot(snapshot, state.mutationVersion, "u1")
+
+        state.markTopicRead("t1", lastReadMessageId = "m2", lastReadTimestampMs = 200L)
+        testScheduler.advanceUntilIdle()
+        assertEquals(firstInitialRead, state.data.readStates["t1"])
+        assertEquals(ChatTopicValidationError.NETWORK_ERROR, state.actionError)
+
+        val staleReadFailure = CompletableDeferred<Result<ChatTopicReadState>>()
+        markReadGate = staleReadFailure
+        state.markTopicRead("t1", lastReadMessageId = "m2", lastReadTimestampMs = 200L)
+        runCurrent()
+        markReadGate = null
+        state.markTopicUnread("t1")
+        testScheduler.advanceUntilIdle()
+        staleReadFailure.complete(Result.failure(IllegalStateException("stale failure")))
+        testScheduler.advanceUntilIdle()
+        assertTrue(state.data.readStates["t1"]?.markedUnread == true)
+
+        val delayedMarkAllFailure = CompletableDeferred<Result<List<ChatTopicReadState>>>()
+        markAllGate = delayedMarkAllFailure
+        state.applySyncedSnapshot(snapshot, state.mutationVersion, "u1", state.snapshotReadVersions())
+        state.markAllTopicsRead()
+        runCurrent()
+        state.markTopicUnread("t1")
+        testScheduler.advanceUntilIdle()
+        delayedMarkAllFailure.complete(Result.failure(IllegalStateException("batch failed")))
+        testScheduler.advanceUntilIdle()
+        assertTrue(state.data.readStates["t1"]?.markedUnread == true)
+        assertEquals(secondInitialRead, state.data.readStates["t2"])
+        assertEquals(ChatTopicValidationError.NETWORK_ERROR, state.actionError)
+    }
+
+    @Test
+    fun `topic state handles synced crud lifecycle and explicit server assign override`() = runTest {
+        val assignedCalls = mutableListOf<Pair<String, String?>>()
+        val updatedCalls = mutableListOf<Triple<String, Boolean?, Boolean?>>()
+        val deletedIds = mutableListOf<String>()
+        val baseTopic = ChatTopic(id = "t-base", title = "Base", iconEmoji = "💬", updatedAtMs = 50L)
+        val createdTopic = ChatTopic(id = "t-new", title = "Launch", iconEmoji = "🚀", updatedAtMs = 100L)
+        val gateway = object : ChatTopicSyncGateway {
+            override suspend fun getTopics(): Result<ChatTopicsSnapshot> = error("unused")
+            override suspend fun createTopic(title: String, iconEmoji: String): Result<ChatTopic> =
+                Result.success(createdTopic)
+            override suspend fun updateTopic(
+                topicId: String,
+                title: String?,
+                iconEmoji: String?,
+                isPinned: Boolean?,
+                isClosed: Boolean?,
+            ): Result<ChatTopic> {
+                updatedCalls += Triple(topicId, isPinned, isClosed)
+                return Result.success(
+                    createdTopic.copy(
+                        id = topicId,
+                        isPinned = isPinned ?: false,
+                        isClosed = isClosed ?: false,
+                        updatedAtMs = 150L,
+                    ),
+                )
+            }
+            override suspend fun deleteTopic(topicId: String): Result<Boolean> {
+                deletedIds += topicId
+                return Result.success(true)
+            }
+            override suspend fun assignMessage(messageId: String, topicId: String?): Result<Long> {
+                assignedCalls += messageId to topicId
+                return Result.success(120L)
+            }
+        }
+        val state = ChatDetailTopicState(
+            isSyncedGroup = true,
+            syncGateway = gateway,
+            scope = this,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+            myMemberRoleProvider = { "OWNER" },
+            isMutedProvider = { true },
+        )
+        state.applySyncedSnapshot(
+            ChatTopicsSnapshot(
+                data = ChatTopicStoreData(topics = listOf(baseTopic)),
+                canManageTopics = true,
+                canAssignOwnMessages = true,
+                serverTimeMs = 60L,
+            ),
+            expectedVersion = state.mutationVersion,
+            expectedUserId = "u1",
+        )
+        state.openCreateTopic(assignMessageId = "m-seed")
+        state.saveTopic("Launch", "🚀")
+        testScheduler.advanceUntilIdle()
+        assertFalse(state.showEditorDialog)
+        assertEquals(listOf("m-seed" to "t-new"), assignedCalls)
+        assertEquals("t-new", state.data.messageTopicIds["m-seed"])
+
+        state.togglePinned("t-new")
+        testScheduler.advanceUntilIdle()
+        state.toggleClosed("t-new")
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf(Triple("t-new", true, null), Triple("t-new", null, true)),
+            updatedCalls,
+        )
+
+        state.openTopic("t-new")
+        state.deleteTopic("t-new")
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("t-new"), deletedIds)
+        assertNull(state.activeTopicId)
+        assertNull(state.entryUnreadFor("t-new"))
+
+        val memberState = ChatDetailTopicState(
+            isSyncedGroup = true,
+            ownerUserIdProvider = { "u1" },
+            isSessionActive = { it == "u1" },
+            myMemberRoleProvider = { "MEMBER" },
+            isMutedProvider = { true },
+        )
+        memberState.applySyncedSnapshot(
+            ChatTopicsSnapshot(
+                data = ChatTopicStoreData(topics = listOf(baseTopic)),
+                canManageTopics = false,
+                canAssignOwnMessages = true,
+                serverTimeMs = 70L,
+            ),
+            expectedVersion = memberState.mutationVersion,
+            expectedUserId = "u1",
+        )
+        val ownMessage = Message(id = "m1", chatId = "g1", senderId = "u1", content = "Hi")
+        assertTrue(memberState.isEffectivelyMuted)
+        assertTrue(memberState.canAssignMessage(ownMessage))
+        assertTrue(memberState.canUnassignMessage(ownMessage, baseTopic))
+    }
+
+    @Test
+    fun `topics sheet and state stay split into focused files`() {
+        val repoRoot = generateSequence(File("").absoluteFile) { it.parentFile }
+            .firstOrNull { File(it, "settings.gradle.kts").isFile }
+            ?: error("Repository root with settings.gradle.kts not found")
+        val chatDetailDir = File(repoRoot, "app/src/main/java/com/maodouchat/ui/screen/chatdetail")
+        val splitFiles = listOf(
+            "ChatTopicsSheet.kt",
+            "ChatTopicSummaryRow.kt",
+            "ChatTopicDialogs.kt",
+            "ChatDetailTopicState.kt",
+            "ChatDetailTopicMutations.kt",
+            "ChatDetailTopicReadState.kt",
+            "ChatDetailTopicSync.kt",
+        )
+        splitFiles.forEach { fileName ->
+            val file = File(chatDetailDir, fileName)
+            assertTrue("Expected $fileName to exist", file.isFile)
+            val lineCount = file.readLines().size
+            assertTrue("$fileName should stay under 400 lines, got $lineCount", lineCount < 400)
+        }
     }
 }
