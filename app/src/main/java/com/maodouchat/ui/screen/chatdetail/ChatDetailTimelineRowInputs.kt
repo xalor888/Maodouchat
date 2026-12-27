@@ -43,6 +43,10 @@ internal data class ChatDetailTimelineRowInputs(
     val groupReadCounts: Map<String, ReadCountUi> = emptyMap(),
     /** 频道消息去重阅读数：messageId → 阅读数（非频道为空）。 */
     val channelViewCounts: Map<String, Long> = emptyMap(),
+    /** Local per-channel toggle for rendering author signatures beneath channel posts. */
+    val channelSignMessages: Boolean = false,
+    /** Local per-channel toggle for appending role titles in author signatures. */
+    val channelIncludeCustomTitle: Boolean = true,
     /** 声明式插件消息装饰徽标：messageId → 有序徽标列表（无插件时为空）。 */
     val pluginBadges: Map<String, List<MessagePluginBadge>> = emptyMap(),
     /** 可验证 `mw/1` 文本水印徽标：messageId → 验签元数据 UI 模型（无命中时为空）。 */
@@ -87,6 +91,8 @@ internal data class ChatDetailTimelineRowInputs(
             allItems: List<ChatItem>,
             motion: MotionSettings,
             watermarkBadges: Map<String, WatermarkBadgeUi> = emptyMap(),
+            channelSignMessages: Boolean = false,
+            channelIncludeCustomTitle: Boolean = true,
         ): ChatDetailTimelineRowInputs = ChatDetailTimelineRowInputs(
             currentUserId = state.currentUserId,
             chatId = state.chat?.id,
@@ -101,6 +107,8 @@ internal data class ChatDetailTimelineRowInputs(
             memberRoleByUser = state.memberRoleByUser,
             groupReadCounts = state.groupReadCounts,
             channelViewCounts = state.channelViewCounts,
+            channelSignMessages = channelSignMessages,
+            channelIncludeCustomTitle = channelIncludeCustomTitle,
             pluginBadges = state.pluginBadges,
             watermarkBadges = watermarkBadges,
             waitingDeviceMessageIds = state.waitingDeviceMessageIds,

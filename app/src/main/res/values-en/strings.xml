@@ -3675,4 +3675,39 @@
     <string name="story_error_not_found">Story not found</string>
     <string name="story_error_forbidden">You cannot modify this story</string>
     <string name="story_char_counter">%1$d / %2$d</string>
+    <string name="channel_publishers_section_title">Publishers &amp; signatures</string>
+    <string name="channel_publishers_card_title">Admins &amp; publishing</string>
+    <string name="channel_publishers_summary_owner_only">The server currently allows only the owner to post</string>
+    <plurals name="channel_publishers_admin_count">
+        <item quantity="one">%1$d admin assigned</item>
+        <item quantity="other">%1$d admins assigned</item>
+    </plurals>
+    <plurals name="channel_publishers_subscriber_count">
+        <item quantity="one">%1$d subscriber</item>
+        <item quantity="other">%1$d subscribers</item>
+    </plurals>
+    <string name="channel_publishers_manage_action">Manage publishers</string>
+    <string name="channel_publishers_sign_messages_title">Sign messages</string>
+    <string name="channel_publishers_sign_messages_subtitle">Show author signatures beneath channel posts on this device</string>
+    <string name="channel_publishers_include_title_title">Include role in signature</string>
+    <string name="channel_publishers_include_title_subtitle">Append the owner or admin label after the author name</string>
+    <string name="channel_publishers_signature_preview">Preview: %1$s</string>
+    <string name="channel_publishers_signature_sample_name">Channel Editor</string>
+    <string name="channel_publishers_signature_saved">Signature settings updated</string>
+    <string name="channel_publishers_owner_only_manage_hint">Only the owner can assign or remove admins. Admins can toggle local signatures.</string>
+    <string name="channel_publishers_server_admission_note">Note: admin roles sync to the server for channel management, while posting remains owner-only until server admission is updated.</string>
+    <string name="channel_publishers_dialog_title">Channel publishers &amp; admins</string>
+    <string name="channel_publishers_search_placeholder">Search admins or subscribers</string>
+    <string name="channel_publishers_owner_group">Owner</string>
+    <string name="channel_publishers_admins_group">Admins</string>
+    <string name="channel_publishers_subscribers_group">Subscribers</string>
+    <string name="channel_publishers_capability_owner">Can manage · Can post</string>
+    <string name="channel_publishers_capability_admin">Can manage · Posting pending server support</string>
+    <string name="channel_publishers_promote_action">Make admin</string>
+    <string name="channel_publishers_demote_action">Remove admin</string>
+    <string name="channel_publishers_set_title_action">Title</string>
+    <string name="channel_publishers_no_admins">No channel admins yet</string>
+    <string name="channel_publishers_no_subscribers">No subscribers yet</string>
+    <string name="channel_publishers_no_matches">No matching members</string>
+    <string name="channel_admin_read_only_pending_server">You are a channel admin and can manage settings. Posting is currently owner-only on this server.</string>
 </resources>

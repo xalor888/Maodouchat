@@ -264,6 +264,20 @@ fun GroupEditScreen(
                                 enabled = !state.isUpdating,
                             )
                         }
+                        item(key = "edit_channel_publishers_title", contentType = "section_header") {
+                            SectionTitle(stringResource(R.string.channel_publishers_section_title))
+                        }
+                        item(key = "edit_channel_publishers", contentType = "setting") {
+                            ChannelPublishersSection(
+                                chatId = chatId,
+                                members = state.members,
+                                myRole = state.myRole,
+                                isUpdating = state.isUpdating,
+                                onPromotePublisher = { userId -> viewModel.updateRole(userId, "ADMIN") },
+                                onDemotePublisher = { userId -> viewModel.updateRole(userId, "MEMBER") },
+                                onSetTitle = { userId, title -> viewModel.updateTitle(userId, title) },
+                            )
+                        }
                     }
                     item(key = "edit_nickname", contentType = "setting") {
                         SettingTextFieldRow(

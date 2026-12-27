@@ -3618,4 +3618,37 @@
     <string name="story_error_not_found">未找到该动态</string>
     <string name="story_error_forbidden">无法操作此动态</string>
     <string name="story_char_counter">%1$d / %2$d</string>
+    <string name="channel_publishers_section_title">发布者与署名</string>
+    <string name="channel_publishers_card_title">管理员与发布权限</string>
+    <string name="channel_publishers_summary_owner_only">当前服务端仅允许频道主发帖</string>
+    <plurals name="channel_publishers_admin_count">
+        <item quantity="other">已设 %1$d 位管理员</item>
+    </plurals>
+    <plurals name="channel_publishers_subscriber_count">
+        <item quantity="other">%1$d 位订阅者</item>
+    </plurals>
+    <string name="channel_publishers_manage_action">管理发布者</string>
+    <string name="channel_publishers_sign_messages_title">显示发帖者署名</string>
+    <string name="channel_publishers_sign_messages_subtitle">在频道帖子下方显示作者署名（仅本机生效）</string>
+    <string name="channel_publishers_include_title_title">署名附带角色头衔</string>
+    <string name="channel_publishers_include_title_subtitle">在署名后附加频道主或管理员标识</string>
+    <string name="channel_publishers_signature_preview">预览：%1$s</string>
+    <string name="channel_publishers_signature_sample_name">频道编辑</string>
+    <string name="channel_publishers_signature_saved">署名设置已更新</string>
+    <string name="channel_publishers_owner_only_manage_hint">仅频道主可升降管理员；管理员可切换本机署名显示。</string>
+    <string name="channel_publishers_server_admission_note">说明：管理员角色会真实同步到服务端用于频道管理，但当前服务端仍限制仅频道主可发送广播消息。</string>
+    <string name="channel_publishers_dialog_title">频道发布者与管理员</string>
+    <string name="channel_publishers_search_placeholder">搜索管理员或订阅者</string>
+    <string name="channel_publishers_owner_group">频道主</string>
+    <string name="channel_publishers_admins_group">管理员</string>
+    <string name="channel_publishers_subscribers_group">订阅者</string>
+    <string name="channel_publishers_capability_owner">可管理 · 可发帖</string>
+    <string name="channel_publishers_capability_admin">可管理 · 暂待服务端开放发帖</string>
+    <string name="channel_publishers_promote_action">设为管理员</string>
+    <string name="channel_publishers_demote_action">移除管理员</string>
+    <string name="channel_publishers_set_title_action">头衔</string>
+    <string name="channel_publishers_no_admins">暂无频道管理员</string>
+    <string name="channel_publishers_no_subscribers">暂无订阅者</string>
+    <string name="channel_publishers_no_matches">没有匹配的成员</string>
+    <string name="channel_admin_read_only_pending_server">你是频道管理员，可管理频道设置；当前服务端仍限制仅频道主可发送广播。</string>
 </resources>

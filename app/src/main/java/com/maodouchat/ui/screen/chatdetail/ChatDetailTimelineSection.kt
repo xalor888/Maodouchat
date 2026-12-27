@@ -111,6 +111,27 @@ internal fun BoxScope.ChatDetailTimelineSection(
     var watermarkBadgeDetail by remember { mutableStateOf<WatermarkBadgeUi?>(null) }
     // 频道会话：仅在 LazyColumn 可见项集合或列表内容变化时触发上报（按 messageId 去重，避免每帧请求）。
     val currentChannelChatId = state.chat?.id?.takeIf { state.chat?.isChannel == true && it.isNotBlank() }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var channelPublisherSettings by remember(context, currentChannelChatId) {
+        mutableStateOf(
+            currentChannelChatId?.let { id ->
+                com.maodouchat.util.ChannelPublisherPreferences.getSettings(context, id)
+            } ?: com.maodouchat.domain.groups.ChannelPublisherSettings(),
+        )
+    }
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, context, currentChannelChatId) {
+        if (currentChannelChatId == null) {
+            return@DisposableEffect onDispose {}
+        }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                channelPublisherSettings =
+                    com.maodouchat.util.ChannelPublisherPreferences.getSettings(context, currentChannelChatId)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     androidx.compose.runtime.LaunchedEffect(currentChannelChatId, listState) {
         if (currentChannelChatId == null) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow {
@@ -256,6 +277,8 @@ internal fun BoxScope.ChatDetailTimelineSection(
                 allItems = reversedChatItems,
                 motion = motion,
                 watermarkBadges = watermarkBadgeUiMap,
+                channelSignMessages = channelPublisherSettings.signMessages,
+                channelIncludeCustomTitle = channelPublisherSettings.includeCustomTitle,
             ),
             selection = drafts.selection,
             callbacks = rowCallbacks,

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -46,6 +47,10 @@ internal fun ChatDetailComposerSection(
     val context = LocalContext.current
     val secretActive = state.isSecretChat == true
     var showInlineQueryDialog by rememberSaveable { mutableStateOf(false) }
+    val channelNoticeKind = com.maodouchat.domain.groups.ChannelPublisherPolicy.composerNoticeKind(
+        isChannel = state.chat?.isChannel == true,
+        myRole = state.myMemberRole,
+    )
     // 拍照入口（与既有 9 个 picker 分开，见 ChatDetailCameraPickers.kt）。
     val cameraPickers = rememberChatDetailCameraPickers(
         onCameraCaptured = { uri -> sendPending.onPicked(uri, isVideo = false) },
@@ -259,7 +264,14 @@ internal fun ChatDetailComposerSection(
         silentSend = state.silentSend,
         onToggleSilentSend = viewModel::toggleSilentSend,
         isSending = state.isSending,
-        readOnly = state.chat?.isChannel == true && state.myMemberRole != "OWNER",
+        readOnly = channelNoticeKind != com.maodouchat.domain.groups.ChannelComposerNoticeKind.NONE,
+        readOnlyMessage = when (channelNoticeKind) {
+            com.maodouchat.domain.groups.ChannelComposerNoticeKind.ADMIN_READ_ONLY_PENDING_SERVER ->
+                stringResource(R.string.channel_admin_read_only_pending_server)
+            com.maodouchat.domain.groups.ChannelComposerNoticeKind.SUBSCRIBER_READ_ONLY ->
+                stringResource(R.string.chat_channel_read_only)
+            com.maodouchat.domain.groups.ChannelComposerNoticeKind.NONE -> null
+        },
         botCommands = state.botCommands,
         onOpenInlineBot = if (state.chat?.isChannel == true) null else ({ showInlineQueryDialog = true }),
     )

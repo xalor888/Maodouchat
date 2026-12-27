@@ -335,6 +335,13 @@ internal fun ChatMessageRow(
                             isOwn = isOwn,
                         )
                     }
+                    val channelPostSignature = state.channelPostSignature
+                    if (!channelPostSignature.isNullOrBlank()) {
+                        ChatMessageRowChannelSignature(
+                            signature = channelPostSignature,
+                            isOwn = isOwn,
+                        )
+                    }
                     if (pluginBadges.isNotEmpty()) {
                         ChatMessageRowPluginBadges(
                             badges = remember(pluginBadges) {

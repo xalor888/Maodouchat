@@ -184,6 +184,33 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
             BubbleGroupingPolicy.position(message, previousMessage, nextMessage)
         }
         Column(Modifier.fillMaxWidth()) {
+        val resolvedSenderName = callbacks.resolveSenderName(message, isOwn)
+        val channelPostSignature = if (
+            com.maodouchat.domain.groups.ChannelPublisherPolicy.shouldShowPostSignature(
+                isChannel = row.isChannelChat,
+                signMessages = row.channelSignMessages,
+                authorName = resolvedSenderName,
+            )
+        ) {
+            val authorRoleLabel = if (row.channelIncludeCustomTitle) {
+                when (com.maodouchat.domain.groups.ChannelPublisherPolicy.roleOf(row.memberRoleByUser[message.senderId])) {
+                    com.maodouchat.domain.groups.ChannelPublisherRole.OWNER ->
+                        resources.getString(R.string.group_detail_role_owner)
+                    com.maodouchat.domain.groups.ChannelPublisherRole.ADMIN ->
+                        resources.getString(R.string.group_detail_role_admin)
+                    com.maodouchat.domain.groups.ChannelPublisherRole.SUBSCRIBER -> null
+                }
+            } else {
+                null
+            }
+            com.maodouchat.domain.groups.ChannelPublisherPolicy.formatPostSignature(
+                authorName = resolvedSenderName,
+                authorTitle = authorRoleLabel,
+                includeCustomTitle = row.channelIncludeCustomTitle,
+            )
+        } else {
+            null
+        }
         ChatMessageRow(
             state = ChatMessageRowState(
                 message = displayMessage,
@@ -191,7 +218,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 showAvatar = groupPosition.isFirstInGroup,
                 showSenderName = groupPosition.isFirstInGroup,
                 isGroupEdge = groupPosition.isLastInGroup,
-                senderName = callbacks.resolveSenderName(message, isOwn),
+                senderName = resolvedSenderName,
                 replyToPreview = meta.replyToId?.let { replyToId ->
                     val replyTo = row.messagesById[replyToId]
                     when {
@@ -239,6 +266,7 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
                 waitingForDevice = message.id in row.waitingDeviceMessageIds,
                 replyCount = row.replyCounts[message.id] ?: 0,
                 channelViewCount = if (row.isChannelChat) row.channelViewCounts[message.id] else null,
+                channelPostSignature = channelPostSignature,
                 pluginBadges = row.pluginBadges[message.id].orEmpty(),
             ),
             groupPosition = groupPosition,
