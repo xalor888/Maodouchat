@@ -2,9 +2,8 @@ package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ConversationCreationPort
-import com.maodouchat.core.model.MessageType
-import com.maodouchat.core.model.User
 import com.maodouchat.core.model.ChatDto
+import com.maodouchat.domain.groups.toDomainChat
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -116,7 +115,10 @@ class DefaultConversationCreationPort(
                         return@fold Result.failure(IllegalStateException("Account switched during chat creation"))
                     }
 
-                    val domainChat = dto.toDomainChat()
+                    val domainChat = dto.toDomainChat().let { chat ->
+                        if (chat.lastMessageTime > 0) chat
+                        else chat.copy(lastMessageTime = System.currentTimeMillis())
+                    }
                     onChatCreated(domainChat)
                     Result.success(domainChat)
                 },
@@ -131,34 +133,3 @@ class DefaultConversationCreationPort(
         }
     }
 }
-
-internal fun ChatDto.toDomainChat(): Chat = Chat(
-    id = id,
-    participants = participants.map { dto ->
-        User(
-            id = dto.id,
-            name = dto.name,
-            avatar = dto.avatar,
-            email = dto.email,
-            isOnline = dto.isOnline,
-            status = dto.status,
-            lastSeen = dto.lastSeen
-        )
-    },
-    lastMessage = lastMessage,
-    lastMessageType = runCatching { MessageType.valueOf(lastMessageType) }.getOrDefault(MessageType.TEXT),
-    lastMessageTime = if (lastMessageTime > 0) lastMessageTime else System.currentTimeMillis(),
-    unreadCount = unreadCount,
-    isGroup = isGroup,
-    chatType = chatType,
-    groupName = groupName,
-    groupAnnouncement = groupAnnouncement,
-    groupAvatar = groupAvatar,
-    memberRevision = memberRevision,
-    pinnedAt = pinnedAt,
-    notificationsMuted = notificationsMuted,
-    archived = archived,
-    markedUnread = markedUnread,
-    settingsUpdatedAt = settingsUpdatedAt,
-    disappearingMessageSeconds = disappearingMessageSeconds
-)

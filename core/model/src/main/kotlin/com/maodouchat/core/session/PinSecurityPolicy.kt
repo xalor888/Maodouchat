@@ -37,11 +37,29 @@ object PinSecurityPolicy {
     }
 
     fun hashPbkdf2(pin: String, saltHex: String, iterations: Int = DEFAULT_ITERATIONS): String {
-        val salt = saltHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        require(iterations > 0) { "iterations must be positive" }
+        val salt = requireNotNull(parseSaltHex(saltHex)) { "saltHex must be non-empty even-length hex" }
+        return hashPbkdf2Bytes(pin, salt, iterations)
+    }
+
+    private fun hashPbkdf2Bytes(pin: String, salt: ByteArray, iterations: Int): String {
         val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
-        val bytes = pbkdf2Factory.generateSecret(spec).encoded
-        spec.clearPassword()
-        return bytes.toHexString()
+        return try {
+            pbkdf2Factory.generateSecret(spec).encoded.toHexString()
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun parseSaltHex(saltHex: String): ByteArray? {
+        if (saltHex.isEmpty() || saltHex.length % 2 != 0) return null
+        val bytes = ByteArray(saltHex.length / 2)
+        for (index in bytes.indices) {
+            val high = saltHex[index * 2].digitToIntOrNull(16) ?: return null
+            val low = saltHex[index * 2 + 1].digitToIntOrNull(16) ?: return null
+            bytes[index] = ((high shl 4) or low).toByte()
+        }
+        return bytes
     }
 
     fun hashSha256Legacy(pin: String, salt: String): String {
@@ -89,10 +107,10 @@ object PinSecurityPolicy {
         if (storedHash.startsWith(PBKDF2_PREFIX)) {
             val parts = storedHash.split("$")
             if (parts.size != 4) return VerificationOutcome.Corrupted
-            val iter = parts[1].toIntOrNull() ?: return VerificationOutcome.Corrupted
-            val salt = parts[2]
-            val expectedHash = parts[3]
-            val computedHash = hashPbkdf2(pin, salt, iter)
+            val iter = parts[1].toIntOrNull()?.takeIf { it > 0 } ?: return VerificationOutcome.Corrupted
+            val saltBytes = parseSaltHex(parts[2]) ?: return VerificationOutcome.Corrupted
+            val expectedHash = parts[3].takeIf { it.isNotBlank() } ?: return VerificationOutcome.Corrupted
+            val computedHash = hashPbkdf2Bytes(pin, saltBytes, iter)
             val matched = constantTimeEquals(expectedHash, computedHash)
             if (!matched) return VerificationOutcome.Mismatch
             val needsUpgrade = iter < minDesiredIterations

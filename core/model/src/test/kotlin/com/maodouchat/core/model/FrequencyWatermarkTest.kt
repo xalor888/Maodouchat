@@ -56,6 +56,7 @@ class FrequencyWatermarkTest {
         assertEquals(false, a.contentEquals(b))
         assertEquals(6, a.size)
         assertEquals(12, FrequencyWatermark.decodePayloadHex(a).length)
+        assertEquals("000a1bff207f", FrequencyWatermark.decodePayloadHex(byteArrayOf(0x00, 0x0a, 0x1b, 0xff.toByte(), 0x20, 0x7f)))
     }
 
     @Test

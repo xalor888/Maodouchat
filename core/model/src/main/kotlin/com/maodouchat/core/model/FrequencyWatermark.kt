@@ -42,8 +42,6 @@ object FrequencyWatermark {
         3 * Dct8.N + 1   // (3,1) base=16
     )
 
-    private val HEX = "0123456789abcdef".toCharArray()
-
     /** 由 userId/chatId/deviceHint 生成 6 字节载荷（FNV-1a 64 位取低 48 位）。 */
     fun buildPayload(userId: String?, chatId: String?, deviceHint: String?): ByteArray {
         var hash = 0xCBF29CE484222325UL
@@ -70,12 +68,7 @@ object FrequencyWatermark {
 
     fun decodePayloadHex(payload: ByteArray): String {
         require(payload.size == PAYLOAD_BYTES) { "payload must be $PAYLOAD_BYTES bytes" }
-        val sb = StringBuilder(PAYLOAD_BYTES * 2)
-        for (b in payload) {
-            val v = b.toInt() and 0xFF
-            sb.append(HEX[v ushr 4]).append(HEX[v and 0x0F])
-        }
-        return sb.toString()
+        return payload.toHexString()
     }
 
     /**

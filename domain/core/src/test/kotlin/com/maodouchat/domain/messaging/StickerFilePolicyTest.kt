@@ -42,4 +42,13 @@ class StickerFilePolicyTest {
 
         assertFalse(StickerFilePolicy.isCurrent(tempDir, "0".repeat(64)))
     }
+
+    @Test
+    fun sha256_matchesDirectFileHelperAcrossMultipleBuffers() {
+        val file = File(tempDir, "large.bin").apply {
+            writeBytes(ByteArray(150 * 1024) { (it * 31).toByte() })
+        }
+        assertEquals(file.sha256Hex(), StickerFilePolicy.sha256(file))
+        assertTrue(StickerFilePolicy.isCurrent(file, file.sha256Hex().uppercase()))
+    }
 }

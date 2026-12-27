@@ -19,13 +19,14 @@ object BotInboxPolicy {
     }
 
     fun parseSlash(text: String): SlashCommand? {
-        val match = SLASH.matchEntire(text.trim()) ?: return null
+        val trimmed = text.trim()
+        val match = SLASH.matchEntire(trimmed) ?: return null
+        val firstWhitespace = trimmed.indexOfFirst(Char::isWhitespace)
+        val arguments = if (firstWhitespace < 0) "" else trimmed.substring(firstWhitespace + 1).trim()
         return SlashCommand(
             command = match.groupValues[1].lowercase(),
             targetUsername = match.groupValues[2].lowercase().ifBlank { null },
-            arguments = text.trim().substringAfter(" ").trim().let { rest ->
-                if (rest == text.trim()) "" else rest
-            },
+            arguments = arguments,
         )
     }
 

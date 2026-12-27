@@ -46,7 +46,6 @@ object Dct8 {
     private val tmpRows = DoubleArray(BLOCK)
     private val tmpCols = DoubleArray(BLOCK)
     private val buf1 = DoubleArray(BLOCK)
-    private val buf2 = DoubleArray(BLOCK)
 
     /**
      * 对一个 8x8 块（64 个 double，行优先）做正向 2D DCT-II，结果写回 [out]。

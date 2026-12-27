@@ -57,10 +57,15 @@ internal object GroupPlayClassicQuiz {
     }
 
     fun parseNumberGuess(content: String): Pair<Int, Int>? {
-        if (!content.startsWith(GroupPlayPolicy.NUMBERGUESS_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.NUMBERGUESS_PREFIX)
-        val secret = GroupPlayFieldEscape.unesc(body.substringBefore('|')).toIntOrNull() ?: return null
-        val max = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|')).toIntOrNull() ?: return null
+        val pair = GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.NUMBERGUESS_PREFIX,
+            content,
+            requireDelimiter = true,
+            requireFirst = true,
+            requireSecond = true,
+        ) ?: return null
+        val secret = pair.first.toIntOrNull() ?: return null
+        val max = pair.second.toIntOrNull() ?: return null
         return secret to max
     }
 

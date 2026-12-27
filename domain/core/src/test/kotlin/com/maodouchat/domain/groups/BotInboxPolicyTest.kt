@@ -157,6 +157,22 @@ class BotInboxPolicyTest {
     }
 
     @Test
+    fun parseSlashSupportsTabAndNewlineArgumentSeparators() {
+        val tabbed = BotInboxPolicy.parseSlash("/start\targ1 arg2")
+        assertEquals("start", tabbed?.command)
+        assertEquals("arg1 arg2", tabbed?.arguments)
+
+        val targetedTab = BotInboxPolicy.parseSlash("/start@helper_bot\targ1")
+        assertEquals("start", targetedTab?.command)
+        assertEquals("helper_bot", targetedTab?.targetUsername)
+        assertEquals("arg1", targetedTab?.arguments)
+
+        val multiline = BotInboxPolicy.parseSlash("/note\nline1\nline2")
+        assertEquals("note", multiline?.command)
+        assertEquals("line1\nline2", multiline?.arguments)
+    }
+
+    @Test
     fun `at-bot mention without group bots never goes to inbox`() {
         assertFalse(BotInboxPolicy.shouldSendInbox("@helper_bot hi", false, false))
         assertTrue(BotInboxPolicy.shouldSendInbox("@helper_bot hi", false, true))

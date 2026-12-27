@@ -1,6 +1,5 @@
 package com.maodouchat.core.model
 
-import com.maodouchat.core.model.MessageType
 import kotlinx.serialization.Serializable
 
 @Serializable

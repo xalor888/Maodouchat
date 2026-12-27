@@ -3,6 +3,7 @@ package com.maodouchat.domain.conversation
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.core.model.ChatListPreview
 import com.maodouchat.core.model.ChatListPreviewPolicy
 import com.maodouchat.core.session.OwnerSessionSnapshot
 import com.maodouchat.core.model.NudgeDisplayPolicy
@@ -160,20 +161,11 @@ class ChatListPreviewCoordinator(
         }
         return try {
             val recent = getRecentMessages(localizedMedia.id, 24)
-            val preview = ChatListPreviewPolicy.fromLatestMessages(
-                candidatesNewestFirst = recent,
-                mediaLabel = { mediaPreviewLabel(it) },
-                encryptedPlaceholder = encryptedPlaceholder,
-                revokedPlaceholder = revokedPlaceholder,
-                nudgeText = { msg ->
-                    listNudgePreview(
-                        isOwnMessage = msg.senderId == ownerUserId,
-                        storedContent = msg.content,
-                        senderId = msg.senderId,
-                        chatId = localizedMedia.id,
-                        chatHint = localizedMedia
-                    )
-                }
+            val preview = resolveLocalPreview(
+                chatId = localizedMedia.id,
+                ownerUserId = ownerUserId,
+                recent = recent,
+                chatHint = localizedMedia,
             )
             if (preview.text.isBlank()) {
                 return if (localizedMedia.lastMessageType == MessageType.TEXT ||
@@ -248,19 +240,10 @@ class ChatListPreviewCoordinator(
                 // Fetch a few rows so a trailing SK_DIST does not wipe a real conversation head.
                 val recent = getRecentMessages(chatId, 24)
                 if (!isOwnerSessionCurrent(session)) return@launch
-                val preview = ChatListPreviewPolicy.fromLatestMessages(
-                    candidatesNewestFirst = recent,
-                    mediaLabel = { mediaPreviewLabel(it) },
-                    encryptedPlaceholder = encryptedPlaceholder,
-                    revokedPlaceholder = revokedPlaceholder,
-                    nudgeText = { msg ->
-                        listNudgePreview(
-                            isOwnMessage = msg.senderId == ownerUserId,
-                            storedContent = msg.content,
-                            senderId = msg.senderId,
-                            chatId = chatId
-                        )
-                    }
+                val preview = resolveLocalPreview(
+                    chatId = chatId,
+                    ownerUserId = ownerUserId,
+                    recent = recent,
                 )
                 applyChatListPreview(
                     chatId = chatId,
@@ -278,4 +261,25 @@ class ChatListPreviewCoordinator(
             }
         }
     }
+
+    private fun resolveLocalPreview(
+        chatId: String,
+        ownerUserId: String,
+        recent: List<Message>,
+        chatHint: Chat? = null,
+    ): ChatListPreview = ChatListPreviewPolicy.fromLatestMessages(
+        candidatesNewestFirst = recent,
+        mediaLabel = { mediaPreviewLabel(it) },
+        encryptedPlaceholder = encryptedPlaceholder,
+        revokedPlaceholder = revokedPlaceholder,
+        nudgeText = { msg ->
+            listNudgePreview(
+                isOwnMessage = msg.senderId == ownerUserId,
+                storedContent = msg.content,
+                senderId = msg.senderId,
+                chatId = chatId,
+                chatHint = chatHint,
+            )
+        },
+    )
 }

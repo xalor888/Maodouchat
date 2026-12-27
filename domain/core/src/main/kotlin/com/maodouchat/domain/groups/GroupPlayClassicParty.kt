@@ -35,7 +35,14 @@ internal object GroupPlayClassicParty {
 
     fun formatEmojiRain(hostLabel: String, emoji: String = rainEmojis.random()): String {
         val e = emoji.take(4).ifBlank { "🎉" }
-        return "${GroupPlayPolicy.EMOJI_RAIN_PREFIX}${GroupPlayFieldEscape.esc(e)}|${hostLabel} started emoji rain $e"
+        return GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.EMOJI_RAIN_PREFIX,
+            e,
+            hostLabel,
+            "started emoji rain $e",
+            maxLength = 4,
+            trim = false,
+        )
     }
 
     fun parseEmojiRain(content: String): Pair<String, String>? {

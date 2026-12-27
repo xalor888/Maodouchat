@@ -328,5 +328,22 @@ class GroupPlayClassicCodecTest {
             "${GroupPlayPolicy.WOULD_PREFIX}a\u00011|b\u00022|Alice would you rather",
             GroupPlayClassicParty.formatWouldYouRather(" a|1 ", " b^2 ", "Alice"),
         )
+        assertEquals(
+            42 to 100,
+            GroupPlayClassicQuiz.parseNumberGuess(GroupPlayClassicQuiz.formatNumberGuess(42, 100, "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseNumberGuess("${GroupPlayPolicy.NUMBERGUESS_PREFIX}42"))
+        assertNull(GroupPlayClassicQuiz.parseNumberGuess("${GroupPlayPolicy.NUMBERGUESS_PREFIX}42|"))
+        assertNull(GroupPlayClassicQuiz.parseNumberGuess("${GroupPlayPolicy.NUMBERGUESS_PREFIX}x|100|Alice"))
+        assertEquals(
+            "${GroupPlayPolicy.EMOJI_RAIN_PREFIX}🎉|Alice started emoji rain 🎉",
+            GroupPlayClassicParty.formatEmojiRain("Alice", "🎉"),
+        )
+        assertEquals(
+            Triple("a|1", "b^2", "Alice would you rather"),
+            GroupPlayClassicParty.parseWouldYouRather(GroupPlayClassicParty.formatWouldYouRather(" a|1 ", " b^2 ", "Alice")),
+        )
+        assertNull(GroupPlayClassicParty.parseWouldYouRather("${GroupPlayPolicy.WOULD_PREFIX}only"))
+        assertNull(GroupPlayClassicParty.parseWouldYouRather("${GroupPlayPolicy.WOULD_PREFIX}a|   |Alice"))
     }
 }
