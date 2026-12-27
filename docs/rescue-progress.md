@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| e1eb20e7e | **refactor(core/domain)：第九轮清理**——`AttachmentSha256` / `MarkdownDetectionPolicy` / `OutboxRetryGuard` 等收口、GroupPlayClassic 再合并；core **176 / 1500 / 0**、domain **912 / 7093 / 0**。 |
+| b343481c9 | **feat(app)：频道多发布者**——`ChannelPublisherPolicy` / `ChannelPublisherJsonPolicy` + `ChannelPublishersSection` + `ChannelPublisherPreferences` + `ChatMessageRowChannelSignature`（发布者签名展示）；app **572 suites / 6481 / 0**。 |
+| 6bb38a5ea | **refactor(server)：Credential/MFA 服务 suspend 事务化**——Credential* / MfaTotpLifecycle / MfaVerification / UserRepositoryCredentials / OidcRoutes；新增事务模式/行为测试；server **1558+155=1713 / 0**（393+36 suites）。 |
 | 049c58e93 | **refactor(core/domain)：第八轮清理**——`HexBytes` 统一（PinSecurityPolicy 去重）、GroupPlayClassic 再合并、`ChatListMutationCoordinator` / MessagingV2ContentPolicy / StickerFilePolicy 等；core **175 / 1495 / 0**、domain **909 / 7080 / 0**。 |
 | b9feadd7b | **feat(app)：Stories 故事**——`Story` / `StoryPolicy` / `StoryJsonPolicy` + `ui/screen/stories` + `StoryPreferences`（账号隔离）+ 会话列表入口；app **569 suites / 6470 / 0**。 |
 | 22d0e91f0 | **refactor(server)：附件/上传服务 suspend 事务化**——EncryptedAttachmentRepository / AttachmentCommitService / UploadSessionCreation/Progress/Quota / OrphanGcJob / MediaReferenceService；新增事务模式/行为测试；server **1550+155=1705 / 0**（391+36 suites）。 |
