@@ -37,11 +37,11 @@ object MessagingV2ContentPolicy {
      */
     fun decide(kind: String, content: MessagingV2Content): MessagingV2ContentDecision =
         when (kind) {
-            KIND_DATA -> decideData(content)
-            KIND_EVENT -> decideEvent(content, DOMAIN_EVENT_ACTIONS, kind)
-            KIND_RECEIPT -> decideEvent(content, RECEIPT_ACTIONS, kind)
-            KIND_KEY_REQUEST -> decideKeyRequest(content)
-            KIND_SERVICE -> decideService(content)
+            OutboxKind.DATA -> decideData(content)
+            OutboxKind.EVENT -> decideEvent(content, DOMAIN_EVENT_ACTIONS, kind)
+            OutboxKind.RECEIPT -> decideEvent(content, RECEIPT_ACTIONS, kind)
+            OutboxKind.KEY_REQUEST -> decideKeyRequest(content)
+            EnvelopeKind.SERVICE -> decideService(content)
             else -> reject("unsupported_kind:${token(kind, 32)}")
         }
 
@@ -70,7 +70,7 @@ object MessagingV2ContentPolicy {
         }
         if (content.version < MIN_SUPPORTED_VERSION) return reject("invalid_version:${content.version}")
         if (content.type != TYPE_EVENT) {
-            return reject("content_type_mismatch:$KIND_SERVICE:${token(content.type)}")
+            return reject("content_type_mismatch:${EnvelopeKind.SERVICE}:${token(content.type)}")
         }
         return if (acceptsServiceEvent(content)) {
             MessagingV2ContentDecision.Accept(content)
@@ -184,11 +184,6 @@ object MessagingV2ContentPolicy {
         MessagingV2EventAction.READ_RECEIPT,
         MessagingV2EventAction.PLAY_RECEIPT,
     )
-    private const val KIND_DATA = "DATA"
-    private const val KIND_EVENT = "EVENT"
-    private const val KIND_RECEIPT = "RECEIPT"
-    private const val KIND_KEY_REQUEST = "KEY_REQUEST"
-    private const val KIND_SERVICE = "SERVICE"
     private const val TYPE_EVENT = "EVENT"
     private const val MIN_SUPPORTED_VERSION = 1
     private const val MAX_SUPPORTED_DATA_VERSION = 2

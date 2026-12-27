@@ -22,8 +22,7 @@ object MessageSearchContentHash {
 
     fun contentHash(chatId: String, senderId: String, timestamp: Long, text: String): String {
         val bytes = "$chatId\u0000$senderId\u0000$timestamp\u0000$text".toByteArray(Charsets.UTF_8)
-        return sha256Digest.get().digest(bytes)
-            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        return sha256Digest.get().digest(bytes).toHexString()
     }
 
     // MessageDigest 非线程安全，ThreadLocal 每线程复用一个实例；每次使用都以 digest() 收尾（按规范自动重置），与 new 等价。

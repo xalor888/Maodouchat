@@ -49,10 +49,8 @@ internal object GroupPlayClassicParty {
             maxLength = 160,
         )
 
-    fun parseStory(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.STORY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.STORY_PREFIX).substringBefore('|'))
-    }
+    fun parseStory(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedRaw(GroupPlayPolicy.STORY_PREFIX, content)
 
     fun formatHotSeat(target: String, hostLabel: String): String {
         val t = target.trim().ifBlank { "someone" }.take(40)
@@ -73,10 +71,8 @@ internal object GroupPlayClassicParty {
         )
     }
 
-    fun parseRedPacketJoke(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.REDPACKET_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.REDPACKET_PREFIX).substringBefore('|'))
-    }
+    fun parseRedPacketJoke(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedRaw(GroupPlayPolicy.REDPACKET_PREFIX, content)
 
     fun formatImpostor(word: String, hostLabel: String): String {
         // Secret word in E2EE body; host privately knows; others discuss.
@@ -117,7 +113,7 @@ internal object GroupPlayClassicParty {
     fun formatTruthOrDare(mode: String, prompt: String, hostLabel: String): String {
         val m = mode.trim().lowercase().let { if (it == "dare") "dare" else "truth" }
         val p = prompt.trim().take(80)
-        return "${GroupPlayPolicy.TRUTH_OR_DARE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${GroupPlayFieldEscape.esc(p)}|${hostLabel} truth-or-dare"
+        return GroupPlayFieldEscape.formatEscapedPair(GroupPlayPolicy.TRUTH_OR_DARE_PREFIX, m, p, hostLabel, "truth-or-dare")
     }
 
     fun parseTruthOrDare(content: String): Pair<String, String>? =
@@ -241,7 +237,13 @@ internal object GroupPlayClassicParty {
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.STORY_SEED_PREFIX, content)
 
     fun formatWould2(a: String, b: String, hostLabel: String): String {
-        return "${GroupPlayPolicy.WOULD_YOU_PREFIX2}${GroupPlayFieldEscape.esc(a.trim().take(30))}|${GroupPlayFieldEscape.esc(b.trim().take(30))}|${hostLabel} would you rather"
+        return GroupPlayFieldEscape.formatEscapedPair(
+            GroupPlayPolicy.WOULD_YOU_PREFIX2,
+            a.trim().take(30),
+            b.trim().take(30),
+            hostLabel,
+            "would you rather",
+        )
     }
 
     fun parseWould2(content: String): Pair<String, String>? =

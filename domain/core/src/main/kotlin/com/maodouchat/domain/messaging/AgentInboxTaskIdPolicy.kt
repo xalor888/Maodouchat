@@ -29,8 +29,8 @@ object AgentInboxTaskIdPolicy {
         if (key.isBlank()) return null
         val hash = sha256Digest.get()
             .digest(key.toByteArray(Charsets.UTF_8))
-            .take(HASH_HEX_CHARS / 2)
-            .joinToString("") { "%02x".format(it) }
+            .copyOf(HASH_HEX_CHARS / 2)
+            .toHexString()
         return ID_PREFIX + hash
     }
 }

@@ -7,7 +7,7 @@ internal object GroupPlayClassicWordGames {
     fun formatWordHint(hint: String, answer: String, hostLabel: String): String {
         val h = hint.trim().take(60)
         val a = answer.trim().take(40)
-        return "${GroupPlayPolicy.WORDHINT_PREFIX}${GroupPlayFieldEscape.esc(h)}|${GroupPlayFieldEscape.esc(a)}|${hostLabel} word hint"
+        return GroupPlayFieldEscape.formatEscapedPair(GroupPlayPolicy.WORDHINT_PREFIX, h, a, hostLabel, "word hint")
     }
 
     fun parseWordHint(content: String): Pair<String, String>? =

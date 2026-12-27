@@ -297,5 +297,11 @@ class GroupPlayClassicCodecTest {
         assertEquals(5, GroupPlayClassicSprint.parseSpeedChallenge(GroupPlayClassicSprint.formatSpeedChallenge(1, "Alice")))
         assertEquals(60, GroupPlayClassicSprint.parseSpeedChallenge(GroupPlayClassicSprint.formatSpeedChallenge(99, "Alice")))
         assertNull(GroupPlayClassicSprint.parseSpeedChallenge("${GroupPlayPolicy.SPEED_PREFIX}nope|Alice"))
+
+        assertEquals("", GroupPlayClassicDuel.parseCoinFlip("${GroupPlayPolicy.COINFLIP_PREFIX}|Alice flipped"))
+        assertNull(GroupPlayClassicDuel.parseCoinFlip("WRONG:HEADS|Alice flipped"))
+        assertEquals("A", GroupPlayClassicQuiz.parseAlphabet("${GroupPlayPolicy.ALPHABET_PREFIX}A|Alice alphabet race"))
+        assertNull(GroupPlayClassicQuiz.parseAlphabet("${GroupPlayPolicy.ALPHABET_PREFIX}   |Alice alphabet race"))
+        assertNull(GroupPlayClassicQuiz.parseAlphabet("WRONG:A|Alice alphabet race"))
     }
 }

@@ -1,5 +1,7 @@
 package com.maodouchat.domain.conversation
 
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.ChatSettingsResponse
@@ -495,5 +497,123 @@ class ChatListMutationCoordinatorTest {
         coordinator.clearCreatedSecretChat()
 
         assertNull(state.createdSecretChatId)
+    }
+
+    @Test
+    fun updateChatSettingsContinuesWhenOptimisticCacheFails() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", pinnedAt = 0, settingsUpdatedAt = 1)
+        val optimistic = chat.copy(pinnedAt = 10, settingsUpdatedAt = 20)
+        val state = State(listOf(chat))
+        val inFlight = mutableSetOf<String>()
+        var cacheAttempts = 0
+        val coordinator = buildCoordinator(
+            state = state,
+            settingsInFlight = inFlight,
+            cacheChats = {
+                cacheAttempts += 1
+                if (cacheAttempts == 1) throw IllegalStateException("disk busy")
+            },
+            updateChatSettingsRemote = { _, _ ->
+                Result.success(ChatSettingsResponse("c1", 10, false, false, false, 99))
+            },
+        )
+
+        coordinator.updateChatSettings(chat, optimistic, UpdateChatSettingsRequest(pinned = true))
+        advanceUntilIdle()
+
+        assertEquals(2, cacheAttempts)
+        assertEquals(10L, state.chats.value.single().pinnedAt)
+        assertEquals(99L, state.chats.value.single().settingsUpdatedAt)
+        assertTrue(inFlight.isEmpty())
+    }
+
+    @Test
+    fun updateChatSettingsOptimisticCacheCancellationPropagatesAndClearsInFlight() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", pinnedAt = 0, settingsUpdatedAt = 1)
+        val state = State(listOf(chat))
+        val inFlight = mutableSetOf<String>()
+        var remoteCalls = 0
+        val coordinator = buildCoordinator(
+            state = state,
+            settingsInFlight = inFlight,
+            cacheChats = { throw CancellationException("cancelled") },
+            updateChatSettingsRemote = { _, _ ->
+                remoteCalls += 1
+                Result.success(ChatSettingsResponse("c1", 10, false, false, false, 99))
+            },
+        )
+
+        coordinator.updateChatSettings(chat, chat.copy(pinnedAt = 10), UpdateChatSettingsRequest(pinned = true))
+        advanceUntilIdle()
+
+        assertEquals(0, remoteCalls)
+        assertTrue(inFlight.isEmpty())
+    }
+
+    @Test
+    fun clearMarkedUnreadRemoteFailureKeepsFlagCleared() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", markedUnread = true, unreadCount = 2)
+        val state = State(listOf(chat))
+        val cached = mutableListOf<List<Chat>>()
+        val coordinator = buildCoordinator(
+            state = state,
+            cacheChats = { cached += it },
+            updateChatSettingsRemote = { _, _ -> Result.failure(IllegalStateException("offline")) },
+        )
+
+        coordinator.clearMarkedUnreadAfterOpen(chat)
+        advanceUntilIdle()
+
+        assertFalse(cached.single().single().markedUnread)
+        assertEquals(0, cached.single().single().unreadCount)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun forgetDissolvedChatRejectsBlankOwner() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", isGroup = true)
+        val state = State(listOf(chat))
+        val deleted = mutableSetOf<String>()
+        var cleaned = false
+        val coordinator = buildCoordinator(
+            state = state,
+            ownerId = "",
+            deletedChatIds = deleted,
+            cleanupLocalChat = { _, _ -> cleaned = true },
+        )
+
+        coordinator.forgetDissolvedChat("c1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1"), state.chats.value.map { it.id })
+        assertTrue(deleted.isEmpty())
+        assertFalse(cleaned)
+        assertEquals("session-expired", state.errorMessage)
+        assertTrue(state.deletingChatIds.isEmpty())
+    }
+
+    @Test
+    fun deleteChatOwnershipTransferRequiredNotifiesTransferFlow() = runTest(dispatcher) {
+        val chat = Chat(id = "c1", isGroup = true, lastMessageTime = 50)
+        val state = State(listOf(chat))
+        val coordinator = buildCoordinator(
+            state = state,
+            deleteChatRemote = {
+                Result.failure(
+                    ApiException(
+                        kind = ApiFailureKind.HTTP,
+                        statusCode = 409,
+                        serverCode = GROUP_OWNER_TRANSFER_REQUIRED,
+                    ),
+                )
+            },
+        )
+
+        coordinator.deleteChat("c1")
+        advanceUntilIdle()
+
+        assertEquals("c1", state.ownerTransferRequiredChatId)
+        assertNull(state.errorMessage)
+        assertEquals(listOf("c1"), state.chats.value.map { it.id })
     }
 }

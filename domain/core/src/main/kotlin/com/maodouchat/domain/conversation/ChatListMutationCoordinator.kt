@@ -59,9 +59,7 @@ class ChatListMutationCoordinator(
 ) {
     fun updateChatSettings(chat: Chat, optimistic: Chat, request: UpdateChatSettingsRequest) {
         if (!settingsInFlight.add(chat.id)) return
-        val settingsOwnerUserId = ownerUserId()
-        if (!hasSession() || settingsOwnerUserId.isBlank()) {
-            showError(sessionExpiredText())
+        val settingsOwnerUserId = requireActiveOwner() ?: run {
             settingsInFlight.remove(chat.id)
             return
         }
@@ -74,12 +72,8 @@ class ChatListMutationCoordinator(
                 if (!sessionMayContinue(settingsOwnerUserId)) {
                     return@launch
                 }
-                try {
+                runBestEffort("optimistic cacheChats failed for ${chat.id}") {
                     cacheChats(listOf(optimistic))
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    logWarning("optimistic cacheChats failed for ${chat.id}", error)
                 }
                 if (!sessionMayContinue(settingsOwnerUserId)) {
                     return@launch
@@ -101,12 +95,8 @@ class ChatListMutationCoordinator(
                         if (!sessionMayContinue(settingsOwnerUserId)) {
                             return@fold
                         }
-                        try {
+                        runBestEffort("cacheChats failed for ${chat.id}") {
                             cacheChats(listOf(chat))
-                        } catch (cacheError: CancellationException) {
-                            throw cacheError
-                        } catch (cacheError: Exception) {
-                            logWarning("cacheChats failed for ${chat.id}", cacheError)
                         }
                         if (!sessionMayContinue(settingsOwnerUserId)) {
                             return@fold
@@ -137,12 +127,8 @@ class ChatListMutationCoordinator(
             if (!sessionMayContinue(clearOwnerUserId)) {
                 return@launch
             }
-            try {
+            runBestEffort("clearMarkedUnread cache failed for ${chat.id}") {
                 cacheChats(listOf(optimistic))
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                logWarning("clearMarkedUnread cache failed for ${chat.id}", error)
             }
             if (!hasSession() || clearOwnerUserId.isBlank()) return@launch
             if (!sessionMayContinue(clearOwnerUserId)) {
@@ -195,100 +181,62 @@ class ChatListMutationCoordinator(
         }
     }
 
-    fun deleteChat(chatId: String) {
-        val deleteOwnerUserId = ownerUserId()
-        val cleanupSession = cleanupSessionFor(deleteOwnerUserId)
-        if (!hasSession() || deleteOwnerUserId.isBlank()) {
-            showError(sessionExpiredText())
-            return
-        }
-        if (isDeletingChat(chatId)) return
-        addDeletingChat(chatId)
-        scope.launch {
+    fun deleteChat(chatId: String) =
+        launchChatRemoval(chatId, "deleteChat cleanup failed") { deleteOwnerUserId, cleanupSession ->
+            val previous = getChats().find { it.id == chatId }
+            updateChats { chats -> chats.filterNot { it.id == chatId } }
+            var leaveConfirmed = false
             try {
                 if (!sessionMayContinue(deleteOwnerUserId)) {
-                    return@launch
+                    return@launchChatRemoval
                 }
-                val previous = getChats().find { it.id == chatId }
-                updateChats { chats -> chats.filterNot { it.id == chatId } }
-                var leaveConfirmed = false
-                try {
-                    if (!sessionMayContinue(deleteOwnerUserId)) {
-                        return@launch
-                    }
-                    val result = deleteChatRemote(chatId)
-                    val resultError = result.exceptionOrNull()
-                    if (resultError is CancellationException) throw resultError
-                    if (!sessionMayContinue(deleteOwnerUserId)) {
-                        return@launch
-                    }
-                    if (result.isFailure) {
-                        logWarning("deleteChat failed: " + (resultError?.message ?: "unknown"), null)
-                        deletedChatIds.remove(chatId)
-                        if (previous != null) {
-                            updateChats { chats ->
-                                if (chats.none { it.id == chatId }) restoreChatSorted(chats, previous) else chats
-                            }
-                        }
-                        if (requiresGroupOwnershipTransfer(resultError)) {
-                            showOwnerTransferRequired(chatId)
-                        } else {
-                            showError(chatLeaveFailedText())
-                        }
-                        return@launch
-                    }
-                    leaveConfirmed = true
-                    deletedChatIds.add(chatId)
-                    withContext(ioDispatcher + NonCancellable) {
-                        cleanupLocalChat(chatId, cleanupSession)
-                    }
-                } catch (error: CancellationException) {
+                val result = deleteChatRemote(chatId)
+                val resultError = result.exceptionOrNull()
+                if (resultError is CancellationException) throw resultError
+                if (!sessionMayContinue(deleteOwnerUserId)) {
+                    return@launchChatRemoval
+                }
+                if (result.isFailure) {
+                    logWarning("deleteChat failed: " + (resultError?.message ?: "unknown"), null)
                     deletedChatIds.remove(chatId)
-                    if (!leaveConfirmed && previous != null &&
-                        sessionMayContinue(deleteOwnerUserId) &&
-                        getChats().none { it.id == chatId }
-                    ) {
-                        updateChats { chats -> restoreChatSorted(chats, previous) }
+                    if (previous != null) {
+                        updateChats { chats ->
+                            if (chats.none { it.id == chatId }) restoreChatSorted(chats, previous) else chats
+                        }
                     }
-                    throw error
+                    if (requiresGroupOwnershipTransfer(resultError)) {
+                        showOwnerTransferRequired(chatId)
+                    } else {
+                        showError(chatLeaveFailedText())
+                    }
+                    return@launchChatRemoval
                 }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                logWarning("deleteChat cleanup failed", error)
-            } finally {
-                removeDeletingChat(chatId)
-            }
-        }
-    }
-
-    /** server-side group dissolve already deleted the conversation; drop it locally without a second DELETE. */
-    fun forgetDissolvedChat(chatId: String) {
-        val deleteOwnerUserId = ownerUserId()
-        val cleanupSession = cleanupSessionFor(deleteOwnerUserId)
-        if (!hasSession() || deleteOwnerUserId.isBlank()) {
-            showError(sessionExpiredText())
-            return
-        }
-        if (isDeletingChat(chatId)) return
-        addDeletingChat(chatId)
-        scope.launch {
-            try {
-                if (!sessionMayContinue(deleteOwnerUserId)) return@launch
-                updateChats { chats -> chats.filterNot { it.id == chatId } }
+                leaveConfirmed = true
                 deletedChatIds.add(chatId)
                 withContext(ioDispatcher + NonCancellable) {
                     cleanupLocalChat(chatId, cleanupSession)
                 }
             } catch (error: CancellationException) {
+                deletedChatIds.remove(chatId)
+                if (!leaveConfirmed && previous != null &&
+                    sessionMayContinue(deleteOwnerUserId) &&
+                    getChats().none { it.id == chatId }
+                ) {
+                    updateChats { chats -> restoreChatSorted(chats, previous) }
+                }
                 throw error
-            } catch (error: Exception) {
-                logWarning("forgetDissolvedChat cleanup failed", error)
-            } finally {
-                removeDeletingChat(chatId)
             }
         }
-    }
+
+    /** server-side group dissolve already deleted the conversation; drop it locally without a second DELETE. */
+    fun forgetDissolvedChat(chatId: String) =
+        launchChatRemoval(chatId, "forgetDissolvedChat cleanup failed") { _, cleanupSession ->
+            updateChats { chats -> chats.filterNot { it.id == chatId } }
+            deletedChatIds.add(chatId)
+            withContext(ioDispatcher + NonCancellable) {
+                cleanupLocalChat(chatId, cleanupSession)
+            }
+        }
 
     fun startSecretChatWithPeer(peerId: String) {
         if (peerId.isBlank()) return
@@ -296,11 +244,7 @@ class ChatListMutationCoordinator(
             showError(secretChatDisabledMessage())
             return
         }
-        val owner = ownerUserId()
-        if (!hasSession() || owner.isBlank()) {
-            showError(sessionExpiredText())
-            return
-        }
+        val owner = requireActiveOwner() ?: return
         scope.launch(ioDispatcher) {
             if (!sessionMayContinue(owner)) {
                 showError(sessionExpiredText())
@@ -318,14 +262,10 @@ class ChatListMutationCoordinator(
                         showError(sessionExpiredText())
                         return@fold
                     }
-                    try {
+                    runBestEffort("touchSecretChat failed for ${chat.id}") {
                         touchSecretChat(chat.id)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        logWarning("touchSecretChat failed for ${chat.id}", error)
                     }
-                    try {
+                    runBestEffort("cacheSecretChat failed for ${chat.id}") {
                         cacheChats(
                             listOf(
                                 Chat(
@@ -355,10 +295,6 @@ class ChatListMutationCoordinator(
                                 ),
                             ),
                         )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        logWarning("cacheSecretChat failed for ${chat.id}", error)
                     }
                     setCreatedSecretChatId(chat.id)
                 },
@@ -375,4 +311,45 @@ class ChatListMutationCoordinator(
         setCreatedSecretChatId(null)
     }
 
+    private fun requireActiveOwner(): String? {
+        val owner = ownerUserId()
+        if (!hasSession() || owner.isBlank()) {
+            showError(sessionExpiredText())
+            return null
+        }
+        return owner
+    }
+
+    private fun launchChatRemoval(
+        chatId: String,
+        failureLabel: String,
+        block: suspend (owner: String, cleanupSession: ConversationLocalCleanupSession) -> Unit,
+    ) {
+        val owner = requireActiveOwner() ?: return
+        val cleanupSession = cleanupSessionFor(owner)
+        if (isDeletingChat(chatId)) return
+        addDeletingChat(chatId)
+        scope.launch {
+            try {
+                if (!sessionMayContinue(owner)) return@launch
+                block(owner, cleanupSession)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                logWarning(failureLabel, error)
+            } finally {
+                removeDeletingChat(chatId)
+            }
+        }
+    }
+
+    private suspend fun runBestEffort(label: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            logWarning(label, error)
+        }
+    }
 }

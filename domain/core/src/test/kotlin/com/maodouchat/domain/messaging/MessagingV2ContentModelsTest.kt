@@ -74,6 +74,29 @@ class MessagingV2ContentModelsTest {
     }
 
     @Test
+    fun contentPolicyUsesSharedKindConstantsForDegradeAndReject() {
+        val degraded = MessagingV2ContentPolicy.decide(
+            OutboxKind.DATA,
+            MessagingV2Content(version = 3, type = "TEXT", body = ""),
+        )
+        assertTrue(degraded is MessagingV2ContentDecision.Degrade)
+        assertEquals("[unsupported_version:3]", degraded.committableContent()?.body)
+        assertEquals(
+            "unsupported_version:3",
+            degraded.committableContent()?.attributes?.get(MessagingV2ContentPolicy.ATTRIBUTE_DEGRADED_CONTENT),
+        )
+
+        val serviceMismatch = MessagingV2ContentPolicy.decide(
+            EnvelopeKind.SERVICE,
+            MessagingV2Content(type = "TEXT", event = MessagingV2Event(action = "EDIT", targetMessageId = "m1")),
+        )
+        assertEquals(MessagingV2ContentDecision.Reject("content_type_mismatch:SERVICE:TEXT"), serviceMismatch)
+
+        val unsupportedKind = MessagingV2ContentPolicy.decide("UNKNOWN", MessagingV2Content(type = "TEXT"))
+        assertEquals(MessagingV2ContentDecision.Reject("unsupported_kind:UNKNOWN"), unsupportedKind)
+    }
+
+    @Test
     fun arrivalPolicyCountsVisibleIncomingOnce() {
         val decision = MessagingV2ArrivalPolicy.evaluate(
             isNew = true,

@@ -43,6 +43,20 @@ class GroupPlayFieldEscapeTest {
     }
 
     @Test
+    fun `parseTaggedRaw unescapes keeps blanks and rejects wrong prefix`() {
+        assertEquals("a|b^c", GroupPlayFieldEscape.parseTaggedRaw("TAG:", "TAG:a\u0001b\u0002c|Alice demo"))
+        assertEquals("", GroupPlayFieldEscape.parseTaggedRaw("TAG:", "TAG:|Alice demo"))
+        assertNull(GroupPlayFieldEscape.parseTaggedRaw("OTHER:", "TAG:value|Alice demo"))
+    }
+
+    @Test
+    fun `formatEscapedPair escapes both fields and appends host suffix`() {
+        val formatted = GroupPlayFieldEscape.formatEscapedPair("PAIR:", "a|b", "c^d", "Alice", "pair game")
+        assertEquals("PAIR:a\u0001b|c\u0002d|Alice pair game", formatted)
+        assertEquals("a|b" to "c^d", GroupPlayFieldEscape.parseEscapedPair("PAIR:", formatted))
+    }
+
+    @Test
     fun `parseTaggedInt parses valid ints and rejects non-numeric or wrong prefix`() {
         assertEquals(42, GroupPlayFieldEscape.parseTaggedInt("NUM:", "NUM:42|Alice demo"))
         assertNull(GroupPlayFieldEscape.parseTaggedInt("NUM:", "NUM:abc|Alice demo"))

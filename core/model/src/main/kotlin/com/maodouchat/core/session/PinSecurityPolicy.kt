@@ -1,5 +1,6 @@
 package com.maodouchat.core.session
 
+import com.maodouchat.core.model.toHexString
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -32,7 +33,7 @@ object PinSecurityPolicy {
     fun generateSalt(byteCount: Int = SALT_BYTES): String {
         val bytes = ByteArray(byteCount)
         secureRandom.nextBytes(bytes)
-        return bytes.joinToString("") { "%02x".format(it) }
+        return bytes.toHexString()
     }
 
     fun hashPbkdf2(pin: String, saltHex: String, iterations: Int = DEFAULT_ITERATIONS): String {
@@ -40,13 +41,13 @@ object PinSecurityPolicy {
         val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
         val bytes = pbkdf2Factory.generateSecret(spec).encoded
         spec.clearPassword()
-        return bytes.joinToString("") { "%02x".format(it) }
+        return bytes.toHexString()
     }
 
     fun hashSha256Legacy(pin: String, salt: String): String {
         val md = sha256Digest.get()
         val bytes = md.digest((pin + salt).toByteArray(Charsets.UTF_8))
-        return bytes.joinToString("") { "%02x".format(it) }
+        return bytes.toHexString()
     }
 
     /** 恒定时间比较，抵御时序攻击 */

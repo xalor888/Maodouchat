@@ -71,10 +71,8 @@ internal object GroupPlayClassicDuel {
         return "${GroupPlayPolicy.COINFLIP_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} flipped $s"
     }
 
-    fun parseCoinFlip(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.COINFLIP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.COINFLIP_PREFIX).substringBefore('|'))
-    }
+    fun parseCoinFlip(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedRaw(GroupPlayPolicy.COINFLIP_PREFIX, content)
 
     fun formatSimon(seq: String, hostLabel: String): String {
         val s = seq.take(16)

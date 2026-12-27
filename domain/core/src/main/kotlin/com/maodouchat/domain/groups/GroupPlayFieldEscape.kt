@@ -27,10 +27,23 @@ object GroupPlayFieldEscape {
         return unesc(content.removePrefix(prefix).substringBefore('|')).ifBlank { null }
     }
 
+    internal fun parseTaggedRaw(prefix: String, content: String): String? {
+        if (!content.startsWith(prefix)) return null
+        return unesc(content.removePrefix(prefix).substringBefore('|'))
+    }
+
     internal fun parseTaggedInt(prefix: String, content: String): Int? {
         if (!content.startsWith(prefix)) return null
         return unesc(content.removePrefix(prefix).substringBefore('|')).toIntOrNull()
     }
+
+    internal fun formatEscapedPair(
+        prefix: String,
+        first: String,
+        second: String,
+        hostLabel: String,
+        suffix: String,
+    ): String = "$prefix${esc(first)}|${esc(second)}|$hostLabel $suffix"
 
     internal fun formatEscapedList(items: List<String>, maxItemLength: Int): String =
         items.joinToString("^") { esc(it.take(maxItemLength)) }
