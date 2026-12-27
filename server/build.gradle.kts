@@ -27,7 +27,7 @@ repositories {
 }
 
 val ktorVersion = "2.3.7"
-val exposedVersion = "0.46.0"
+val exposedVersion = "1.6.2"
 
 dependencies {
     // Ktor Server
