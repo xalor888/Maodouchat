@@ -79,3 +79,13 @@
 | 975 | Release 依赖同 commit 全门禁成功 | `verify-ci` job + `release needs: verify-ci`；required-check 未做 | `release.yml` 有 `verify-ci`，`release` 声明 `needs: verify-ci`，按同 `github.sha` 查 `ci.yml` 成功 run | 已完成（清单过期） |
 | 979 | 上线前 backup→upgrade→rollback/restore 演练 | 本地/CI 演练通过；生产机真实演练仍缺 | `scripts/rehearse-pg-restore.sh` 193 行，`backup-production.sh` 212 行，`restore-production.sh` 237 行；无生产演练证据；`HealthProbeRoutes` 已含 `migrations`/`backgroundTasks` checks | 部分完成 |
 
+## 2026-12-27 后续变更补记（相对于 2026-12-05 基线）
+
+上表保留 2026-12-05 `origin/main` 静态审计快照不改写；截至 2026-12-27（`main` @ `420644881`），多项条目已进一步演进（详见 `docs/full-project-refactor-checklist.md`）：
+
+- **模块合并**：`settings.gradle.kts` 已收口为 4 个模块（`:app`、`:core`［`core/model`，合并原 `model`/`platform`/`testing`］、`:domain:core`［合并 5 个 domain］、`:feature:matrix`）；原空壳 `:core:database`、`:feature:chat/contacts/explore/settings` 及零引用的 `core/util`、`core/serialization`（含 `MaodouJson`）已移除。
+- **客户端热点与架构测试**：`ClientArchitectureTest.kt` 已废除 `frozenHotspotLineCaps` 零余量行数棘轮（现 21 `@Test`）；`ChatDetailViewModel.kt` 570 行、`ChatDetailRoute.kt` 262 行、`CallViewModel.kt` 441 行、`MainActivity.kt` 460 行；`core/model/src/main` 现有 262 `.kt`（`app` `*Models.kt` 43→23）。
+- **AI 审计与数据层**：`AgentToolAuditDao`/`AgentToolAuditLog`/`AgentToolAuditPolicy`/`AiToolAudit`/`AgentToolReceiptRoomStore` 已落地；`AppDatabase` 升至 v51（`app/schemas/` 含 `16.json`–`51.json`），`AppDatabaseMigrationTest` 14→22 `@Test`。
+- **服务端**：`AccountDeletionOrchestrator` + `PostgresAccountDeletionOrchestratorTest`（4 `@Test`）与 `TransactionRetryTest`（7 `@Test`）已落地（B02 注销编排完成）；`ConversationQueryService` 已新建并接入 `RoutingServiceAssembly`（但 `plugins/` 仍有 64 文件引用 `ConversationQueryRepository`）；`RedisRealtimeBus`（Lettuce pub/sub）+ `RedisRealtimeBusTest`/`RealtimeBusFactoryTest` 已进 CI；`plugins/bot/routes/` 已表驱动收敛为 2 文件（`table/` 38 文件）；`@Tag("postgres")` 文件内 `@Test` 从 19 增至 **73**（26 文件）。
+- **测试与 CI**：`SignalMessagingV2EnvelopePreparerTest` 12→18、`SignalMessagingV2EnvelopeProcessorTest` 15→25；协议 fuzz 测试现共 51 个 `*Fuzz*.kt`（`:core` 6 / `:domain:core` 21 / `server` 24）；通知/Widget/深链/权限/FGS/更新器仪器测试 10 文件共 56 `@Test`；`ci.yml` 现含 7 个 job（含 `redisIntegrationTest`、`lite-compose-e2e.sh`、`sync-http-e2e.sh`、`two-device-http-e2e.sh`、`oidc-browser-handoff-e2e.sh`）。
+

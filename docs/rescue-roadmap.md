@@ -8,7 +8,7 @@
 
 | # | 事项 | 规模 | 依赖 / 风险 | 验收标准 |
 |---|---|---|---|---|
-| A1 | Bot 路由文件尾数（Round 341 实测：`bot/routes/*.kt` 已由 46 收敛到 **7 个文件**；两轮新增 `BotEntityReadTable` / `BotJsonActionTable` / `BotPollContentTable` / `BotReadQueryTable` / `BotManagementTable` / `BotRuntimeFlagTable` 6 张表，删 39 个单路由文件） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
+| A1 | Bot 路由文件尾数（Round 342 实测：`bot/routes/*.kt` 已由 46 收敛到 **2 个文件**；三轮新增 8 张表（含 `BotManagementTable` / `BotRuntimeFlagTable` / `BotInteractionTable` / `BotUserFeatureTable`），删 44 个单路由文件） | M | 每条都需**逐字保留**前缀顺序、错误文案、`logCommand` 参数与响应键序；已有范式：`BotMemberModerationTable` / `BotMessageMutationTable` / `BotChatQueryTable` | 每批：运行时快照 `ApiRouteSurfaceSnapshot` 不变、`ApiRouteSetInvarianceTest` 字面量按批递减、`RouteRegistrySplitTest` 登记、新增表测试；server 全量由 lead 单独跑并绿 |
 | A2 | `plugins/**` 物理子包 → 真实 Kotlin `package` 声明 | **`parse` 已完成（`8dfe13a89`）**，其余待做 | 实测影响面：`bot/parse` 87 文件 / 39 外部引用（已做）；`bot/table` 30 文件 / **333** 外部引用；`bot/assembly` 31 文件 / 326。**建议下一批做 `bot/table`**（影响面大，需脚本化 + 逐轮编译） | `grep -r "^package"` 与目录一致；全量绿 |
 | A3 | `BotRoutesAssembly` 内剩余手写注册行 | S | 随 A1 自然减少 | 见 A1 |
 
@@ -62,14 +62,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3227 en=3227 → parity OK
+python3 scripts/check-string-parity.py       # zh=3269 en=3269 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1659 / app 6416 / core 1476 / domain:core 6959 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3227 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
+- **全量门禁数字**：server 1668 / app 6431 / core 1476 / domain:core 6965 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3269 / 自包含产物 4 行 PASS / 路由不变量 599·245·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做
