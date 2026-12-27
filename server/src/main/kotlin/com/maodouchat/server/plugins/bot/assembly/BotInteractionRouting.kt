@@ -20,10 +20,6 @@ internal fun Route.configureBotInteractionRoutes(
     json: Json,
 ) {
 
-    configureBotInteractionQueryRoutes(
-        conversationParticipantRepo = conversationParticipantRepo,
-    )
-
     configureBotUserInteractionTableRoutes(
         specs = BOT_USER_INTERACTION_TABLE,
         userRepo = userRepo,
@@ -31,18 +27,14 @@ internal fun Route.configureBotInteractionRoutes(
         botCreateRateLimiter = botCreateRateLimiter,
     )
 
-    configureBotInteractionDmRoutes(
-        userRepo = userRepo,
-        conversationQueryRepo = conversationQueryRepo,
-        commandService = commandService,
-        createChatRateLimiter = createChatRateLimiter,
-    )
-
-    configureBotInteractionManageRoutes(
+    configureBotInteractionTableRoutes(
+        specs = BOT_INTERACTION_TABLE,
         userRepo = userRepo,
         conversationParticipantRepo = conversationParticipantRepo,
         conversationQueryRepo = conversationQueryRepo,
+        commandService = commandService,
         groupMembershipService = groupMembershipService,
+        createChatRateLimiter = createChatRateLimiter,
         json = json,
     )
 }

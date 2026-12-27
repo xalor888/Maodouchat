@@ -6,6 +6,7 @@ import com.maodouchat.server.plugins.BotMessageMutationFields
 import com.maodouchat.server.plugins.BotMessageMutationParseResult
 import com.maodouchat.server.plugins.BotMessageMutationSpec
 import com.maodouchat.server.plugins.BoundedRateLimiter
+import com.maodouchat.server.plugins.appendBotMessageMeta
 import com.maodouchat.server.plugins.configureBotMessageMutationTableRoutes
 import com.maodouchat.server.plugins.validateBotMessageMutationSpecs
 import com.maodouchat.server.repository.ConversationParticipantRepository
@@ -364,6 +365,32 @@ class BotMessageMutationTableTest {
                 startApplication()
             }
         }
+    }
+
+    @Test
+    fun `appendBotMessageMeta preserves exact meta format and key order`() {
+        assertEquals("hello", appendBotMessageMeta("hello", keyboardRows = null, forceReply = false))
+        assertEquals("hello", appendBotMessageMeta("hello", keyboardRows = emptyList(), forceReply = false))
+        assertEquals(
+            """hello<meta>{"forceReply":true}</meta>""",
+            appendBotMessageMeta("hello", keyboardRows = null, forceReply = true),
+        )
+        assertEquals(
+            """hello<meta>{"inlineKeyboard":[[{"text":"Open","callbackData":"open_1"}]],"forceReply":true}</meta>""",
+            appendBotMessageMeta(
+                "hello",
+                keyboardRows = listOf(listOf(mapOf("text" to "Open", "callbackData" to "open_1"))),
+                forceReply = true,
+            ),
+        )
+        assertEquals(
+            """hello<meta>{"inlineKeyboard":[[{"text":"MissingData","callbackData":""}]]}</meta>""",
+            appendBotMessageMeta(
+                "hello",
+                keyboardRows = listOf(listOf(mapOf("text" to "MissingData"))),
+                forceReply = false,
+            ),
+        )
     }
 
     @Test

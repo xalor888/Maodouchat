@@ -22,9 +22,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -255,32 +253,7 @@ internal val BOT_MESSAGE_MUTATION_TABLE: List<BotMessageMutationSpec> = listOf(
             }
             val messageId = ctx.messageId
             val text = requireNotNull(ctx.fields.text) { "editMessage requires parsed text" }
-            var contentOut = text
-            val keyboardRows = ctx.fields.keyboardRows
-            val forceReplyFlag = ctx.fields.forceReply
-            if (!keyboardRows.isNullOrEmpty() || forceReplyFlag) {
-                val metaObj = buildJsonObject {
-                    if (!keyboardRows.isNullOrEmpty()) {
-                        put(
-                            "inlineKeyboard",
-                            JsonArray(
-                                keyboardRows.map { row ->
-                                    JsonArray(
-                                        row.map { btn ->
-                                            buildJsonObject {
-                                                put("text", JsonPrimitive(btn["text"].orEmpty()))
-                                                put("callbackData", JsonPrimitive(btn["callbackData"].orEmpty()))
-                                            }
-                                        },
-                                    )
-                                },
-                            ),
-                        )
-                    }
-                    if (forceReplyFlag) put("forceReply", JsonPrimitive(true))
-                }
-                contentOut = contentOut + "<meta>" + metaObj.toString() + "</meta>"
-            }
+            val contentOut = appendBotMessageMeta(text, ctx.fields.keyboardRows, ctx.fields.forceReply)
             val editedAt = System.currentTimeMillis()
             val edited = runCatching {
                 ctx.serviceMessageRepo.editOwn(messageId, ctx.bot.id, contentOut, editedAt)

@@ -9,6 +9,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.header
 import io.ktor.server.response.respond
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** Resolves the single supported bot credential flow for every bot endpoint. */
 internal suspend fun ApplicationCall.requireBot(): BotDto? {
@@ -39,4 +43,34 @@ internal suspend fun ApplicationCall.requireRateLimitedBot(
 
 internal suspend fun ApplicationCall.respondBotUnavailable() {
     respond(HttpStatusCode.Forbidden, ErrorResponse("bot unavailable or disabled", code = "BOT_UNAVAILABLE"))
+}
+
+/** Appends `<meta>...</meta>` carrying inline keyboard rows and/or forceReply flag when present. */
+internal fun appendBotMessageMeta(
+    content: String,
+    keyboardRows: List<List<Map<String, String>>>?,
+    forceReply: Boolean,
+): String {
+    if (keyboardRows.isNullOrEmpty() && !forceReply) return content
+    val metaObj = buildJsonObject {
+        if (!keyboardRows.isNullOrEmpty()) {
+            put(
+                "inlineKeyboard",
+                JsonArray(
+                    keyboardRows.map { row ->
+                        JsonArray(
+                            row.map { btn ->
+                                buildJsonObject {
+                                    put("text", JsonPrimitive(btn["text"].orEmpty()))
+                                    put("callbackData", JsonPrimitive(btn["callbackData"].orEmpty()))
+                                }
+                            },
+                        )
+                    },
+                ),
+            )
+        }
+        if (forceReply) put("forceReply", JsonPrimitive(true))
+    }
+    return content + "<meta>" + metaObj.toString() + "</meta>"
 }

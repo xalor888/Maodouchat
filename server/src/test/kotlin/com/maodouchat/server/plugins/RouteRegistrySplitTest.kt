@@ -181,8 +181,7 @@ class RouteRegistrySplitTest {
             source("PollLegacyRouting.kt"),
             source("PollLegacyQueryRoutes.kt"),
             source("PollLegacyManageRoutes.kt"),
-            source("BotInlineQueryRoutes.kt"),
-            source("BotWebAppSessionRoutes.kt"),
+            source("BotUserFeatureTable.kt"),
             source("ChannelDiscussionRoutes.kt"),
             source("ChannelPostCommentRoutes.kt"),
             source("FederationDiscoveryRouting.kt"),
@@ -202,8 +201,7 @@ class RouteRegistrySplitTest {
             "configureBotUserRoutes(",
             "configurePublicSiteRoutes()",
             "configurePollLegacyRoutes(",
-            "configureBotInlineQueryRoutes(",
-            "configureBotWebAppSessionRoutes(",
+            "configureBotUserFeatureTableRoutes(",
             "configureChannelDiscussionRoutes(",
             "configureChannelPostCommentRoutes(",
         ).forEach { registration -> assertTrue(registration in registry, registration) }
@@ -266,9 +264,6 @@ class RouteRegistrySplitTest {
             "/api/moderator/reports/{reportId}/action",
             "/api/posts",
             "/api/chats/{chatId}/polls",
-            "/api/chats/{chatId}/inline-query",
-            "/api/chats/{chatId}/inline-query/{inlineQueryId}",
-            "/api/bots/{botId}/webapp-session",
             "/api/channels/{chatId}/discussion-group",
             "/api/channels/{channelId}/posts/{postId}/comments",
             "/.well-known/webfinger",
@@ -279,6 +274,17 @@ class RouteRegistrySplitTest {
             val declaration = Regex("(?m)^\\s*(get|post|put|delete|patch)\\(\\\"${Regex.escape(path)}\\\"\\)")
             assertFalse(declaration.containsMatchIn(registry), path)
             assertTrue(modules.any { declaration.containsMatchIn(it) }, path)
+        }
+        val botUserFeatureTable = source("BotUserFeatureTable.kt")
+        assertTrue("authenticate(\"auth-jwt\")" in botUserFeatureTable)
+        listOf(
+            "/api/chats/{chatId}/inline-query",
+            "/api/chats/{chatId}/inline-query/{inlineQueryId}",
+            "/api/bots/{botId}/webapp-session",
+        ).forEach { path ->
+            val declaration = Regex("(?m)^\\s*(get|post|put|delete|patch)\\(\\\"${Regex.escape(path)}\\\"\\)")
+            assertFalse(declaration.containsMatchIn(registry), path)
+            assertTrue("path = \"$path\"" in botUserFeatureTable, path)
         }
     }
 
@@ -416,6 +422,7 @@ class RouteRegistrySplitTest {
             "BotMessageMutationTable.kt",
             "BotPollQuizRouting.kt",
             "BotUserInteractionTable.kt",
+            "BotInteractionTable.kt",
             "BotManagementTable.kt",
             "BotRuntimeFlagTable.kt",
         )

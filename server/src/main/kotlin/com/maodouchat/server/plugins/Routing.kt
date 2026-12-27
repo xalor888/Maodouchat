@@ -387,14 +387,9 @@ fun Application.configureRouting(
             conversationQueryRepo = services.conversationQueryRepo,
             json = json,
         )
-        // 用户侧 Bot Inline Query 路由：在 full 与 lite 档位下均注册，避免 lite 档缺失用户入口。
-        configureBotInlineQueryRoutes(
-            userRepo = userRepo,
-            conversationParticipantRepo = services.conversationParticipantRepo,
-            rateLimiter = limiters.botCreateRateLimiter,
-        )
-        // 用户侧 Bot WebApp initData 签发路由：在 full 与 lite 档位下均注册，避免 lite 档缺失用户入口。
-        configureBotWebAppSessionRoutes(
+        // 用户侧 Bot Inline Query / WebApp initData 路由：在 full 与 lite 档位下均注册，避免 lite 档缺失用户入口。
+        configureBotUserFeatureTableRoutes(
+            specs = BOT_USER_FEATURE_TABLE,
             userRepo = userRepo,
             conversationParticipantRepo = services.conversationParticipantRepo,
             rateLimiter = limiters.botCreateRateLimiter,

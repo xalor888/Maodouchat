@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 220 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 214 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -162,6 +162,11 @@ class ApiRouteSetInvarianceTest {
          * `PUT /api/bots/{botId}/webapp-url`、`PUT /api/bots/{botId}/enabled` 收敛至
          * `BOT_MANAGEMENT_TABLE`（227 → 220，运行时快照不变）；其余 19 个纯委托文件内联至装配层，
          * `BotHintSpec` 移入 `BotHintSpecTable.kt`、运行时旗标读取表移入 `BotRuntimeFlagTable.kt`。
+         * Batch 44 将 6 条用户侧 Bot 路由收敛至 2 张表：`BOT_USER_FEATURE_TABLE`
+         * （`POST /api/chats/{chatId}/inline-query`、`GET /api/chats/{chatId}/inline-query/{inlineQueryId}`、
+         * `POST /api/bots/{botId}/webapp-session`）与 `BOT_INTERACTION_TABLE`
+         * （`GET /api/chats/{chatId}/bot-commands`、`POST /api/bots/{botId}/dm`、`POST /api/chats/{chatId}/bots`），
+         * 此处同步移除这 6 条字面量（220 → 214，运行时快照不变）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -218,11 +223,9 @@ class ApiRouteSetInvarianceTest {
             "GET /api/chats",
             "GET /api/chats/{chatId}/audit",
             "GET /api/chats/{chatId}/avatar/file/{filename}",
-            "GET /api/chats/{chatId}/bot-commands",
             "GET /api/chats/{chatId}/chains",
             "GET /api/chats/{chatId}/checkins/me",
             "GET /api/chats/{chatId}/checkins/rank",
-            "GET /api/chats/{chatId}/inline-query/{inlineQueryId}",
             "GET /api/chats/{chatId}/invitations",
             "GET /api/chats/{chatId}/members",
             "GET /api/chats/{chatId}/pins",
@@ -307,8 +310,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
             "POST /api/bot/setMyDescription",
-            "POST /api/bots/{botId}/dm",
-            "POST /api/bots/{botId}/webapp-session",
             "POST /api/chains/{chainId}/entries",
             "POST /api/channels/{channelId}/posts/{postId}/comments",
             "POST /api/channels/{chatId}/federation-follow",
@@ -317,11 +318,9 @@ class ApiRouteSetInvarianceTest {
             "POST /api/chats",
             "POST /api/chats/join-by-invite",
             "POST /api/chats/{chatId}/avatar",
-            "POST /api/chats/{chatId}/bots",
             "POST /api/chats/{chatId}/chains",
             "POST /api/chats/{chatId}/checkins",
             "POST /api/chats/{chatId}/dissolve",
-            "POST /api/chats/{chatId}/inline-query",
             "POST /api/chats/{chatId}/invite-token",
             "POST /api/chats/{chatId}/members",
             "POST /api/chats/{chatId}/messages/{messageId}/pin",
