@@ -223,7 +223,7 @@
 | 频道 / 广播 | 频道订阅、发布者身份、频道内管理 | TG:`ui/DialogsActivity.java:5240` | 部分（MD 有 `chat_create_channel` 入口，MD:`ui/screen/chatlist/ChatListFab.kt:78`），频道语义（订阅/发布）未对齐 |
 | 贴纸商店 / 贴纸包管理 | 内置贴纸商店、贴纸包编辑 | TG:`ui/DialogsActivity.java:5189` | 只有表情面板，无商店 |
 | Telegram Passport | KYC 身份认证 | — （Passport 为独立 WebApp 模块） | 无 |
-| 故事（Stories） | 会话列表顶部故事条、故事录制 | TG:`ui/DialogsActivity.java:5166`、TG:`ui/DialogsActivity.java:5189` | 无 |
+| 故事（Stories） | 会话列表顶部故事条、故事录制 | TG:`ui/DialogsActivity.java:5166`、TG:`ui/DialogsActivity.java:5189` | 文字故事已跨设备端到端落地（故事条、查看器、发布、隐私/密友、过期清理与同步）；媒体/语音录制仍缺 |
 | 消息搜索面板 | 聊天内搜索面板 + 过滤标签 | TG:`ui/DialogsActivity.java:8294` | 有独立搜索页，非面板 |
 | 消息线程回复计数徽章 | 消息旁显示回复数 | TG:`ui/ChatActivity.java:46005` | 有：气泡时间戳行显示直接回复数（0 条不显示），数据来自本地 Room 一次 GROUP BY 批量查询（`messages.replyToId` 列 + `(chatId, replyToId)` 索引，Room 49→50）。MD:`ui/component/ReplyCountBadge.kt`、`TextMessageBubble.kt`、`data/local/dao/MessageTimelineDao.kt` |
 | 通话结束评分 | 结束态弹 1–5 星评分（`RateCallLayout`） | TG:`ui/VoIPFragment.java:1049`、TG:`ui/Components/voip/RateCallLayout.java:32` | 已实现本地评分卡（`CallRatingPolicy` / `CallRatingCard` / 账号隔离 `CallRatingPreferences` + 通话历史星级回显）；不上传服务端 |
