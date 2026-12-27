@@ -11,10 +11,10 @@ internal object AiCostWaitPolicy {
         serverRetryAfterSeconds: Long? = null,
         localRemainingMs: Long? = null
     ): Long {
-        serverRetryAfterSeconds?.takeIf { it > 0L }?.let { return it.coerceAtMost(86_400L) }
+        AiCostErrorCodeCodec.clampRetryAfterSeconds(serverRetryAfterSeconds)?.let { return it }
         AiCostErrorCodeCodec.embeddedRetryAfterSeconds(errorCode)?.let { return it }
         localRemainingMs?.takeIf { it > 0L }?.let {
-            return ((it + 999L) / 1000L).coerceAtLeast(1L).coerceAtMost(86_400L)
+            return AiCostErrorCodeCodec.clampRetryAfterSeconds(((it + 999L) / 1000L).coerceAtLeast(1L)) ?: 0L
         }
         return when (AiCostErrorCodeCodec.baseErrorCode(errorCode)) {
             AiCostVisibilityPolicy.ERROR_QUOTA -> AiCostVisibilityPolicy.DEFAULT_QUOTA_WAIT_SECONDS

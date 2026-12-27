@@ -320,4 +320,32 @@ class ChatMessageMutationControllerTest {
         assertEquals("text:REACTION_FAILED", harness.current.groupEncryptionWarning)
         assertTrue(harness.current.messages.single().reactions.isEmpty())
     }
+
+    @Test
+    fun revokeAndEditAdmissionGuardsBlockWithoutSideEffects() = runTest(dispatcher) {
+        val revokeDisabled = Harness(state(), dispatcher)
+        revokeDisabled.controller(revokeEnabled = false).revokeMessage("m1")
+        assertEquals("text:FEATURE_DISABLED", revokeDisabled.current.groupEncryptionWarning)
+        assertTrue(revokeDisabled.attempted.isEmpty())
+
+        val revokeBlankToken = Harness(state(), dispatcher)
+        revokeBlankToken.controller(token = "").revokeMessage("m1")
+        assertEquals("text:SESSION_EXPIRED", revokeBlankToken.current.groupEncryptionWarning)
+        assertTrue(revokeBlankToken.attempted.isEmpty())
+
+        val editDisabled = Harness(state(), dispatcher)
+        editDisabled.controller(editEnabled = false).editTextMessage("m1", "updated")
+        assertEquals("text:FEATURE_DISABLED", editDisabled.current.groupEncryptionWarning)
+        assertTrue(editDisabled.attempted.isEmpty())
+
+        val editBlankToken = Harness(state(), dispatcher)
+        editBlankToken.controller(token = "").editTextMessage("m1", "updated")
+        assertEquals("text:SESSION_EXPIRED", editBlankToken.current.groupEncryptionWarning)
+        assertTrue(editBlankToken.attempted.isEmpty())
+
+        val reactionBlankToken = Harness(state(), dispatcher)
+        reactionBlankToken.controller(token = "").setMessageReaction("m1", "👍")
+        assertEquals("text:SESSION_EXPIRED", reactionBlankToken.current.groupEncryptionWarning)
+        assertTrue(reactionBlankToken.attempted.isEmpty())
+    }
 }

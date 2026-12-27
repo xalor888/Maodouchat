@@ -92,4 +92,71 @@ class FolderUnreadCountsTest {
         // 自定义文件夹按「未读条数」累加（与 ChatFolderPolicy.unreadInFolder 一致）：a=2 + b=0。
         assertEquals(2, counts.forFolder("f1"))
     }
+
+    @Test
+    fun singlePassMatchesPerFolderQueriesWithRules() {
+        repeat(200) { round ->
+            val random = Random(10_000 + round)
+            val chats = List(random.nextInt(0, 25)) { index ->
+                val type = when (random.nextInt(4)) {
+                    0 -> "SECRET"
+                    1 -> "CHANNEL"
+                    2 -> "GROUP"
+                    else -> "DIRECT"
+                }
+                Chat(
+                    id = "c$index",
+                    isGroup = type == "GROUP" || type == "CHANNEL",
+                    chatType = type,
+                    groupName = if (index % 2 == 0) "Project $index" else "Random $index",
+                    unreadCount = random.nextInt(0, 6),
+                    markedUnread = random.nextInt(5) == 0,
+                    notificationsMuted = random.nextInt(3) == 0,
+                    archived = random.nextInt(6) == 0,
+                )
+            }
+            val secretIds = chats.filter { random.nextInt(5) == 0 }.map { it.id }.toSet()
+            val lockedIds = chats.filter { random.nextInt(5) == 0 }.map { it.id }.toSet()
+            val folders = List(random.nextInt(1, 5)) { folderIndex ->
+                ChatFolder(
+                    id = "f$folderIndex",
+                    name = "Folder $folderIndex",
+                    chatIds = chats.filter { random.nextInt(4) == 0 }.map { it.id },
+                )
+            }
+            val rules = folders.associate { folder ->
+                folder.id to ChatFolderRule(
+                    includeDirect = random.nextBoolean(),
+                    includeGroups = random.nextBoolean(),
+                    includeChannels = random.nextBoolean(),
+                    unreadOnly = random.nextBoolean(),
+                    mutedFilter = FolderMutedFilter.entries[random.nextInt(FolderMutedFilter.entries.size)],
+                    keyword = if (random.nextBoolean()) "project" else "",
+                    excludedChatIds = chats.filter { random.nextInt(6) == 0 }.map { it.id }.toSet(),
+                )
+            }
+
+            val counts = ChatListVisibleChats.folderUnreadCounts(
+                chats = chats,
+                folders = folders,
+                secretChatIds = secretIds,
+                lockedChatIds = lockedIds,
+                folderRules = rules,
+            )
+            for (folder in folders) {
+                assertEquals(
+                    "规则文件夹 ${folder.id} 未读数不一致（round=$round）",
+                    ChatListVisibleChats.unreadInFolder(
+                        chats = chats,
+                        folders = folders,
+                        secretChatIds = secretIds,
+                        lockedChatIds = lockedIds,
+                        folderId = folder.id,
+                        folderRules = rules,
+                    ),
+                    counts.forFolder(folder.id),
+                )
+            }
+        }
+    }
 }

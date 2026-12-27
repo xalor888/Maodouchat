@@ -50,6 +50,18 @@ class ChatScheduleControllerTest {
     }
 
     @Test
+    fun rescheduleAfterFloorsDelayAtMinDelayAndUpdatesItem() {
+        val controller = controller(clock = 2000L)
+        val queued = controller.queue(command(sendAtMillis = 120_000L))
+        assertIs<ChatScheduleMutationOutcome.Applied>(queued)
+        val id = queued.scheduledMessages.single().id
+
+        val outcome = controller.rescheduleAfter(chatId = "chat-1", id = id, delayMs = 500L, text = "updated")
+        assertIs<ChatScheduleMutationOutcome.Applied>(outcome)
+        assertEquals(2000L + ScheduledMessagePolicy.MIN_DELAY_MS, outcome.effectiveAtMillis)
+    }
+
+    @Test
     fun cancelAndImmediateSendAndReminder() {
         val backend = FakeScheduleBackend()
         val controller = controller(backend = backend)
@@ -143,7 +155,16 @@ class ChatScheduleControllerTest {
             id: String,
             text: String?,
             sendAtMillis: Long?,
-        ) = getScheduled(ownerUserId, id)
+        ): ScheduledMessage? {
+            val index = items.indexOfFirst { it.id == id }
+            if (index < 0) return null
+            val updated = items[index].copy(
+                text = text ?: items[index].text,
+                sendAtMillis = sendAtMillis ?: items[index].sendAtMillis,
+            )
+            items[index] = updated
+            return updated
+        }
 
         override fun removeScheduled(ownerUserId: String, id: String) =
             items.removeIf { it.id == id }

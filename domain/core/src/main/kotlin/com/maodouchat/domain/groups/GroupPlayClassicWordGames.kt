@@ -10,14 +10,12 @@ internal object GroupPlayClassicWordGames {
         return "${GroupPlayPolicy.WORDHINT_PREFIX}${GroupPlayFieldEscape.esc(h)}|${GroupPlayFieldEscape.esc(a)}|${hostLabel} word hint"
     }
 
-    fun parseWordHint(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.WORDHINT_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.WORDHINT_PREFIX)
-        val h = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (h.isBlank()) return null
-        return h to a
-    }
+    fun parseWordHint(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.WORDHINT_PREFIX,
+            content,
+            requireDelimiter = false,
+        )
 
     fun formatAcrostic(seed: String, hostLabel: String): String {
         val s = seed.trim().take(20)

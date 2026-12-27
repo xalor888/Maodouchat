@@ -27,5 +27,22 @@ object GroupPlayFieldEscape {
         return unesc(content.removePrefix(prefix).substringBefore('|')).ifBlank { null }
     }
 
+    internal fun parseEscapedPair(
+        prefix: String,
+        content: String,
+        requireDelimiter: Boolean = true,
+        requireFirst: Boolean = true,
+        requireSecond: Boolean = false,
+    ): Pair<String, String>? {
+        if (!content.startsWith(prefix)) return null
+        val body = content.removePrefix(prefix)
+        if (requireDelimiter && !body.contains('|')) return null
+        val first = unesc(body.substringBefore('|'))
+        val second = unesc(body.substringAfter('|').substringBefore('|'))
+        if (requireFirst && first.isBlank()) return null
+        if (requireSecond && second.isBlank()) return null
+        return first to second
+    }
+
     private const val DEFAULT_MODE_MAX_LENGTH = 40
 }

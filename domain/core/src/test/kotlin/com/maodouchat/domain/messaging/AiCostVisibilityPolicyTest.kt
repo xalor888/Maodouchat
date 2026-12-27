@@ -61,4 +61,59 @@ class AiCostVisibilityPolicyTest {
         assertEquals(BillingHint.QUOTA_EXCEEDED, signal.hint)
         assertTrue(signal.warnRetryBills)
     }
+
+    @Test
+    fun `rate limit and quota text classification and retry clamping work`() {
+        val quota = AiCostVisibilityPolicy.classifyHttpFailure(500, "err", "insufficient fund", 999_999L)
+        assertTrue(quota.isQuota)
+        assertTrue(quota.isRateLimited)
+        assertEquals(86_400L, quota.retryAfterSeconds)
+
+        val rateZh = AiCostVisibilityPolicy.classifyHttpFailure(400, null, "请求过于频繁", 0L)
+        assertTrue(rateZh.isRateLimited)
+        assertFalse(rateZh.isQuota)
+        assertNull(rateZh.retryAfterSeconds)
+    }
+
+    @Test
+    fun `error code codec handles quota suffixes clamping and non-limit bases`() {
+        assertEquals("QUOTA_EXCEEDED:120", AiCostVisibilityPolicy.encodeErrorCode("quota_exceeded", 120L))
+        assertEquals("TIMEOUT", AiCostVisibilityPolicy.encodeErrorCode("timeout", 30L))
+        assertEquals(86_400L, AiCostVisibilityPolicy.embeddedRetryAfterSeconds("RATE_LIMITED:999999"))
+        assertNull(AiCostVisibilityPolicy.embeddedRetryAfterSeconds("RATE_LIMITED:abc"))
+        assertNull(AiCostVisibilityPolicy.embeddedRetryAfterSeconds("RATE_LIMITED:0"))
+    }
+
+    @Test
+    fun `waitSecondsFor prioritizes server header then embedded then local remaining then default`() {
+        assertEquals(
+            15L,
+            AiCostVisibilityPolicy.waitSecondsFor("RATE_LIMITED:45", serverRetryAfterSeconds = 15L, localRemainingMs = 9_001L),
+        )
+        assertEquals(
+            45L,
+            AiCostVisibilityPolicy.waitSecondsFor("RATE_LIMITED:45", serverRetryAfterSeconds = 0L, localRemainingMs = 9_001L),
+        )
+        assertEquals(
+            10L,
+            AiCostVisibilityPolicy.waitSecondsFor("RATE_LIMITED", localRemainingMs = 9_001L),
+        )
+        assertEquals(0L, AiCostVisibilityPolicy.waitSecondsFor("OTHER"))
+    }
+
+    @Test
+    fun `billing hints and retry warning flags cover remaining categories`() {
+        assertEquals(BillingHint.RATE_LIMITED_WAIT, AiCostVisibilityPolicy.billingHintFor("TOO_MANY_REQUESTS"))
+        assertEquals(BillingHint.QUOTA_EXCEEDED, AiCostVisibilityPolicy.billingHintFor("BUDGET_HIT"))
+        assertEquals(BillingHint.OUTCOME_UNKNOWN_MAY_BILL, AiCostVisibilityPolicy.billingHintFor("TIMEOUT"))
+        assertEquals(BillingHint.SAFE_AUTO_RETRY, AiCostVisibilityPolicy.billingHintFor("NETWORK", hasScheduledAutoRetry = true))
+        assertEquals(BillingHint.RETRY_MAY_BILL_AGAIN, AiCostVisibilityPolicy.billingHintFor("NETWORK", isFailed = true))
+        assertEquals(BillingHint.NONE, AiCostVisibilityPolicy.billingHintFor(null))
+
+        assertFalse(AiCostVisibilityPolicy.shouldWarnRetryBills(null))
+        assertFalse(AiCostVisibilityPolicy.shouldWarnRetryBills("CONNECTION_NOT_ESTABLISHED"))
+        assertTrue(AiCostVisibilityPolicy.shouldWarnRetryBills("RATE_LIMIT_BURST"))
+        assertTrue(AiCostVisibilityPolicy.shouldWarnRetryBills("BUDGET_EXHAUSTED"))
+        assertTrue(AiCostVisibilityPolicy.shouldWarnRetryBills("SERVER"))
+    }
 }

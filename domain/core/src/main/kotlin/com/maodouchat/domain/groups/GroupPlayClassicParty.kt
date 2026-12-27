@@ -120,15 +120,13 @@ internal object GroupPlayClassicParty {
         return "${GroupPlayPolicy.TRUTH_OR_DARE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${GroupPlayFieldEscape.esc(p)}|${hostLabel} truth-or-dare"
     }
 
-    fun parseTruthOrDare(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.TRUTH_OR_DARE_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.TRUTH_OR_DARE_PREFIX)
-        if (!body.contains('|')) return null
-        val mode = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val prompt = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (prompt.isBlank()) return null
-        return mode to prompt
-    }
+    fun parseTruthOrDare(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.TRUTH_OR_DARE_PREFIX,
+            content,
+            requireFirst = false,
+            requireSecond = true,
+        )
 
     fun formatNeverHaveIEver(prompt: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.NEVER_HAVE_PREFIX, prompt, hostLabel, "never-have-I-ever — react if you have!", maxLength = 100)
@@ -246,14 +244,13 @@ internal object GroupPlayClassicParty {
         return "${GroupPlayPolicy.WOULD_YOU_PREFIX2}${GroupPlayFieldEscape.esc(a.trim().take(30))}|${GroupPlayFieldEscape.esc(b.trim().take(30))}|${hostLabel} would you rather"
     }
 
-    fun parseWould2(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.WOULD_YOU_PREFIX2)) return null
-        val body = content.removePrefix(GroupPlayPolicy.WOULD_YOU_PREFIX2)
-        val a = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val b = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (a.isBlank() || b.isBlank()) return null
-        return a to b
-    }
+    fun parseWould2(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.WOULD_YOU_PREFIX2,
+            content,
+            requireDelimiter = false,
+            requireSecond = true,
+        )
 
     fun formatEmojiOnly(prompt: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.EMOJI_ONLY_PREFIX, prompt, hostLabel, "emoji-only challenge", maxLength = 50)

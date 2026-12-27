@@ -29,9 +29,7 @@ internal object AiRateLimitSignal {
             blob.contains("TOO MANY") ||
             message.contains("过于频繁") ||
             message.contains("too many", ignoreCase = true)
-        val retry = serverRetryAfterSeconds
-            ?.takeIf { it > 0L }
-            ?.coerceAtMost(86_400L)
+        val retry = AiCostErrorCodeCodec.clampRetryAfterSeconds(serverRetryAfterSeconds)
         return when {
             isQuota -> RateLimitSignal(isRateLimited = true, isQuota = true, retryAfterSeconds = retry)
             isRate -> RateLimitSignal(isRateLimited = true, isQuota = false, retryAfterSeconds = retry)

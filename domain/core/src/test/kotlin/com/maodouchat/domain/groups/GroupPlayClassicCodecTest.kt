@@ -193,4 +193,80 @@ class GroupPlayClassicCodecTest {
             assertNull(parse("WRONG:value|Alice demo"))
         }
     }
+
+    @Test
+    fun `escaped pair codecs preserve delimiter rules blank rules and escaping`() {
+        assertEquals(
+            "q|1" to "a^2",
+            GroupPlayClassicQuiz.parseRiddle(GroupPlayClassicQuiz.formatRiddle("  q|1  ", "  a^2  ", "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseRiddle("${GroupPlayPolicy.RIDDLE_PREFIX}onlyQuestion"))
+        assertNull(GroupPlayClassicQuiz.parseRiddle("${GroupPlayPolicy.RIDDLE_PREFIX}   |answer"))
+        assertEquals("q" to "", GroupPlayClassicQuiz.parseRiddle("${GroupPlayPolicy.RIDDLE_PREFIX}q|"))
+
+        assertEquals(
+            "q|x" to "a^y",
+            GroupPlayClassicQuiz.parseTrivia(GroupPlayClassicQuiz.formatTrivia("q|x", "a^y", "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseTrivia("${GroupPlayPolicy.TRIVIA_PREFIX}noDelimiter"))
+
+        assertEquals(
+            "😀|?" to "smile",
+            GroupPlayClassicQuiz.parseEmojiQuiz(GroupPlayClassicQuiz.formatEmojiQuiz("😀|?", "smile", "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseEmojiQuiz("${GroupPlayPolicy.EMOJI_QUIZ_PREFIX}noDelimiter"))
+
+        assertEquals(
+            "🌍" to "earth",
+            GroupPlayClassicQuiz.parseEmojiTranslate(GroupPlayClassicQuiz.formatEmojiTranslate("🌍", "earth", "Alice")),
+        )
+        assertEquals(
+            "a" to "a",
+            GroupPlayClassicQuiz.parseEmojiTranslate("${GroupPlayPolicy.EMOJI_TR_PREFIX}a"),
+        )
+        assertEquals(
+            "x,y" to "y",
+            GroupPlayClassicQuiz.parseOddOneOut(GroupPlayClassicQuiz.formatOddOneOut("x,y", "y", "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseOddOneOut("${GroupPlayPolicy.ODDONE_PREFIX}|y"))
+        assertEquals(
+            "AB" to "fruit",
+            GroupPlayClassicQuiz.parseScatter(GroupPlayClassicQuiz.formatScatter("ab", "fruit", "Alice")),
+        )
+        assertNull(GroupPlayClassicQuiz.parseScatter("${GroupPlayPolicy.SCATTER_PREFIX}A|   "))
+
+        assertEquals(
+            "hint|1" to "ans^2",
+            GroupPlayClassicWordGames.parseWordHint(GroupPlayClassicWordGames.formatWordHint("hint|1", "ans^2", "Alice")),
+        )
+        assertNull(GroupPlayClassicWordGames.parseWordHint("${GroupPlayPolicy.WORDHINT_PREFIX}   |ans"))
+
+        assertEquals(
+            "dare" to "sing|loud",
+            GroupPlayClassicParty.parseTruthOrDare(GroupPlayClassicParty.formatTruthOrDare("DARE", "sing|loud", "Alice")),
+        )
+        assertEquals(
+            "truth" to "secret",
+            GroupPlayClassicParty.parseTruthOrDare(GroupPlayClassicParty.formatTruthOrDare("other", "secret", "Alice")),
+        )
+        assertNull(GroupPlayClassicParty.parseTruthOrDare("${GroupPlayPolicy.TRUTH_OR_DARE_PREFIX}truth"))
+        assertNull(GroupPlayClassicParty.parseTruthOrDare("${GroupPlayPolicy.TRUTH_OR_DARE_PREFIX}truth|   "))
+        assertEquals("" to "prompt", GroupPlayClassicParty.parseTruthOrDare("${GroupPlayPolicy.TRUTH_OR_DARE_PREFIX}|prompt"))
+
+        assertEquals(
+            "cat|1" to "dog^2",
+            GroupPlayClassicParty.parseWould2(GroupPlayClassicParty.formatWould2("cat|1", "dog^2", "Alice")),
+        )
+        assertNull(GroupPlayClassicParty.parseWould2("${GroupPlayPolicy.WOULD_YOU_PREFIX2}cat|"))
+        assertNull(GroupPlayClassicParty.parseWould2("${GroupPlayPolicy.WOULD_YOU_PREFIX2}|dog"))
+    }
+
+    @Test
+    fun `delegates route directly to each classic game family`() {
+        assertEquals("3", GroupPlayClassicDelegates.parseCountdownRace(GroupPlayClassicDelegates.formatCountdownRace(3, "Alice")))
+        assertEquals("tea", GroupPlayClassicDelegates.parseHotOrNot(GroupPlayClassicDelegates.formatHotOrNot("tea", "Alice")))
+        assertEquals("q" to "a", GroupPlayClassicDelegates.parseRiddle(GroupPlayClassicDelegates.formatRiddle("q", "a", "Alice")))
+        assertEquals("topic", GroupPlayClassicDelegates.parseRapidFire(GroupPlayClassicDelegates.formatRapidFire("topic", "Alice")))
+        assertEquals("hint", GroupPlayClassicDelegates.parsePasswordGame(GroupPlayClassicDelegates.formatPasswordGame("hint", "Alice")))
+    }
 }

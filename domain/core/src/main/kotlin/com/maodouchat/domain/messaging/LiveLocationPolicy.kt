@@ -27,10 +27,8 @@ object LiveLocationPolicy {
         return isLive(message.parsedLocation(), now)
     }
 
-    fun remainingMs(payload: LocationPayload, now: Long = System.currentTimeMillis()): Long {
-        val until = payload.liveUntil ?: return 0L
-        return (until - now).coerceAtLeast(0L)
-    }
+    fun remainingMs(payload: LocationPayload, now: Long = System.currentTimeMillis()): Long =
+        remainingFromUntil(payload.liveUntil, now)
 
     fun formatRemaining(ms: Long): String {
         val totalSec = (ms / 1000L).coerceAtLeast(0L)

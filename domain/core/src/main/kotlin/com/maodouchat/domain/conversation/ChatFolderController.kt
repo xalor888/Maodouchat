@@ -31,10 +31,17 @@ class ChatFolderController(
     private val sessionMayContinue: (String) -> Boolean,
     private val fetchRemoteFolders: suspend () -> Result<ChatFoldersSyncResponse>,
     private val pushRemoteFolders: suspend (List<ChatFolderDto>) -> Result<ChatFoldersSyncResponse>,
+    private val getFolderRules: () -> Map<String, ChatFolderRule> = { emptyMap() },
+    private val updateFolderRules: (Map<String, ChatFolderRule>) -> Unit = {},
+    private val getLocalFolderRules: () -> Map<String, ChatFolderRule> = { emptyMap() },
+    private val setLocalFolderRules: (Map<String, ChatFolderRule>) -> Unit = {},
+    private val getCurrentUserId: () -> String = ownerUserId,
 ) {
     fun loadFolders() {
         val folders = getLocalFolders()
         updateFolders(folders)
+        val rules = ChatFolderRulePolicy.pruneToExistingFolders(getLocalFolderRules(), folders)
+        updateFolderRules(rules)
         syncFoldersFromCloud()
     }
 
@@ -65,6 +72,11 @@ class ChatFolderController(
             }.sortedBy { it.sortOrder }
             setLocalFolders(mapped)
             updateFolders(mapped)
+            val prunedRules = ChatFolderRulePolicy.pruneToExistingFolders(getFolderRules(), mapped)
+            if (prunedRules != getFolderRules()) {
+                setLocalFolderRules(prunedRules)
+                updateFolderRules(prunedRules)
+            }
             val selectedId = getSelectedFolderId()
             val selectedStillExists = selectedId == null ||
                 ChatFolderPolicy.isSystemFilter(selectedId) ||
@@ -147,7 +159,9 @@ class ChatFolderController(
     }
 
     fun deleteFolder(folderId: String) {
-        persistFolders(ChatFolderPolicy.deleteFolder(getFolders(), folderId))
+        val next = ChatFolderPolicy.deleteFolder(getFolders(), folderId)
+        persistFolders(next)
+        persistFolderRules(ChatFolderRulePolicy.pruneToExistingFolders(getFolderRules(), next))
     }
 
     /** 文件夹上下移（交换 sortOrder，本地+云端同步）。 */
@@ -177,5 +191,69 @@ class ChatFolderController(
                 targetFolderId = folderId
             )
         )
+    }
+
+    fun saveFolderRule(folderId: String, rule: ChatFolderRule): Boolean {
+        if (getFolders().none { it.id == folderId }) return false
+        persistFolderRules(ChatFolderRulePolicy.withRule(getFolderRules(), folderId, rule))
+        return true
+    }
+
+    fun toggleChatInFolder(chatId: String, folderId: String) {
+        if (chatId.isBlank()) return
+        val targetChat = resolveChat(chatId) ?: return
+        val result = ChatFolderRulePolicy.toggleChatMembership(
+            folders = getFolders(),
+            rules = getFolderRules(),
+            folderId = folderId,
+            chat = targetChat,
+            secretChatIds = getSecretChatIds(),
+            currentUserId = getCurrentUserId(),
+        )
+        if (result.folders != getFolders()) {
+            persistFolders(result.folders)
+        }
+        if (result.rules != getFolderRules()) {
+            persistFolderRules(result.rules)
+        }
+    }
+
+    fun removeChatFromAllFolders(chatId: String) {
+        if (chatId.isBlank()) return
+        val targetChat = resolveChat(chatId) ?: return
+        val result = ChatFolderRulePolicy.removeChatFromAllFolders(
+            folders = getFolders(),
+            rules = getFolderRules(),
+            chat = targetChat,
+            secretChatIds = getSecretChatIds(),
+            currentUserId = getCurrentUserId(),
+        )
+        if (result.folders != getFolders()) {
+            persistFolders(result.folders)
+        }
+        if (result.rules != getFolderRules()) {
+            persistFolderRules(result.rules)
+        }
+    }
+
+    private fun resolveChat(chatId: String): Chat? {
+        val existing = getChats().firstOrNull { it.id == chatId }
+        if (existing != null) {
+            return existing.takeUnless { it.isSecret || chatId in getSecretChatIds() }
+        }
+        if (chatId in getSecretChatIds()) return null
+        return Chat(id = chatId)
+    }
+
+    private fun persistFolderRules(rules: Map<String, ChatFolderRule>) {
+        val pruned = ChatFolderRulePolicy.pruneToExistingFolders(rules, getFolders())
+            .entries
+            .mapNotNull { (folderId, rule) ->
+                val normalized = ChatFolderRulePolicy.normalizeRule(rule)
+                if (normalized.isEmpty) null else folderId to normalized
+            }
+            .toMap()
+        setLocalFolderRules(pruned)
+        updateFolderRules(pruned)
     }
 }

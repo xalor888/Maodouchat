@@ -34,152 +34,61 @@ class ChatModerationController(
         val contactId = currentState().contact.id
         val owner = ownerUserId()
         if (contactId.isBlank() || contactId == owner) return
-        if (!enabled()) {
-            warn(ChatModerationMessage.FEATURE_DISABLED_BY_ADMIN)
-            return
-        }
-        if (token().isBlank() || owner.isBlank()) {
-            warn(ChatModerationMessage.SESSION_EXPIRED)
-            return
-        }
+        if (!requireModerationEnabled()) return
+        if (!requireActiveSession(owner)) return
         if (currentState().isBlockingContact) return
-        scope.launch {
-            updateState { it.copy(isBlockingContact = true, groupEncryptionWarning = null) }
-            try {
-                if (!sessionActive(owner)) {
-                    updateState {
-                        it.copy(
-                            isBlockingContact = false,
-                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCK_FAILED),
-                        )
-                    }
-                    return@launch
-                }
-                moderationGateway.blockUser(token(), contactId).fold(
-                    onSuccess = {
-                        if (sessionActive(owner)) {
-                            updateState {
-                                it.copy(
-                                    isContactBlocked = true,
-                                    isBlockingContact = false,
-                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCKED_USER_STATUS, it.contact.displayName),
-                                )
-                            }
-                        } else {
-                            updateState {
-                                it.copy(
-                                    isBlockingContact = false,
-                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCK_FAILED),
-                                )
-                            }
-                        }
-                    },
-                    onFailure = { error ->
-                        if (error is CancellationException) throw error
-                        updateState {
-                            it.copy(
-                                isBlockingContact = false,
-                                groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_BLOCK_FAILED),
-                            )
-                        }
-                    },
+        runGuardedFlagAction(
+            owner = owner,
+            isFlagActive = { it.isBlockingContact },
+            setFlag = { state, active, warning ->
+                state.copy(isBlockingContact = active, groupEncryptionWarning = warning)
+            },
+            setFlagBeforeLaunch = false,
+            clearWarningOnStart = true,
+            failureMessage = ChatModerationMessage.CHAT_BLOCK_FAILED,
+            onSuccessState = { state ->
+                state.copy(
+                    isContactBlocked = true,
+                    isBlockingContact = false,
+                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_BLOCKED_USER_STATUS, state.contact.displayName),
                 )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                updateState {
-                    it.copy(
-                        isBlockingContact = false,
-                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_BLOCK_FAILED),
-                    )
-                }
-            } finally {
-                if (currentState().isBlockingContact) {
-                    updateState { it.copy(isBlockingContact = false) }
-                }
-            }
-        }
+            },
+            action = { moderationGateway.blockUser(token(), contactId) },
+        )
     }
 
     fun unblockContact() {
         val contactId = currentState().contact.id
         val owner = ownerUserId()
         if (contactId.isBlank()) return
-        if (token().isBlank() || owner.isBlank()) {
-            warn(ChatModerationMessage.SESSION_EXPIRED)
-            return
-        }
+        if (!requireActiveSession(owner)) return
         if (currentState().isBlockingContact) return
-        scope.launch {
-            updateState { it.copy(isBlockingContact = true, groupEncryptionWarning = null) }
-            try {
-                if (!sessionActive(owner)) {
-                    updateState {
-                        it.copy(
-                            isBlockingContact = false,
-                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
-                        )
-                    }
-                    return@launch
-                }
-                moderationGateway.unblockUser(token(), contactId).fold(
-                    onSuccess = {
-                        if (sessionActive(owner)) {
-                            updateState {
-                                it.copy(
-                                    isContactBlocked = false,
-                                    isBlockingContact = false,
-                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCKED_USER_STATUS, it.contact.displayName),
-                                )
-                            }
-                        } else {
-                            updateState {
-                                it.copy(
-                                    isBlockingContact = false,
-                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
-                                )
-                            }
-                        }
-                    },
-                    onFailure = { error ->
-                        if (error is CancellationException) throw error
-                        updateState {
-                            it.copy(
-                                isBlockingContact = false,
-                                groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
-                            )
-                        }
-                    },
+        runGuardedFlagAction(
+            owner = owner,
+            isFlagActive = { it.isBlockingContact },
+            setFlag = { state, active, warning ->
+                state.copy(isBlockingContact = active, groupEncryptionWarning = warning)
+            },
+            setFlagBeforeLaunch = false,
+            clearWarningOnStart = true,
+            failureMessage = ChatModerationMessage.CHAT_UNBLOCK_FAILED,
+            onSuccessState = { state ->
+                state.copy(
+                    isContactBlocked = false,
+                    isBlockingContact = false,
+                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_UNBLOCKED_USER_STATUS, state.contact.displayName),
                 )
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                updateState {
-                    it.copy(
-                        isBlockingContact = false,
-                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_UNBLOCK_FAILED),
-                    )
-                }
-            } finally {
-                if (currentState().isBlockingContact) {
-                    updateState { it.copy(isBlockingContact = false) }
-                }
-            }
-        }
+            },
+            action = { moderationGateway.unblockUser(token(), contactId) },
+        )
     }
 
     fun reportContact(reason: String, description: String? = null) {
         val contactId = currentState().contact.id
         val owner = ownerUserId()
         if (contactId.isBlank() || contactId == owner) return
-        if (!enabled()) {
-            warn(ChatModerationMessage.FEATURE_DISABLED_BY_ADMIN)
-            return
-        }
-        if (token().isBlank() || owner.isBlank()) {
-            warn(ChatModerationMessage.SESSION_EXPIRED)
-            return
-        }
+        if (!requireModerationEnabled()) return
+        if (!requireActiveSession(owner)) return
         scope.launch {
             if (!sessionActive(owner)) return@launch
             moderationGateway.createReport(
@@ -194,35 +103,36 @@ class ChatModerationController(
                 onSuccess = {
                     if (sessionActive(owner)) warn(ChatModerationMessage.CHAT_REPORT_SUBMITTED)
                 },
-                onFailure = { error -> warn(error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED)) },
+                onFailure = { error ->
+                    if (error is CancellationException) throw error
+                    if (sessionActive(owner)) warn(error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED))
+                },
             )
         }
     }
 
     fun reportMessage(messageId: String, reason: String, description: String? = null) {
-        if (!enabled()) {
-            warn(ChatModerationMessage.FEATURE_DISABLED_BY_ADMIN)
-            return
-        }
+        if (!requireModerationEnabled()) return
         val owner = ownerUserId()
         if (messageId.isBlank()) return
-        if (token().isBlank() || owner.isBlank()) {
-            warn(ChatModerationMessage.SESSION_EXPIRED)
-            return
-        }
+        if (!requireActiveSession(owner)) return
         if (currentState().isReporting) return
-        updateState { it.copy(isReporting = true) }
-        scope.launch {
-            try {
-                if (!sessionActive(owner)) {
-                    updateState {
-                        it.copy(
-                            isReporting = false,
-                            groupEncryptionWarning = string(ChatModerationMessage.CHAT_REPORT_FAILED),
-                        )
-                    }
-                    return@launch
-                }
+        runGuardedFlagAction(
+            owner = owner,
+            isFlagActive = { it.isReporting },
+            setFlag = { state, active, warning ->
+                state.copy(isReporting = active, groupEncryptionWarning = warning)
+            },
+            setFlagBeforeLaunch = true,
+            clearWarningOnStart = false,
+            failureMessage = ChatModerationMessage.CHAT_REPORT_FAILED,
+            onSuccessState = { state ->
+                state.copy(
+                    isReporting = false,
+                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_REPORT_SUBMITTED),
+                )
+            },
+            action = {
                 moderationGateway.createReport(
                     token = token(),
                     targetType = "MESSAGE",
@@ -231,48 +141,73 @@ class ChatModerationController(
                     messageId = messageId,
                     reason = reason,
                     description = description,
-                ).fold(
+                )
+            },
+        )
+    }
+
+    private fun runGuardedFlagAction(
+        owner: String,
+        isFlagActive: (ChatDetailUiState) -> Boolean,
+        setFlag: (ChatDetailUiState, Boolean, String?) -> ChatDetailUiState,
+        setFlagBeforeLaunch: Boolean,
+        clearWarningOnStart: Boolean,
+        failureMessage: ChatModerationMessage,
+        onSuccessState: (ChatDetailUiState) -> ChatDetailUiState,
+        action: suspend () -> Result<Unit>,
+    ) {
+        if (setFlagBeforeLaunch) {
+            updateState { state ->
+                setFlag(state, true, if (clearWarningOnStart) null else state.groupEncryptionWarning)
+            }
+        }
+        scope.launch {
+            if (!setFlagBeforeLaunch) {
+                updateState { state ->
+                    setFlag(state, true, if (clearWarningOnStart) null else state.groupEncryptionWarning)
+                }
+            }
+            try {
+                if (!sessionActive(owner)) {
+                    updateState { setFlag(it, false, string(failureMessage)) }
+                    return@launch
+                }
+                action().fold(
                     onSuccess = {
                         if (sessionActive(owner)) {
-                            updateState { it.copy(isReporting = false) }
-                            warn(ChatModerationMessage.CHAT_REPORT_SUBMITTED)
+                            updateState(onSuccessState)
                         } else {
-                            updateState {
-                                it.copy(
-                                    isReporting = false,
-                                    groupEncryptionWarning = string(ChatModerationMessage.CHAT_REPORT_FAILED),
-                                )
-                            }
+                            updateState { setFlag(it, false, string(failureMessage)) }
                         }
                     },
                     onFailure = { error ->
                         if (error is CancellationException) throw error
-                        updateState {
-                            it.copy(
-                                groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED),
-                                isReporting = false,
-                            )
-                        }
+                        updateState { setFlag(it, false, error.message ?: string(failureMessage)) }
                     },
                 )
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                updateState {
-                    it.copy(
-                        groupEncryptionWarning = error.message ?: string(ChatModerationMessage.CHAT_REPORT_FAILED),
-                        isReporting = false,
-                    )
-                }
+                updateState { setFlag(it, false, error.message ?: string(failureMessage)) }
             } finally {
-                if (currentState().isReporting) {
-                    updateState { it.copy(isReporting = false) }
+                if (isFlagActive(currentState())) {
+                    updateState { state -> setFlag(state, false, state.groupEncryptionWarning) }
                 }
             }
         }
     }
 
-    private fun enabled(): Boolean = moderationEnabled()
+    private fun requireModerationEnabled(): Boolean {
+        if (moderationEnabled()) return true
+        warn(ChatModerationMessage.FEATURE_DISABLED_BY_ADMIN)
+        return false
+    }
+
+    private fun requireActiveSession(owner: String): Boolean {
+        if (token().isNotBlank() && owner.isNotBlank()) return true
+        warn(ChatModerationMessage.SESSION_EXPIRED)
+        return false
+    }
 
     private fun warn(message: ChatModerationMessage, vararg args: Any) = warn(string(message, *args))
 

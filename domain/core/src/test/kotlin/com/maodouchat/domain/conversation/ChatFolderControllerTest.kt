@@ -22,11 +22,13 @@ class ChatFolderControllerTest {
     /** 替代 app 侧 ChatListUiState 与偏好设置/会话/网络的最小状态。 */
     private class State {
         var folders: List<ChatFolder> = emptyList()
+        var folderRules: Map<String, ChatFolderRule> = emptyMap()
         var selectedFolderId: String? = null
         var secretChatIds: Set<String> = emptySet()
         var chats: List<Chat> = emptyList()
         var unreadPriorityEnabled: Boolean = true
         var localFolders: List<ChatFolder> = emptyList()
+        var localFolderRules: Map<String, ChatFolderRule> = emptyMap()
         var localUnreadPriority: Boolean = false
         var ownerId: String = "owner-1"
         var hasSession: Boolean = true
@@ -62,6 +64,10 @@ class ChatFolderControllerTest {
             state.pushed = folders
             Result.success(ChatFoldersSyncResponse())
         },
+        getFolderRules = { state.folderRules },
+        updateFolderRules = { state.folderRules = it },
+        getLocalFolderRules = { state.localFolderRules },
+        setLocalFolderRules = { state.localFolderRules = it },
     )
 
     private fun folder(id: String, name: String = id, order: Int = 0, chats: List<String> = emptyList()) =
@@ -291,5 +297,59 @@ class ChatFolderControllerTest {
         c.setUnreadPriorityEnabled(true)
         assertTrue(state.unreadPriorityEnabled)
         assertTrue(state.localUnreadPriority)
+    }
+
+    @Test
+    fun `loadFolders and remote sync prune orphaned folder rules`() = runTest(dispatcher) {
+        val state = State().apply {
+            localFolders = listOf(folder("f1"), folder("f2"))
+            localFolderRules = mapOf(
+                "f1" to ChatFolderRule(includeGroups = true),
+                "f2" to ChatFolderRule(includeDirect = true),
+                "gone" to ChatFolderRule(unreadOnly = true),
+            )
+            remoteResult = remote(ChatFolderDto(id = "f1", name = "F1", sortOrder = 0))
+        }
+        val controller = buildController(state)
+        controller.loadFolders()
+        assertEquals(setOf("f1", "f2"), state.folderRules.keys)
+
+        advanceUntilIdle()
+        assertEquals(setOf("f1"), state.folderRules.keys)
+        assertEquals(setOf("f1"), state.localFolderRules.keys)
+    }
+
+    @Test
+    fun `saveFolderRule deleteFolder toggleChatInFolder and removeChatFromAllFolders stay in sync`() = runTest(dispatcher) {
+        val state = State().apply {
+            folders = listOf(folder("f1", "Work"), folder("f2", "Groups"), folder("f3", "Temp"))
+            chats = listOf(
+                Chat(id = "g1", isGroup = true, chatType = "GROUP", groupName = "Core"),
+                Chat(id = "s1", chatType = "SECRET"),
+            )
+        }
+        val controller = buildController(state)
+        assertFalse(controller.saveFolderRule("missing", ChatFolderRule(includeGroups = true)))
+        assertTrue(controller.saveFolderRule("f2", ChatFolderRule(includeGroups = true)))
+        assertTrue(controller.saveFolderRule("f3", ChatFolderRule(unreadOnly = true)))
+
+        controller.toggleChatInFolder("g1", "f1")
+        assertEquals(listOf("g1"), state.folders.first { it.id == "f1" }.chatIds)
+        controller.toggleChatInFolder("g1", "f2")
+        assertEquals(setOf("g1"), state.folderRules["f2"]?.excludedChatIds)
+
+        controller.toggleChatInFolder("s1", "f1")
+        assertEquals(listOf("g1"), state.folders.first { it.id == "f1" }.chatIds)
+
+        controller.toggleChatInFolder("g1", "f2")
+        assertTrue(state.folderRules["f2"]?.excludedChatIds.isNullOrEmpty())
+
+        controller.removeChatFromAllFolders("g1")
+        assertTrue(state.folders.first { it.id == "f1" }.chatIds.isEmpty())
+        assertEquals(setOf("g1"), state.folderRules["f2"]?.excludedChatIds)
+
+        controller.deleteFolder("f3")
+        assertFalse("f3" in state.folderRules)
+        advanceUntilIdle()
     }
 }

@@ -39,6 +39,8 @@ object ChatListVisibleChats {
         folders: List<ChatFolder>,
         secretChatIds: Set<String>,
         lockedChatIds: Set<String>,
+        folderRules: Map<String, ChatFolderRule> = emptyMap(),
+        currentUserId: String = "",
     ): FolderUnreadCounts {
         var unreadChats = 0
         var groups = 0
@@ -46,6 +48,11 @@ object ChatListVisibleChats {
         var secret = 0
         var locked = 0
         val unreadByChatId = HashMap<String, Int>(chats.size * 2)
+        val ruleFolders = if (folderRules.isEmpty()) emptyList() else folders.filter {
+            folderRules[it.id]?.isEmpty == false
+        }
+        val ruleManualIds = ruleFolders.associate { it.id to it.chatIds.toSet() }
+        val ruleUnreadByFolderId = HashMap<String, Int>(ruleFolders.size * 2)
         for (chat in chats) {
             if (!chat.isSecret) unreadByChatId[chat.id] = chat.unreadCount
             val hasUnread = ChatFolderPolicy.isUnreadChat(chat.unreadCount, chat.markedUnread)
@@ -54,9 +61,31 @@ object ChatListVisibleChats {
             if (!chat.archived && !chat.isGroup && !chat.isSecret && hasUnread) direct++
             if (!chat.archived && (chat.isSecret || chat.id in secretChatIds) && hasUnread) secret++
             if (!chat.archived && chat.id in lockedChatIds && !chat.isSecret && hasUnread) locked++
+            if (ruleFolders.isNotEmpty() && !chat.archived && !chat.isSecret && chat.id !in secretChatIds && chat.unreadCount > 0) {
+                for (folder in ruleFolders) {
+                    val rule = folderRules[folder.id]
+                    if (ChatFolderRulePolicy.includesChat(
+                            folder = folder,
+                            rule = rule,
+                            chat = chat,
+                            secretChatIds = secretChatIds,
+                            currentUserId = currentUserId,
+                            manualChatIds = ruleManualIds[folder.id],
+                        )
+                    ) {
+                        ruleUnreadByFolderId[folder.id] = (ruleUnreadByFolderId[folder.id] ?: 0) + chat.unreadCount
+                    }
+                }
+            }
         }
         val custom = folders.associate { folder ->
-            folder.id to ChatFolderPolicy.unreadInFolder(folder, unreadByChatId)
+            val rule = folderRules[folder.id]
+            val count = if (rule == null || rule.isEmpty) {
+                ChatFolderPolicy.unreadInFolder(folder, unreadByChatId)
+            } else {
+                ruleUnreadByFolderId[folder.id] ?: 0
+            }
+            folder.id to count
         }
         return FolderUnreadCounts(
             unread = unreadChats,
@@ -80,6 +109,7 @@ object ChatListVisibleChats {
         drafts: Map<String, ChatDraft>,
         unreadPriorityEnabled: Boolean,
         currentUserId: String = "",
+        folderRules: Map<String, ChatFolderRule> = emptyMap(),
     ): List<Chat> {
         val visible = chats.filter { it.archived == showArchived }
         val folderFiltered = when {
@@ -102,8 +132,22 @@ object ChatListVisibleChats {
                 val folder = folders.firstOrNull { it.id == selectedFolderId }
                 if (folder == null) visible.filter { !it.isSecret }
                 else {
+                    val rule = folderRules[folder.id]
                     val ids = folder.chatIds.toSet()
-                    visible.filter { it.id in ids && !it.isSecret }
+                    if (rule == null || rule.isEmpty) {
+                        visible.filter { it.id in ids && !it.isSecret }
+                    } else {
+                        visible.filter { chat ->
+                            ChatFolderRulePolicy.includesChat(
+                                folder = folder,
+                                rule = rule,
+                                chat = chat,
+                                secretChatIds = secretChatIds,
+                                currentUserId = currentUserId,
+                                manualChatIds = ids,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -179,7 +223,9 @@ object ChatListVisibleChats {
         folders: List<ChatFolder>,
         secretChatIds: Set<String>,
         lockedChatIds: Set<String>,
-        folderId: String
+        folderId: String,
+        folderRules: Map<String, ChatFolderRule> = emptyMap(),
+        currentUserId: String = "",
     ): Int {
         if (folderId == ChatFolderPolicy.SYSTEM_GROUPS_ID) {
             return UnreadPriorityPolicy.countUnreadChats(
@@ -211,7 +257,27 @@ object ChatListVisibleChats {
             )
         }
         val folder = folders.firstOrNull { it.id == folderId } ?: return 0
-        val unreadMap = chats.filter { !it.isSecret }.associate { it.id to it.unreadCount }
-        return ChatFolderPolicy.unreadInFolder(folder, unreadMap)
+        val rule = folderRules[folder.id]
+        if (rule == null || rule.isEmpty) {
+            val unreadMap = chats.filter { !it.isSecret }.associate { it.id to it.unreadCount }
+            return ChatFolderPolicy.unreadInFolder(folder, unreadMap)
+        }
+        val manualIds = folder.chatIds.toSet()
+        var total = 0
+        for (chat in chats) {
+            if (!chat.archived && !chat.isSecret && chat.id !in secretChatIds && chat.unreadCount > 0 &&
+                ChatFolderRulePolicy.includesChat(
+                    folder = folder,
+                    rule = rule,
+                    chat = chat,
+                    secretChatIds = secretChatIds,
+                    currentUserId = currentUserId,
+                    manualChatIds = manualIds,
+                )
+            ) {
+                total += chat.unreadCount
+            }
+        }
+        return total
     }
 }

@@ -33,15 +33,8 @@ class ChatMessageMutationController(
 ) {
     /** Optimistically hides a message after its encrypted delete event is staged. */
     fun deleteMessage(messageId: String) {
-        if (!messageRevokeEnabled()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.FEATURE_DISABLED)) }
-            return
-        }
-        val deleteOwnerUserId = ownerUserId()
-        if (token().isBlank() || deleteOwnerUserId.isBlank()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
-            return
-        }
+        if (!requireFeature(messageRevokeEnabled())) return
+        val deleteOwnerUserId = requireOwnerSession() ?: return
         scope.launch {
             deleteOneMessage(messageId, deleteOwnerUserId)
         }
@@ -49,15 +42,8 @@ class ChatMessageMutationController(
 
     /** Serializes batch mutation commands so UI rollback and outbox order stay deterministic. */
     fun deleteMessagesBatch(messageIds: List<String>) {
-        if (!messageRevokeEnabled()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.FEATURE_DISABLED)) }
-            return
-        }
-        val deleteOwnerUserId = ownerUserId()
-        if (token().isBlank() || deleteOwnerUserId.isBlank()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
-            return
-        }
+        if (!requireFeature(messageRevokeEnabled())) return
+        val deleteOwnerUserId = requireOwnerSession() ?: return
         if (messageIds.isEmpty()) return
         scope.launch {
             for (id in messageIds) {
@@ -90,15 +76,8 @@ class ChatMessageMutationController(
     }
 
     fun revokeMessage(messageId: String) {
-        if (!messageRevokeEnabled()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.FEATURE_DISABLED)) }
-            return
-        }
-        val revokeOwnerUserId = ownerUserId()
-        if (token().isBlank() || revokeOwnerUserId.isBlank()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
-            return
-        }
+        if (!requireFeature(messageRevokeEnabled())) return
+        val revokeOwnerUserId = requireOwnerSession() ?: return
         scope.launch {
             val original = currentState().messages.find { it.id == messageId } ?: return@launch
             val revoked = original.toRevokedPlaceholder(text(ChatMessageMutationText.MESSAGE_REVOKED_PLACEHOLDER))
@@ -118,10 +97,7 @@ class ChatMessageMutationController(
     }
 
     fun editTextMessage(messageId: String, newText: String) {
-        if (!messageEditEnabled()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.FEATURE_DISABLED)) }
-            return
-        }
+        if (!requireFeature(messageEditEnabled())) return
         val trimmed = newText.trim()
         val original = currentState().messages.find { it.id == messageId } ?: return
         val editOwnerUserId = ownerUserId()
@@ -137,10 +113,7 @@ class ChatMessageMutationController(
             updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.EDIT_NOT_ALLOWED)) }
             return
         }
-        if (token().isBlank() || editOwnerUserId.isBlank()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
-            return
-        }
+        if (requireOwnerSession() == null) return
         scope.launch {
             // 正文一改，AI 标记与译文缓存一起作废：译文凭的是旧正文，
             // 留着它气泡里挂的就是一条已经不存在的正文的译文。
@@ -191,11 +164,7 @@ class ChatMessageMutationController(
 
     fun setMessageReaction(messageId: String, emoji: String) {
         if (!requireReactions()) return
-        val reactionUserId = ownerUserId()
-        if (token().isBlank() || reactionUserId.isBlank()) {
-            updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
-            return
-        }
+        val reactionUserId = requireOwnerSession() ?: return
         scope.launch {
             when (
                 val outcome = reactionCoordinator.toggle(
@@ -241,5 +210,18 @@ class ChatMessageMutationController(
                 )
             }
         }
+    }
+
+    private fun requireFeature(enabled: Boolean): Boolean {
+        if (enabled) return true
+        updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.FEATURE_DISABLED)) }
+        return false
+    }
+
+    private fun requireOwnerSession(): String? {
+        val owner = ownerUserId()
+        if (token().isNotBlank() && owner.isNotBlank()) return owner
+        updateState { it.copy(groupEncryptionWarning = text(ChatMessageMutationText.SESSION_EXPIRED)) }
+        return null
     }
 }

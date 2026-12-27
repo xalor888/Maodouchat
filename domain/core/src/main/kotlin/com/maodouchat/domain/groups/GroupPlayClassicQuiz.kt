@@ -70,16 +70,8 @@ internal object GroupPlayClassicQuiz {
         return "${GroupPlayPolicy.RIDDLE_PREFIX}${GroupPlayFieldEscape.esc(qq)}|${GroupPlayFieldEscape.esc(aa)}|${hostLabel} riddle"
     }
 
-    fun parseRiddle(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.RIDDLE_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.RIDDLE_PREFIX)
-        // 畸形格式（缺分隔符）拒绝解析，避免 a 回退为 q 的错误展示
-        if (!body.contains('|')) return null
-        val q = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (q.isBlank()) return null
-        return q to a
-    }
+    fun parseRiddle(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(GroupPlayPolicy.RIDDLE_PREFIX, content)
 
     fun formatAlphabet(letter: String, hostLabel: String): String {
         val L = letter.trim().take(1).uppercase().ifBlank { "A" }
@@ -95,16 +87,8 @@ internal object GroupPlayClassicQuiz {
         return "${GroupPlayPolicy.TRIVIA_PREFIX}${GroupPlayFieldEscape.esc(q.take(80))}|${GroupPlayFieldEscape.esc(a.take(40))}|${hostLabel} trivia"
     }
 
-    fun parseTrivia(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.TRIVIA_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.TRIVIA_PREFIX)
-        // 同 riddle，缺分隔符的畸形格式拒绝解析
-        if (!body.contains('|')) return null
-        val q = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (q.isBlank()) return null
-        return q to a
-    }
+    fun parseTrivia(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(GroupPlayPolicy.TRIVIA_PREFIX, content)
 
     fun formatScatter(letter: String, category: String, hostLabel: String): String {
         val l = letter.trim().take(2).uppercase()
@@ -112,14 +96,13 @@ internal object GroupPlayClassicQuiz {
         return "${GroupPlayPolicy.SCATTER_PREFIX}${GroupPlayFieldEscape.esc(l)}|${GroupPlayFieldEscape.esc(c)}|${hostLabel} scattergories — name one!"
     }
 
-    fun parseScatter(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.SCATTER_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.SCATTER_PREFIX)
-        val letter = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val cat = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (letter.isBlank() || cat.isBlank()) return null
-        return letter to cat
-    }
+    fun parseScatter(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.SCATTER_PREFIX,
+            content,
+            requireDelimiter = false,
+            requireSecond = true,
+        )
 
     fun formatKaraoke(line: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.KARAOKE_PREFIX, line, hostLabel, "karaoke challenge", maxLength = 80)
@@ -139,15 +122,8 @@ internal object GroupPlayClassicQuiz {
         return "${GroupPlayPolicy.EMOJI_QUIZ_PREFIX}${GroupPlayFieldEscape.esc(p)}|${GroupPlayFieldEscape.esc(a)}|${hostLabel} emoji quiz"
     }
 
-    fun parseEmojiQuiz(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_QUIZ_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.EMOJI_QUIZ_PREFIX)
-        if (!body.contains('|')) return null
-        val p = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (p.isBlank()) return null
-        return p to a
-    }
+    fun parseEmojiQuiz(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(GroupPlayPolicy.EMOJI_QUIZ_PREFIX, content)
 
     fun formatDebate(topic: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DEBATE_PREFIX, topic, hostLabel, "debate — pick a side!", maxLength = 80)
@@ -167,28 +143,18 @@ internal object GroupPlayClassicQuiz {
     fun parseToast(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TOAST_PREFIX, content)
 
-    fun formatWordHint(hint: String, answer: String, hostLabel: String): String = GroupPlayClassicWordGames.formatWordHint(hint, answer, hostLabel)
-
-    fun parseWordHint(content: String): Pair<String, String>? = GroupPlayClassicWordGames.parseWordHint(content)
-
-    fun formatAcrostic(seed: String, hostLabel: String): String = GroupPlayClassicWordGames.formatAcrostic(seed, hostLabel)
-
-    fun parseAcrostic(content: String): String? = GroupPlayClassicWordGames.parseAcrostic(content)
-
     fun formatEmojiTranslate(prompt: String, answer: String, hostLabel: String): String {
         val p = prompt.trim().take(24)
         val a = answer.trim().take(40)
         return "${GroupPlayPolicy.EMOJI_TR_PREFIX}${GroupPlayFieldEscape.esc(p)}|${GroupPlayFieldEscape.esc(a)}|${hostLabel} emoji translate"
     }
 
-    fun parseEmojiTranslate(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_TR_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.EMOJI_TR_PREFIX)
-        val p = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (p.isBlank()) return null
-        return p to a
-    }
+    fun parseEmojiTranslate(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.EMOJI_TR_PREFIX,
+            content,
+            requireDelimiter = false,
+        )
 
     fun formatTwentyQuestions(subject: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TWENTYQ_PREFIX, subject, hostLabel, "20 questions — yes/no only!")
@@ -196,24 +162,18 @@ internal object GroupPlayClassicQuiz {
     fun parseTwentyQuestions(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TWENTYQ_PREFIX, content)
 
-    fun formatRhyme(seed: String, hostLabel: String): String = GroupPlayClassicWordGames.formatRhyme(seed, hostLabel)
-
-    fun parseRhyme(content: String): String? = GroupPlayClassicWordGames.parseRhyme(content)
-
     fun formatOddOneOut(options: String, answer: String, hostLabel: String): String {
         val o = options.trim().take(80)
         val a = answer.trim().take(40)
         return "${GroupPlayPolicy.ODDONE_PREFIX}${GroupPlayFieldEscape.esc(o)}|${GroupPlayFieldEscape.esc(a)}|${hostLabel} odd one out"
     }
 
-    fun parseOddOneOut(content: String): Pair<String, String>? {
-        if (!content.startsWith(GroupPlayPolicy.ODDONE_PREFIX)) return null
-        val body = content.removePrefix(GroupPlayPolicy.ODDONE_PREFIX)
-        val o = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
-        val a = GroupPlayFieldEscape.unesc(body.substringAfter('|').substringBefore('|'))
-        if (o.isBlank()) return null
-        return o to a
-    }
+    fun parseOddOneOut(content: String): Pair<String, String>? =
+        GroupPlayFieldEscape.parseEscapedPair(
+            GroupPlayPolicy.ODDONE_PREFIX,
+            content,
+            requireDelimiter = false,
+        )
 
     fun formatCategories(cat: String, hostLabel: String): String {
         val c = cat.trim().take(30)
@@ -223,27 +183,11 @@ internal object GroupPlayClassicQuiz {
     fun parseCategories(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CATEGORIES_PREFIX, content)
 
-    fun formatPasswordGame(hint: String, hostLabel: String): String = GroupPlayClassicWordGames.formatPasswordGame(hint, hostLabel)
-
-    fun parsePasswordGame(content: String): String? = GroupPlayClassicWordGames.parsePasswordGame(content)
-
-    fun formatTaboo(card: String, hostLabel: String): String = GroupPlayClassicWordGames.formatTaboo(card, hostLabel)
-
-    fun parseTaboo(content: String): String? = GroupPlayClassicWordGames.parseTaboo(content)
-
-    fun formatTwoWords(seed: String, hostLabel: String): String = GroupPlayClassicWordGames.formatTwoWords(seed, hostLabel)
-
-    fun parseTwoWords(content: String): String? = GroupPlayClassicWordGames.parseTwoWords(content)
-
     fun formatGeoGuess(clue: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.GEO_GUESS_PREFIX, clue, hostLabel, "geo guess", maxLength = 50)
 
     fun parseGeoGuess(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.GEO_GUESS_PREFIX, content)
-
-    fun formatOneWord(word: String, hostLabel: String): String = GroupPlayClassicWordGames.formatOneWord(word, hostLabel)
-
-    fun parseOneWord(content: String): String? = GroupPlayClassicWordGames.parseOneWord(content)
 
     fun formatSpeedMath(q: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SPEED_MATH_PREFIX, q, hostLabel, "speed math — first correct wins", maxLength = 20)
@@ -280,10 +224,6 @@ internal object GroupPlayClassicQuiz {
 
     fun parseFactOrFiction(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FACT_OR_FICTION_PREFIX, content)
-
-    fun formatWordScramble(pair: String, hostLabel: String): String = GroupPlayClassicWordGames.formatWordScramble(pair, hostLabel)
-
-    fun parseWordScramble(content: String): String? = GroupPlayClassicWordGames.parseWordScramble(content)
 
     fun formatCodeBreaker(code: String, hostLabel: String): String =
         GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CODE_BREAKER_PREFIX, code, hostLabel, "code breaker — guess digits", maxLength = 8)

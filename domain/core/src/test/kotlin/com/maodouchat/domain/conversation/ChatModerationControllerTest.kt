@@ -2,6 +2,7 @@ package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.User
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -271,5 +272,72 @@ class ChatModerationControllerTest {
         assertFalse(h.live.isBlockingContact)
         assertEquals("boom", h.live.groupEncryptionWarning)
         assertTrue(h.uncaught.isEmpty())
+    }
+
+    @Test
+    fun `block and unblock inactive session clear flag and warn failure`() = runTest(dispatcher) {
+        val blockHarness = harness()
+        blockHarness.sessionActiveValue = false
+        blockHarness.controller.blockContact()
+        advanceUntilIdle()
+        assertFalse(blockHarness.live.isBlockingContact)
+        assertEquals("[CHAT_BLOCK_FAILED]", blockHarness.live.groupEncryptionWarning)
+        assertTrue(blockHarness.gateway.calls.isEmpty())
+
+        val unblockHarness = harness()
+        unblockHarness.sessionActiveValue = false
+        unblockHarness.controller.unblockContact()
+        advanceUntilIdle()
+        assertFalse(unblockHarness.live.isBlockingContact)
+        assertEquals("[CHAT_UNBLOCK_FAILED]", unblockHarness.live.groupEncryptionWarning)
+        assertTrue(unblockHarness.gateway.calls.isEmpty())
+    }
+
+    @Test
+    fun `block unblock and report rethrow cancellation without warning`() = runTest(dispatcher) {
+        val cancelled = Result.failure<Unit>(CancellationException("cancelled"))
+
+        val blockHarness = harness().apply { gateway.blockResult = cancelled }
+        blockHarness.controller.blockContact()
+        advanceUntilIdle()
+        assertFalse(blockHarness.live.isBlockingContact)
+        assertNull(blockHarness.live.groupEncryptionWarning)
+        assertTrue(blockHarness.uncaught.isEmpty())
+
+        val unblockHarness = harness().apply { gateway.unblockResult = cancelled }
+        unblockHarness.controller.unblockContact()
+        advanceUntilIdle()
+        assertFalse(unblockHarness.live.isBlockingContact)
+        assertNull(unblockHarness.live.groupEncryptionWarning)
+        assertTrue(unblockHarness.uncaught.isEmpty())
+
+        val reportContactHarness = harness().apply { gateway.reportResult = cancelled }
+        reportContactHarness.controller.reportContact(reason = "spam")
+        advanceUntilIdle()
+        assertNull(reportContactHarness.live.groupEncryptionWarning)
+        assertTrue(reportContactHarness.uncaught.isEmpty())
+
+        val reportMessageHarness = harness().apply { gateway.reportResult = cancelled }
+        reportMessageHarness.controller.reportMessage(messageId = "m1", reason = "spam")
+        advanceUntilIdle()
+        assertFalse(reportMessageHarness.live.isReporting)
+        assertNull(reportMessageHarness.live.groupEncryptionWarning)
+        assertTrue(reportMessageHarness.uncaught.isEmpty())
+    }
+
+    @Test
+    fun `report contact warns when active and suppresses warning when session inactive`() = runTest(dispatcher) {
+        val activeHarness = harness().apply { gateway.reportResult = Result.failure(RuntimeException("boom")) }
+        activeHarness.controller.reportContact(reason = "spam")
+        advanceUntilIdle()
+        assertEquals("boom", activeHarness.live.groupEncryptionWarning)
+
+        val staleHarness = harness().apply {
+            gateway.reportResult = Result.failure(RuntimeException("boom"))
+            sessionActiveValue = false
+        }
+        staleHarness.controller.reportContact(reason = "spam")
+        advanceUntilIdle()
+        assertNull(staleHarness.live.groupEncryptionWarning)
     }
 }
