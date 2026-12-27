@@ -13,7 +13,8 @@ internal fun Route.configureBotPollRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotPollSendRoutes(
+    configureBotPollContentTableRoutes(
+        specs = BOT_POLL_CONTENT_TABLE.filter { it.command == "sendPoll" },
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,

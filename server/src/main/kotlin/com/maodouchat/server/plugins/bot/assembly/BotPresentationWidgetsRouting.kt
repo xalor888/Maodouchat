@@ -16,9 +16,10 @@ internal fun Route.configureBotPresentationWidgetsRoutes(
         specs = BOT_WIDGET_PING_READ_PROBE_ROUTES,
         botRateLimiter = botRateLimiter,
     )
-    configureBotPresentationWidgetsProbeRoutes(
-        participantRepository = participantRepository,
-        botRateLimiter = botRateLimiter,
+    configureBotReadQueryTableRoutes(
+        specs = BOT_READ_QUERY_TABLE.filter { it.path == "/api/bot/getMyStats" },
+        botSendRateLimiter = botRateLimiter,
+        conversationParticipantRepo = participantRepository,
     )
     configureBotWidgetsStatusSendTableRoutes(
         specs = BOT_WIDGETS_STATUS_SEND_TABLE.filter { it.kind in BOT_WIDGETS_SEND_KINDS },

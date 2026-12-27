@@ -12,8 +12,9 @@ internal fun Route.configureBotPresentationCardsSimpleRoutes(
     botRateLimiter: BoundedRateLimiter,
     json: Json,
 ) {
-    configureBotPresentationEchoRoutes(
-        botRateLimiter = botRateLimiter,
+    configureBotJsonActionTableRoutes(
+        specs = BOT_JSON_ACTION_TABLE.filter { it.path == "/api/bot/echo" },
+        botSendRateLimiter = botRateLimiter,
     )
 
     configureBotSimpleSendTableRoutes(

@@ -13,7 +13,8 @@ internal fun Route.configureBotReactionRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotCommandStatsRoutes(
+    configureBotReadQueryTableRoutes(
+        specs = BOT_READ_QUERY_TABLE.filter { it.path == "/api/bot/getCommandStats" },
         botSendRateLimiter = botSendRateLimiter,
     )
 

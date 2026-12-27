@@ -46,7 +46,8 @@ internal fun Route.configureBotMessagingVariantsRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotMessagingCommandRoutes(
+    configureBotReadQueryTableRoutes(
+        specs = BOT_READ_QUERY_TABLE.filter { it.path == "/api/bot/getMyCommandsCount" },
         botSendRateLimiter = botSendRateLimiter,
     )
 }

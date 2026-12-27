@@ -8,7 +8,7 @@ import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 地理·杂项：资料名片/联系人卡片（unpinChatMessage 已收敛至 BOT_PIN_TABLE）。 */
+/** Bot 地理·杂项：资料名片/联系人卡片（setMyName 已收敛至 `BOT_JSON_ACTION_TABLE`，unpinChatMessage 已收敛至 `BOT_PIN_TABLE`）。 */
 internal fun Route.configureBotGeoMiscRoutes(
     userRepo: UserRepository,
     pinnedMessageRepo: PinnedMessageRepository,
@@ -19,7 +19,10 @@ internal fun Route.configureBotGeoMiscRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotGeoMiscProfileRoutes(botSendRateLimiter = botSendRateLimiter)
+    configureBotJsonActionTableRoutes(
+        specs = BOT_JSON_ACTION_TABLE.filter { it.path == "/api/bot/setMyName" },
+        botSendRateLimiter = botSendRateLimiter,
+    )
     configureBotMiscSendTableRoutes(
         specs = BOT_MISC_SEND_TABLE.filter { it.kind in BOT_MISC_CONTACT_SEND_KINDS },
         userRepo = userRepo,

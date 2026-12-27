@@ -73,7 +73,7 @@ class ApiRouteSetInvarianceTest {
         val ROUTE_DECLARATION = Regex("""\b(get|post|put|delete|patch|head|options)\s*(?:<[^>]*>)?\s*\(\s*"([^"]*)"""")
 
         /**
-         * 基线：当前实测 241 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
+         * 基线：当前实测 227 条 `VERB path`（Batch 11 将 12 条 `/api/bot/send*Hint` 字面量声明
          * 收敛至 `BOT_PRESENTATION_HINT_TABLE` 的 `post(spec.path)`；Batch 12 将 12 条只读 GET 探针
          * `getVersion`/`healthz`/`uptime`/`echoTime`/`versionz`/`statusz`/`getTrustFlags`/
          * `getServerTime`/`whoami`/`ping`/`getMyDescription`/`getMyName` 收敛至 `BOT_READ_PROBE_TABLE`
@@ -152,7 +152,11 @@ class ApiRouteSetInvarianceTest {
          * Batch 41 将 3 条 Bot 动作路由 `POST /api/bot/sendChatAction`、
          * `POST /api/bot/logEvent`、`POST /api/bot/deleteUpdates` 收敛至
          * `BOT_ACTION_TABLE` 的 `post(spec.path)`，此处同步移除这 3 条字面量
-         * （244 → 241，运行时 594 基线不变）。
+         * （244 → 241，运行时 594 基线不变）；
+         * Batch 42 将剩余 18 条单路由 Bot 端点收敛至 4 张表：`BOT_READ_QUERY_TABLE`（7 GET）、
+         * `BOT_ENTITY_READ_TABLE`（2 GET）、`BOT_JSON_ACTION_TABLE`（6 POST）、
+         * `BOT_POLL_CONTENT_TABLE`（3 POST），此处同步移除这 18 条字面量
+         * （245 → 227，运行时快照不变）。
          * 真正新增/删除端点时同步改这里，并说明原因。
          */
         val FROZEN_API_ROUTES: Set<String> = setOf(
@@ -189,19 +193,10 @@ class ApiRouteSetInvarianceTest {
             "GET /api/bot/\${projection.path}",
             "GET /api/bot/2faz",
             "GET /api/bot/burnz",
-            "GET /api/bot/chats",
             "GET /api/bot/dvz",
             "GET /api/bot/fwlz",
-            "GET /api/bot/getChat",
-            "GET /api/bot/getChatIds",
             "GET /api/bot/getChatMemberCount",
-            "GET /api/bot/getCommandStats",
-            "GET /api/bot/getFile",
-            "GET /api/bot/getMyCommands",
-            "GET /api/bot/getMyCommandsCount",
-            "GET /api/bot/getMyStats",
             "GET /api/bot/getSecretSurfaceFlags",
-            "GET /api/bot/getUpdates",
             "GET /api/bot/listCapabilities",
             "GET /api/bot/ndz",
             "GET /api/bot/shieldz",
@@ -298,14 +293,7 @@ class ApiRouteSetInvarianceTest {
             "POST /api/auth/totp/recover-codes",
             "POST /api/auth/totp/setup",
             "POST /api/bot/\${spec.path}",
-            "POST /api/bot/answerCallbackQuery",
-            "POST /api/bot/answerInlineQuery",
-            "POST /api/bot/echo",
-            "POST /api/bot/editMessageCaption",
-            "POST /api/bot/leaveChat",
             "POST /api/bot/sendMessage",
-            "POST /api/bot/sendPoll",
-            "POST /api/bot/sendPollQuiz",
             "POST /api/bot/sendSecret2faGateHint",
             "POST /api/bot/sendSecretAutoDestroyHint",
             "POST /api/bot/sendSecretDeviceVerifyHint",
@@ -316,8 +304,6 @@ class ApiRouteSetInvarianceTest {
             "POST /api/bot/sendSecretSessionNoticeHint",
             "POST /api/bot/sendSecretSimChangeHint",
             "POST /api/bot/setMyDescription",
-            "POST /api/bot/setMyName",
-            "POST /api/bot/verifyWebAppInitData",
             "POST /api/bots",
             "POST /api/bots/{botId}/dm",
             "POST /api/bots/{botId}/token",

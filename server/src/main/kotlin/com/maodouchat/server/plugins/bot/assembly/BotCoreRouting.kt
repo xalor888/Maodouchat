@@ -77,10 +77,11 @@ internal fun Route.configureBotCoreRoutes(
         messagingV2Repository = messagingV2Repository,
     )
 
-    configureBotCoreChatRoutes(
+    configureBotEntityReadTableRoutes(
+        specs = BOT_ENTITY_READ_TABLE.filter { it.path == "/api/bot/getChat" },
         conversationParticipantRepo = conversationParticipantRepo,
-        conversationQueryRepo = conversationQueryRepo,
         botSendRateLimiter = botSendRateLimiter,
+        conversationQueryRepo = conversationQueryRepo,
     )
 
     configureBotChatAdminRoutes(

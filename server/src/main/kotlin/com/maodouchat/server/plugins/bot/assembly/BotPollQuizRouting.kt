@@ -14,7 +14,8 @@ internal fun Route.configureBotPollQuizRoutes(
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
 
-    configureBotPollQuizSendRoutes(
+    configureBotPollContentTableRoutes(
+        specs = BOT_POLL_CONTENT_TABLE.filter { it.command == "sendPollQuiz" },
         userRepo = userRepo,
         serviceMessageRepo = serviceMessageRepo,
         conversationParticipantRepo = conversationParticipantRepo,

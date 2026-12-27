@@ -16,5 +16,9 @@ internal fun Route.configureBotInfoRoutes(
         specs = BOT_SELF_INFO_TABLE,
         botSendRateLimiter = botSendRateLimiter,
     )
-    configureBotInfoChatsRoutes(botSendRateLimiter, conversationParticipantRepo)
+    configureBotReadQueryTableRoutes(
+        specs = BOT_READ_QUERY_TABLE.filter { it.path == "/api/bot/chats" },
+        botSendRateLimiter = botSendRateLimiter,
+        conversationParticipantRepo = conversationParticipantRepo,
+    )
 }

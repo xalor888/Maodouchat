@@ -7,7 +7,7 @@ import com.maodouchat.server.service.ConversationCommandService
 import io.ktor.server.routing.Route
 import kotlinx.serialization.json.Json
 
-/** Bot 会话生命周期与消息删除（leaveChat / deleteMessage，见簇文件）。 */
+/** Bot 会话生命周期与消息删除（已收敛至 `BOT_JSON_ACTION_TABLE` / `BOT_MESSAGE_MUTATION_TABLE`）。 */
 internal fun Route.configureBotChatModerationRoutes(
     commandService: ConversationCommandService,
     serviceMessageRepo: ServiceMessageRepository,
@@ -17,9 +17,10 @@ internal fun Route.configureBotChatModerationRoutes(
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ) {
-    configureBotChatLeaveRoutes(
-        commandService = commandService,
+    configureBotJsonActionTableRoutes(
+        specs = BOT_JSON_ACTION_TABLE.filter { it.path == "/api/bot/leaveChat" },
         botSendRateLimiter = botSendRateLimiter,
+        commandService = commandService,
         json = json,
     )
     configureBotMessageMutationTableRoutes(
