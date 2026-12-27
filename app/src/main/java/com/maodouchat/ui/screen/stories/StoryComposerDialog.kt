@@ -1,0 +1,323 @@
+package com.maodouchat.ui.screen.stories
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.maodouchat.R
+import com.maodouchat.domain.conversation.StoryBackgroundPreset
+import com.maodouchat.domain.conversation.StoryPolicy
+import com.maodouchat.domain.conversation.StoryPrivacy
+import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.ui.theme.MaodouDesign
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StoryComposerDialog(
+    error: StoryValidationError?,
+    onClearError: () -> Unit,
+    onPublish: (
+        text: String,
+        caption: String,
+        backgroundPresetId: String,
+        privacy: StoryPrivacy,
+        ttlHours: Int,
+    ) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var draftText by rememberSaveable { mutableStateOf("") }
+    var draftCaption by rememberSaveable { mutableStateOf("") }
+    var selectedPresetId by rememberSaveable { mutableStateOf(StoryBackgroundPreset.OCEAN.id) }
+    var selectedPrivacyName by rememberSaveable { mutableStateOf(StoryPrivacy.CONTACTS.name) }
+    var selectedTtlHours by rememberSaveable { mutableIntStateOf(StoryPolicy.DEFAULT_TTL_HOURS) }
+    val selectedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == selectedPrivacyName }
+        ?: StoryPrivacy.CONTACTS
+    val previewBrush = remember(selectedPresetId) { storyBackgroundBrush(selectedPresetId) }
+
+    val errorMessage = when (error) {
+        StoryValidationError.BLANK_TEXT -> stringResource(R.string.story_error_blank_text)
+        StoryValidationError.TEXT_TOO_LONG -> pluralStringResource(
+            R.plurals.story_error_text_too_long,
+            StoryPolicy.MAX_TEXT_LENGTH,
+            StoryPolicy.MAX_TEXT_LENGTH,
+        )
+        StoryValidationError.CAPTION_TOO_LONG -> pluralStringResource(
+            R.plurals.story_error_caption_too_long,
+            StoryPolicy.MAX_CAPTION_LENGTH,
+            StoryPolicy.MAX_CAPTION_LENGTH,
+        )
+        StoryValidationError.LIMIT_REACHED -> pluralStringResource(
+            R.plurals.story_error_limit_reached,
+            StoryPolicy.MAX_STORIES_PER_AUTHOR,
+            StoryPolicy.MAX_STORIES_PER_AUTHOR,
+        )
+        StoryValidationError.INVALID_EXPIRY -> stringResource(R.string.story_error_invalid_expiry)
+        StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
+        StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
+        null -> null
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(MaodouDesign.Radius.dialog),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.xl),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(MaodouDesign.Spacing.lg),
+            ) {
+                Text(
+                    text = stringResource(R.string.story_composer_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                Text(
+                    text = stringResource(R.string.story_local_only_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MaodouDesign.Story.previewMinHeight)
+                        .clip(RoundedCornerShape(MaodouDesign.Radius.card))
+                        .background(previewBrush)
+                        .padding(MaodouDesign.Spacing.lg),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = draftText.ifBlank { stringResource(R.string.story_text_hint) },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White.copy(alpha = if (draftText.isBlank()) 0.72f else 1f),
+                            textAlign = TextAlign.Center,
+                        )
+                        if (draftCaption.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                            Text(
+                                text = draftCaption,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.88f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                OutlinedTextField(
+                    value = draftText,
+                    onValueChange = { next ->
+                        draftText = next
+                        if (error != null) onClearError()
+                    },
+                    label = { Text(stringResource(R.string.story_text_label)) },
+                    placeholder = { Text(stringResource(R.string.story_text_hint)) },
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                R.string.story_char_counter,
+                                draftText.length,
+                                StoryPolicy.MAX_TEXT_LENGTH,
+                            ),
+                        )
+                    },
+                    isError = error == StoryValidationError.BLANK_TEXT || error == StoryValidationError.TEXT_TOO_LONG,
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                OutlinedTextField(
+                    value = draftCaption,
+                    onValueChange = { next ->
+                        draftCaption = next
+                        if (error != null) onClearError()
+                    },
+                    label = { Text(stringResource(R.string.story_caption_label)) },
+                    placeholder = { Text(stringResource(R.string.story_caption_hint)) },
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                R.string.story_char_counter,
+                                draftCaption.length,
+                                StoryPolicy.MAX_CAPTION_LENGTH,
+                            ),
+                        )
+                    },
+                    isError = error == StoryValidationError.CAPTION_TOO_LONG,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Text(
+                    text = stringResource(R.string.story_background_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                ) {
+                    StoryBackgroundPreset.entries.forEach { preset ->
+                        val isSelected = preset.id == selectedPresetId
+                        val presetLabel = storyBackgroundLabel(preset)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(MaodouDesign.Story.swatchSize)
+                                .clip(CircleShape)
+                                .background(storyBackgroundBrush(preset.id))
+                                .border(
+                                    width = MaodouDesign.Story.ringStroke,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                    shape = CircleShape,
+                                )
+                                .semantics {
+                                    contentDescription = presetLabel
+                                    selected = isSelected
+                                }
+                                .clickable(role = Role.RadioButton) {
+                                    selectedPresetId = preset.id
+                                },
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Text(
+                    text = stringResource(R.string.story_privacy_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                ) {
+                    StoryPrivacy.entries.forEach { privacy ->
+                        FilterChip(
+                            selected = privacy == selectedPrivacy,
+                            onClick = { selectedPrivacyName = privacy.name },
+                            label = { Text(storyPrivacyLabel(privacy)) },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Text(
+                    text = stringResource(R.string.story_expiry_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                ) {
+                    StoryPolicy.TTL_HOUR_PRESETS.forEach { hours ->
+                        FilterChip(
+                            selected = hours == selectedTtlHours,
+                            onClick = { selectedTtlHours = hours },
+                            label = {
+                                Text(pluralStringResource(R.plurals.story_ttl_hours, hours, hours))
+                            },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.common_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            onPublish(
+                                draftText,
+                                draftCaption,
+                                selectedPresetId,
+                                selectedPrivacy,
+                                selectedTtlHours,
+                            )
+                        },
+                    ) {
+                        Text(stringResource(R.string.story_publish))
+                    }
+                }
+            }
+        }
+    }
+}

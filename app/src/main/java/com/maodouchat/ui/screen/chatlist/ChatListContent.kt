@@ -61,6 +61,7 @@ import com.maodouchat.ui.component.PullToRefreshLayout
 import com.maodouchat.ui.component.SearchBar
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
+import com.maodouchat.ui.screen.stories.StoryStripHost
 import com.maodouchat.ui.theme.MaodouDesign
 
 internal val ChatListContentWindowInsets = WindowInsets(0, 0, 0, 0)
@@ -219,6 +220,8 @@ internal fun ChatListContent(
             )
             return@Column
         }
+
+        StoryStripHost(currentUserId = state.currentUserId)
 
         ChatFolderStrip(
             folders = state.folders,

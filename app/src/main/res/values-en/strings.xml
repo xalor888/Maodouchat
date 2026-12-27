@@ -3611,4 +3611,68 @@
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
     </plurals>
+    <string name="story_my_story">My Story</string>
+    <string name="story_add_cd">Add story</string>
+    <string name="story_open_cd">View %1$s\'s story</string>
+    <string name="story_open_mine_cd">View my story</string>
+    <string name="story_unseen_cd">Unseen story</string>
+    <string name="story_local_only_hint">Stories are stored locally for this account only and are not uploaded to the server.</string>
+    <string name="story_composer_title">New story</string>
+    <string name="story_text_label">Story text</string>
+    <string name="story_text_hint">Share what\'s on your mind…</string>
+    <string name="story_caption_label">Caption (optional)</string>
+    <string name="story_caption_hint">Add a short caption</string>
+    <string name="story_background_label">Background style</string>
+    <string name="story_bg_ocean">Ocean</string>
+    <string name="story_bg_sunset">Sunset</string>
+    <string name="story_bg_forest">Forest</string>
+    <string name="story_bg_midnight">Midnight</string>
+    <string name="story_bg_amber">Amber</string>
+    <string name="story_bg_slate">Slate</string>
+    <string name="story_privacy_label">Privacy</string>
+    <string name="story_privacy_everyone">Everyone</string>
+    <string name="story_privacy_contacts">Contacts</string>
+    <string name="story_privacy_close_friends">Close friends</string>
+    <string name="story_privacy_only_me">Only me</string>
+    <string name="story_expiry_label">Duration</string>
+    <plurals name="story_ttl_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="story_expires_in_hours">
+        <item quantity="one">Expires in %1$d hour</item>
+        <item quantity="other">Expires in %1$d hours</item>
+    </plurals>
+    <plurals name="story_expires_in_minutes">
+        <item quantity="one">Expires in %1$d minute</item>
+        <item quantity="other">Expires in %1$d minutes</item>
+    </plurals>
+    <string name="story_expired">Expired</string>
+    <string name="story_publish">Publish</string>
+    <string name="story_pause_cd">Pause story</string>
+    <string name="story_resume_cd">Resume story</string>
+    <string name="story_prev_cd">Previous story</string>
+    <string name="story_next_cd">Next story</string>
+    <string name="story_change_privacy_cd">Change privacy</string>
+    <string name="story_delete">Delete</string>
+    <string name="story_delete_cd">Delete story</string>
+    <string name="story_delete_confirm_title">Delete this story?</string>
+    <string name="story_delete_confirm_body">This removes the story from this device and cannot be undone.</string>
+    <string name="story_error_blank_text">Enter story text</string>
+    <plurals name="story_error_text_too_long">
+        <item quantity="one">Story text cannot exceed %1$d character</item>
+        <item quantity="other">Story text cannot exceed %1$d characters</item>
+    </plurals>
+    <plurals name="story_error_caption_too_long">
+        <item quantity="one">Caption cannot exceed %1$d character</item>
+        <item quantity="other">Caption cannot exceed %1$d characters</item>
+    </plurals>
+    <plurals name="story_error_limit_reached">
+        <item quantity="one">You can keep up to %1$d active story at a time</item>
+        <item quantity="other">You can keep up to %1$d active stories at a time</item>
+    </plurals>
+    <string name="story_error_invalid_expiry">Choose a valid duration</string>
+    <string name="story_error_not_found">Story not found</string>
+    <string name="story_error_forbidden">You cannot modify this story</string>
+    <string name="story_char_counter">%1$d / %2$d</string>
 </resources>

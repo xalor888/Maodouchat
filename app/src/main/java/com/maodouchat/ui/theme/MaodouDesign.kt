@@ -176,6 +176,22 @@ object MaodouDesign {
         val auditDividerStart: Dp = 52.dp
     }
 
+    object Story {
+        val ringSize: Dp = 56.dp
+        val ringAvatarSize: Dp = 48.dp
+        val ringStroke: Dp = 2.5.dp
+        val ringGap: Dp = 3.dp
+        val addBadgeSize: Dp = 20.dp
+        val addBadgeIcon: Dp = 14.dp
+        val itemWidth: Dp = 68.dp
+        val progressHeight: Dp = 3.dp
+        val previewMinHeight: Dp = 180.dp
+        val swatchSize: Dp = 36.dp
+        val swatchCheckIcon: Dp = 18.dp
+        val viewerButtonSize: Dp = 40.dp
+        val viewerCloseIcon: Dp = 22.dp
+    }
+
     object Stroke {
         /** 0.5dp 发丝描边：contacts 群卡片边框与 HorizontalDivider 厚度。来源：ui/screen/contacts 3 处 BorderStroke/thickness。 */
         val hairline: Dp = 0.5.dp

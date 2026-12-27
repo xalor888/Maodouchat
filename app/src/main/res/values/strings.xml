@@ -3560,4 +3560,62 @@
     <plurals name="chat_topic_message_count">
         <item quantity="other">%1$d 条消息</item>
     </plurals>
+    <string name="story_my_story">我的动态</string>
+    <string name="story_add_cd">发布新动态</string>
+    <string name="story_open_cd">查看 %1$s 的动态</string>
+    <string name="story_open_mine_cd">查看我的动态</string>
+    <string name="story_unseen_cd">有未读动态</string>
+    <string name="story_local_only_hint">动态仅保存在本机当前账号，不会上传至服务器。</string>
+    <string name="story_composer_title">发布动态</string>
+    <string name="story_text_label">动态内容</string>
+    <string name="story_text_hint">分享此刻想法…</string>
+    <string name="story_caption_label">补充说明（可选）</string>
+    <string name="story_caption_hint">添加简短说明</string>
+    <string name="story_background_label">背景风格</string>
+    <string name="story_bg_ocean">海洋</string>
+    <string name="story_bg_sunset">晚霞</string>
+    <string name="story_bg_forest">森林</string>
+    <string name="story_bg_midnight">午夜</string>
+    <string name="story_bg_amber">琥珀</string>
+    <string name="story_bg_slate">岩灰</string>
+    <string name="story_privacy_label">可见范围</string>
+    <string name="story_privacy_everyone">所有人</string>
+    <string name="story_privacy_contacts">联系人</string>
+    <string name="story_privacy_close_friends">密友</string>
+    <string name="story_privacy_only_me">仅自己</string>
+    <string name="story_expiry_label">有效期</string>
+    <plurals name="story_ttl_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <plurals name="story_expires_in_hours">
+        <item quantity="other">%1$d 小时后过期</item>
+    </plurals>
+    <plurals name="story_expires_in_minutes">
+        <item quantity="other">%1$d 分钟后过期</item>
+    </plurals>
+    <string name="story_expired">已过期</string>
+    <string name="story_publish">发布</string>
+    <string name="story_pause_cd">暂停播放</string>
+    <string name="story_resume_cd">继续播放</string>
+    <string name="story_prev_cd">上一条动态</string>
+    <string name="story_next_cd">下一条动态</string>
+    <string name="story_change_privacy_cd">更改可见范围</string>
+    <string name="story_delete">删除</string>
+    <string name="story_delete_cd">删除动态</string>
+    <string name="story_delete_confirm_title">删除这条动态？</string>
+    <string name="story_delete_confirm_body">删除后将无法恢复，且仅影响本机记录。</string>
+    <string name="story_error_blank_text">请输入动态内容</string>
+    <plurals name="story_error_text_too_long">
+        <item quantity="other">动态内容不能超过 %1$d 个字符</item>
+    </plurals>
+    <plurals name="story_error_caption_too_long">
+        <item quantity="other">补充说明不能超过 %1$d 个字符</item>
+    </plurals>
+    <plurals name="story_error_limit_reached">
+        <item quantity="other">每位用户最多同时保留 %1$d 条有效动态</item>
+    </plurals>
+    <string name="story_error_invalid_expiry">请选择有效的过期时长</string>
+    <string name="story_error_not_found">未找到该动态</string>
+    <string name="story_error_forbidden">无法操作此动态</string>
+    <string name="story_char_counter">%1$d / %2$d</string>
 </resources>

@@ -1,0 +1,368 @@
+package com.maodouchat.ui.screen.stories
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.maodouchat.R
+import com.maodouchat.domain.conversation.Story
+import com.maodouchat.domain.conversation.StoryPolicy
+import com.maodouchat.domain.conversation.StoryPrivacy
+import com.maodouchat.domain.conversation.StoryRing
+import com.maodouchat.ui.component.Avatar
+import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.theme.MaodouDesign
+import kotlinx.coroutines.delay
+
+private const val STORY_TICK_MS = 50L
+
+@Composable
+internal fun StoryViewerDialog(
+    ring: StoryRing,
+    story: Story,
+    storyIndex: Int,
+    isPaused: Boolean,
+    onTogglePause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onMarkViewed: (String) -> Unit,
+    onAddStory: () -> Unit,
+    onChangePrivacy: (StoryPrivacy) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+    nowMsProvider: () -> Long = System::currentTimeMillis,
+    enableAutoAdvance: Boolean = true,
+) {
+    var elapsedMs by remember(story.id) { mutableLongStateOf(0L) }
+    var showPrivacyMenu by remember(story.id) { mutableStateOf(false) }
+    var showDeleteConfirm by remember(story.id) { mutableStateOf(false) }
+    val currentTimeMs = remember(story.id) { nowMsProvider() }
+
+    LaunchedEffect(story.id) {
+        onMarkViewed(story.id)
+    }
+
+    LaunchedEffect(story.id, isPaused, showPrivacyMenu, showDeleteConfirm, enableAutoAdvance) {
+        if (!enableAutoAdvance || isPaused || showPrivacyMenu || showDeleteConfirm) return@LaunchedEffect
+        while (elapsedMs < StoryPolicy.AUTO_ADVANCE_DURATION_MS) {
+            delay(STORY_TICK_MS)
+            elapsedMs += STORY_TICK_MS
+        }
+        onNext()
+    }
+
+    val currentProgress = StoryPolicy.progressFraction(elapsedMs)
+    val backgroundBrush = remember(story.backgroundPresetId) {
+        storyBackgroundBrush(story.backgroundPresetId)
+    }
+    val remainingHours = StoryPolicy.remainingHoursCeil(story, currentTimeMs)
+    val remainingMinutes = StoryPolicy.remainingMinutesCeil(story, currentTimeMs)
+    val expiryLabel = when {
+        StoryPolicy.isExpired(story, currentTimeMs) -> stringResource(R.string.story_expired)
+        remainingMinutes >= 60 -> pluralStringResource(
+            R.plurals.story_expires_in_hours,
+            remainingHours,
+            remainingHours,
+        )
+        else -> pluralStringResource(
+            R.plurals.story_expires_in_minutes,
+            remainingMinutes,
+            remainingMinutes,
+        )
+    }
+    val prevDescription = stringResource(R.string.story_prev_cd)
+    val nextDescription = stringResource(R.string.story_next_cd)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backgroundBrush)
+                .safeDrawingPadding(),
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag("storyViewerPrevZone")
+                        .semantics { contentDescription = prevDescription }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onPrevious,
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag("storyViewerNextZone")
+                        .semantics { contentDescription = nextDescription }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onNext,
+                        ),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                ) {
+                    ring.stories.forEachIndexed { segmentIndex, _ ->
+                        val fillFraction = when {
+                            segmentIndex < storyIndex -> 1f
+                            segmentIndex == storyIndex -> currentProgress
+                            else -> 0f
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(MaodouDesign.Story.progressHeight)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.35f)),
+                        ) {
+                            if (fillFraction > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(fillFraction)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Avatar(
+                        name = ring.authorName,
+                        avatarUrl = ring.authorAvatar,
+                        size = AvatarSize.SM,
+                    )
+                    Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = ring.authorName,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "$expiryLabel · ${storyPrivacyLabel(story.privacy)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(
+                        onClick = onTogglePause,
+                        modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                    ) {
+                        Icon(
+                            imageVector = if (isPaused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                            contentDescription = stringResource(
+                                if (isPaused) R.string.story_resume_cd else R.string.story_pause_cd,
+                            ),
+                            tint = Color.White,
+                        )
+                    }
+                    if (ring.isMine) {
+                        IconButton(
+                            onClick = onAddStory,
+                            modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = stringResource(R.string.story_add_cd),
+                                tint = Color.White,
+                            )
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { showPrivacyMenu = true },
+                                modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Lock,
+                                    contentDescription = stringResource(R.string.story_change_privacy_cd),
+                                    tint = Color.White,
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showPrivacyMenu,
+                                onDismissRequest = { showPrivacyMenu = false },
+                            ) {
+                                StoryPrivacy.entries.forEach { privacy ->
+                                    DropdownMenuItem(
+                                        text = { Text(storyPrivacyLabel(privacy)) },
+                                        onClick = {
+                                            showPrivacyMenu = false
+                                            onChangePrivacy(privacy)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = stringResource(R.string.story_delete_cd),
+                                tint = Color.White,
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.common_close),
+                            tint = Color.White,
+                            modifier = Modifier.size(MaodouDesign.Story.viewerCloseIcon),
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = story.text,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = MaodouDesign.Spacing.xl),
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.lg),
+            ) {
+                if (story.caption.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(MaodouDesign.Radius.card),
+                        color = Color.Black.copy(alpha = 0.35f),
+                    ) {
+                        Text(
+                            text = story.caption,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(
+                                horizontal = MaodouDesign.Spacing.md,
+                                vertical = MaodouDesign.Spacing.sm,
+                            ),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                }
+                Text(
+                    text = stringResource(R.string.story_local_only_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.75f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.story_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.story_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                ) {
+                    Text(stringResource(R.string.story_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+}

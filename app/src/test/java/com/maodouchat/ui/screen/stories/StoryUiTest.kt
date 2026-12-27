@@ -1,0 +1,265 @@
+package com.maodouchat.ui.screen.stories
+
+import android.content.Context
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.R
+import com.maodouchat.domain.conversation.Story
+import com.maodouchat.domain.conversation.StoryBackgroundPreset
+import com.maodouchat.domain.conversation.StoryPolicy
+import com.maodouchat.domain.conversation.StoryPrivacy
+import com.maodouchat.domain.conversation.StoryRing
+import com.maodouchat.domain.conversation.StoryStoreData
+import com.maodouchat.domain.conversation.StoryValidationError
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w411dp-h1600dp")
+class StoryUiTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context
+        get() = ApplicationProvider.getApplicationContext()
+
+    private val baseTime = 1_700_000_000_000L
+
+    @Test
+    fun `stories ui package uses MaodouDesign tokens with zero bare dp literals`() {
+        val storiesDir = sequenceOf(
+            File("src/main/java/com/maodouchat/ui/screen/stories"),
+            File("app/src/main/java/com/maodouchat/ui/screen/stories"),
+        ).first { it.isDirectory }
+        val literalCount = storiesDir.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sumOf { file -> Regex("\\b\\d+(?:\\.\\d+)?\\.dp\\b").findAll(file.readText()).count() }
+        assertEquals(0, literalCount)
+    }
+
+    @Test
+    fun `strip empty state exposes single add story target and opens ring when populated`() {
+        var openedOwn = false
+        var addedStory = false
+        var openedOther: String? = null
+        val otherRing = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(
+                Story("s1", "bob", "Bob", text = "Hi", privacy = StoryPrivacy.EVERYONE, createdAtMs = baseTime, expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS),
+            ),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        compose.setContent {
+            MaterialTheme {
+                StoryStripRow(
+                    myName = "Me",
+                    myAvatar = null,
+                    ownRing = null,
+                    otherRings = listOf(otherRing),
+                    onOpenOwn = { openedOwn = true },
+                    onAddStory = { addedStory = true },
+                    onOpenRing = { openedOther = it.authorId },
+                )
+            }
+        }
+        val addCd = context.getString(R.string.story_add_cd)
+        compose.onAllNodesWithContentDescription(addCd).assertCountEquals(1)
+        compose.onNodeWithContentDescription(addCd).performClick()
+        assertTrue(openedOwn)
+        assertFalse(addedStory)
+
+        val openBob = context.getString(R.string.story_open_cd, "Bob")
+        val unseen = context.getString(R.string.story_unseen_cd)
+        compose.onNodeWithContentDescription("$openBob, $unseen").performClick()
+        assertEquals("bob", openedOther)
+    }
+
+    @Test
+    fun `composer publishes chosen text, caption, preset, privacy, and duration`() {
+        var publishedText: String? = null
+        var publishedCaption: String? = null
+        var publishedPreset: String? = null
+        var publishedPrivacy: StoryPrivacy? = null
+        var publishedTtl = 0
+
+        compose.setContent {
+            MaterialTheme {
+                StoryComposerDialog(
+                    error = StoryValidationError.BLANK_TEXT,
+                    onClearError = {},
+                    onPublish = { text, caption, preset, privacy, ttl ->
+                        publishedText = text
+                        publishedCaption = caption
+                        publishedPreset = preset
+                        publishedPrivacy = privacy
+                        publishedTtl = ttl
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText(context.getString(R.string.story_error_blank_text)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_text_label)).performTextInput("Sunny walk")
+        compose.onNodeWithText(context.getString(R.string.story_caption_label)).performTextInput("Downtown")
+        compose.onNodeWithContentDescription(context.getString(R.string.story_bg_sunset)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.story_privacy_everyone)).performScrollTo().performClick()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.story_ttl_hours, 48, 48)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.story_publish)).performScrollTo().performClick()
+
+        assertEquals("Sunny walk", publishedText)
+        assertEquals("Downtown", publishedCaption)
+        assertEquals(StoryBackgroundPreset.SUNSET.id, publishedPreset)
+        assertEquals(StoryPrivacy.EVERYONE, publishedPrivacy)
+        assertEquals(48, publishedTtl)
+    }
+
+    @Test
+    fun `viewer marks story viewed, handles controls, and confirms deletion`() {
+        val story = Story(
+            id = "s1",
+            authorId = "me",
+            authorName = "Alice",
+            text = "Launch day",
+            caption = "Build ready",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + 2L * StoryPolicy.HOUR_MS,
+        )
+        val ring = StoryRing(
+            authorId = "me",
+            authorName = "Alice",
+            authorAvatar = null,
+            isMine = true,
+            stories = listOf(story),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        val viewedIds = mutableListOf<String>()
+        var pausedToggled = false
+        var prevClicked = false
+        var nextClicked = false
+        var privacyChanged: StoryPrivacy? = null
+        var deleted = false
+
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = ring,
+                    story = story,
+                    storyIndex = 0,
+                    isPaused = false,
+                    onTogglePause = { pausedToggled = true },
+                    onPrevious = { prevClicked = true },
+                    onNext = { nextClicked = true },
+                    onMarkViewed = { viewedIds += it },
+                    onAddStory = {},
+                    onChangePrivacy = { privacyChanged = it },
+                    onDelete = { deleted = true },
+                    onDismiss = {},
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        assertEquals(listOf("s1"), viewedIds)
+        compose.onAllNodesWithText("Launch day").assertCountEquals(1)
+        compose.onAllNodesWithText("Build ready").assertCountEquals(1)
+        val expectedExpiry = context.resources.getQuantityString(R.plurals.story_expires_in_hours, 2, 2)
+        val contacts = context.getString(R.string.story_privacy_contacts)
+        compose.onNodeWithText("$expectedExpiry · $contacts").assertExists()
+
+        compose.onNodeWithContentDescription(context.getString(R.string.story_pause_cd)).performClick()
+        compose.onNodeWithTag("storyViewerPrevZone").performClick()
+        compose.onNodeWithTag("storyViewerNextZone").performClick()
+        assertTrue(pausedToggled)
+        assertTrue(prevClicked)
+        assertTrue(nextClicked)
+
+        compose.onNodeWithContentDescription(context.getString(R.string.story_change_privacy_cd)).performClick()
+        compose.onNodeWithText(context.getString(R.string.story_privacy_only_me)).performClick()
+        assertEquals(StoryPrivacy.ONLY_ME, privacyChanged)
+
+        compose.onNodeWithContentDescription(context.getString(R.string.story_delete_cd)).performClick()
+        compose.onNodeWithText(context.getString(R.string.story_delete_confirm_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_delete)).performClick()
+        assertTrue(deleted)
+    }
+
+    @Test
+    fun `controller guards stale loads and keeps viewer snapshot stable on markViewed`() {
+        val now = baseTime
+        var idCounter = 0
+        var persistCount = 0
+        val controller = StoryStripController(
+            persist = { _, _ -> persistCount += 1 },
+            nowMs = { now },
+            idGenerator = { "s${++idCounter}" },
+        )
+        val otherStory = Story(
+            id = "other_1",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Bob update",
+            privacy = StoryPrivacy.EVERYONE,
+            createdAtMs = now + 10L,
+            expiresAtMs = now + StoryPolicy.DEFAULT_TTL_MS,
+        )
+        controller.applyLoadedData(StoryStoreData(stories = listOf(otherStory)), expectedVersion = 0)
+        assertTrue(
+            controller.publish(
+                authorId = "me",
+                authorName = "Alice",
+                authorAvatar = null,
+                text = "My update",
+                caption = "",
+                backgroundPresetId = StoryBackgroundPreset.OCEAN.id,
+                privacy = StoryPrivacy.CONTACTS,
+                ttlHours = 24,
+            ),
+        )
+        controller.applyLoadedData(StoryStoreData(), expectedVersion = 0)
+        assertEquals(2, controller.data.stories.size)
+        assertEquals(1, persistCount)
+
+        controller.openRing(0, viewerId = "me")
+        assertEquals("me", controller.currentRing?.authorId)
+        controller.markViewed("s1")
+        assertTrue("s1" in controller.data.viewedStoryIds)
+        assertEquals("me", controller.currentRing?.authorId)
+        controller.nextStory()
+        assertEquals("bob", controller.currentRing?.authorId)
+        controller.markViewed("other_1")
+        assertEquals(3, persistCount)
+        assertTrue(controller.deleteCurrentStory("me").not())
+        controller.previousStory()
+        assertTrue(controller.updateCurrentPrivacy("me", StoryPrivacy.ONLY_ME))
+        assertEquals(StoryPrivacy.ONLY_ME, controller.currentStory?.privacy)
+        assertTrue(controller.deleteCurrentStory("me"))
+        assertEquals("bob", controller.currentRing?.authorId)
+    }
+}
