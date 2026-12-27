@@ -36,7 +36,7 @@
 
 ## D. 真实剩余项与前置条件（2026-12-28 校正）
 
-已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者客户端原型、文字 Stories 跨设备闭环（迁移 v23 + API + 同步/隐私/过期/实时刷新）、群聊 Topics 元数据闭环（迁移 v24 + API + 角色/禁言/实时同步），以及 Matrix 真 homeserver E2E。
+已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者 UI、频道 `OWNER`/`ADMIN` 发布权限（V2 + 附件）、文字 Stories 跨设备闭环（迁移 v23 + API + 同步/隐私/过期/实时刷新）、群聊 Topics 元数据闭环（迁移 v24 + API + 角色/禁言/实时同步），以及 Matrix 真 homeserver E2E。
 
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
@@ -46,7 +46,7 @@
 | B4 native 单二进制 | 需 GraalVM native-image 与反射配置 | 本机未安装，不阻塞当前业务重构 |
 | B6 WASM 插件执行链 | 先决定沙箱只服务受信服务端插件，还是扩展客户端声明式边界 | 不能放宽现有 `PluginManifest` 禁止可执行内容的原则 |
 | C1 公网 HTTPS IdP 的 OIDC token 交换 | 客户端 SSRF 防线要求公网可解析地址 | 需要外部可达 IdP，不用内网绕过 |
-| 多发布者 / 规则文件夹服务端闭环 | 目前仍主要是客户端模型、界面和账号隔离偏好；文字 Stories 与群聊 Topics 已完成端到端元数据闭环 | 数据表、消息元数据、跨设备同步与权限校验 |
+| 规则文件夹 / 频道署名与统计服务端闭环 | 频道发布权限已完成服务端 OWNER/ADMIN 收口；规则文件夹、频道署名偏好与统计聚合仍主要是客户端模型或本地数据 | 数据表、消息元数据、跨设备同步与权限校验 |
 | 性能、真机、故障注入与迁移基线 | 现有 JVM/模拟器门禁已绿，但缺稳定真机帧率、长时线与磁盘故障基线 | 验证与性能工程 |
 
 ## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
@@ -61,14 +61,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3495 en=3495 → parity OK
+python3 scripts/check-string-parity.py       # zh=3494 en=3494 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1745 / app 6511 / core 1509 / domain:core 7101 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3495 / 自包含产物 4 行 PASS / 路由不变量 611·245·54。
+- **全量门禁数字**：server 1753 / app 6514 / core 1509 / domain:core 7101 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3494 / 自包含产物 4 行 PASS / 路由不变量 611·245·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做

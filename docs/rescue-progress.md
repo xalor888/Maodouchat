@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 68b3dbf54 | **refactor(app)：第十三轮 Elevation token**——40 处误用改回语义 Spacing/Stroke/Glass token、保持原 dp 几何，新增 `ElevationTokenSemanticsTest`；app **580 suites / 6514 / 0 / 1 skip**。 |
+| 86bfbc3aa | **refactor(server)：BotRepository 事务簇**——10 文件 18 处阻塞事务改 `suspend` + `serverTransaction`，补事务模式与行为安全网；server **1598+155=1753 / 0**（405+36 suites）。 |
+| d40fc0068 | **feat(channel)：多发布者权限**——V2 `DATA` 与附件上传统一允许 OWNER/ADMIN，订阅者只读，客户端 composer/署名卡与策略、错误文案对齐；parity **3494**。 |
 | 4ed53c233 | **refactor(app)：第十二轮统计页与语义色**——`ChannelStatsScreen` 939→329 行拆成 Summary/Insight 两组件簇；44 个 UI 文件的未读红误用改语义 error，新增 `SemanticColorTokenTest` 棘轮；app **579 suites / 6511 / 0 / 1 skip**。 |
 | 98eb395a2 | **refactor(server)：群邀请事务簇**——GroupInvitation* 6 文件的阻塞事务/重试改 `suspend` + `serverTransaction` / `withSerializationRetrySuspend`，建群邀请复用单事务 `*InTx`；server **1590+155=1745 / 0**（403+36 suites）。 |
 | c843e0784 | **feat(topics)：群聊话题跨设备闭环**——迁移 v24 两表、CRUD/消息归属 API、角色/禁言/关闭权限、`CHAT_TOPICS_CHANGED` 与客户端同步；服务端不读消息正文，core **178 / 1509 / 0**、domain **914 / 7101 / 0**、parity **3495**、路由 **611**。 |
