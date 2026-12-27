@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.data.repository.ChannelSettingsRepository
 import com.maodouchat.domain.groups.ChannelSettingsPolicy
+import com.maodouchat.domain.groups.ChannelUsernameErrorKind
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.security.SensitiveClipboard
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -50,6 +51,12 @@ internal fun ChannelUsernameSection(
     val scope = rememberCoroutineScope()
     val repository = remember { ChannelSettingsRepository() }
     val actionState = remember(chatId) { ChannelSettingsActionState() }
+    val usernameClearedMessage = stringResource(R.string.channel_username_cleared)
+    val usernameSavedMessage = stringResource(R.string.channel_username_saved)
+    val usernameInvalidMessage = stringResource(R.string.channel_username_invalid)
+    val errorMessages = ChannelUsernameErrorKind.entries.associateWith { kind ->
+        stringResource(kind.messageRes())
+    }
 
     var savedUsername by remember(chatId) {
         mutableStateOf(ChannelUsernamePreferences.getUsername(context, chatId))
@@ -69,15 +76,12 @@ internal fun ChannelUsernameSection(
                 savedUsername = confirmed
                 draft = confirmed.orEmpty()
                 actionState.showStatus(
-                    context.getString(
-                        if (confirmed == null) R.string.channel_username_cleared
-                        else R.string.channel_username_saved,
-                    ),
+                    if (confirmed == null) usernameClearedMessage else usernameSavedMessage,
                 )
             },
             onFailure = { failure ->
                 actionState.showError(
-                    context.getString(ChannelSettingsPolicy.classifyUsernameError(failure).messageRes()),
+                    errorMessages.getValue(ChannelSettingsPolicy.classifyUsernameError(failure)),
                 )
             },
         )
@@ -98,7 +102,7 @@ internal fun ChannelUsernameSection(
         onSave = {
             val normalized = ChannelSettingsPolicy.normalizeUsernameDraft(draft)
             if (!ChannelSettingsPolicy.isValidUsernameOrClear(normalized)) {
-                actionState.showError(context.getString(R.string.channel_username_invalid))
+                actionState.showError(usernameInvalidMessage)
                 return@ChannelUsernameCard
             }
             submitUsername(normalized.ifEmpty { null })

@@ -1,6 +1,5 @@
 package com.maodouchat.ui.screen.chatdetail.group
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -34,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.data.repository.ChannelSettingsRepository
 import com.maodouchat.domain.groups.ChannelDiscussionCandidate
+import com.maodouchat.domain.groups.ChannelDiscussionErrorKind
 import com.maodouchat.domain.groups.ChannelSettingsPolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -46,10 +45,16 @@ internal fun ChannelDiscussionGroupSection(
     isOwner: Boolean,
     enabled: Boolean,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { ChannelSettingsRepository() }
     val actionState = remember(chatId) { ChannelSettingsActionState() }
+    val pickerLoadFailedMessage = stringResource(R.string.channel_discussion_picker_load_failed)
+    val loadFailedMessage = stringResource(R.string.channel_discussion_load_failed)
+    val boundSuccessMessage = stringResource(R.string.channel_discussion_bound_success)
+    val unboundSuccessMessage = stringResource(R.string.channel_discussion_unbound_success)
+    val errorMessages = ChannelDiscussionErrorKind.entries.associateWith { kind ->
+        stringResource(kind.messageRes())
+    }
 
     var loadingBinding by remember(chatId) { mutableStateOf(true) }
     var boundGroupId by remember(chatId) { mutableStateOf<String?>(null) }
@@ -66,7 +71,7 @@ internal fun ChannelDiscussionGroupSection(
             runCancellableResult { repository.listDiscussionCandidates(channelId = chatId) }
                 .onSuccess { list -> candidates = list }
                 .onFailure {
-                    candidatesError = context.getString(R.string.channel_discussion_picker_load_failed)
+                    candidatesError = pickerLoadFailedMessage
                 }
         } finally {
             loadingCandidates = false
@@ -75,7 +80,7 @@ internal fun ChannelDiscussionGroupSection(
 
     fun submitDiscussionMutation(
         action: suspend () -> Result<String?>,
-        @StringRes successMessageRes: Int,
+        successMessage: String,
         onClose: () -> Unit,
     ) {
         actionState.launch(
@@ -84,13 +89,12 @@ internal fun ChannelDiscussionGroupSection(
             onSuccess = { nextGroupId ->
                 boundGroupId = nextGroupId
                 onClose()
-                actionState.statusMessage = context.getString(successMessageRes)
+                actionState.statusMessage = successMessage
             },
             onFailure = { failure ->
                 onClose()
-                actionState.errorMessage = context.getString(
-                    ChannelSettingsPolicy.classifyDiscussionError(failure).messageRes(),
-                )
+                actionState.errorMessage =
+                    errorMessages.getValue(ChannelSettingsPolicy.classifyDiscussionError(failure))
             },
         )
     }
@@ -107,7 +111,7 @@ internal fun ChannelDiscussionGroupSection(
                     }
                 }
                 .onFailure {
-                    actionState.errorMessage = context.getString(R.string.channel_discussion_load_failed)
+                    actionState.errorMessage = loadFailedMessage
                 }
         } finally {
             loadingBinding = false
@@ -132,7 +136,7 @@ internal fun ChannelDiscussionGroupSection(
                         repository.bindDiscussionGroup(channelId = chatId, groupId = candidate.chatId)
                             .map { it.groupId }
                     },
-                    successMessageRes = R.string.channel_discussion_bound_success,
+                    successMessage = boundSuccessMessage,
                     onClose = { showPicker = false },
                 )
             },
@@ -146,7 +150,7 @@ internal fun ChannelDiscussionGroupSection(
             onConfirm = {
                 submitDiscussionMutation(
                     action = { repository.unbindDiscussionGroup(channelId = chatId).map { null } },
-                    successMessageRes = R.string.channel_discussion_unbound_success,
+                    successMessage = unboundSuccessMessage,
                     onClose = { showUnbindConfirm = false },
                 )
             },
