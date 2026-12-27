@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 4bc629f65 | **refactor(app)：ChannelComments 拆页与 spacing token**——`ChannelCommentsSheet` 701→302 行，新增 Composer/Rows；`MaodouDesign` 增加 `Stroke.progressRing` 与 `Glass.blur*` token，37 处语义误用保持原几何值；新增 `SpacingTokenSemanticsTest`；app **582 suites / 6525 / 0 / 1 skip**。 |
+| f83ef2a64 | **refactor(server)：账户注销与群媒体事务簇**——`AccountDeletionOrchestrator` 6 处阻塞事务改 `suspend` + `serverTransaction`，取消路径 `NonCancellable` 释放认领、磁盘清理切 `Dispatchers.IO`；`AccountLifecycleService` / `GroupMediaReferenceRepository` / `UserRepositoryLifecycle` / `MediaReferenceService` 配套收敛；新增行为与事务模式测试；server 全量 **1607+155=1762 / 0**（407+36 suites）。 |
+| 9de22cb18 | **feat(topics)：话题内直发与原子归属闭环**——V2 `DATA` 支持可选 `topicId`，消息落库同事务校验并写入 `chat_topic_messages`、刷新 `chat_topics.updated_at`，非重放成功广播 `CHAT_TOPICS_CHANGED`；`MessageMeta.topicId` 本地投影、outbox 重试/终止态、转发剥离与话题 composer/禁言/关闭提示；`topicId` 纳入幂等摘要与错误码守卫（基线收紧 3 个码）；server **1607+155=1762 / 0**（407+36 suites），app **582 suites / 6525 / 0 / 1 skip**，core **178 / 1509 / 0**，domain **915 / 7104 / 0**，parity **3502**。 |
 | 68b3dbf54 | **refactor(app)：第十三轮 Elevation token**——40 处误用改回语义 Spacing/Stroke/Glass token、保持原 dp 几何，新增 `ElevationTokenSemanticsTest`；app **580 suites / 6514 / 0 / 1 skip**。 |
 | 86bfbc3aa | **refactor(server)：BotRepository 事务簇**——10 文件 18 处阻塞事务改 `suspend` + `serverTransaction`，补事务模式与行为安全网；server **1598+155=1753 / 0**（405+36 suites）。 |
 | d40fc0068 | **feat(channel)：多发布者权限**——V2 `DATA` 与附件上传统一允许 OWNER/ADMIN，订阅者只读，客户端 composer/署名卡与策略、错误文案对齐；parity **3494**。 |
