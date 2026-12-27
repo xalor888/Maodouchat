@@ -1,6 +1,6 @@
 package com.maodouchat.ui.screen.stories
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -196,7 +196,7 @@ internal fun StoryStripHost(
                         val encoded = withContext(Dispatchers.IO) {
                             ImagePicker.uriToBase64(
                                 context = context,
-                                uri = Uri.parse(imageUri),
+                                uri = imageUri.toUri(),
                                 maxWidth = StoryPolicy.MAX_UPLOAD_IMAGE_DIMENSION,
                                 quality = StoryPolicy.UPLOAD_IMAGE_QUALITY,
                             )
