@@ -266,8 +266,6 @@ internal fun ChatDetailComposerSection(
         isSending = state.isSending,
         readOnly = channelNoticeKind != com.maodouchat.domain.groups.ChannelComposerNoticeKind.NONE,
         readOnlyMessage = when (channelNoticeKind) {
-            com.maodouchat.domain.groups.ChannelComposerNoticeKind.ADMIN_READ_ONLY_PENDING_SERVER ->
-                stringResource(R.string.channel_admin_read_only_pending_server)
             com.maodouchat.domain.groups.ChannelComposerNoticeKind.SUBSCRIBER_READ_ONLY ->
                 stringResource(R.string.chat_channel_read_only)
             com.maodouchat.domain.groups.ChannelComposerNoticeKind.NONE -> null

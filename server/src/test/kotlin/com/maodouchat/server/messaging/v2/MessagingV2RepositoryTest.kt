@@ -311,6 +311,57 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
+    fun `channel admin may submit data until demoted and muted admin is rejected`() {
+        seedGroup()
+        transaction {
+            Chats.update({ Chats.id eq "group-1" }) { it[chatType] = "CHANNEL" }
+            ChatParticipants.update({
+                (ChatParticipants.chatId eq "group-1") and
+                    (ChatParticipants.userId eq "bob")
+            }) {
+                it[role] = "ADMIN"
+            }
+        }
+        val bobCommand = groupCommand().copy(
+            id = "bob-admin-channel-message",
+            senderUserId = "bob",
+            envelopes = listOf(
+                OutboundEnvelope(DeviceTarget("alice", 1), "SENDER_KEY", "cipher-for-alice"),
+                OutboundEnvelope(DeviceTarget("carol", 1), "SENDER_KEY", "cipher-for-carol"),
+            ),
+        )
+        val repository = MessagingV2Repository { 10_000L }
+
+        val adminSent = repository.send(bobCommand)
+        assertEquals(2, adminSent.envelopeCount)
+
+        transaction {
+            ChatParticipants.update({
+                (ChatParticipants.chatId eq "group-1") and
+                    (ChatParticipants.userId eq "bob")
+            }) {
+                it[mutedUntil] = 20_000L
+            }
+        }
+        assertFailsWith<MessagingV2SenderMutedException> {
+            repository.send(bobCommand.copy(id = "bob-muted-admin-channel-message"))
+        }
+
+        transaction {
+            ChatParticipants.update({
+                (ChatParticipants.chatId eq "group-1") and
+                    (ChatParticipants.userId eq "bob")
+            }) {
+                it[role] = "MEMBER"
+                it[mutedUntil] = 0L
+            }
+        }
+        assertFailsWith<MessagingV2ChannelReadOnlyException> {
+            repository.send(bobCommand.copy(id = "bob-demoted-channel-message"))
+        }
+    }
+
+    @Test
     fun `v2 send commits uploaded attachment atomically`() {
         seedGroup()
         transaction {

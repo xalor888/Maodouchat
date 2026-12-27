@@ -149,7 +149,7 @@ internal fun Route.configureMessagingV2SendRoutes(
         } catch (error: MessagingV2ChannelReadOnlyException) {
             call.respond(
                 HttpStatusCode.Forbidden,
-                ErrorResponse("频道为单向广播，仅创建者可发送消息", "CHANNEL_READ_ONLY"),
+                ErrorResponse("频道为单向广播，仅频道主/管理员可发送消息", "CHANNEL_READ_ONLY"),
             )
             return@post
         } catch (error: MessagingV2RateLimitedException) {

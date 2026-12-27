@@ -28,7 +28,7 @@ internal suspend fun EncryptedAttachmentRepository.removeUncommittedAndDeleteBlo
 
 /**
  * 常规客户端附件上传门禁，与消息发送保持一致：
- * - CHANNEL 只读：仅 OWNER 可上传；
+ * - CHANNEL 只读：仅 OWNER/ADMIN 可上传；
  * - 1:1（含密聊）：任一方拉黑即拒绝。
  */
 internal suspend fun isAttachmentUploadForbidden(
@@ -40,7 +40,7 @@ internal suspend fun isAttachmentUploadForbidden(
     chatType: String?,
 ): Boolean {
     if (chatType == ChatType.CHANNEL) {
-        return !conversationParticipantRepo.isChannelOwner(chatId, userId)
+        return !conversationParticipantRepo.isOwnerOrAdmin(chatId, userId)
     }
     if (isGroup) return false
     return conversationParticipantRepo.participantIds(chatId)

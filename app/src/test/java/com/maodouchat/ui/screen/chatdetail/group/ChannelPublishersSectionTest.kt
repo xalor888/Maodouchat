@@ -41,7 +41,7 @@ class ChannelPublishersSectionTest {
     )
 
     @Test
-    fun `card shows counts owner-only summary signature preview and wires manage button`() {
+    fun `card shows counts publisher summary admission note signature preview and wires manage button`() {
         var manageClicks = 0
         val roster = ChannelPublisherPolicy.buildRoster(sampleMembers())
         compose.setContent {
@@ -67,7 +67,8 @@ class ChannelPublishersSectionTest {
 
         compose.onNodeWithText(adminText).assertIsDisplayed()
         compose.onNodeWithText(subText).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.channel_publishers_summary_owner_only)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.channel_publishers_summary_owner_and_admins)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.channel_publishers_server_admission_note)).assertIsDisplayed()
         compose.onNodeWithText(preview).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.channel_publishers_manage_action)).performClick()
         assertEquals(1, manageClicks)
@@ -120,6 +121,8 @@ class ChannelPublishersSectionTest {
 
         compose.onNodeWithText("Alice").assertIsDisplayed()
         compose.onNodeWithText("Bob").assertIsDisplayed()
+        val adminCapability = "${context.getString(R.string.channel_publishers_capability_admin)} · Editor"
+        compose.onNodeWithText(adminCapability).assertIsDisplayed()
         val setTitleLabel = context.getString(R.string.channel_publishers_set_title_action)
         val demoteLabel = context.getString(R.string.channel_publishers_demote_action)
         val promoteLabel = context.getString(R.string.channel_publishers_promote_action)

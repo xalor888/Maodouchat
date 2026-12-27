@@ -257,6 +257,42 @@ class AttachmentSecurityHardeningRouteTest {
         }
         assertEquals(HttpStatusCode.Created, ownerSession.status, ownerSession.bodyAsText())
 
+        val promote = client.put("/api/chats/$channelId/members/$memberId/role") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"role":"ADMIN"}""")
+        }
+        assertEquals(HttpStatusCode.OK, promote.status, promote.bodyAsText())
+
+        val adminSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$channelId","messageId":"msg_channel_admin","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Created, adminSession.status, adminSession.bodyAsText())
+
+        val adminDirect = client.post("/api/attachments?chatId=$channelId&messageId=msg_channel_admin_direct") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            header(com.maodouchat.server.plugins.ATTACHMENT_HASH_HEADER, hash)
+            contentType(ContentType.Application.OctetStream)
+            setBody(payload)
+        }
+        assertEquals(HttpStatusCode.Created, adminDirect.status, adminDirect.bodyAsText())
+
+        val demote = client.put("/api/chats/$channelId/members/$memberId/role") {
+            header(HttpHeaders.Authorization, "Bearer $ownerToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"role":"MEMBER"}""")
+        }
+        assertEquals(HttpStatusCode.OK, demote.status, demote.bodyAsText())
+
+        val demotedSession = client.post("/api/attachment-uploads") {
+            header(HttpHeaders.Authorization, "Bearer $memberToken")
+            contentType(ContentType.Application.Json)
+            setBody("""{"chatId":"$channelId","messageId":"msg_channel_demoted","cipherSha256":"$hash","cipherSize":32}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, demotedSession.status, demotedSession.bodyAsText())
+
         val (blockerToken, _) = register("Blocker", "blocker@example.com")
         val (blockedToken, blockedId) = register("Blocked", "blocked@example.com")
         val directChatId = createDirectChat(blockerToken, blockedId)

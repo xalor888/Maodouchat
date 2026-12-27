@@ -1014,31 +1014,75 @@ class ServerAuthzMatrixRouteTest : ServerAuthzMatrixSupport() {
             "非成员向群发送 v2 消息",
         )
 
-        val channelId = seedGroup(listOf("u2"), name = "V2 Channel", chatType = "CHANNEL")
-        val channelRevision = transaction {
+        val channelAdmin = client.login("elena@example.com")
+        bindDevices("u4")
+        val channelId = seedGroup(listOf("u2", "u4"), name = "V2 Channel", chatType = "CHANNEL")
+        client.promoteToAdmin(owner, channelId, "u4")
+        fun currentChannelRevision(): Long = transaction {
             Chats.selectAll().where { Chats.id eq channelId }.single()[Chats.memberRevision]
         }
-        fun channelBody(messageId: String, targetUser: String): String =
-            """{"id":"$messageId","conversationId":"$channelId","kind":"DATA","clientTimestamp":${System.currentTimeMillis()},"groupRevision":$channelRevision,"attachmentIds":[],"envelopes":[{"recipientUserId":"$targetUser","recipientDeviceId":1,"ciphertextType":"SIGNAL","ciphertext":"CIPHERTEXT"}]}"""
+        fun channelBody(
+            messageId: String,
+            targetUsers: List<String>,
+            revision: Long = currentChannelRevision(),
+        ): String {
+            val envelopes = targetUsers.joinToString(",") { targetUser ->
+                """{"recipientUserId":"$targetUser","recipientDeviceId":1,"ciphertextType":"SIGNAL","ciphertext":"CIPHERTEXT"}"""
+            }
+            return """{"id":"$messageId","conversationId":"$channelId","kind":"DATA","clientTimestamp":${System.currentTimeMillis()},"groupRevision":$revision,"attachmentIds":[],"envelopes":[$envelopes]}"""
+        }
+        val staleRevisionBeforeDemote = currentChannelRevision()
 
-        client.expect(
-            client.postJson(
-                "/api/v2/messages",
-                member,
-                channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", "u1"),
-            ),
-            HttpStatusCode.Forbidden,
-            "频道订阅者发送广播消息",
+        val subscriberDenied = client.postJson(
+            "/api/v2/messages",
+            member,
+            channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", listOf("u1", "u4")),
         )
+        client.expect(subscriberDenied, HttpStatusCode.Forbidden, "频道订阅者发送广播消息")
+        assertEquals("CHANNEL_READ_ONLY", bodyJson(subscriberDenied.bodyAsText()).code())
         client.expect(
             client.postJson(
                 "/api/v2/messages",
                 owner,
-                channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", "u2"),
+                channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", listOf("u2", "u4")),
             ),
             HttpStatusCode.Accepted,
             "频道主发送广播消息",
         )
+        client.expect(
+            client.postJson(
+                "/api/v2/messages",
+                channelAdmin,
+                channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", listOf("u1", "u2")),
+            ),
+            HttpStatusCode.Accepted,
+            "频道管理员发送广播消息",
+        )
+        client.expect(
+            client.postJson(
+                "/api/v2/messages",
+                channelAdmin,
+                channelBody("m_${UUID.randomUUID().toString().replace("-", "")}", listOf("u1")),
+            ),
+            HttpStatusCode.Conflict,
+            "频道管理员缺少收件设备信封仍被拒绝",
+        )
+        client.expect(
+            client.putJson("/api/chats/$channelId/members/u4/role", owner, """{"role":"MEMBER"}"""),
+            HttpStatusCode.OK,
+            "频道主降级管理员",
+        )
+        val demotedDenied = client.postJson(
+            "/api/v2/messages",
+            channelAdmin,
+            channelBody(
+                "m_${UUID.randomUUID().toString().replace("-", "")}",
+                listOf("u1", "u2"),
+                revision = staleRevisionBeforeDemote,
+            ),
+        )
+        client.expect(demotedDenied, HttpStatusCode.Forbidden, "降级后原频道管理员不得发送广播消息")
+        assertEquals("CHANNEL_READ_ONLY", bodyJson(demotedDenied.bodyAsText()).code())
 
         // 群内被禁言成员不得发送 DATA（v2 准入层）
         val until = System.currentTimeMillis() + 600_000

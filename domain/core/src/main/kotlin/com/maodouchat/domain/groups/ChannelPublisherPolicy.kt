@@ -8,13 +8,12 @@ enum class ChannelPublisherRole {
 
 enum class ChannelPublishCapability {
     SERVER_ENFORCED_OWNER,
-    PENDING_SERVER_ADMISSION,
+    SERVER_ENFORCED_ADMIN,
     READ_ONLY,
 }
 
 enum class ChannelComposerNoticeKind {
     NONE,
-    ADMIN_READ_ONLY_PENDING_SERVER,
     SUBSCRIBER_READ_ONLY,
 }
 
@@ -40,15 +39,15 @@ data class ChannelPublisherRoster(
     val adminCount: Int get() = admins.size
     val subscriberCount: Int get() = subscribers.size
     val configuredPublisherCount: Int get() = (if (owner != null) 1 else 0) + admins.size
-    val activeServerPublisherCount: Int get() = if (owner != null) 1 else 0
+    val activeServerPublisherCount: Int get() = configuredPublisherCount
 }
 
 /**
  * Pure policy for channel multi-publisher management and post author signatures.
  *
- * Server admission (`MessageAdmissionPolicy`) currently permits only `OWNER` to send
- * `CHANNEL` data messages; `ADMIN` promotion/demotion uses the existing role API for
- * channel management while the composer stays honestly read-only for non-owner admins.
+ * Server admission (`MessageAdmissionPolicy`) and attachment upload guards permit both
+ * `OWNER` and `ADMIN` to publish in `CHANNEL` conversations; only `OWNER` may promote
+ * or demote admins via the existing role API.
  */
 object ChannelPublisherPolicy {
 
@@ -66,18 +65,18 @@ object ChannelPublisherPolicy {
 
     fun capabilityOf(role: ChannelPublisherRole): ChannelPublishCapability = when (role) {
         ChannelPublisherRole.OWNER -> ChannelPublishCapability.SERVER_ENFORCED_OWNER
-        ChannelPublisherRole.ADMIN -> ChannelPublishCapability.PENDING_SERVER_ADMISSION
+        ChannelPublisherRole.ADMIN -> ChannelPublishCapability.SERVER_ENFORCED_ADMIN
         ChannelPublisherRole.SUBSCRIBER -> ChannelPublishCapability.READ_ONLY
     }
 
     fun canPublishOnCurrentServer(rawRole: String?): Boolean =
-        roleOf(rawRole) == ChannelPublisherRole.OWNER
+        roleOf(rawRole) != ChannelPublisherRole.SUBSCRIBER
 
     fun composerNoticeKind(isChannel: Boolean, myRole: String?): ChannelComposerNoticeKind {
         if (!isChannel) return ChannelComposerNoticeKind.NONE
         return when (roleOf(myRole)) {
-            ChannelPublisherRole.OWNER -> ChannelComposerNoticeKind.NONE
-            ChannelPublisherRole.ADMIN -> ChannelComposerNoticeKind.ADMIN_READ_ONLY_PENDING_SERVER
+            ChannelPublisherRole.OWNER,
+            ChannelPublisherRole.ADMIN -> ChannelComposerNoticeKind.NONE
             ChannelPublisherRole.SUBSCRIBER -> ChannelComposerNoticeKind.SUBSCRIBER_READ_ONLY
         }
     }

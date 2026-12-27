@@ -15,6 +15,7 @@ import com.maodouchat.server.repository.AttachmentQuotaExceededException
 import com.maodouchat.server.repository.AttachmentStatus
 import com.maodouchat.server.repository.EncryptedAttachmentRepository
 import com.maodouchat.server.repository.GroupMediaReferenceRepository
+import com.maodouchat.server.repository.ROLE_ADMIN
 import com.maodouchat.server.repository.ROLE_MEMBER
 import com.maodouchat.server.repository.ROLE_OWNER
 import java.util.concurrent.atomic.AtomicInteger
@@ -224,6 +225,7 @@ class EncryptedAttachmentBehaviorTest {
         val now = System.currentTimeMillis()
         val future = now + 60_000L
         seedUser("owner")
+        seedUser("admin")
         seedUser("member")
         seedUser("muted")
         seedUser("blocked")
@@ -248,6 +250,7 @@ class EncryptedAttachmentBehaviorTest {
 
         seedChat("channel", isGroup = true, chatType = ChatType.CHANNEL)
         seedParticipant("channel", "owner", ROLE_OWNER)
+        seedParticipant("channel", "admin", ROLE_ADMIN)
         seedParticipant("channel", "member", ROLE_MEMBER)
 
         val blockedError = assertFailsWith<AttachmentNotAllowedException> {
@@ -269,6 +272,18 @@ class EncryptedAttachmentBehaviorTest {
             repo.createReplacingPending("att-ch", "channel", "member", "m-ch", shaA, 50L, future, 500L)
         }
         assertEquals("channel_read_only", channelError.message)
+
+        val adminChannelUpload = repo.createUploadSession(
+            "att-ch-admin",
+            "channel",
+            "admin",
+            "m-ch-admin",
+            shaA,
+            50L,
+            future,
+            500L,
+        )
+        assertEquals(AttachmentStatus.UPLOADING.dbValue, adminChannelUpload.record.status)
 
         val missingChatError = assertFailsWith<AttachmentNotAllowedException> {
             repo.createUploadSession("att-miss", "no-such-chat", "owner", "m-miss", shaA, 50L, future, 500L)

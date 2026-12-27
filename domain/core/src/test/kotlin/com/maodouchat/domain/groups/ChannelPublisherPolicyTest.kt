@@ -33,13 +33,13 @@ class ChannelPublisherPolicyTest {
     }
 
     @Test
-    fun `capabilities and composer notices reflect current server admission honestly`() {
+    fun `capabilities and composer notices reflect server owner and admin admission`() {
         assertEquals(
             ChannelPublishCapability.SERVER_ENFORCED_OWNER,
             ChannelPublisherPolicy.capabilityOf(ChannelPublisherRole.OWNER),
         )
         assertEquals(
-            ChannelPublishCapability.PENDING_SERVER_ADMISSION,
+            ChannelPublishCapability.SERVER_ENFORCED_ADMIN,
             ChannelPublisherPolicy.capabilityOf(ChannelPublisherRole.ADMIN),
         )
         assertEquals(
@@ -47,8 +47,9 @@ class ChannelPublisherPolicyTest {
             ChannelPublisherPolicy.capabilityOf(ChannelPublisherRole.SUBSCRIBER),
         )
         assertTrue(ChannelPublisherPolicy.canPublishOnCurrentServer("OWNER"))
-        assertFalse(ChannelPublisherPolicy.canPublishOnCurrentServer("ADMIN"))
+        assertTrue(ChannelPublisherPolicy.canPublishOnCurrentServer("ADMIN"))
         assertFalse(ChannelPublisherPolicy.canPublishOnCurrentServer("MEMBER"))
+        assertFalse(ChannelPublisherPolicy.canPublishOnCurrentServer(null))
 
         assertEquals(
             ChannelComposerNoticeKind.NONE,
@@ -59,7 +60,7 @@ class ChannelPublisherPolicyTest {
             ChannelPublisherPolicy.composerNoticeKind(isChannel = true, myRole = "OWNER"),
         )
         assertEquals(
-            ChannelComposerNoticeKind.ADMIN_READ_ONLY_PENDING_SERVER,
+            ChannelComposerNoticeKind.NONE,
             ChannelPublisherPolicy.composerNoticeKind(isChannel = true, myRole = "ADMIN"),
         )
         assertEquals(
@@ -101,9 +102,9 @@ class ChannelPublisherPolicyTest {
         assertEquals("u_owner", roster.owner?.member?.userId)
         assertEquals(ChannelPublishCapability.SERVER_ENFORCED_OWNER, roster.owner?.capability)
         assertEquals(listOf("u_admin1", "u_admin2"), roster.admins.map { it.member.userId })
-        assertTrue(roster.admins.all { it.capability == ChannelPublishCapability.PENDING_SERVER_ADMISSION })
+        assertTrue(roster.admins.all { it.capability == ChannelPublishCapability.SERVER_ENFORCED_ADMIN })
         assertEquals(listOf("u_sub1", "u_sub2"), roster.subscribers.map { it.userId })
-        assertEquals(1, roster.activeServerPublisherCount)
+        assertEquals(3, roster.activeServerPublisherCount)
         assertEquals(3, roster.configuredPublisherCount)
         assertEquals(2, roster.adminCount)
         assertEquals(2, roster.subscriberCount)

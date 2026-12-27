@@ -14,6 +14,7 @@ import com.maodouchat.server.repository.AttachmentQuotaExceededException
 import com.maodouchat.server.repository.AttachmentStatus
 import com.maodouchat.server.repository.AttachmentUploadSession
 import com.maodouchat.server.repository.EncryptedAttachmentRecord
+import com.maodouchat.server.repository.ADMIN_ROLES
 import com.maodouchat.server.repository.ROLE_OWNER
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -201,14 +202,14 @@ suspend fun UploadSessionService.createUploadSession(
     }
 }
 
-/** 与 MessageAdmissionPolicy 一致：CHANNEL 仅 OWNER 可写；1:1 任一方拉黑即拒绝。 */
+/** 与 MessageAdmissionPolicy 一致：CHANNEL 仅 OWNER/ADMIN 可写；1:1 任一方拉黑即拒绝。 */
 private fun requireAttachmentUploadPolicyInTx(
     chat: ResultRow,
     participantRow: ResultRow,
     chatId: String,
     uploaderId: String,
 ) {
-    if (chat[Chats.chatType] == ChatType.CHANNEL && participantRow[ChatParticipants.role] != ROLE_OWNER) {
+    if (chat[Chats.chatType] == ChatType.CHANNEL && participantRow[ChatParticipants.role] !in ADMIN_ROLES) {
         throw AttachmentNotAllowedException("channel_read_only")
     }
     if (!chat[Chats.isGroup]) {

@@ -19,7 +19,7 @@
     <string name="chat_acknowledge">知道了</string>
     <string name="chat_group">群聊</string>
     <string name="chat_channel_default_name">广播频道</string>
-    <string name="chat_channel_read_only">仅创建者可发消息</string>
+    <string name="chat_channel_read_only">仅频道主和管理员可发消息</string>
     <string name="chat_channel_create_title">创建频道</string>
     <string name="chat_channel_create_subtitle">只有你能发消息，订阅者只能看。</string>
     <string name="chat_channel_name_hint">频道名称</string>
@@ -3660,7 +3660,7 @@
     </plurals>
     <string name="channel_publishers_section_title">发布者与署名</string>
     <string name="channel_publishers_card_title">管理员与发布权限</string>
-    <string name="channel_publishers_summary_owner_only">当前服务端仅允许频道主发帖</string>
+    <string name="channel_publishers_summary_owner_and_admins">频道主和管理员均可发帖</string>
     <plurals name="channel_publishers_admin_count">
         <item quantity="other">已设 %1$d 位管理员</item>
     </plurals>
@@ -3676,19 +3676,18 @@
     <string name="channel_publishers_signature_sample_name">频道编辑</string>
     <string name="channel_publishers_signature_saved">署名设置已更新</string>
     <string name="channel_publishers_owner_only_manage_hint">仅频道主可升降管理员；管理员可切换本机署名显示。</string>
-    <string name="channel_publishers_server_admission_note">说明：管理员角色会真实同步到服务端用于频道管理，但当前服务端仍限制仅频道主可发送广播消息。</string>
+    <string name="channel_publishers_server_admission_note">说明：频道主和管理员均可发送广播消息与上传附件；仅频道主可升降管理员，署名显示仍仅本机生效。</string>
     <string name="channel_publishers_dialog_title">频道发布者与管理员</string>
     <string name="channel_publishers_search_placeholder">搜索管理员或订阅者</string>
     <string name="channel_publishers_owner_group">频道主</string>
     <string name="channel_publishers_admins_group">管理员</string>
     <string name="channel_publishers_subscribers_group">订阅者</string>
     <string name="channel_publishers_capability_owner">可管理 · 可发帖</string>
-    <string name="channel_publishers_capability_admin">可管理 · 暂待服务端开放发帖</string>
+    <string name="channel_publishers_capability_admin">可管理 · 可发帖</string>
     <string name="channel_publishers_promote_action">设为管理员</string>
     <string name="channel_publishers_demote_action">移除管理员</string>
     <string name="channel_publishers_set_title_action">头衔</string>
     <string name="channel_publishers_no_admins">暂无频道管理员</string>
     <string name="channel_publishers_no_subscribers">暂无订阅者</string>
     <string name="channel_publishers_no_matches">没有匹配的成员</string>
-    <string name="channel_admin_read_only_pending_server">你是频道管理员，可管理频道设置；当前服务端仍限制仅频道主可发送广播。</string>
 </resources>

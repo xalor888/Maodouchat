@@ -74,7 +74,7 @@ class MessageAdmissionPolicy(
             if (
                 chat[Chats.chatType] == CHAT_TYPE_CHANNEL &&
                 command.kind == KIND_DATA &&
-                senderParticipant[ChatParticipants.role] != ROLE_OWNER
+                senderParticipant[ChatParticipants.role] !in ADMIN_ROLES
             ) {
                 throw MessagingV2ChannelReadOnlyException()
             }
@@ -241,6 +241,8 @@ class MessageAdmissionPolicy(
         val GROUP_CONTROL_KINDS = setOf("SENDER_KEY", "KEY_REQUEST")
         const val CHAT_TYPE_CHANNEL = "CHANNEL"
         const val ROLE_OWNER = "OWNER"
+        const val ROLE_ADMIN = "ADMIN"
+        val ADMIN_ROLES = setOf(ROLE_OWNER, ROLE_ADMIN)
         const val KIND_DATA = "DATA"
     }
 }

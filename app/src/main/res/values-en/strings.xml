@@ -19,7 +19,7 @@
     <string name="chat_acknowledge">OK</string>
     <string name="chat_group">Group chat</string>
     <string name="chat_channel_default_name">Broadcast channel</string>
-    <string name="chat_channel_read_only">Only the creator can post</string>
+    <string name="chat_channel_read_only">Only the owner and admins can post</string>
     <string name="chat_channel_create_title">Create channel</string>
     <string name="chat_channel_create_subtitle">Only you can post. Subscribers read.</string>
     <string name="chat_channel_name_hint">Channel name</string>
@@ -3720,7 +3720,7 @@
     </plurals>
     <string name="channel_publishers_section_title">Publishers &amp; signatures</string>
     <string name="channel_publishers_card_title">Admins &amp; publishing</string>
-    <string name="channel_publishers_summary_owner_only">The server currently allows only the owner to post</string>
+    <string name="channel_publishers_summary_owner_and_admins">Owners and admins can post</string>
     <plurals name="channel_publishers_admin_count">
         <item quantity="one">%1$d admin assigned</item>
         <item quantity="other">%1$d admins assigned</item>
@@ -3738,19 +3738,18 @@
     <string name="channel_publishers_signature_sample_name">Channel Editor</string>
     <string name="channel_publishers_signature_saved">Signature settings updated</string>
     <string name="channel_publishers_owner_only_manage_hint">Only the owner can assign or remove admins. Admins can toggle local signatures.</string>
-    <string name="channel_publishers_server_admission_note">Note: admin roles sync to the server for channel management, while posting remains owner-only until server admission is updated.</string>
+    <string name="channel_publishers_server_admission_note">Note: owners and admins can publish broadcasts and upload attachments. Only the owner can assign or remove admins, and signatures remain local to this device.</string>
     <string name="channel_publishers_dialog_title">Channel publishers &amp; admins</string>
     <string name="channel_publishers_search_placeholder">Search admins or subscribers</string>
     <string name="channel_publishers_owner_group">Owner</string>
     <string name="channel_publishers_admins_group">Admins</string>
     <string name="channel_publishers_subscribers_group">Subscribers</string>
     <string name="channel_publishers_capability_owner">Can manage · Can post</string>
-    <string name="channel_publishers_capability_admin">Can manage · Posting pending server support</string>
+    <string name="channel_publishers_capability_admin">Can manage · Can post</string>
     <string name="channel_publishers_promote_action">Make admin</string>
     <string name="channel_publishers_demote_action">Remove admin</string>
     <string name="channel_publishers_set_title_action">Title</string>
     <string name="channel_publishers_no_admins">No channel admins yet</string>
     <string name="channel_publishers_no_subscribers">No subscribers yet</string>
     <string name="channel_publishers_no_matches">No matching members</string>
-    <string name="channel_admin_read_only_pending_server">You are a channel admin and can manage settings. Posting is currently owner-only on this server.</string>
 </resources>

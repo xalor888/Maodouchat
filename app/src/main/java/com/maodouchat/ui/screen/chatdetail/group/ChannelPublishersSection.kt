@@ -214,7 +214,7 @@ internal fun ChannelPublishersCard(
             }
         }
         Text(
-            text = stringResource(R.string.channel_publishers_summary_owner_only),
+            text = stringResource(R.string.channel_publishers_summary_owner_and_admins),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
         )
