@@ -48,8 +48,9 @@ class GroupInviteBotController(
                     }
                 )
             } catch (error: CancellationException) {
-                updateState { it.copy(isInvitingBot = false) }
                 throw error
+            } finally {
+                updateState { if (it.isInvitingBot) it.copy(isInvitingBot = false) else it }
             }
         }
     }

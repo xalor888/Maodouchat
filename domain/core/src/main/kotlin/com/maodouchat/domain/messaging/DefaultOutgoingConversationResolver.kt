@@ -108,7 +108,7 @@ class DefaultOutgoingConversationResolver(
                 request.createSecretConversation,
             )
         } catch (error: Exception) {
-            if (createOfflineDirectConversation != null && (error is java.io.IOException || request.authToken.isBlank())) {
+            if (createOfflineDirectConversation != null && error is java.io.IOException) {
                 createOfflineDirectConversation.invoke(
                     request.ownerUserId,
                     recipientId,

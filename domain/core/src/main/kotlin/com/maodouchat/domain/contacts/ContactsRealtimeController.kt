@@ -2,6 +2,7 @@ package com.maodouchat.domain.contacts
 
 import com.maodouchat.core.realtime.RealtimeDomainEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -17,9 +18,15 @@ class ContactsRealtimeController(
     private val onFriendRequestsNeedsRefresh: () -> Unit,
     private val onGroupInvitesNeedsRefresh: () -> Unit,
 ) {
+    private var observerJob: Job? = null
+    private var collectJob: Job? = null
+
     fun start() {
+        observerJob?.cancel()
+        observerJob = null
+        collectJob?.cancel()
         if (eventsFlow != null) {
-            realtimeSyncCoordinator.startObserving(
+            observerJob = realtimeSyncCoordinator.startObserving(
                 scope,
                 eventsFlow
             ) {
@@ -27,7 +34,7 @@ class ContactsRealtimeController(
             }
         }
 
-        scope.launch {
+        collectJob = scope.launch {
             realtimeSyncCoordinator.syncEvents.collect { event ->
                 when (event) {
                     is ContactSyncEvent.FriendRequestsNeedsRefresh -> {

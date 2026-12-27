@@ -179,4 +179,22 @@ class ContactsRealtimeControllerTest {
         assertEquals(0, refreshCalls)
         assertTrue(repository.loadFriendsCalls.isEmpty())
     }
+
+    @Test
+    fun `repeated start cancels previous collector instead of duplicating callbacks`() = runTest(dispatcher) {
+        val coordinator = FakeSyncCoordinator()
+        var refreshCalls = 0
+        val controller = controller(
+            backgroundScope,
+            coordinator,
+            FakeContactsRepository(),
+            onFriendRequestsNeedsRefresh = { refreshCalls++ },
+        )
+        controller.start()
+        controller.start()
+        dispatcher.scheduler.advanceUntilIdle()
+        coordinator.events.emit(ContactSyncEvent.FriendRequestsNeedsRefresh)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, refreshCalls)
+    }
 }

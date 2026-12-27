@@ -10,10 +10,15 @@ object GlobalSearchNamePolicy {
     // 会话名：群名 → 首位参与者展示名 → 未知会话；群名/展示名空白时走回退。
     // 注意与 StarredMessageSearchPolicy.chatTitle 的差异：空会话回退未知会话
     // 而非群聊标签；单聊取首位参与者（不先排除自己）。
-    fun chatName(chat: Chat?, unknownLabel: String, groupLabel: String): String {
+    fun chatName(
+        chat: Chat?,
+        unknownLabel: String,
+        groupLabel: String,
+        currentUserId: String? = null,
+    ): String {
         if (chat == null) return unknownLabel
         if (chat.isGroup) return chat.groupName?.takeIf { it.isNotBlank() } ?: groupLabel
-        return chat.participants.firstOrNull()?.displayName?.takeIf { it.isNotBlank() }
+        return ChatPeerPolicy.peer(chat, currentUserId)?.displayName?.takeIf { it.isNotBlank() }
             ?: unknownLabel
     }
 

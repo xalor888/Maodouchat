@@ -40,15 +40,16 @@ internal object GroupPlayClassicQuiz {
         return Triple(q, ans, opts)
     }
 
-    fun formatCharades(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().ifBlank { "mystery" }.take(40)
-        return "${GroupPlayPolicy.CHARADES_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} charades — act it out!"
-    }
+    fun formatCharades(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.CHARADES_PREFIX,
+            prompt.trim().ifBlank { "mystery" },
+            hostLabel,
+            "charades — act it out!",
+        )
 
-    fun parseCharades(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CHARADES_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CHARADES_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCharades(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CHARADES_PREFIX, content)
 
     fun formatNumberGuess(secret: Int, max: Int, hostLabel: String): String {
         // Secret is client-local in E2EE body; others only see range.
@@ -120,25 +121,17 @@ internal object GroupPlayClassicQuiz {
         return letter to cat
     }
 
-    fun formatKaraoke(line: String, hostLabel: String): String {
-        val l = line.trim().take(80)
-        return "${GroupPlayPolicy.KARAOKE_PREFIX}${GroupPlayFieldEscape.esc(l)}|${hostLabel} karaoke challenge"
-    }
+    fun formatKaraoke(line: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.KARAOKE_PREFIX, line, hostLabel, "karaoke challenge", maxLength = 80)
 
-    fun parseKaraoke(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.KARAOKE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.KARAOKE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseKaraoke(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.KARAOKE_PREFIX, content)
 
-    fun formatBlindQ(q: String, hostLabel: String): String {
-        val qq = q.trim().take(80)
-        return "${GroupPlayPolicy.BLIND_Q_PREFIX}${GroupPlayFieldEscape.esc(qq)}|${hostLabel} blind Q — guess about someone!"
-    }
+    fun formatBlindQ(q: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.BLIND_Q_PREFIX, q, hostLabel, "blind Q — guess about someone!", maxLength = 80)
 
-    fun parseBlindQ(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.BLIND_Q_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.BLIND_Q_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseBlindQ(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.BLIND_Q_PREFIX, content)
 
     fun formatEmojiQuiz(prompt: String, answer: String, hostLabel: String): String {
         val p = prompt.trim().take(24)
@@ -156,35 +149,23 @@ internal object GroupPlayClassicQuiz {
         return p to a
     }
 
-    fun formatDebate(topic: String, hostLabel: String): String {
-        val t = topic.trim().take(80)
-        return "${GroupPlayPolicy.DEBATE_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} debate — pick a side!"
-    }
+    fun formatDebate(topic: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DEBATE_PREFIX, topic, hostLabel, "debate — pick a side!", maxLength = 80)
 
-    fun parseDebate(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.DEBATE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.DEBATE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseDebate(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DEBATE_PREFIX, content)
 
-    fun formatMirror(line: String, hostLabel: String): String {
-        val l = line.trim().take(100)
-        return "${GroupPlayPolicy.MIRROR_PREFIX}${GroupPlayFieldEscape.esc(l)}|${hostLabel} mirror — repeat in your style"
-    }
+    fun formatMirror(line: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MIRROR_PREFIX, line, hostLabel, "mirror — repeat in your style", maxLength = 100)
 
-    fun parseMirror(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MIRROR_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MIRROR_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMirror(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MIRROR_PREFIX, content)
 
-    fun formatToast(line: String, hostLabel: String): String {
-        val t = line.trim().take(80)
-        return "${GroupPlayPolicy.TOAST_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} friendly roast"
-    }
+    fun formatToast(line: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TOAST_PREFIX, line, hostLabel, "friendly roast", maxLength = 80)
 
-    fun parseToast(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TOAST_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TOAST_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseToast(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TOAST_PREFIX, content)
 
     fun formatWordHint(hint: String, answer: String, hostLabel: String): String = GroupPlayClassicWordGames.formatWordHint(hint, answer, hostLabel)
 
@@ -209,15 +190,11 @@ internal object GroupPlayClassicQuiz {
         return p to a
     }
 
-    fun formatTwentyQuestions(subject: String, hostLabel: String): String {
-        val s = subject.trim().take(40)
-        return "${GroupPlayPolicy.TWENTYQ_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} 20 questions — yes/no only!"
-    }
+    fun formatTwentyQuestions(subject: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TWENTYQ_PREFIX, subject, hostLabel, "20 questions — yes/no only!")
 
-    fun parseTwentyQuestions(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TWENTYQ_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TWENTYQ_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseTwentyQuestions(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TWENTYQ_PREFIX, content)
 
     fun formatRhyme(seed: String, hostLabel: String): String = GroupPlayClassicWordGames.formatRhyme(seed, hostLabel)
 
@@ -240,13 +217,11 @@ internal object GroupPlayClassicQuiz {
 
     fun formatCategories(cat: String, hostLabel: String): String {
         val c = cat.trim().take(30)
-        return "${GroupPlayPolicy.CATEGORIES_PREFIX}${GroupPlayFieldEscape.esc(c)}|${hostLabel} categories — name things in '$c'"
+        return GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CATEGORIES_PREFIX, c, hostLabel, "categories — name things in '$c'", maxLength = 30)
     }
 
-    fun parseCategories(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CATEGORIES_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CATEGORIES_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCategories(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CATEGORIES_PREFIX, content)
 
     fun formatPasswordGame(hint: String, hostLabel: String): String = GroupPlayClassicWordGames.formatPasswordGame(hint, hostLabel)
 
@@ -260,111 +235,71 @@ internal object GroupPlayClassicQuiz {
 
     fun parseTwoWords(content: String): String? = GroupPlayClassicWordGames.parseTwoWords(content)
 
-    fun formatGeoGuess(clue: String, hostLabel: String): String {
-        val c = clue.trim().take(50)
-        return "${GroupPlayPolicy.GEO_GUESS_PREFIX}${GroupPlayFieldEscape.esc(c)}|${hostLabel} geo guess"
-    }
+    fun formatGeoGuess(clue: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.GEO_GUESS_PREFIX, clue, hostLabel, "geo guess", maxLength = 50)
 
-    fun parseGeoGuess(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.GEO_GUESS_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.GEO_GUESS_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseGeoGuess(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.GEO_GUESS_PREFIX, content)
 
     fun formatOneWord(word: String, hostLabel: String): String = GroupPlayClassicWordGames.formatOneWord(word, hostLabel)
 
     fun parseOneWord(content: String): String? = GroupPlayClassicWordGames.parseOneWord(content)
 
-    fun formatSpeedMath(q: String, hostLabel: String): String {
-        val qq = q.trim().take(20)
-        return "${GroupPlayPolicy.SPEED_MATH_PREFIX}${GroupPlayFieldEscape.esc(qq)}|${hostLabel} speed math — first correct wins"
-    }
+    fun formatSpeedMath(q: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SPEED_MATH_PREFIX, q, hostLabel, "speed math — first correct wins", maxLength = 20)
 
-    fun parseSpeedMath(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SPEED_MATH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPEED_MATH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSpeedMath(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SPEED_MATH_PREFIX, content)
 
-    fun formatAlphabetRace(start: String, hostLabel: String): String {
-        val s = start.trim().take(4)
-        return "${GroupPlayPolicy.ALPHABET_RACE_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} alphabet race"
-    }
+    fun formatAlphabetRace(start: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.ALPHABET_RACE_PREFIX, start, hostLabel, "alphabet race", maxLength = 4)
 
-    fun parseAlphabetRace(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.ALPHABET_RACE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.ALPHABET_RACE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseAlphabetRace(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.ALPHABET_RACE_PREFIX, content)
 
-    fun formatDebateFlash(topic: String, hostLabel: String): String {
-        val tp = topic.trim().take(50)
-        return "${GroupPlayPolicy.DEBATE_FLASH_PREFIX}${GroupPlayFieldEscape.esc(tp)}|${hostLabel} debate flash - 30s side"
-    }
+    fun formatDebateFlash(topic: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DEBATE_FLASH_PREFIX, topic, hostLabel, "debate flash - 30s side", maxLength = 50)
 
-    fun parseDebateFlash(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.DEBATE_FLASH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.DEBATE_FLASH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseDebateFlash(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DEBATE_FLASH_PREFIX, content)
 
-    fun formatQuickPoll(options: String, hostLabel: String): String {
-        val o = options.trim().take(60)
-        return "${GroupPlayPolicy.QUICK_POLL_PREFIX}${GroupPlayFieldEscape.esc(o)}|${hostLabel} quick poll"
-    }
+    fun formatQuickPoll(options: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.QUICK_POLL_PREFIX, options, hostLabel, "quick poll", maxLength = 60)
 
-    fun parseQuickPoll(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.QUICK_POLL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.QUICK_POLL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseQuickPoll(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.QUICK_POLL_PREFIX, content)
 
-    fun formatMirrorEcho(line: String, hostLabel: String): String {
-        val l = line.trim().take(50)
-        return "${GroupPlayPolicy.MIRROR_ECHO_PREFIX}${GroupPlayFieldEscape.esc(l)}|${hostLabel} mirror echo — reverse it"
-    }
+    fun formatMirrorEcho(line: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MIRROR_ECHO_PREFIX, line, hostLabel, "mirror echo — reverse it", maxLength = 50)
 
-    fun parseMirrorEcho(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MIRROR_ECHO_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MIRROR_ECHO_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMirrorEcho(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MIRROR_ECHO_PREFIX, content)
 
-    fun formatFactOrFiction(item: String, hostLabel: String): String {
-        val it = item.trim().take(60)
-        return "${GroupPlayPolicy.FACT_OR_FICTION_PREFIX}${GroupPlayFieldEscape.esc(it)}|${hostLabel} fact or fiction"
-    }
+    fun formatFactOrFiction(item: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FACT_OR_FICTION_PREFIX, item, hostLabel, "fact or fiction", maxLength = 60)
 
-    fun parseFactOrFiction(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FACT_OR_FICTION_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FACT_OR_FICTION_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFactOrFiction(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FACT_OR_FICTION_PREFIX, content)
 
     fun formatWordScramble(pair: String, hostLabel: String): String = GroupPlayClassicWordGames.formatWordScramble(pair, hostLabel)
 
     fun parseWordScramble(content: String): String? = GroupPlayClassicWordGames.parseWordScramble(content)
 
-    fun formatCodeBreaker(code: String, hostLabel: String): String {
-        val c = code.trim().take(8)
-        return "${GroupPlayPolicy.CODE_BREAKER_PREFIX}${GroupPlayFieldEscape.esc(c)}|${hostLabel} code breaker — guess digits"
-    }
+    fun formatCodeBreaker(code: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CODE_BREAKER_PREFIX, code, hostLabel, "code breaker — guess digits", maxLength = 8)
 
-    fun parseCodeBreaker(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CODE_BREAKER_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CODE_BREAKER_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCodeBreaker(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CODE_BREAKER_PREFIX, content)
 
-    fun formatEmojiMath(expr: String, hostLabel: String): String {
-        val e = expr.trim().take(20)
-        return "${GroupPlayPolicy.EMOJI_MATH_PREFIX}${GroupPlayFieldEscape.esc(e)}|${hostLabel} emoji math"
-    }
+    fun formatEmojiMath(expr: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.EMOJI_MATH_PREFIX, expr, hostLabel, "emoji math", maxLength = 20)
 
-    fun parseEmojiMath(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_MATH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EMOJI_MATH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseEmojiMath(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EMOJI_MATH_PREFIX, content)
 
-    fun formatTranslateRelay(pair: String, hostLabel: String): String {
-        val p = pair.trim().take(20)
-        return "${GroupPlayPolicy.TRANSLATE_RELAY_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} translate relay"
-    }
+    fun formatTranslateRelay(pair: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TRANSLATE_RELAY_PREFIX, pair, hostLabel, "translate relay", maxLength = 20)
 
-    fun parseTranslateRelay(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TRANSLATE_RELAY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TRANSLATE_RELAY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseTranslateRelay(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TRANSLATE_RELAY_PREFIX, content)
 }

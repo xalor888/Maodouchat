@@ -35,4 +35,13 @@ class ChatSuggestionTest {
     fun `no group name and no participants resolves to null`() {
         assertNull(chatNameForSuggestion(Chat(id = "c1")))
     }
+
+    @Test
+    fun `excludes current user when provided`() {
+        val chat = Chat(
+            id = "c1",
+            participants = listOf(User(id = "self", name = "Me"), User(id = "peer", name = "Bob")),
+        )
+        assertEquals("Bob", chatNameForSuggestion(chat, currentUserId = "self"))
+    }
 }

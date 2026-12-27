@@ -102,8 +102,7 @@ class GroupInviteBotControllerTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertTrue(h.inviteCalls.isEmpty())
         assertTrue(h.reloads.isEmpty())
-        // 原实现在门禁失败时直接 return，isInvitingBot 保持置位，逐字保留该行为。
-        assertTrue(h.live.isInvitingBot)
+        assertFalse(h.live.isInvitingBot)
     }
 
     @Test
@@ -115,6 +114,6 @@ class GroupInviteBotControllerTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(listOf("chat1" to "bot1"), h.inviteCalls)
         assertTrue(h.reloads.isEmpty())
-        assertTrue(h.live.isInvitingBot)
+        assertFalse(h.live.isInvitingBot)
     }
 }

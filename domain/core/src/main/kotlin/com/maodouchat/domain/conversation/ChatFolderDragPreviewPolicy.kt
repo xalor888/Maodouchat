@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 object ChatFolderDragPreviewPolicy {
 
     fun dragPreviewTarget(dragIndex: Int, dragOffsetY: Float, rowPitchPx: Float, size: Int): Int {
-        if (dragIndex < 0 || rowPitchPx <= 0f) return -1
+        if (size <= 0 || dragIndex < 0 || dragIndex >= size || rowPitchPx <= 0f || !dragOffsetY.isFinite()) return -1
         val shift = (dragOffsetY / rowPitchPx).roundToInt()
         return (dragIndex + shift).coerceIn(0, size - 1)
     }

@@ -31,14 +31,14 @@ class ConversationScheduleCoordinator(
         }
         val item = try {
             backend.addScheduled(owner, request)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             return failure(ConversationScheduleFailure.STORAGE, error)
         } ?: return failure(ConversationScheduleFailure.STORAGE)
 
         return try {
             backend.scheduleJob(item)
             ConversationScheduleResult.Success(item)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             runCatching { backend.removeScheduled(owner, item.id) }
             failure(ConversationScheduleFailure.STORAGE, error)
         }
@@ -50,14 +50,14 @@ class ConversationScheduleCoordinator(
         if (id.isBlank()) return failure(ConversationScheduleFailure.INVALID_REQUEST)
         val removed = try {
             backend.removeScheduled(owner, id)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             return failure(ConversationScheduleFailure.STORAGE, error)
         }
         if (!removed) return failure(ConversationScheduleFailure.NOT_FOUND)
         return try {
             backend.cancelJob(id)
             ConversationScheduleResult.Success(Unit)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             // The row is already gone. A stale Worker safely exits when it cannot load the item.
             ConversationScheduleResult.Success(Unit)
         }
@@ -76,7 +76,7 @@ class ConversationScheduleCoordinator(
         if (chatId.isBlank()) return failure(ConversationScheduleFailure.INVALID_REQUEST)
         val removed = try {
             backend.clearScheduled(owner, chatId)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             return failure(ConversationScheduleFailure.STORAGE, error)
         }
         removed.forEach { runCatching { backend.cancelJob(it) } }
@@ -94,14 +94,14 @@ class ConversationScheduleCoordinator(
             ?: return failure(ConversationScheduleFailure.NOT_FOUND)
         val updated = try {
             backend.updateScheduled(owner, id, text, sendAtMillis)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             return failure(ConversationScheduleFailure.STORAGE, error)
         } ?: return failure(ConversationScheduleFailure.INVALID_REQUEST)
 
         return try {
             backend.rescheduleJob(updated)
             ConversationScheduleResult.Success(updated)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             runCatching {
                 backend.updateScheduled(owner, id, previous.text, previous.sendAtMillis)
                 backend.rescheduleJob(previous)
@@ -119,7 +119,7 @@ class ConversationScheduleCoordinator(
         return try {
             backend.cancelJob(id)
             ConversationScheduleResult.Success(item)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             failure(ConversationScheduleFailure.STORAGE, error)
         }
     }
@@ -172,7 +172,7 @@ class ConversationScheduleCoordinator(
             backend.upsertReminder(reminder)
             backend.scheduleReminderJob(reminder)
             ConversationScheduleResult.Success(reminder)
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             runCatching { backend.removeReminder(owner, reminder.id) }
             failure(ConversationScheduleFailure.STORAGE, error)
         }

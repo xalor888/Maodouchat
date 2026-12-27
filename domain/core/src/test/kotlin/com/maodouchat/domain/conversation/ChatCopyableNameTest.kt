@@ -33,4 +33,10 @@ class ChatCopyableNameTest {
     fun `direct without participants returns empty`() {
         assertEquals("", Chat("d1").copyableName())
     }
+
+    @Test
+    fun `direct excludes current user when provided`() {
+        val chat = Chat("d1", participants = listOf(User("self", "Me"), User("peer", "Bob")))
+        assertEquals("Bob", chat.copyableName(currentUserId = "self"))
+    }
 }

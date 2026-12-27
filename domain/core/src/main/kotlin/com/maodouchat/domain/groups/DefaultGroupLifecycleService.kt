@@ -69,7 +69,7 @@ class DefaultGroupLifecycleService(
     }
 
     override suspend fun setMuteAll(chatId: String, muted: Boolean): GroupMutationCommit {
-        val muteUntil = if (muted) System.currentTimeMillis() + 86400000L else 0L
+        val muteUntil = if (muted) System.currentTimeMillis() + GroupMutePreset.DAY_1.durationMs else 0L
         val commit = coordinator.mutate(chatId, rotateSenderKey = false) { token ->
             gateway.muteAllMembers(token, chatId, muteUntil).getOrThrow()
         }

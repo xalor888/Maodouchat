@@ -54,8 +54,7 @@ object OpenAiCompatChatClient {
         onDelta: ((String) -> Unit)?,
         httpClient: OkHttpClient
     ): LocalAiCompletion = withContext(Dispatchers.IO) {
-        // Chat Completions 的 SSE 已能拼 tool_calls，带工具也可开流。
-        // Responses / Anthropic 的流形状仍不支持 tool_calls：带工具的轮次回落到整段。
+        // 三种协议的 SSE 已支持文本与工具调用增量，开流决策统一交由 AgentChatStreamPolicy。
         val stream = AgentChatStreamPolicy.shouldStream(
             streamEnabled = provider.stream,
             hasDelta = onDelta != null,
@@ -75,7 +74,7 @@ object OpenAiCompatChatClient {
         val bodyText = body.toString()
         // 只有带工具目录的 agent 轮次进入轨迹；聊天页的改写/摘要等纯文本任务不污染本轮统计。
         if (tools == null) {
-            return@withContext execute(provider, url, bodyText, stream, onDelta, httpClient, budgeted.omittedMessages)
+            return@withContext execute(provider, url, bodyText, stream, onDelta, httpClient)
         }
         val roundIndex = AgentTurnTrace.beginRound(
             model = provider.model,
@@ -84,7 +83,7 @@ object OpenAiCompatChatClient {
             requestBody = bodyText,
         )
         val startedAt = System.nanoTime()
-        val result = execute(provider, url, bodyText, stream, onDelta, httpClient, budgeted.omittedMessages)
+        val result = execute(provider, url, bodyText, stream, onDelta, httpClient)
         AgentTurnTrace.finishRound(
             roundIndex = roundIndex,
             outcome = traceOutcome(result),
@@ -101,7 +100,6 @@ object OpenAiCompatChatClient {
         stream: Boolean,
         onDelta: ((String) -> Unit)?,
         httpClient: OkHttpClient,
-        omittedMessages: Int = 0,
     ): LocalAiCompletion = withContext(Dispatchers.IO) {
         val requestBuilder = Request.Builder()
             .url(url)

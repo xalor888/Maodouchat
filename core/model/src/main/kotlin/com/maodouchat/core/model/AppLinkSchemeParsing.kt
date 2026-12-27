@@ -9,41 +9,30 @@ fun AppLinkRouter.parseMaodouScheme(afterScheme: String): AppLinkParseResult {
     val segments = path.split('/').filter { it.isNotEmpty() }
     if (segments.isEmpty()) return AppLinkParseResult.Rejected("empty_path")
     return when (segments[0]) {
-        "u" -> {
-            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_username")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_username")
-            AppLinkParseResult.Accepted(AppLinkDestination.PublicProfile(username))
+        "u" -> parseSingleSegmentLink(segments, "bad_username", ::sanitizeUsername) {
+            AppLinkDestination.PublicProfile(it)
         }
-        "ch" -> {
-            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_channel")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_channel")
-            AppLinkParseResult.Accepted(AppLinkDestination.PublicChannel(username))
+        "ch" -> parseSingleSegmentLink(segments, "bad_channel", ::sanitizeUsername) {
+            AppLinkDestination.PublicChannel(it)
         }
         "chat" -> {
-            val chatId = sanitizeChatId(segments.drop(1).firstOrNull().orEmpty())
+            val chatId = sanitizeSingleSegment(segments, ::sanitizeChatId)
                 ?: return AppLinkParseResult.Rejected("bad_chat")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_chat")
             val messageId = parseQueryParam(query, "messageId")?.let {
                 sanitizeMessageId(it) ?: return AppLinkParseResult.Rejected("bad_message")
             }
             AppLinkParseResult.Accepted(AppLinkDestination.ChatDetail(chatId, messageId))
         }
         "post" -> {
-            val postId = sanitizePostId(segments.drop(1).firstOrNull().orEmpty())
+            val postId = sanitizeSingleSegment(segments, ::sanitizePostId)
                 ?: return AppLinkParseResult.Rejected("bad_post")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_post")
             val comment = parseQueryParam(query, "comment")?.let {
                 sanitizeMessageId(it) ?: return AppLinkParseResult.Rejected("bad_comment")
             }
             AppLinkParseResult.Accepted(AppLinkDestination.PostDetail(postId, comment))
         }
-        "invite" -> {
-            val code = sanitizeInviteCode(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_invite")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_invite")
-            AppLinkParseResult.Accepted(AppLinkDestination.GroupInvite(code))
+        "invite" -> parseSingleSegmentLink(segments, "bad_invite", ::sanitizeInviteCode) {
+            AppLinkDestination.GroupInvite(it)
         }
         "oidc" -> {
             if (path != "oidc" || segments.size != 1) {
@@ -70,32 +59,39 @@ fun AppLinkRouter.parseHttpsChatMdou(pathAndQuery: String): AppLinkParseResult {
     val segments = path.split('/').filter { it.isNotEmpty() }
     if (segments.isEmpty()) return AppLinkParseResult.Rejected("empty_path")
     return when (segments[0]) {
-        "u" -> {
-            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_username")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_username")
-            AppLinkParseResult.Accepted(AppLinkDestination.PublicProfile(username))
+        "u" -> parseSingleSegmentLink(segments, "bad_username", ::sanitizeUsername) {
+            AppLinkDestination.PublicProfile(it)
         }
-        "ch" -> {
-            val username = sanitizeUsername(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_channel")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_channel")
-            AppLinkParseResult.Accepted(AppLinkDestination.PublicChannel(username))
+        "ch" -> parseSingleSegmentLink(segments, "bad_channel", ::sanitizeUsername) {
+            AppLinkDestination.PublicChannel(it)
         }
-        "c" -> {
-            val chatId = sanitizeChatId(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_chat")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_chat")
-            AppLinkParseResult.Accepted(AppLinkDestination.ChatDetail(chatId))
+        "c" -> parseSingleSegmentLink(segments, "bad_chat", ::sanitizeChatId) {
+            AppLinkDestination.ChatDetail(it)
         }
-        "join" -> {
-            val code = sanitizeInviteCode(segments.drop(1).firstOrNull().orEmpty())
-                ?: return AppLinkParseResult.Rejected("bad_invite")
-            if (segments.size > 2) return AppLinkParseResult.Rejected("bad_invite")
-            AppLinkParseResult.Accepted(AppLinkDestination.GroupInvite(code))
+        "join" -> parseSingleSegmentLink(segments, "bad_invite", ::sanitizeInviteCode) {
+            AppLinkDestination.GroupInvite(it)
         }
         else -> AppLinkParseResult.Rejected("unsupported")
     }
+}
+
+private fun sanitizeSingleSegment(
+    segments: List<String>,
+    sanitize: (String) -> String?,
+): String? {
+    if (segments.size > 2) return null
+    return sanitize(segments.drop(1).firstOrNull().orEmpty())
+}
+
+private fun parseSingleSegmentLink(
+    segments: List<String>,
+    rejectionReason: String,
+    sanitize: (String) -> String?,
+    destination: (String) -> AppLinkDestination,
+): AppLinkParseResult {
+    val value = sanitizeSingleSegment(segments, sanitize)
+        ?: return AppLinkParseResult.Rejected(rejectionReason)
+    return AppLinkParseResult.Accepted(destination(value))
 }
 
 fun AppLinkRouter.parseQueryParam(query: String, key: String): String? {

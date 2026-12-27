@@ -2,9 +2,11 @@ package com.maodouchat.domain.groups
 
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.Kind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 class JoinGroupInviteUseCaseTest {
@@ -58,6 +60,16 @@ class JoinGroupInviteUseCaseTest {
                 join = { _, _ -> Result.success(chat) },
             )
             assertIs<JoinGroupInviteResult.Aborted>(useCase.join("A".repeat(40)))
+        }
+    }
+
+    @Test
+    fun rethrowsCancellationFromJoin() {
+        runBlocking {
+            val useCase = joinUseCase(join = { _, _ -> throw CancellationException("cancelled") })
+            assertFailsWith<CancellationException> {
+                useCase.join("A".repeat(40))
+            }
         }
     }
 

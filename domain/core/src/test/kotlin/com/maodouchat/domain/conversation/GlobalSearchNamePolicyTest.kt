@@ -41,6 +41,12 @@ class GlobalSearchNamePolicyTest {
     }
 
     @Test
+    fun `direct chat excludes current user when provided`() {
+        val chat = Chat(id = "d1", participants = listOf(user("self", "Me"), user("peer", "Bob")))
+        assertEquals("Bob", GlobalSearchNamePolicy.chatName(chat, "未知", "群聊", currentUserId = "self"))
+    }
+
+    @Test
     fun `sender is self returns me label`() {
         assertEquals("我", GlobalSearchNamePolicy.senderName("u1", "u1", "我", listOf(user("u1", "Alice"))))
     }

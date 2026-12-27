@@ -95,4 +95,102 @@ class GroupPlayClassicCodecTest {
         assertNull(GroupPlayClassicDuel.parseReactionDuel("WRONG:p|Alice demo"))
         assertNull(GroupPlayClassicDuel.parseEmojiDuel("WRONG:p|Alice demo"))
     }
+
+    @Test
+    fun `party tagged mode codecs round-trip escaping trimming caps defaults and suffixes`() {
+        assertEquals(
+            "${GroupPlayPolicy.HOTSEAT_PREFIX}a\u0001b|Alice put a|b on the hot seat — ask a question!",
+            GroupPlayClassicParty.formatHotSeat("  a|b  ", "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.HOTORNOT_PREFIX}tea\u0002x|Alice hot or not: tea^x",
+            GroupPlayClassicParty.formatHotOrNot(" tea^x ", "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.STORY_PREFIX}Once upon a time in a chat group...|Alice started a story",
+            GroupPlayClassicParty.formatStory("   ", "Alice"),
+        )
+        assertEquals("", GroupPlayClassicParty.parseStory("${GroupPlayPolicy.STORY_PREFIX}|Alice started a story"))
+        assertEquals(
+            "${GroupPlayPolicy.REDPACKET_PREFIX}lucky|Alice sent a fun red packet (lucky) — claim in chat!",
+            GroupPlayClassicParty.formatRedPacketJoke("   ", "Alice"),
+        )
+        assertEquals("", GroupPlayClassicParty.parseRedPacketJoke("${GroupPlayPolicy.REDPACKET_PREFIX}|Alice sent"))
+        assertEquals("someone", GroupPlayClassicParty.parseHotSeat(GroupPlayClassicParty.formatHotSeat("   ", "Alice")))
+        assertEquals("apple", GroupPlayClassicParty.parseImpostor(GroupPlayClassicParty.formatImpostor("   ", "Alice")))
+        assertEquals("✨", GroupPlayClassicParty.parseEmojiStory(GroupPlayClassicParty.formatEmojiStory("   ", "Alice")))
+        assertEquals("this idea", GroupPlayClassicParty.parseHotOrNot(GroupPlayClassicParty.formatHotOrNot("   ", "Alice")))
+        assertEquals(true, GroupPlayClassicParty.parseMemoryMatch(GroupPlayClassicParty.formatMemoryMatch("   ", "Alice"))?.isNotBlank())
+        assertEquals(true, GroupPlayClassicParty.parseChainReact(GroupPlayClassicParty.formatChainReact("   ", "Alice"))?.isNotBlank())
+        assertEquals(true, GroupPlayClassicParty.parseHideSeek(GroupPlayClassicParty.formatHideSeek("   ", "Alice"))?.isNotBlank())
+
+        val blankRejectingCases: List<Triple<Int, (String, String) -> String, (String) -> String?>> = listOf(
+            Triple(100, GroupPlayClassicParty::formatNeverHaveIEver, GroupPlayClassicParty::parseNeverHaveIEver),
+            Triple(60, GroupPlayClassicParty::formatDrawPrompt, GroupPlayClassicParty::parseDrawPrompt),
+            Triple(100, GroupPlayClassicParty::formatIcebreaker, GroupPlayClassicParty::parseIcebreaker),
+            Triple(80, GroupPlayClassicParty::formatMinuteTalk, GroupPlayClassicParty::parseMinuteTalk),
+            Triple(40, GroupPlayClassicParty::formatCaptionThis, GroupPlayClassicParty::parseCaptionThis),
+            Triple(80, GroupPlayClassicParty::formatStorySwap, GroupPlayClassicParty::parseStorySwap),
+            Triple(80, GroupPlayClassicParty::formatFortune, GroupPlayClassicParty::parseFortune),
+            Triple(40, GroupPlayClassicParty::formatSpyfall, GroupPlayClassicParty::parseSpyfall),
+            Triple(80, GroupPlayClassicParty::formatTimeCapsule, GroupPlayClassicParty::parseTimeCapsule),
+            Triple(60, GroupPlayClassicParty::formatWhisper, GroupPlayClassicParty::parseWhisper),
+            Triple(24, GroupPlayClassicParty::formatEmojiMemory, GroupPlayClassicParty::parseEmojiMemory),
+            Triple(50, GroupPlayClassicParty::formatStorySeed, GroupPlayClassicParty::parseStorySeed),
+            Triple(50, GroupPlayClassicParty::formatEmojiOnly, GroupPlayClassicParty::parseEmojiOnly),
+            Triple(8, GroupPlayClassicParty::formatBlindDraw, GroupPlayClassicParty::parseBlindDraw),
+            Triple(40, GroupPlayClassicParty::formatSilentMovie, GroupPlayClassicParty::parseSilentMovie),
+            Triple(30, GroupPlayClassicParty::formatColorWord, GroupPlayClassicParty::parseColorWord),
+            Triple(8, GroupPlayClassicParty::formatImpulseDraw, GroupPlayClassicParty::parseImpulseDraw),
+            Triple(50, GroupPlayClassicParty::formatSillyLaw, GroupPlayClassicParty::parseSillyLaw),
+            Triple(20, GroupPlayClassicParty::formatPinTheMood, GroupPlayClassicParty::parsePinTheMood),
+            Triple(10, GroupPlayClassicParty::formatRevokeRush, GroupPlayClassicParty::parseRevokeRush),
+            Triple(30, GroupPlayClassicParty::formatSecretSignal, GroupPlayClassicParty::parseSecretSignal),
+            Triple(40, GroupPlayClassicParty::formatIdeaRelay, GroupPlayClassicParty::parseIdeaRelay),
+            Triple(30, GroupPlayClassicParty::formatMoodMeter, GroupPlayClassicParty::parseMoodMeter),
+            Triple(40, GroupPlayClassicParty::formatGratitudeRound, GroupPlayClassicParty::parseGratitudeRound),
+        )
+        for ((maxLen, format, parse) in blankRejectingCases) {
+            val raw = "a|b^c"
+            assertEquals(raw.take(maxLen), parse(format("  $raw  ", "Alice")))
+            assertEquals("m".repeat(maxLen), parse(format("m".repeat(maxLen + 8), "Alice")))
+            assertNull(parse(format("   ", "Alice")))
+            assertNull(parse("WRONG:value|Alice demo"))
+        }
+    }
+
+    @Test
+    fun `quiz tagged mode codecs round-trip escaping trimming caps defaults and suffixes`() {
+        assertEquals("mystery", GroupPlayClassicQuiz.parseCharades(GroupPlayClassicQuiz.formatCharades("   ", "Alice")))
+        assertEquals(
+            "${GroupPlayPolicy.CATEGORIES_PREFIX}a\u0001b|Alice categories — name things in 'a|b'",
+            GroupPlayClassicQuiz.formatCategories("  a|b  ", "Alice"),
+        )
+        val cases: List<Triple<Int, (String, String) -> String, (String) -> String?>> = listOf(
+            Triple(80, GroupPlayClassicQuiz::formatKaraoke, GroupPlayClassicQuiz::parseKaraoke),
+            Triple(80, GroupPlayClassicQuiz::formatBlindQ, GroupPlayClassicQuiz::parseBlindQ),
+            Triple(80, GroupPlayClassicQuiz::formatDebate, GroupPlayClassicQuiz::parseDebate),
+            Triple(100, GroupPlayClassicQuiz::formatMirror, GroupPlayClassicQuiz::parseMirror),
+            Triple(80, GroupPlayClassicQuiz::formatToast, GroupPlayClassicQuiz::parseToast),
+            Triple(40, GroupPlayClassicQuiz::formatTwentyQuestions, GroupPlayClassicQuiz::parseTwentyQuestions),
+            Triple(30, GroupPlayClassicQuiz::formatCategories, GroupPlayClassicQuiz::parseCategories),
+            Triple(50, GroupPlayClassicQuiz::formatGeoGuess, GroupPlayClassicQuiz::parseGeoGuess),
+            Triple(20, GroupPlayClassicQuiz::formatSpeedMath, GroupPlayClassicQuiz::parseSpeedMath),
+            Triple(4, GroupPlayClassicQuiz::formatAlphabetRace, GroupPlayClassicQuiz::parseAlphabetRace),
+            Triple(50, GroupPlayClassicQuiz::formatDebateFlash, GroupPlayClassicQuiz::parseDebateFlash),
+            Triple(60, GroupPlayClassicQuiz::formatQuickPoll, GroupPlayClassicQuiz::parseQuickPoll),
+            Triple(50, GroupPlayClassicQuiz::formatMirrorEcho, GroupPlayClassicQuiz::parseMirrorEcho),
+            Triple(60, GroupPlayClassicQuiz::formatFactOrFiction, GroupPlayClassicQuiz::parseFactOrFiction),
+            Triple(8, GroupPlayClassicQuiz::formatCodeBreaker, GroupPlayClassicQuiz::parseCodeBreaker),
+            Triple(20, GroupPlayClassicQuiz::formatEmojiMath, GroupPlayClassicQuiz::parseEmojiMath),
+            Triple(20, GroupPlayClassicQuiz::formatTranslateRelay, GroupPlayClassicQuiz::parseTranslateRelay),
+        )
+        for ((maxLen, format, parse) in cases) {
+            val raw = "a|b^c"
+            assertEquals(raw.take(maxLen), parse(format("  $raw  ", "Alice")))
+            assertEquals("q".repeat(maxLen), parse(format("q".repeat(maxLen + 8), "Alice")))
+            assertNull(parse(format("   ", "Alice")))
+            assertNull(parse("WRONG:value|Alice demo"))
+        }
+    }
 }

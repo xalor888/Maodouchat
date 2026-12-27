@@ -488,13 +488,16 @@ class ChatSearchModelTest {
     }
 
     @Test
-    fun `markdown message becomes a document but is not searchable`() {
+    fun `markdown message becomes a searchable document`() {
         val documents = buildChatSearchDocuments(
             listOf(message("md", MessageType.MARKDOWN, "hello world"))
         )
 
         assertEquals(listOf("md"), documents.map { it.message.id })
-        assertTrue(searchChatDocuments(documents, "hello", ChatSearchScope.ALL, ChatSearchWindow.ALL).isEmpty())
+        assertEquals(
+            listOf("md"),
+            searchChatDocuments(documents, "hello", ChatSearchScope.ALL, ChatSearchWindow.ALL).map { it.id },
+        )
     }
 
     @Test
@@ -555,6 +558,25 @@ class ChatSearchModelTest {
         )
 
         assertEquals(listOf("midnight"), searchChatDocuments(documents, "keep", ChatSearchScope.ALL, ChatSearchWindow.TODAY, now = now).map { it.id })
+    }
+
+    @Test
+    fun `markdown messages are indexed and searchable in text and all scopes`() {
+        val documents = buildChatSearchDocuments(
+            listOf(
+                message("md", MessageType.MARKDOWN, "# Release **checklist**"),
+                message("img", MessageType.IMAGE, "checklist.png"),
+            )
+        )
+
+        assertEquals(
+            listOf("md"),
+            searchChatDocuments(documents, "checklist", ChatSearchScope.TEXT, ChatSearchWindow.ALL).map { it.id },
+        )
+        assertEquals(
+            listOf("md"),
+            searchChatDocuments(documents, "release", ChatSearchScope.ALL, ChatSearchWindow.ALL).map { it.id },
+        )
     }
 
     private fun message(

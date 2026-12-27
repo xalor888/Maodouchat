@@ -6,6 +6,7 @@ import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.core.model.ChatDto
 import com.maodouchat.core.model.sanitizeChatInviteToken
 import com.maodouchat.core.model.sanitizeInviteCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -25,7 +26,11 @@ class JoinGroupInviteUseCase(
             return@withContext JoinGroupInviteResult.Failed(QrScanFeedbackPolicy.forSessionExpired())
         }
         val liveAuth = tokenProvider().trim().ifBlank { auth }
-        val outcome = runCatching { join(liveAuth, code) }.getOrElse { error ->
+        val outcome = try {
+            join(liveAuth, code)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
             Result.failure(error)
         }
         outcome.fold(

@@ -1,6 +1,7 @@
 package com.maodouchat.domain.messaging
 
 import com.maodouchat.core.model.Message
+import kotlinx.coroutines.CancellationException
 
 /** Serializes privacy-sensitive local effects shared by REST success and WebSocket authority. */
 class MessageTerminalStore(
@@ -33,6 +34,8 @@ class MessageTerminalStore(
         operations.forEach { operation ->
             try {
                 operation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 if (firstFailure == null) firstFailure = error else firstFailure.addSuppressed(error)
             }

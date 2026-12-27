@@ -93,7 +93,6 @@ class ContactsGroupInviteController(
                     }
                 )
             } catch (error: CancellationException) {
-                updateState { it.copy(isGroupInviteBusy = false) }
                 throw error
             } catch (error: Exception) {
                 updateState {
@@ -102,6 +101,8 @@ class ContactsGroupInviteController(
                         errorMessage = inviteErrorMessage(error)
                     )
                 }
+            } finally {
+                updateState { if (it.isGroupInviteBusy) it.copy(isGroupInviteBusy = false) else it }
             }
         }
     }

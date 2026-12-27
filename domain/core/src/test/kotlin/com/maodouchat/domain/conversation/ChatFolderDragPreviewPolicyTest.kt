@@ -29,4 +29,13 @@ class ChatFolderDragPreviewPolicyTest {
         assertEquals(4, ChatFolderDragPreviewPolicy.dragPreviewTarget(3, 500f, 50f, 5))
         assertEquals(0, ChatFolderDragPreviewPolicy.dragPreviewTarget(1, -500f, 50f, 5))
     }
+
+    @Test
+    fun `empty list out-of-range index or non-finite offset returns minus one`() {
+        assertEquals(-1, ChatFolderDragPreviewPolicy.dragPreviewTarget(0, 0f, 50f, 0))
+        assertEquals(-1, ChatFolderDragPreviewPolicy.dragPreviewTarget(0, 0f, 50f, -2))
+        assertEquals(-1, ChatFolderDragPreviewPolicy.dragPreviewTarget(5, 0f, 50f, 5))
+        assertEquals(-1, ChatFolderDragPreviewPolicy.dragPreviewTarget(1, Float.NaN, 50f, 5))
+        assertEquals(-1, ChatFolderDragPreviewPolicy.dragPreviewTarget(1, Float.POSITIVE_INFINITY, 50f, 5))
+    }
 }

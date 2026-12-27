@@ -40,10 +40,14 @@ internal object GroupPlayClassicParty {
         return emoji to rest
     }
 
-    fun formatStory(seed: String, hostLabel: String): String {
-        val s = seed.trim().ifBlank { "Once upon a time in a chat group..." }.take(160)
-        return "${GroupPlayPolicy.STORY_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} started a story"
-    }
+    fun formatStory(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.STORY_PREFIX,
+            seed.trim().ifBlank { "Once upon a time in a chat group..." },
+            hostLabel,
+            "started a story",
+            maxLength = 160,
+        )
 
     fun parseStory(content: String): String? {
         if (!content.startsWith(GroupPlayPolicy.STORY_PREFIX)) return null
@@ -52,17 +56,21 @@ internal object GroupPlayClassicParty {
 
     fun formatHotSeat(target: String, hostLabel: String): String {
         val t = target.trim().ifBlank { "someone" }.take(40)
-        return "${GroupPlayPolicy.HOTSEAT_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} put $t on the hot seat — ask a question!"
+        return GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.HOTSEAT_PREFIX, t, hostLabel, "put $t on the hot seat — ask a question!")
     }
 
-    fun parseHotSeat(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.HOTSEAT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.HOTSEAT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseHotSeat(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.HOTSEAT_PREFIX, content)
 
     fun formatRedPacketJoke(amountLabel: String, hostLabel: String): String {
         val a = amountLabel.trim().ifBlank { "lucky" }.take(24)
-        return "${GroupPlayPolicy.REDPACKET_PREFIX}${GroupPlayFieldEscape.esc(a)}|${hostLabel} sent a fun red packet ($a) — claim in chat!"
+        return GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.REDPACKET_PREFIX,
+            a,
+            hostLabel,
+            "sent a fun red packet ($a) — claim in chat!",
+            maxLength = 24,
+        )
     }
 
     fun parseRedPacketJoke(content: String): String? {
@@ -71,35 +79,38 @@ internal object GroupPlayClassicParty {
     }
 
     fun formatImpostor(word: String, hostLabel: String): String {
-        val w = word.trim().ifBlank { "apple" }.take(24)
         // Secret word in E2EE body; host privately knows; others discuss.
-        return "${GroupPlayPolicy.IMPOSTOR_PREFIX}${GroupPlayFieldEscape.esc(w)}|${hostLabel} started impostor — find the odd one out!"
+        return GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.IMPOSTOR_PREFIX,
+            word.trim().ifBlank { "apple" },
+            hostLabel,
+            "started impostor — find the odd one out!",
+            maxLength = 24,
+        )
     }
 
-    fun parseImpostor(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.IMPOSTOR_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.IMPOSTOR_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseImpostor(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.IMPOSTOR_PREFIX, content)
 
-    fun formatEmojiStory(seed: String, hostLabel: String): String {
-        val s = seed.trim().ifBlank { "✨" }.take(24)
-        return "${GroupPlayPolicy.EMOJI_STORY_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} emoji story — continue in chat!"
-    }
+    fun formatEmojiStory(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.EMOJI_STORY_PREFIX,
+            seed.trim().ifBlank { "✨" },
+            hostLabel,
+            "emoji story — continue in chat!",
+            maxLength = 24,
+        )
 
-    fun parseEmojiStory(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_STORY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EMOJI_STORY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseEmojiStory(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EMOJI_STORY_PREFIX, content)
 
     fun formatHotOrNot(topic: String, hostLabel: String): String {
         val t = topic.trim().ifBlank { "this idea" }.take(60)
-        return "${GroupPlayPolicy.HOTORNOT_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} hot or not: $t"
+        return GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.HOTORNOT_PREFIX, t, hostLabel, "hot or not: $t", maxLength = 60)
     }
 
-    fun parseHotOrNot(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.HOTORNOT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.HOTORNOT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseHotOrNot(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.HOTORNOT_PREFIX, content)
 
     fun randomMemoryBoard(): String = memoryEmojis.random()
 
@@ -119,159 +130,117 @@ internal object GroupPlayClassicParty {
         return mode to prompt
     }
 
-    fun formatNeverHaveIEver(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(100)
-        return "${GroupPlayPolicy.NEVER_HAVE_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} never-have-I-ever — react if you have!"
-    }
+    fun formatNeverHaveIEver(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.NEVER_HAVE_PREFIX, prompt, hostLabel, "never-have-I-ever — react if you have!", maxLength = 100)
 
-    fun parseNeverHaveIEver(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.NEVER_HAVE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.NEVER_HAVE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseNeverHaveIEver(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.NEVER_HAVE_PREFIX, content)
 
-    fun formatMemoryMatch(board: String, hostLabel: String): String {
-        val b = board.trim().ifBlank { randomMemoryBoard() }.take(24)
-        return "${GroupPlayPolicy.MEMORY_MATCH_PREFIX}${GroupPlayFieldEscape.esc(b)}|${hostLabel} memory match — find pairs!"
-    }
+    fun formatMemoryMatch(board: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.MEMORY_MATCH_PREFIX,
+            board.trim().ifBlank { randomMemoryBoard() },
+            hostLabel,
+            "memory match — find pairs!",
+            maxLength = 24,
+        )
 
-    fun parseMemoryMatch(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MEMORY_MATCH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MEMORY_MATCH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMemoryMatch(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MEMORY_MATCH_PREFIX, content)
 
-    fun formatDrawPrompt(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(60)
-        return "${GroupPlayPolicy.DRAW_PROMPT_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} draw this (no words)!"
-    }
+    fun formatDrawPrompt(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.DRAW_PROMPT_PREFIX, prompt, hostLabel, "draw this (no words)!", maxLength = 60)
 
-    fun parseDrawPrompt(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.DRAW_PROMPT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.DRAW_PROMPT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseDrawPrompt(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.DRAW_PROMPT_PREFIX, content)
 
-    fun formatIcebreaker(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(100)
-        return "${GroupPlayPolicy.ICEBREAKER_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} icebreaker"
-    }
+    fun formatIcebreaker(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.ICEBREAKER_PREFIX, prompt, hostLabel, "icebreaker", maxLength = 100)
 
-    fun parseIcebreaker(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.ICEBREAKER_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.ICEBREAKER_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseIcebreaker(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.ICEBREAKER_PREFIX, content)
 
-    fun formatMinuteTalk(topic: String, hostLabel: String): String {
-        val t = topic.trim().take(80)
-        return "${GroupPlayPolicy.MINUTE_TALK_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} 60s talk — go!"
-    }
+    fun formatMinuteTalk(topic: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MINUTE_TALK_PREFIX, topic, hostLabel, "60s talk — go!", maxLength = 80)
 
-    fun parseMinuteTalk(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MINUTE_TALK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MINUTE_TALK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMinuteTalk(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MINUTE_TALK_PREFIX, content)
 
-    fun formatCaptionThis(seed: String, hostLabel: String): String {
-        val s = seed.trim().take(40)
-        return "${GroupPlayPolicy.CAPTION_THIS_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} caption this!"
-    }
+    fun formatCaptionThis(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CAPTION_THIS_PREFIX, seed, hostLabel, "caption this!")
 
-    fun parseCaptionThis(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CAPTION_THIS_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CAPTION_THIS_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCaptionThis(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CAPTION_THIS_PREFIX, content)
 
-    fun formatStorySwap(opener: String, hostLabel: String): String {
-        val o = opener.trim().take(80)
-        return "${GroupPlayPolicy.STORY_SWAP_PREFIX}${GroupPlayFieldEscape.esc(o)}|${hostLabel} story swap — continue!"
-    }
+    fun formatStorySwap(opener: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.STORY_SWAP_PREFIX, opener, hostLabel, "story swap — continue!", maxLength = 80)
 
-    fun parseStorySwap(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.STORY_SWAP_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.STORY_SWAP_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseStorySwap(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.STORY_SWAP_PREFIX, content)
 
     fun randomChainSeed(): String = chainSeeds.random()
 
-    fun formatFortune(text: String, hostLabel: String): String {
-        val t = text.trim().take(80)
-        return "${GroupPlayPolicy.FORTUNE_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} fortune cookie"
-    }
+    fun formatFortune(text: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FORTUNE_PREFIX, text, hostLabel, "fortune cookie", maxLength = 80)
 
-    fun parseFortune(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FORTUNE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FORTUNE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFortune(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FORTUNE_PREFIX, content)
 
-    fun formatChainReact(seed: String, hostLabel: String): String {
-        val s = seed.trim().ifBlank { randomChainSeed() }.take(8)
-        return "${GroupPlayPolicy.CHAIN_REACT_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} chain react — reply with related emoji!"
-    }
+    fun formatChainReact(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.CHAIN_REACT_PREFIX,
+            seed.trim().ifBlank { randomChainSeed() },
+            hostLabel,
+            "chain react — reply with related emoji!",
+            maxLength = 8,
+        )
 
-    fun parseChainReact(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CHAIN_REACT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CHAIN_REACT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseChainReact(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CHAIN_REACT_PREFIX, content)
 
     fun randomHideEmoji(): String = hideEmojis.random()
 
-    fun formatHideSeek(emoji: String, hostLabel: String): String {
-        val e = emoji.trim().ifBlank { randomHideEmoji() }.take(8)
-        return "${GroupPlayPolicy.HIDESEEK_PREFIX}${GroupPlayFieldEscape.esc(e)}|${hostLabel} hide & seek — find the emoji in chat history!"
-    }
+    fun formatHideSeek(emoji: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.HIDESEEK_PREFIX,
+            emoji.trim().ifBlank { randomHideEmoji() },
+            hostLabel,
+            "hide & seek — find the emoji in chat history!",
+            maxLength = 8,
+        )
 
-    fun parseHideSeek(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.HIDESEEK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.HIDESEEK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseHideSeek(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.HIDESEEK_PREFIX, content)
 
-    fun formatSpyfall(location: String, hostLabel: String): String {
-        val loc = location.trim().take(40)
-        return "${GroupPlayPolicy.SPYFALL_PREFIX}${GroupPlayFieldEscape.esc(loc)}|${hostLabel} spyfall — one spy doesn't know the place!"
-    }
+    fun formatSpyfall(location: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SPYFALL_PREFIX, location, hostLabel, "spyfall — one spy doesn't know the place!")
 
-    fun parseSpyfall(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SPYFALL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SPYFALL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSpyfall(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SPYFALL_PREFIX, content)
 
-    fun formatTimeCapsule(note: String, hostLabel: String): String {
-        val n = note.trim().take(80)
-        return "${GroupPlayPolicy.TIMECAPSULE_PREFIX}${GroupPlayFieldEscape.esc(n)}|${hostLabel} time capsule — open later"
-    }
+    fun formatTimeCapsule(note: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.TIMECAPSULE_PREFIX, note, hostLabel, "time capsule — open later", maxLength = 80)
 
-    fun parseTimeCapsule(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.TIMECAPSULE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.TIMECAPSULE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseTimeCapsule(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.TIMECAPSULE_PREFIX, content)
 
-    fun formatWhisper(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(60)
-        return "${GroupPlayPolicy.WHISPER_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} whisper challenge"
-    }
+    fun formatWhisper(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.WHISPER_PREFIX, prompt, hostLabel, "whisper challenge", maxLength = 60)
 
-    fun parseWhisper(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.WHISPER_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.WHISPER_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseWhisper(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.WHISPER_PREFIX, content)
 
-    fun formatEmojiMemory(board: String, hostLabel: String): String {
-        val b = board.trim().take(24)
-        return "${GroupPlayPolicy.EMOJI_MEMORY_PREFIX}${GroupPlayFieldEscape.esc(b)}|${hostLabel} emoji memory — memorize then recall"
-    }
+    fun formatEmojiMemory(board: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.EMOJI_MEMORY_PREFIX, board, hostLabel, "emoji memory — memorize then recall", maxLength = 24)
 
-    fun parseEmojiMemory(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_MEMORY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EMOJI_MEMORY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseEmojiMemory(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EMOJI_MEMORY_PREFIX, content)
 
-    fun formatStorySeed(seed: String, hostLabel: String): String {
-        val s = seed.trim().take(50)
-        return "${GroupPlayPolicy.STORY_SEED_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} story seed — write the next sentence"
-    }
+    fun formatStorySeed(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.STORY_SEED_PREFIX, seed, hostLabel, "story seed — write the next sentence", maxLength = 50)
 
-    fun parseStorySeed(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.STORY_SEED_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.STORY_SEED_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseStorySeed(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.STORY_SEED_PREFIX, content)
 
     fun formatWould2(a: String, b: String, hostLabel: String): String {
         return "${GroupPlayPolicy.WOULD_YOU_PREFIX2}${GroupPlayFieldEscape.esc(a.trim().take(30))}|${GroupPlayFieldEscape.esc(b.trim().take(30))}|${hostLabel} would you rather"
@@ -286,123 +255,75 @@ internal object GroupPlayClassicParty {
         return a to b
     }
 
-    fun formatEmojiOnly(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(50)
-        return "${GroupPlayPolicy.EMOJI_ONLY_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} emoji-only challenge"
-    }
+    fun formatEmojiOnly(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.EMOJI_ONLY_PREFIX, prompt, hostLabel, "emoji-only challenge", maxLength = 50)
 
-    fun parseEmojiOnly(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EMOJI_ONLY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EMOJI_ONLY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseEmojiOnly(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EMOJI_ONLY_PREFIX, content)
 
-    fun formatBlindDraw(token: String, hostLabel: String): String {
-        val t = token.trim().take(8)
-        return "${GroupPlayPolicy.BLIND_DRAW_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} blind draw — guess the emoji"
-    }
+    fun formatBlindDraw(token: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.BLIND_DRAW_PREFIX, token, hostLabel, "blind draw — guess the emoji", maxLength = 8)
 
-    fun parseBlindDraw(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.BLIND_DRAW_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.BLIND_DRAW_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseBlindDraw(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.BLIND_DRAW_PREFIX, content)
 
-    fun formatSilentMovie(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(40)
-        return "${GroupPlayPolicy.SILENT_MOVIE_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} silent movie"
-    }
+    fun formatSilentMovie(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SILENT_MOVIE_PREFIX, prompt, hostLabel, "silent movie")
 
-    fun parseSilentMovie(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SILENT_MOVIE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SILENT_MOVIE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSilentMovie(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SILENT_MOVIE_PREFIX, content)
 
-    fun formatColorWord(pair: String, hostLabel: String): String {
-        val p = pair.trim().take(30)
-        return "${GroupPlayPolicy.COLOR_WORD_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} color-word"
-    }
+    fun formatColorWord(pair: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.COLOR_WORD_PREFIX, pair, hostLabel, "color-word", maxLength = 30)
 
-    fun parseColorWord(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.COLOR_WORD_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.COLOR_WORD_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseColorWord(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.COLOR_WORD_PREFIX, content)
 
-    fun formatImpulseDraw(token: String, hostLabel: String): String {
-        val tk = token.trim().take(8)
-        return "${GroupPlayPolicy.IMPULSE_DRAW_PREFIX}${GroupPlayFieldEscape.esc(tk)}|${hostLabel} impulse draw"
-    }
+    fun formatImpulseDraw(token: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.IMPULSE_DRAW_PREFIX, token, hostLabel, "impulse draw", maxLength = 8)
 
-    fun parseImpulseDraw(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.IMPULSE_DRAW_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.IMPULSE_DRAW_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseImpulseDraw(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.IMPULSE_DRAW_PREFIX, content)
 
-    fun formatSillyLaw(law: String, hostLabel: String): String {
-        val l = law.trim().take(50)
-        return "${GroupPlayPolicy.SILLY_LAW_PREFIX}${GroupPlayFieldEscape.esc(l)}|${hostLabel} silly law"
-    }
+    fun formatSillyLaw(law: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SILLY_LAW_PREFIX, law, hostLabel, "silly law", maxLength = 50)
 
-    fun parseSillyLaw(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SILLY_LAW_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SILLY_LAW_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSillyLaw(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SILLY_LAW_PREFIX, content)
 
-    fun formatPinTheMood(mood: String, hostLabel: String): String {
-        val m = mood.trim().take(20)
-        return "${GroupPlayPolicy.PIN_THE_MOOD_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} pin the mood"
-    }
+    fun formatPinTheMood(mood: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.PIN_THE_MOOD_PREFIX, mood, hostLabel, "pin the mood", maxLength = 20)
 
-    fun parsePinTheMood(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.PIN_THE_MOOD_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.PIN_THE_MOOD_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parsePinTheMood(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.PIN_THE_MOOD_PREFIX, content)
 
-    fun formatRevokeRush(window: String, hostLabel: String): String {
-        val w = window.trim().take(10)
-        return "${GroupPlayPolicy.REVOKE_RUSH_PREFIX}${GroupPlayFieldEscape.esc(w)}|${hostLabel} revoke rush"
-    }
+    fun formatRevokeRush(window: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.REVOKE_RUSH_PREFIX, window, hostLabel, "revoke rush", maxLength = 10)
 
-    fun parseRevokeRush(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.REVOKE_RUSH_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.REVOKE_RUSH_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseRevokeRush(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.REVOKE_RUSH_PREFIX, content)
 
-    fun formatSecretSignal(signal: String, hostLabel: String): String {
-        val s = signal.trim().take(30)
-        return "${GroupPlayPolicy.SECRET_SIGNAL_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} secret signal"
-    }
+    fun formatSecretSignal(signal: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SECRET_SIGNAL_PREFIX, signal, hostLabel, "secret signal", maxLength = 30)
 
-    fun parseSecretSignal(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SECRET_SIGNAL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SECRET_SIGNAL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSecretSignal(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SECRET_SIGNAL_PREFIX, content)
 
-    fun formatIdeaRelay(seed: String, hostLabel: String): String {
-        val s = seed.trim().take(40)
-        return "${GroupPlayPolicy.IDEA_RELAY_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} idea relay"
-    }
+    fun formatIdeaRelay(seed: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.IDEA_RELAY_PREFIX, seed, hostLabel, "idea relay")
 
-    fun parseIdeaRelay(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.IDEA_RELAY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.IDEA_RELAY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseIdeaRelay(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.IDEA_RELAY_PREFIX, content)
 
-    fun formatMoodMeter(scale: String, hostLabel: String): String {
-        val s = scale.trim().take(30)
-        return "${GroupPlayPolicy.MOOD_METER_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} mood meter"
-    }
+    fun formatMoodMeter(scale: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.MOOD_METER_PREFIX, scale, hostLabel, "mood meter", maxLength = 30)
 
-    fun parseMoodMeter(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.MOOD_METER_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.MOOD_METER_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseMoodMeter(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.MOOD_METER_PREFIX, content)
 
-    fun formatGratitudeRound(prompt: String, hostLabel: String): String {
-        val p = prompt.trim().take(40)
-        return "${GroupPlayPolicy.GRATITUDE_ROUND_PREFIX}${GroupPlayFieldEscape.esc(p)}|${hostLabel} gratitude round"
-    }
+    fun formatGratitudeRound(prompt: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.GRATITUDE_ROUND_PREFIX, prompt, hostLabel, "gratitude round")
 
-    fun parseGratitudeRound(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.GRATITUDE_ROUND_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.GRATITUDE_ROUND_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseGratitudeRound(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.GRATITUDE_ROUND_PREFIX, content)
 }

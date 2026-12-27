@@ -1,5 +1,6 @@
 package com.maodouchat.domain.messaging
 
+import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,8 +55,13 @@ class McpToolServer(
         val spec = tools.firstOrNull { it.name == name }
             ?: return errorResponse(id, INVALID_PARAMS, "Unknown tool: $name")
         val args = params.optJSONObject("arguments")?.toString() ?: "{}"
-        val result = runCatching { execute(spec.name, args) }
-            .getOrElse { AgentToolHostPolicy.unknownTool(spec.name) }
+        val result = try {
+            execute(spec.name, args)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            AgentToolHostPolicy.unknownTool(spec.name)
+        }
         return resultResponse(
             id,
             JSONObject()

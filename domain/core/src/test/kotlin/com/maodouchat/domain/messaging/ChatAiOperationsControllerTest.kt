@@ -55,6 +55,9 @@ class ChatAiOperationsControllerTest {
         var commitResult = true
         val retryJobs = mutableMapOf<String, Job>()
         val retryAt = mutableMapOf<String, Long>()
+        val warnings = mutableListOf<Pair<String, Throwable?>>()
+        var pruneSummaryFailure: Exception? = null
+        var pruneTaskFailure: Exception? = null
 
         fun controller() = ChatAiOperationsController(
             scope = scope,
@@ -65,11 +68,18 @@ class ChatAiOperationsControllerTest {
             observeOperations = { _, _ -> operationsFlow },
             recoverInterrupted = { owner, chat -> recovered += owner to chat; 1 },
             pruneTerminalOperations = { pruneTerminalCalls++; 1 },
-            pruneSummariesOlderThan = { prunedSummaries += it },
-            pruneCompletedTasksOlderThan = { prunedTasks += it },
+            pruneSummariesOlderThan = {
+                pruneSummaryFailure?.let { error -> throw error }
+                prunedSummaries += it
+            },
+            pruneCompletedTasksOlderThan = {
+                pruneTaskFailure?.let { error -> throw error }
+                prunedTasks += it
+            },
             commitMessageResult = { operationId, msg -> committed += operationId to msg; commitResult },
             aiAutoRetryJobs = retryJobs,
             aiAutoRetryAt = retryAt,
+            logWarning = { message, error -> warnings += message to error },
         )
 
         suspend fun waitForRecovery() {
@@ -192,5 +202,20 @@ class ChatAiOperationsControllerTest {
         val ok = harness.controller().commitAiMessageResult(null, msg, "owner-1", "c1")
         assertTrue(ok)
         assertEquals(listOf<Pair<String?, Message>>(null to msg), harness.committed)
+    }
+
+    @Test
+    fun `prune failures are logged instead of silently swallowed`() = runTest {
+        val harness = Harness()
+        harness.pruneSummaryFailure = IllegalStateException("summary failed")
+        harness.pruneTaskFailure = IllegalStateException("task failed")
+        harness.controller().observeAiOperations()
+        withTimeout(5_000) {
+            while (harness.warnings.size < 2) delay(10)
+        }
+        assertEquals(
+            listOf("pruneSummariesOlderThan failed", "pruneCompletedTasksOlderThan failed"),
+            harness.warnings.map { it.first },
+        )
     }
 }

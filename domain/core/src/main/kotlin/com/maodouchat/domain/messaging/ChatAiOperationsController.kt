@@ -38,6 +38,7 @@ class ChatAiOperationsController(
     private val commitMessageResult: suspend (String?, Message) -> Boolean,
     private val aiAutoRetryJobs: MutableMap<String, Job>,
     private val aiAutoRetryAt: MutableMap<String, Long>,
+    private val logWarning: (String, Throwable?) -> Unit = { _, _ -> },
 ) {
     fun observeAiOperations() {
         val ownerUserId = currentOwnerUserId().takeIf(String::isNotBlank) ?: return
@@ -75,13 +76,15 @@ class ChatAiOperationsController(
                 pruneSummariesOlderThan(cutoff)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                logWarning("pruneSummariesOlderThan failed", error)
             }
             try {
                 pruneCompletedTasksOlderThan(cutoff)
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                logWarning("pruneCompletedTasksOlderThan failed", error)
             }
         }
     }

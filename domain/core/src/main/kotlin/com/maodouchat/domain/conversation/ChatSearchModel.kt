@@ -12,7 +12,9 @@ fun buildChatSearchDocuments(messages: List<Message>): List<ChatSearchDocument> 
             val meta = message.parsedMeta()
             ChatSearchDocument(
                 message = message,
-                text = message.parsedContent().takeIf { message.type == MessageType.TEXT },
+                text = message.parsedContent().takeIf {
+                    message.type == MessageType.TEXT || message.type == MessageType.MARKDOWN
+                },
                 voiceTranscript = meta.voiceTranscript,
                 translations = meta.translations.values.filter(String::isNotBlank)
             )

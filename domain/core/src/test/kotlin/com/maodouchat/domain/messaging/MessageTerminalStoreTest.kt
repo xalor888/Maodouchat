@@ -6,7 +6,9 @@ import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 
 class MessageTerminalStoreTest {
@@ -750,5 +752,31 @@ class MessageTerminalStoreTest {
         )
         store.persistRevoked(" message-1 ", null)
         assertEquals(listOf("media: message-1 ", "search: message-1 "), effects)
+    }
+
+    @Test
+    fun `cancellation propagates immediately without continuing cleanup or being suppressed`() = runTest {
+        val effects = mutableListOf<String>()
+        val deleteStore = MessageTerminalStore(
+            deleteCachedMedia = { throw IllegalStateException("cache") },
+            deleteSearchDocument = { throw CancellationException("cancelled") },
+            deleteLocalMessage = { effects += "delete:$it" },
+            upsertLocalMessage = { effects += "upsert:${it.id}" },
+        )
+        assertFailsWith<CancellationException> {
+            deleteStore.persistDeleted("message-1")
+        }
+        assertTrue(effects.isEmpty())
+
+        val revokeStore = MessageTerminalStore(
+            deleteCachedMedia = { effects += "media:$it" },
+            deleteSearchDocument = { throw CancellationException("cancelled") },
+            deleteLocalMessage = { effects += "delete:$it" },
+            upsertLocalMessage = { effects += "upsert:${it.id}" },
+        )
+        assertFailsWith<CancellationException> {
+            revokeStore.persistRevoked("message-1", sampleMessage())
+        }
+        assertEquals(listOf("media:message-1"), effects)
     }
 }
