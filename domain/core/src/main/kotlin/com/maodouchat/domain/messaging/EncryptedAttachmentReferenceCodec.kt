@@ -11,7 +11,6 @@ private const val MAX_VOICE_DURATION_MS = 60L * 60L * 1_000L
 
 private val attachmentIdRegex = Regex("^att_[A-Za-z0-9_-]{20,100}$")
 private val sha256HexRegex = Regex("^[a-f0-9]{64}$")
-private val filenameUnsafeCharsRegex = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
 
 private val attachmentReferenceJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -20,7 +19,7 @@ fun encodeEncryptedAttachmentReference(reference: EncryptedAttachmentReference):
         throw AttachmentCryptoException(AttachmentCryptoFailure.INVALID_REFERENCE)
     }
     return attachmentReferenceJson.encodeToString(EncryptedAttachmentReference.serializer(), reference.copy(
-        fileName = sanitizeFileName(reference.fileName),
+        fileName = sanitizeAttachmentFileName(reference.fileName),
         mimeType = reference.mimeType.lowercase().take(100)
     ))
 }
@@ -30,7 +29,7 @@ fun decodeEncryptedAttachmentReference(text: String): EncryptedAttachmentReferen
     return runCatching { attachmentReferenceJson.decodeFromString(EncryptedAttachmentReference.serializer(), text) }
         .getOrNull()
         ?.takeIf(::isValidAttachmentReference)
-        ?.let { it.copy(fileName = sanitizeFileName(it.fileName), mimeType = it.mimeType.lowercase().take(100)) }
+        ?.let { it.copy(fileName = sanitizeAttachmentFileName(it.fileName), mimeType = it.mimeType.lowercase().take(100)) }
 }
 
 // 由消息 meta 构造解密附件引用；字段缺失或编解码往返校验失败时返回 null。
@@ -65,13 +64,4 @@ private fun isValidAttachmentReference(reference: EncryptedAttachmentReference):
         (reference.durationMs == null || reference.durationMs in 500L..MAX_VOICE_DURATION_MS) &&
         reference.fileName.isNotBlank() && reference.fileName.length <= 120 &&
         reference.mimeType.isNotBlank() && reference.mimeType.length <= 100
-}
-
-private fun sanitizeFileName(value: String): String {
-    return value
-        .replace(filenameUnsafeCharsRegex, "_")
-        .trim()
-        .trim('.')
-        .take(120)
-        .ifBlank { "file" }
 }

@@ -35,18 +35,26 @@ internal fun MessageActionSheetItem(
     onClick: () -> Unit,
     color: Color = MaterialTheme.colorScheme.onSurface,
     subtitle: String? = null,
+    enabled: Boolean = true,
 ) {
+    val labelColor = if (enabled) color else color.copy(alpha = 0.38f)
+    val subtitleColor = if (enabled) {
+        LocalChatPalette.current.textSecondary
+    } else {
+        LocalChatPalette.current.textSecondary.copy(alpha = 0.38f)
+    }
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = MessageActionSheetRowModifier
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(text = label, color = color)
+            Text(text = label, color = labelColor)
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalChatPalette.current.textSecondary,
+                    color = subtitleColor,
                 )
             }
         }

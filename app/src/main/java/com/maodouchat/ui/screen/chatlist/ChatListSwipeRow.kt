@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.maodouchat.core.model.Chat
 import com.maodouchat.domain.conversation.ChatListIdentityChangePolicy
+import com.maodouchat.domain.conversation.ChatListLayoutMode
 import com.maodouchat.ui.component.SwipeableChatItem
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.util.ChatListLeftSwipeAction
+import com.maodouchat.util.ChatListLayoutPreferences
 import com.maodouchat.util.ChatListSwipePreferences
 
 /**
@@ -27,6 +29,16 @@ internal fun rememberLeftSwipeAction(): ChatListLeftSwipeAction {
     return stored ?: ChatListLeftSwipeAction.DEFAULT
 }
 
+@Composable
+internal fun rememberChatListLayoutMode(): ChatListLayoutMode {
+    val stored by ChatListLayoutPreferences.layoutMode.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        ChatListLayoutPreferences.getLayoutMode(context)
+    }
+    return stored ?: ChatListLayoutMode.DEFAULT
+}
+
 /**
  * 单条会话行：滑动动作 + 行内容。从 `ChatListContent.kt` 搬出（第 15 轮），
  * 让列表主体只保留布局与分页逻辑。
@@ -38,6 +50,7 @@ internal fun LazyItemScope.ChatListSwipeRow(
     viewModel: ChatListViewModel,
     isUnread: Boolean,
     leftSwipeAction: ChatListLeftSwipeAction,
+    layoutMode: ChatListLayoutMode = ChatListLayoutMode.DEFAULT,
     openedSwipeChatId: String?,
     onOpenStateChange: (Boolean, String) -> Unit,
     onMoveToFolder: () -> Unit,
@@ -83,6 +96,7 @@ internal fun LazyItemScope.ChatListSwipeRow(
             isSelecting = state.selectionMode,
             isSelected = chat.id in state.selectedChatIds,
             receipt = state.receiptsByChat[chat.id],
+            layoutMode = layoutMode,
             onClick = {
                 if (state.selectionMode) viewModel.toggleSelectChat(chat.id)
                 else onChatClick(chat.id)

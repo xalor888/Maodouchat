@@ -113,6 +113,7 @@ internal fun ChatListContent(
     val folderStateHolder = rememberSaveableStateHolder()
     val folderKey = "${state.showArchived}:${state.selectedFolderId ?: "__all__"}"
     val leftSwipeAction = rememberLeftSwipeAction()
+    val layoutMode = rememberChatListLayoutMode()
 
     LaunchedEffect(state.selectionMode, folderKey) {
         openedSwipeChatId = null
@@ -370,6 +371,7 @@ internal fun ChatListContent(
                                         viewModel = viewModel,
                                         isUnread = isUnread,
                                         leftSwipeAction = leftSwipeAction,
+                                        layoutMode = layoutMode,
                                         openedSwipeChatId = openedSwipeChatId,
                                         onOpenStateChange = { open, chatId ->
                                             openedSwipeChatId = if (open) chatId else if (openedSwipeChatId == chatId) null else openedSwipeChatId

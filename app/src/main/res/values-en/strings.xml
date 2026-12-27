@@ -2444,6 +2444,10 @@
     <string name="general_swipe_action_title">Left swipe action</string>
     <string name="general_swipe_action_subtitle">Shown when you swipe a chat left; mute, archive and delete by default</string>
     <string name="general_swipe_action_default">Default three</string>
+    <string name="general_chat_list_layout_title">Chat list layout</string>
+    <string name="general_chat_list_layout_subtitle">Switch between compact two-line and expanded three-line rows (70dp / 76dp)</string>
+    <string name="general_chat_list_layout_two_line">Two lines</string>
+    <string name="general_chat_list_layout_three_line">Three lines</string>
     <string name="message_link_preview_open">Open link</string>
 
     <string name="notification_channel_messages">Messages</string>

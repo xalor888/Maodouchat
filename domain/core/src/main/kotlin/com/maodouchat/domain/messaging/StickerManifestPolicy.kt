@@ -31,7 +31,7 @@ object StickerManifestPolicy {
                         val name = s.optString("name").trim()
                         if (name.isEmpty() || StickerNamePolicy.sanitizeFileName(name) != name) continue
                         val rawUrl = s.optString("url").trim()
-                        if (name.isEmpty() || rawUrl.isEmpty()) continue
+                        if (rawUrl.isEmpty()) continue
                         val url = StickerSourcePolicy.resolve(rawUrl, baseUrl) ?: continue
                         val rawSha256 = s.optString("sha256").trim()
                         if (rawSha256.length != 64 || !SHA256_REGEX.matches(rawSha256)) continue

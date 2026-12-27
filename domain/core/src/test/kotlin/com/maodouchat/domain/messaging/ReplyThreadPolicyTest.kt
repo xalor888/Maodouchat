@@ -100,4 +100,64 @@ class ReplyThreadPolicyTest {
         assertEquals(2, depths["nested"])
         assertEquals(1, depths["r2"])
     }
+
+    @Test
+    fun `build thread and reply depths terminate on cycles and self replies`() {
+        val root = message("root", 1L, replyToId = "r2")
+        val replies = listOf(
+            message("r1", 2L, replyToId = "root"),
+            message("r2", 3L, replyToId = "r1"),
+            message("self", 4L, replyToId = "self"),
+            message("cycA", 5L, replyToId = "cycB"),
+            message("cycB", 6L, replyToId = "cycA"),
+        )
+        val thread = ReplyThreadPolicy.buildThread(root, replies)
+        assertEquals(listOf("root", "r1", "r2"), thread.map { it.id })
+
+        val depths = ReplyThreadPolicy.replyDepths(root, replies)
+        assertEquals(0, depths["root"])
+        assertEquals(1, depths["r1"])
+        assertEquals(2, depths["r2"])
+        assertEquals(1, depths["self"])
+        assertEquals(1, depths["cycA"])
+        assertEquals(1, depths["cycB"])
+    }
+
+    @Test
+    fun `reply depths cap indent at four and fall back to one when parent is missing`() {
+        val root = message("root", 1L)
+        val replies = listOf(
+            message("d1", 2L, replyToId = "root"),
+            message("d2", 3L, replyToId = "d1"),
+            message("d3", 4L, replyToId = "d2"),
+            message("d4", 5L, replyToId = "d3"),
+            message("d5", 6L, replyToId = "d4"),
+            message("orphan", 7L, replyToId = "deleted-parent"),
+        )
+        val thread = ReplyThreadPolicy.buildThread(root, replies)
+        assertEquals(listOf("root", "d1", "d2", "d3", "d4", "d5"), thread.map { it.id })
+
+        val depths = ReplyThreadPolicy.replyDepths(root, replies)
+        assertEquals(0, depths["root"])
+        assertEquals(1, depths["d1"])
+        assertEquals(2, depths["d2"])
+        assertEquals(3, depths["d3"])
+        assertEquals(4, depths["d4"])
+        assertEquals(4, depths["d5"])
+        assertEquals(1, depths["orphan"])
+    }
+
+    @Test
+    fun `build thread gathers multiple branches in chronological order`() {
+        val root = message("root", 1L)
+        val replies = listOf(
+            message("b1", 5L, replyToId = "root"),
+            message("a1", 2L, replyToId = "root"),
+            message("b2", 6L, replyToId = "b1"),
+            message("unrelated", 3L, replyToId = "other"),
+            message("a2", 4L, replyToId = "a1"),
+        )
+        val thread = ReplyThreadPolicy.buildThread(root, replies)
+        assertEquals(listOf("root", "a1", "a2", "b1", "b2"), thread.map { it.id })
+    }
 }

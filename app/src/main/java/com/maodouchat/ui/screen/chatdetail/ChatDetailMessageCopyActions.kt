@@ -1,12 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatMarkdown
@@ -50,7 +45,8 @@ internal fun ChatDetailMessageCopyActions(
         copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK),
     )
     if (isMessageCopyable(message.type, isSecretChat = state.isSecretChat == true, copyBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_COPY_BLOCK))) {
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_copy),
             onClick = {
                 SensitiveClipboard.copyNonSensitive(
                     context = context,
@@ -64,10 +60,10 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_copy), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
         // 复制带发送者（引用/记录用，格式「发送者: 内容」）
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_copy_with_sender),
             onClick = {
                 val sender = senderName ?: ""
                 val copied = WireEnvelopePreviewPolicy.redactedIfWire(
@@ -84,10 +80,10 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_copy_with_sender), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
         // 复制带发送者与时间（格式「MM-dd HH:mm 发送者: 内容」）
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_copy_with_sender_time),
             onClick = {
                 val sender = senderName ?: ""
                 val time = ChatDateDisplay.formatMonthDayTime(message.timestamp, java.util.Locale.getDefault())
@@ -105,11 +101,11 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_copy_with_sender_time), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
         // Markdown 消息提供「复制为纯文本」（剥离 **、# 等标记）
         if (message.type == MessageType.MARKDOWN) {
-            TextButton(
+            MessageActionSheetItem(
+                label = stringResource(R.string.chat_copy_plain),
                 onClick = {
                     SensitiveClipboard.copyNonSensitive(
                         context = context,
@@ -120,12 +116,12 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = MessageActionSheetRowModifier
-            ) { Text(stringResource(R.string.chat_copy_plain), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+            )
         }
         // 名片消息复制干净文本（不含 [contactUser:...] 标记）
         if (ContactCardMarkerPolicy.containsMarker(message.parsedContent())) {
-            TextButton(
+            MessageActionSheetItem(
+                label = stringResource(R.string.chat_copy_contact_card),
                 onClick = {
                     val clean = ContactCardMarkerPolicy.stripContactCardMarker(message.parsedContent()).trim()
                     SensitiveClipboard.copyNonSensitive(
@@ -137,11 +133,11 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = MessageActionSheetRowModifier
-            ) { Text(stringResource(R.string.chat_copy_contact_card), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+            )
         }
         if (!displayedTranslation.isNullOrBlank()) {
-            TextButton(
+            MessageActionSheetItem(
+                label = stringResource(R.string.chat_copy_translation),
                 onClick = {
                     SensitiveClipboard.copyNonSensitive(
                         context = context,
@@ -152,8 +148,7 @@ internal fun ChatDetailMessageCopyActions(
                     Toast.makeText(context, chatTranslationCopiedMsg, Toast.LENGTH_SHORT).show()
                     onMessageToActions(null)
                 },
-                modifier = MessageActionSheetRowModifier
-            ) { Text(stringResource(R.string.chat_copy_translation), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+            )
         }
     }
     // 只保留一个分享入口；文本分享与复制同门禁，媒体分享走 FileProvider，
@@ -181,7 +176,8 @@ internal fun ChatDetailMessageCopyActions(
         val previewLocationLabel = stringResource(R.string.message_preview_location)
         val previewFileLabel = stringResource(R.string.message_preview_file)
         val shareFailedLabel = stringResource(R.string.chat_message_share_failed)
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_share_message),
             onClick = {
                 val content = message.parsedContent()
                 val shared = if (shareMime != null) {
@@ -212,11 +208,11 @@ internal fun ChatDetailMessageCopyActions(
                 }
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_share_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
     }
     if (message.type == MessageType.VOICE && !voiceTranscript.isNullOrBlank() && !secretCopyBlocked) {
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.chat_copy_transcript),
             onClick = {
                 SensitiveClipboard.copyNonSensitive(
                     context = context,
@@ -227,11 +223,11 @@ internal fun ChatDetailMessageCopyActions(
                 Toast.makeText(context, chatTranscriptCopiedMsg, Toast.LENGTH_SHORT).show()
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_copy_transcript), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
     }
     // 复制消息 ID（反查排障；ID 本身不涉密，密聊也可用）
-    TextButton(
+    MessageActionSheetItem(
+        label = stringResource(R.string.chat_copy_message_id),
         onClick = {
             SensitiveClipboard.copyNonSensitive(
                 context = context,
@@ -242,6 +238,5 @@ internal fun ChatDetailMessageCopyActions(
             Toast.makeText(context, chatCopiedMsg, Toast.LENGTH_SHORT).show()
             onMessageToActions(null)
         },
-        modifier = MessageActionSheetRowModifier
-    ) { Text(stringResource(R.string.chat_copy_message_id), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+    )
 }

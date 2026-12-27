@@ -8,9 +8,6 @@ object GroupPollPolicy {
     const val CHAIN_PREFIX = "~chain:"
     const val PK_PREFIX = "~pk:"
 
-    private fun esc(s: String): String = s.replace("|", "\u0001").replace("^", "\u0002")
-    private fun unesc(s: String): String = s.replace("\u0001", "|").replace("\u0002", "^")
-
     // ~vote 快捷符
 
     /** 构建投票快捷符：~vote:pollId|0,2 */
@@ -56,7 +53,7 @@ object GroupPollPolicy {
 
     /** 构建接龙快捷符：~chain:chainId|内容 */
     fun buildChainShortcut(chainId: String, content: String): String =
-        CHAIN_PREFIX + chainId + "|" + esc(content)
+        CHAIN_PREFIX + chainId + "|" + GroupPlayFieldEscape.esc(content)
 
     /** 解析接龙快捷符，返回 (chainId, content)。 */
     fun parseChainShortcut(text: String): Pair<String, String>? {
@@ -64,7 +61,7 @@ object GroupPollPolicy {
         if (!trimmed.startsWith(CHAIN_PREFIX)) return null
         val body = trimmed.removePrefix(CHAIN_PREFIX)
         val chainId = body.substringBefore('|')
-        val content = unesc(body.substringAfter('|', ""))
+        val content = GroupPlayFieldEscape.unesc(body.substringAfter('|', ""))
         if (chainId.isBlank() || content.isBlank()) return null
         return chainId to content
     }

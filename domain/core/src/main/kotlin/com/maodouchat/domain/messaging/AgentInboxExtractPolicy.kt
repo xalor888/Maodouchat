@@ -62,6 +62,8 @@ object AgentInboxExtractPolicy {
 
     private val stampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
     private val noneWords = setOf("无", "没有", "none", "null", "-", "—")
+    private val lineBreakOrTabRegex = Regex("[\\r\\n\\t]+")
+    private val whitespaceRegex = Regex("\\s+")
 
     fun instruction(truncated: Boolean): String = buildString {
         append(
@@ -91,7 +93,7 @@ object AgentInboxExtractPolicy {
         zoneId: ZoneId = ZoneId.systemDefault(),
     ): String {
         val stamp = Instant.ofEpochMilli(sentAtMillis).atZone(zoneId).format(stampFormatter)
-        val singleLine = text.replace(Regex("[\\r\\n\\t]+"), " ")
+        val singleLine = text.replace(lineBreakOrTabRegex, " ")
         return "[$index] $chatTitle/$sender ($stamp): $singleLine"
     }
 
@@ -133,7 +135,7 @@ object AgentInboxExtractPolicy {
         val items = mutableListOf<InboxExtractItem>()
         for (candidate in candidates) {
             val source = byIndex[candidate.lineIndex] ?: continue
-            val text = source.text.trim().replace(Regex("\\s+"), " ")
+            val text = source.text.trim().replace(whitespaceRegex, " ")
             if (text.isBlank()) continue
             val display = if (text.length > MAX_ITEM_TEXT_CHARS) {
                 text.take(MAX_ITEM_TEXT_CHARS - 1).trimEnd() + "…"

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import com.maodouchat.ui.component.mochi.MaodouListSection
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.ChatAppearancePreferences
+import com.maodouchat.util.ChatListLayoutPreferences
 import com.maodouchat.util.ChatListSwipePreferences
 
 /**
@@ -33,6 +34,7 @@ internal fun ChatAppearanceSection(
     val bubbleColor = remember(appearanceVersion) { ChatAppearancePreferences.getBubbleColor(context) }
     val bubbleShape = remember(appearanceVersion) { ChatAppearancePreferences.getBubbleShape(context) }
     var leftSwipeAction by remember { mutableStateOf(ChatListSwipePreferences.getLeftSwipeAction(context)) }
+    var chatListLayoutMode by remember { mutableStateOf(ChatListLayoutPreferences.getLayoutMode(context)) }
 
     MaodouListSection(
         modifier = Modifier.padding(horizontal = MaodouDesign.Spacing.screenHorizontal),
@@ -61,6 +63,13 @@ internal fun ChatAppearanceSection(
             onChange = { action ->
                 ChatListSwipePreferences.setLeftSwipeAction(context, action)
                 leftSwipeAction = action
+            },
+        )
+        ChatListLayoutModeRow(
+            current = chatListLayoutMode,
+            onChange = { mode ->
+                ChatListLayoutPreferences.setLayoutMode(context, mode)
+                chatListLayoutMode = mode
             },
         )
     }

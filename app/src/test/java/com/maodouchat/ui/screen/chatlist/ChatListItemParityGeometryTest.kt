@@ -23,8 +23,10 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.User
+import com.maodouchat.domain.conversation.ChatListLayoutMode
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,6 +85,34 @@ class ChatListItemParityGeometryTest {
         assertEquals(83f, (title.left - row.left).value, 0.5f)
         val rowHeight = (row.bottom - row.top).value
         assertEquals("row height must match TG heightDefault 70dp", 70f, rowHeight, 0.5f)
+    }
+
+    @Test
+    fun `three-line mode uses 76dp row height and wraps long preview to two lines`() {
+        val longPreview = "A very long message preview that should wrap onto a second line in three-line layout mode without being clipped."
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.width(360.dp).testTag(ROW_TAG)) {
+                    ChatListItem(
+                        chat = Chat(
+                            id = "chat-3",
+                            participants = listOf(User(id = "peer-3", name = "Alice")),
+                            lastMessage = longPreview,
+                        ),
+                        layoutMode = ChatListLayoutMode.THREE_LINE,
+                        onClick = {}
+                    )
+                }
+            }
+        }
+
+        val row = compose.onNodeWithTag(ROW_TAG).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Alice", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val preview = compose.onNodeWithText(longPreview, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(83f, (title.left - row.left).value, 0.5f)
+        assertEquals("row height must match TG heightThreeLines 76dp", 76f, (row.bottom - row.top).value, 0.5f)
+        val previewHeight = (preview.bottom - preview.top).value
+        assertTrue("three-line preview should render two lines, measured ${previewHeight}dp", previewHeight >= 30f)
     }
 
     @Test

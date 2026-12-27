@@ -2416,6 +2416,10 @@
     <string name="general_swipe_action_title">左滑动作</string>
     <string name="general_swipe_action_subtitle">会话左滑时显示的动作，默认是静音、归档和删除</string>
     <string name="general_swipe_action_default">默认三项</string>
+    <string name="general_chat_list_layout_title">会话列表布局</string>
+    <string name="general_chat_list_layout_subtitle">切换两行紧凑预览或三行扩展预览（行高 70dp / 76dp）</string>
+    <string name="general_chat_list_layout_two_line">两行模式</string>
+    <string name="general_chat_list_layout_three_line">三行模式</string>
     <string name="message_link_preview_open">打开链接</string>
 
     <string name="notification_channel_messages">新消息</string>

@@ -237,7 +237,7 @@ object AgentTimeExpressionParser {
             .replace("明日", "明天")
             .replace("今日", "今天")
             .replace("点钟", "点")
-            .replace(Regex("\\s+"), "")
+            .replace(WHITESPACE_REGEX, "")
             .trim()
     }
 
@@ -259,4 +259,5 @@ object AgentTimeExpressionParser {
     private val POINT_TIME_REGEX =
         Regex("(凌晨|早上|上午|中午|下午|傍晚|晚上|夜里)?(\\d{1,2})(?:点|时)(半|(\\d{1,2})分?)?")
     private val TIME_LIKE_REGEX = Regex("\\d{1,2}(?:点|时|:)")
+    private val WHITESPACE_REGEX = Regex("\\s+")
 }

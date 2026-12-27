@@ -1,11 +1,7 @@
 package com.maodouchat.ui.screen.chatdetail
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.core.model.ChatDetailUiState
@@ -27,29 +23,42 @@ internal fun ChatDetailMessageActionsReplyItems(
     onViewReplies: () -> Unit,
     onMessageToActions: (Message?) -> Unit,
 ) {
-    TextButton(
+    MessageActionSheetItem(
+        label = stringResource(R.string.chat_select_message),
         onClick = {
             onSelectedMessageIds(setOf(message.id))
             onMessageToActions(null)
         },
-        modifier = MessageActionSheetRowModifier
-    ) { Text(stringResource(R.string.chat_select_message), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+    )
     if (isMessageReplyable(message.type)) {
-        TextButton(
+        MessageActionSheetItem(
+            label = stringResource(R.string.message_reply),
             onClick = {
                 onReplyTarget(message)
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.message_reply), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
     }
-    if ((state.replyCounts[message.id] ?: 0) > 0) {
-        TextButton(
+    val replyCount = state.replyCounts[message.id] ?: 0
+    if (replyCount > 0) {
+        ChatDetailMessageViewRepliesAction(
+            replyCount = replyCount,
             onClick = {
                 onViewReplies()
                 onMessageToActions(null)
             },
-            modifier = MessageActionSheetRowModifier
-        ) { Text(stringResource(R.string.chat_view_replies), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface) }
+        )
     }
+}
+
+@Composable
+internal fun ChatDetailMessageViewRepliesAction(
+    replyCount: Int,
+    onClick: () -> Unit,
+) {
+    MessageActionSheetItem(
+        label = stringResource(R.string.chat_view_replies),
+        subtitle = pluralStringResource(R.plurals.chat_reply_count, replyCount, replyCount),
+        onClick = onClick,
+    )
 }

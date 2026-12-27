@@ -10,4 +10,22 @@ package com.maodouchat.domain.groups
 object GroupPlayFieldEscape {
     fun esc(s: String): String = s.replace("|", "\u0001").replace("^", "\u0002")
     fun unesc(s: String): String = s.replace("\u0001", "|").replace("\u0002", "^")
+
+    internal fun formatTaggedMode(
+        prefix: String,
+        mode: String,
+        hostLabel: String,
+        suffix: String,
+        maxLength: Int = DEFAULT_MODE_MAX_LENGTH,
+    ): String {
+        val normalized = mode.trim().take(maxLength)
+        return "$prefix${esc(normalized)}|$hostLabel $suffix"
+    }
+
+    internal fun parseTaggedMode(prefix: String, content: String): String? {
+        if (!content.startsWith(prefix)) return null
+        return unesc(content.removePrefix(prefix).substringBefore('|')).ifBlank { null }
+    }
+
+    private const val DEFAULT_MODE_MAX_LENGTH = 40
 }

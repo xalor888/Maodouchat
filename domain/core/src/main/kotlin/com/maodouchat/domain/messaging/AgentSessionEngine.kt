@@ -184,17 +184,17 @@ class AgentSessionEngine(
                             continue
                         }
                         // 恢复/重放时已有回执就直接回放，绝不再执行副作用工具。
-                        replaySideEffect(call, turnKey)?.let { replayed ->
+                        replaySideEffect(call, turnKey)?.let { receiptReplay ->
                             working += AgentChatMessage(
                                 role = "tool",
-                                content = replayed,
+                                content = receiptReplay,
                                 toolCallId = call.id,
                                 toolName = call.name
                             )
                             send(
                                 AgentTurnEvent.ToolFinished(
                                     call.name,
-                                    replayed,
+                                    receiptReplay,
                                     call.id,
                                     call.argumentsJson
                                 )
@@ -220,7 +220,7 @@ class AgentSessionEngine(
                                     AgentTurnEvent.NeedsApproval(
                                         PendingAgentApproval(
                                             call,
-                                            AgentToolPreview.preview(call.name, AgentToolArgs.parseArgs(call.argumentsJson))
+                                            AgentToolPreview.preview(call.name, args)
                                                 ?: AgentToolHostPolicy.previewFallback(call.name, call.argumentsJson),
                                             token = token,
                                         )

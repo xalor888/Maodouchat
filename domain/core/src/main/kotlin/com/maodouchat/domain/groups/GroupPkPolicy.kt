@@ -8,9 +8,6 @@ object GroupPkPolicy {
     const val BOMB_PREFIX = "BOMB:"
     const val RACE_PREFIX = "RACE:"
 
-    private fun esc(s: String): String = s.replace("|", "\u0001").replace("^", "\u0002")
-    private fun unesc(s: String): String = s.replace("\u0001", "|").replace("\u0002", "^")
-
     // 猜拳选项的唯一来源，随策略一起迁入。
     fun rollRps(): String = rpsChoices.random()
 
@@ -21,12 +18,12 @@ object GroupPkPolicy {
             "paper" -> "[P]"
             else -> "[S]"
         }
-        return "${RPS_PREFIX}${esc(c)}|${userLabel} played $emoji $c"
+        return "${RPS_PREFIX}${GroupPlayFieldEscape.esc(c)}|${userLabel} played $emoji $c"
     }
 
     fun parseRps(content: String): String? {
         if (!content.startsWith(RPS_PREFIX)) return null
-        return unesc(content.removePrefix(RPS_PREFIX).substringBefore('|').trim()).ifBlank { null }
+        return GroupPlayFieldEscape.unesc(content.removePrefix(RPS_PREFIX).substringBefore('|').trim()).ifBlank { null }
     }
 
     fun rollNumberBomb(max: Int = 100): Pair<Int, Int> {
@@ -42,7 +39,7 @@ object GroupPkPolicy {
     fun parseNumberBomb(content: String): Triple<Int, Int, String>? {
         if (!content.startsWith(BOMB_PREFIX)) return null
         val body = content.removePrefix(BOMB_PREFIX)
-        val head = unesc(body.substringBefore('|'))
+        val head = GroupPlayFieldEscape.unesc(body.substringBefore('|'))
         val parts = head.split(':')
         if (parts.size < 2) return null
         val max = parts[0].toIntOrNull() ?: return null
@@ -56,13 +53,13 @@ object GroupPkPolicy {
 
     fun formatReactionRace(token: String, hostLabel: String): String {
         val t = token.ifBlank { randomRaceToken() }.take(16)
-        return "${RACE_PREFIX}${esc(t)}|${hostLabel} reaction race: first to reply with $t wins"
+        return "${RACE_PREFIX}${GroupPlayFieldEscape.esc(t)}|${hostLabel} reaction race: first to reply with $t wins"
     }
 
     fun parseReactionRace(content: String): Pair<String, String>? {
         if (!content.startsWith(RACE_PREFIX)) return null
         val body = content.removePrefix(RACE_PREFIX)
-        val token = unesc(body.substringBefore('|')).ifBlank { return null }
+        val token = GroupPlayFieldEscape.unesc(body.substringBefore('|')).ifBlank { return null }
         val rest = body.substringAfter('|', "")
         return token to rest
     }

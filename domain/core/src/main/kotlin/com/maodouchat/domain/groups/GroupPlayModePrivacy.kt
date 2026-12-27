@@ -4,155 +4,95 @@ package com.maodouchat.domain.groups
 // 隐私安全类（导出锁/封印/遮罩等）：编解码实现（从 GroupPlayModePolicy 逐字搬出，零行为改动）。
 internal object GroupPlayModePrivacy {
 
-    fun formatLeakSprint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.LEAK_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} leak sprint"
-    }
+    fun formatLeakSprint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.LEAK_SPRINT_PREFIX, mode, hostLabel, "leak sprint")
 
-    fun parseLeakSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.LEAK_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.LEAK_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseLeakSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.LEAK_SPRINT_PREFIX, content)
 
-    fun formatPreviewMask(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.PREVIEW_MASK_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} preview mask"
-    }
+    fun formatPreviewMask(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.PREVIEW_MASK_PREFIX, mode, hostLabel, "preview mask")
 
-    fun parsePreviewMask(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.PREVIEW_MASK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.PREVIEW_MASK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parsePreviewMask(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.PREVIEW_MASK_PREFIX, content)
 
-    fun formatQuietHour(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.QUIET_HOUR_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} quiet hour"
-    }
+    fun formatQuietHour(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.QUIET_HOUR_PREFIX, mode, hostLabel, "quiet hour")
 
-    fun parseQuietHour(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.QUIET_HOUR_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.QUIET_HOUR_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseQuietHour(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.QUIET_HOUR_PREFIX, content)
 
-    fun formatOfflineHint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.OFFLINE_HINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} offline hint"
-    }
+    fun formatOfflineHint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.OFFLINE_HINT_PREFIX, mode, hostLabel, "offline hint")
 
-    fun parseOfflineHint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.OFFLINE_HINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.OFFLINE_HINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseOfflineHint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.OFFLINE_HINT_PREFIX, content)
 
-    fun formatFadeCircle(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.FADE_CIRCLE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} fade circle"
-    }
+    fun formatFadeCircle(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FADE_CIRCLE_PREFIX, mode, hostLabel, "fade circle")
 
-    fun parseFadeCircle(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FADE_CIRCLE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FADE_CIRCLE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFadeCircle(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FADE_CIRCLE_PREFIX, content)
 
-    fun formatRecentsHide(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.RECENTS_HIDE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} recents hide"
-    }
+    fun formatRecentsHide(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.RECENTS_HIDE_PREFIX, mode, hostLabel, "recents hide")
 
-    fun parseRecentsHide(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.RECENTS_HIDE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.RECENTS_HIDE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseRecentsHide(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.RECENTS_HIDE_PREFIX, content)
 
-    fun formatCopyLock(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.COPY_LOCK_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} copy lock"
-    }
+    fun formatCopyLock(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.COPY_LOCK_PREFIX, mode, hostLabel, "copy lock")
 
-    fun parseCopyLock(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.COPY_LOCK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.COPY_LOCK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCopyLock(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.COPY_LOCK_PREFIX, content)
 
-    fun formatExportSeal(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.EXPORT_SEAL_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} export seal"
-    }
+    fun formatExportSeal(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.EXPORT_SEAL_PREFIX, mode, hostLabel, "export seal")
 
-    fun parseExportSeal(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.EXPORT_SEAL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.EXPORT_SEAL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseExportSeal(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.EXPORT_SEAL_PREFIX, content)
 
-    fun formatLeakWall(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.LEAK_WALL_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} leak wall"
-    }
+    fun formatLeakWall(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.LEAK_WALL_PREFIX, mode, hostLabel, "leak wall")
 
-    fun parseLeakWall(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.LEAK_WALL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.LEAK_WALL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseLeakWall(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.LEAK_WALL_PREFIX, content)
 
-    fun formatForwardSeal(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.FORWARD_SEAL_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} forward seal"
-    }
+    fun formatForwardSeal(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FORWARD_SEAL_PREFIX, mode, hostLabel, "forward seal")
 
-    fun parseForwardSeal(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FORWARD_SEAL_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FORWARD_SEAL_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseForwardSeal(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FORWARD_SEAL_PREFIX, content)
 
-    fun formatChatExportLock(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.CHAT_EXPORT_LOCK_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} chat export lock"
-    }
+    fun formatChatExportLock(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CHAT_EXPORT_LOCK_PREFIX, mode, hostLabel, "chat export lock")
 
-    fun parseChatExportLock(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CHAT_EXPORT_LOCK_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CHAT_EXPORT_LOCK_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseChatExportLock(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CHAT_EXPORT_LOCK_PREFIX, content)
 
-    fun formatVaultFence(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.VAULT_FENCE_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} vault fence"
-    }
+    fun formatVaultFence(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.VAULT_FENCE_PREFIX, mode, hostLabel, "vault fence")
 
-    fun parseVaultFence(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.VAULT_FENCE_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.VAULT_FENCE_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseVaultFence(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.VAULT_FENCE_PREFIX, content)
 
-    fun formatSealSprint(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.SEAL_SPRINT_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} seal sprint"
-    }
+    fun formatSealSprint(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.SEAL_SPRINT_PREFIX, mode, hostLabel, "seal sprint")
 
-    fun parseSealSprint(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.SEAL_SPRINT_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.SEAL_SPRINT_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseSealSprint(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SEAL_SPRINT_PREFIX, content)
 
-    fun formatCertRelay(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.CERT_RELAY_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} cert relay"
-    }
+    fun formatCertRelay(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.CERT_RELAY_PREFIX, mode, hostLabel, "cert relay")
 
-    fun parseCertRelay(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.CERT_RELAY_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.CERT_RELAY_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseCertRelay(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.CERT_RELAY_PREFIX, content)
 
-    fun formatFadeTimer(mode: String, hostLabel: String): String {
-        val m = mode.trim().take(40)
-        return "${GroupPlayPolicy.FADE_TIMER_PREFIX}${GroupPlayFieldEscape.esc(m)}|${hostLabel} fade timer"
-    }
+    fun formatFadeTimer(mode: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(GroupPlayPolicy.FADE_TIMER_PREFIX, mode, hostLabel, "fade timer")
 
-    fun parseFadeTimer(content: String): String? {
-        if (!content.startsWith(GroupPlayPolicy.FADE_TIMER_PREFIX)) return null
-        return GroupPlayFieldEscape.unesc(content.removePrefix(GroupPlayPolicy.FADE_TIMER_PREFIX).substringBefore('|')).ifBlank { null }
-    }
+    fun parseFadeTimer(content: String): String? =
+        GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.FADE_TIMER_PREFIX, content)
 
     fun formatLinkLock(mode: String, hostLabel: String): String = GroupPlaySealPolicy.formatLinkLock(mode, hostLabel)
 

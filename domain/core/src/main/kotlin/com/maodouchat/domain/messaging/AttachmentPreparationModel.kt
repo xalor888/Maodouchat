@@ -45,7 +45,7 @@ private fun typedMetadata(
     return LocalFileMetadata("$baseName.$extension".take(120), mimeType, sizeBytes)
 }
 
-private fun sanitizeAttachmentFileName(value: String): String = value
+internal fun sanitizeAttachmentFileName(value: String): String = value
     .replace(UNSAFE_FILE_NAME_CHARS, "_")
     .trim()
     .trim('.')

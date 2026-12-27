@@ -87,7 +87,7 @@ object ChannelPostDiscussionMirrorPolicy {
      */
     fun collapseAndTruncate(preview: String?): String {
         val collapsed = preview
-            ?.replace(Regex("\\s+"), " ")
+            ?.replace(WHITESPACE_REGEX, " ")
             ?.trim()
             .orEmpty()
         if (collapsed.isEmpty()) return ""
@@ -96,4 +96,6 @@ object ChannelPostDiscussionMirrorPolicy {
         val end = collapsed.offsetByCodePoints(0, MAX_PREVIEW_CHARS)
         return collapsed.substring(0, end) + "…"
     }
+
+    private val WHITESPACE_REGEX = Regex("\\s+")
 }

@@ -9,8 +9,16 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.maodouchat.core.model.ChatDetailUiState
+import com.maodouchat.core.model.Message
+import com.maodouchat.core.model.MessageType
+import com.maodouchat.R
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,5 +58,44 @@ class MessageActionSheetItemTest {
             "带副标题的行应比无副标题行高出 13sp 行高，实测 $plainHeight → $subtitledHeight",
             subtitledHeight - plainHeight >= 14.dp,
         )
+    }
+
+    @Test
+    fun `disabled item blocks click and keeps subtitle visible`() {
+        var clicks = 0
+        compose.setContent {
+            MessageActionSheetItem(
+                label = "翻译…",
+                subtitle = "本会话 AI 已关闭",
+                enabled = false,
+                onClick = { clicks++ },
+            )
+        }
+
+        compose.onNodeWithText("本会话 AI 已关闭").assertIsDisplayed()
+        compose.onNodeWithText("翻译…").performClick()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun `view replies and disabled translate render contextual subtitles`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val msg = Message(id = "m1", chatId = "c1", senderId = "u1", content = "hi", type = MessageType.TEXT)
+        compose.setContent {
+            Column {
+                ChatDetailMessageViewRepliesAction(replyCount = 3, onClick = {})
+                ChatDetailMessageTranslateAction(
+                    message = msg,
+                    state = ChatDetailUiState(currentUserId = "u1", aiEnabled = false),
+                    context = context,
+                    onMessageToTranslate = {},
+                    onMessageToActions = {},
+                )
+            }
+        }
+
+        val replySubtitle = context.resources.getQuantityString(R.plurals.chat_reply_count, 3, 3)
+        compose.onNodeWithText(replySubtitle).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.chat_ai_disabled_short)).assertIsDisplayed()
     }
 }

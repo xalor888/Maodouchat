@@ -26,6 +26,8 @@ class LinkPreviewPolicyTest {
         assertNull(LinkPreviewPolicy.sanitizeUrl("http://localhost/a"))
         assertNull(LinkPreviewPolicy.sanitizeUrl("http://127.0.0.1/a"))
         assertNull(LinkPreviewPolicy.sanitizeUrl("http://192.168.1.5/a"))
+        assertNull(LinkPreviewPolicy.sanitizeUrl("http://0X7f000001/a"))
+        assertNull(LinkPreviewPolicy.sanitizeUrl("http://0x7f.0.0.1/a"))
         assertEquals(
             "https://example.com/a",
             LinkPreviewPolicy.sanitizeUrl("https://example.com/a")
@@ -41,6 +43,18 @@ class LinkPreviewPolicyTest {
         )
         assertEquals("Hello", preview.title)
         assertEquals("https://example.com/img.png", preview.imageUrl)
+        assertTrue(LinkPreviewPolicy.isUseful(preview))
+    }
+
+    @Test
+    fun `parseHtmlPreview handles reversed meta attributes and fallback description`() {
+        val preview = LinkPreviewPolicy.parseHtmlPreview(
+            "https://example.com/a",
+            "<html><head><META content=\"Reversed\" property=\"og:title\">" +
+                "<meta content=\"Summary\" name=\"description\"></head></html>"
+        )
+        assertEquals("Reversed", preview.title)
+        assertEquals("Summary", preview.description)
         assertTrue(LinkPreviewPolicy.isUseful(preview))
     }
 }

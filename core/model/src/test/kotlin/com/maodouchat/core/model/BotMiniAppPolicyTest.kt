@@ -80,5 +80,7 @@ class BotMiniAppNavigationPolicyTest {
     fun `bad entry url never allows navigation`() {
         assertFalse(BotMiniAppPolicy.isNavigationAllowed(null, "https://mini.example.com/"))
         assertFalse(BotMiniAppPolicy.isNavigationAllowed("http://mini.example.com/", "http://mini.example.com/x"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed("https://", "https://mini.example.com/"))
+        assertFalse(BotMiniAppPolicy.isNavigationAllowed("https://mini.example.com/app", "https://"))
     }
 }

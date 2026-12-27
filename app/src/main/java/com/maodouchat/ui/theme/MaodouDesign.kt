@@ -360,6 +360,8 @@ object MaodouDesign {
         val settingsRowHeight: Dp = 56.dp
         /** 70dp 会话行高：TG `DialogCell.java:172` 的 `heightDefault`。 */
         val chatListRowHeight: Dp = 70.dp
+        /** 76dp 会话行高（三行模式）：TG `DialogCell.java:176` 的 `heightThreeLines`。 */
+        val chatListRowThreeLineHeight: Dp = 76.dp
         /** 32dp 分组标题条高度：吸顶玻璃条内容区。 */
         val chatListSectionHeaderHeight: Dp = 32.dp
         val avatarSmall: Dp = 36.dp

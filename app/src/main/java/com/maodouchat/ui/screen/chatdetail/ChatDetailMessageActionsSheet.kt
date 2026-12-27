@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,9 +20,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.maodouchat.R
+import com.maodouchat.ai.AiEntryPolicy
 import com.maodouchat.domain.conversation.isMessageForwardable
 import com.maodouchat.domain.conversation.isMessageGestureEligible
+import com.maodouchat.domain.conversation.isMessageReplyable
+import com.maodouchat.domain.conversation.MessagePinPolicy
 import com.maodouchat.core.model.Message
+import com.maodouchat.domain.messaging.MessageActionAvailabilityPolicy
+import com.maodouchat.domain.messaging.MessageActionOrderPolicy
+import com.maodouchat.domain.messaging.MessageActionSlot
+import com.maodouchat.domain.messaging.MessageAiAction
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.domain.messaging.displayedTranslation
 import com.maodouchat.ui.theme.LocalChatPalette
@@ -65,6 +71,35 @@ internal fun ChatDetailMessageActionsSheet(
         val canForward = isMessageForwardable(message.type, isSecretChat = state.isSecretChat == true, forwardBlockEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.SECRET_FORWARD_BLOCK))
         val voiceTranscript = message.parsedMeta().voiceTranscript
         val displayedTranslation = message.parsedMeta().displayedTranslation()
+        val replyCount = state.replyCounts[message.id] ?: 0
+        val canPinMessage = MessagePinPolicy.canPin(
+            isGroup = state.chatIsGroup,
+            myRole = state.myMemberRole,
+            messageType = message.type,
+        )
+        val allContextAiActions = AiEntryPolicy.contextActionsFor(
+            messageType = message.type.name,
+            hasTranscript = !voiceTranscript.isNullOrBlank(),
+        )
+        val allowAiSurfaces = state.isSecretChat != true && chatAiSurfacesVisible
+        val showTranslate = allowAiSurfaces && MessageAiAction.TRANSLATE in allContextAiActions
+        val showAiContextGroup = allowAiSurfaces && MessageActionOrderPolicy.nonTranslateAiActions(allContextAiActions).isNotEmpty()
+        val showChannelComments =
+            state.chat?.isChannel == true &&
+                message.id.isNotBlank() &&
+                isMessageGestureEligible(message.type) &&
+                onMessageForComments != null
+        val slots = MessageActionOrderPolicy.orderedSheetSlots(
+            canReply = isMessageReplyable(message.type),
+            hasReplies = replyCount > 0,
+            showChannelComments = showChannelComments,
+            canPin = canPinMessage,
+            showTranslate = showTranslate,
+            canEdit = MessageActionAvailabilityPolicy.canEdit(isOwn, withinEditWindow, message.type),
+            showAiContextGroup = showAiContextGroup,
+            canRevoke = MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, message.type),
+            canReport = MessageActionAvailabilityPolicy.canReport(isOwn, message.type),
+        )
         ModalBottomSheet(onDismissRequest = onMessageToActionsDismiss) {
             Column(
                 modifier = Modifier
@@ -87,75 +122,124 @@ internal fun ChatDetailMessageActionsSheet(
                             onMessageToActions(null)
                         }
                     )
-                    ChatDetailMessageActionsReplyItems(
-                        message = message,
-                        state = state,
-                        onSelectedMessageIds = onSelectedMessageIds,
-                        onReplyTarget = onReplyTarget,
-                        onViewReplies = { viewModel.openThread(message.id) },
-                        onMessageToActions = onMessageToActions,
-                    )
-                    if (
-                        state.chat?.isChannel == true &&
-                        message.id.isNotBlank() &&
-                        isMessageGestureEligible(message.type) &&
-                        onMessageForComments != null
-                    ) {
-                        MessageActionSheetItem(
-                            label = stringResource(R.string.channel_comments_title),
-                            onClick = {
-                                onMessageForComments(message)
-                                onMessageToActions(null)
-                            },
-                        )
+                    slots.forEach { slot ->
+                        when (slot) {
+                            MessageActionSlot.SELECT -> MessageActionSheetItem(
+                                label = stringResource(R.string.chat_select_message),
+                                onClick = {
+                                    onSelectedMessageIds(setOf(message.id))
+                                    onMessageToActions(null)
+                                },
+                            )
+                            MessageActionSlot.REPLY -> MessageActionSheetItem(
+                                label = stringResource(R.string.message_reply),
+                                onClick = {
+                                    onReplyTarget(message)
+                                    onMessageToActions(null)
+                                },
+                            )
+                            MessageActionSlot.VIEW_REPLIES -> ChatDetailMessageViewRepliesAction(
+                                replyCount = replyCount,
+                                onClick = {
+                                    viewModel.openThread(message.id)
+                                    onMessageToActions(null)
+                                },
+                            )
+                            MessageActionSlot.CHANNEL_COMMENTS -> MessageActionSheetItem(
+                                label = stringResource(R.string.channel_comments_title),
+                                onClick = {
+                                    onMessageForComments?.invoke(message)
+                                    onMessageToActions(null)
+                                },
+                            )
+                            MessageActionSlot.PIN -> ChatDetailMessagePinAction(
+                                message = message,
+                                state = state,
+                                viewModel = viewModel,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.TRANSLATE -> ChatDetailMessageTranslateAction(
+                                message = message,
+                                state = state,
+                                context = context,
+                                onMessageToTranslate = onMessageToTranslate,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.EDIT -> ChatDetailMessageEditAction(
+                                message = message,
+                                onEditDraft = onEditDraft,
+                                onMessageToEdit = onMessageToEdit,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.COPY_GROUP -> ChatDetailMessageCopyActions(
+                                message = message,
+                                state = state,
+                                context = context,
+                                senderName = senderName,
+                                voiceTranscript = voiceTranscript,
+                                displayedTranslation = displayedTranslation,
+                                chatCopiedMsg = chatCopiedMsg,
+                                chatTranslationCopiedMsg = chatTranslationCopiedMsg,
+                                chatTranscriptCopiedMsg = chatTranscriptCopiedMsg,
+                                chatClipboardMessageLabel = chatClipboardMessageLabel,
+                                chatClipboardTranslationLabel = chatClipboardTranslationLabel,
+                                chatClipboardTranscriptLabel = chatClipboardTranscriptLabel,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.AI_CONTEXT_GROUP -> ChatDetailMessageAiActions(
+                                message = message,
+                                state = state,
+                                viewModel = viewModel,
+                                context = context,
+                                voiceTranscript = voiceTranscript,
+                                chatAiSurfacesVisible = chatAiSurfacesVisible,
+                                onMessageToTranslate = onMessageToTranslate,
+                                onMessageToAnalyzeImage = onMessageToAnalyzeImage,
+                                onMessageToAnalyzeFile = onMessageToAnalyzeFile,
+                                onMessageToActions = onMessageToActions,
+                                includeTranslate = false,
+                            )
+                            MessageActionSlot.MANAGE_GROUP -> ChatDetailMessageManageActions(
+                                message = message,
+                                state = state,
+                                viewModel = viewModel,
+                                isOwn = isOwn,
+                                withinEditWindow = withinEditWindow,
+                                canForward = canForward,
+                                onMessagesToForward = onMessagesToForward,
+                                onMessageToRemind = onMessageToRemind,
+                                onMessageForReadReceipts = onMessageForReadReceipts,
+                                onEditDraft = onEditDraft,
+                                onMessageToEdit = onMessageToEdit,
+                                onMessageToRevoke = onMessageToRevoke,
+                                onMessageToReport = onMessageToReport,
+                                onMessageToInfo = onMessageToInfo,
+                                onMessageToDelete = onMessageToDelete,
+                                onMessageToActions = onMessageToActions,
+                                includeCoreAndTailSlots = false,
+                            )
+                            MessageActionSlot.REVOKE -> ChatDetailMessageRevokeAction(
+                                message = message,
+                                onMessageToRevoke = onMessageToRevoke,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.REPORT -> ChatDetailMessageReportAction(
+                                message = message,
+                                onMessageToReport = onMessageToReport,
+                                onMessageToActions = onMessageToActions,
+                            )
+                            MessageActionSlot.DELETE -> ChatDetailMessageDeleteAction(
+                                message = message,
+                                onMessageToDelete = onMessageToDelete,
+                                onMessageToActions = onMessageToActions,
+                            )
+                        }
                     }
-                    ChatDetailMessageCopyActions(
-                        message = message,
-                        state = state,
-                        context = context,
-                        senderName = senderName,
-                        voiceTranscript = voiceTranscript,
-                        displayedTranslation = displayedTranslation,
-                        chatCopiedMsg = chatCopiedMsg,
-                        chatTranslationCopiedMsg = chatTranslationCopiedMsg,
-                        chatTranscriptCopiedMsg = chatTranscriptCopiedMsg,
-                        chatClipboardMessageLabel = chatClipboardMessageLabel,
-                        chatClipboardTranslationLabel = chatClipboardTranslationLabel,
-                        chatClipboardTranscriptLabel = chatClipboardTranscriptLabel,
-                        onMessageToActions = onMessageToActions,)
-                    ChatDetailMessageAiActions(
-                        message = message,
-                        state = state,
-                        viewModel = viewModel,
-                        context = context,
-                        voiceTranscript = voiceTranscript,
-                        chatAiSurfacesVisible = chatAiSurfacesVisible,
-                        onMessageToTranslate = onMessageToTranslate,
-                        onMessageToAnalyzeImage = onMessageToAnalyzeImage,
-                        onMessageToAnalyzeFile = onMessageToAnalyzeFile,
-                        onMessageToActions = onMessageToActions,
+                    MessageActionSheetItem(
+                        label = stringResource(R.string.common_cancel),
+                        color = LocalChatPalette.current.textSecondary,
+                        onClick = onMessageToActionsDismiss,
                     )
-                    ChatDetailMessageManageActions(
-                        message = message,
-                        state = state,
-                        viewModel = viewModel,
-                        isOwn = isOwn,
-                        withinEditWindow = withinEditWindow,
-                        canForward = canForward,
-                        onMessagesToForward = onMessagesToForward,
-                        onMessageToRemind = onMessageToRemind,
-                        onMessageForReadReceipts = onMessageForReadReceipts,
-                        onEditDraft = onEditDraft,
-                        onMessageToEdit = onMessageToEdit,
-                        onMessageToRevoke = onMessageToRevoke,
-                        onMessageToReport = onMessageToReport,
-                        onMessageToInfo = onMessageToInfo,
-                        onMessageToDelete = onMessageToDelete,
-                        onMessageToActions = onMessageToActions,
-                    )
-    TextButton(onClick = onMessageToActionsDismiss, modifier = MessageActionSheetRowModifier) {
-                        Text(stringResource(R.string.common_cancel), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.textSecondary)
-                    }
                     Spacer(modifier = Modifier.navigationBarsPadding())
             }
         }

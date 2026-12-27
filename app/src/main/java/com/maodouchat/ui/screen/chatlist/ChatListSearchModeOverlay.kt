@@ -90,6 +90,7 @@ internal fun ChatListSearchOverlay(
     val context = LocalContext.current
     val trimmed = query.trim()
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val layoutMode = rememberChatListLayoutMode()
     // 分组结果原先在 LazyColumn 的内容 lambda 里现算：那个 lambda 每次滚动/重组都会
     // 重新执行，于是每帧都对全部会话重跑 3 遍 filter（`in Set` + isGroup 判定）。
     // 这里按 (会话列表, 命中会话 id 集合) 缓存，滚动不再重算。
@@ -235,6 +236,7 @@ internal fun ChatListSearchOverlay(
                     isLocked = chat.id in state.lockedChatIds,
                     isSecret = chat.id in state.secretChatIds,
                     receipt = state.receiptsByChat[chat.id],
+                    layoutMode = layoutMode,
                     onClick = {
                         RecentSearches.push(context, trimmed)
                         onChatClick(chat)
@@ -261,6 +263,7 @@ internal fun ChatListSearchOverlay(
                     isLocked = chat.id in state.lockedChatIds,
                     isSecret = chat.id in state.secretChatIds,
                     receipt = state.receiptsByChat[chat.id],
+                    layoutMode = layoutMode,
                     onClick = {
                         RecentSearches.push(context, trimmed)
                         onChatClick(chat)
@@ -287,6 +290,7 @@ internal fun ChatListSearchOverlay(
                     isLocked = chat.id in state.lockedChatIds,
                     isSecret = chat.id in state.secretChatIds,
                     receipt = state.receiptsByChat[chat.id],
+                    layoutMode = layoutMode,
                     onClick = {
                         RecentSearches.push(context, trimmed)
                         onChatClick(chat)

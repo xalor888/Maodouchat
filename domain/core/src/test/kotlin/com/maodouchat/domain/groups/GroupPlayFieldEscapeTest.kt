@@ -1,6 +1,7 @@
 package com.maodouchat.domain.groups
 
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.Test
 
 class GroupPlayFieldEscapeTest {
@@ -26,5 +27,18 @@ class GroupPlayFieldEscapeTest {
         assertEquals("hello", GroupPlayFieldEscape.esc("hello"))
         assertEquals("hello", GroupPlayFieldEscape.unesc("hello"))
         assertEquals("", GroupPlayFieldEscape.esc(""))
+    }
+
+    @Test
+    fun `format and parse tagged mode preserve escaping trimming and cap`() {
+        val formatted = GroupPlayFieldEscape.formatTaggedMode("TAG:", "  a|b^c  ", "Alice", "demo")
+        assertEquals("TAG:a\u0001b\u0002c|Alice demo", formatted)
+        assertEquals("a|b^c", GroupPlayFieldEscape.parseTaggedMode("TAG:", formatted))
+
+        val capped = GroupPlayFieldEscape.formatTaggedMode("TAG:", "x".repeat(50), "Alice", "demo")
+        assertEquals("x".repeat(40), GroupPlayFieldEscape.parseTaggedMode("TAG:", capped))
+
+        assertNull(GroupPlayFieldEscape.parseTaggedMode("OTHER:", formatted))
+        assertNull(GroupPlayFieldEscape.parseTaggedMode("TAG:", GroupPlayFieldEscape.formatTaggedMode("TAG:", "   ", "Alice", "demo")))
     }
 }

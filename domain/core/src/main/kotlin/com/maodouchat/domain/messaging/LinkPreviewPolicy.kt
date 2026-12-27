@@ -16,11 +16,19 @@ object LinkPreviewPolicy {
     )
 
     private val ALLOWED_WEB_PORTS = setOf(80, 443, 8080, 8443)
-    // 内网地址/标题抓取用的模式：每次调用重复编译，提到对象级复用。
-    private val IPV4_HEX_OR_DECIMAL_REGEX = Regex("""^(0x[0-9a-fA-F]+|\d+)$""")
-    private val IPV4_HEX_OR_DECIMAL_LABEL_REGEX = Regex("""(?i)^(0x[0-9a-fA-F]+|\d+)$""")
+    private val IPV4_HEX_OR_DECIMAL_REGEX = Regex("""(?i)^(0x[0-9a-fA-F]+|\d+)$""")
     private val WHITESPACE_COLLAPSE_REGEX = Regex("\\s+")
     private val TITLE_TAG_PATTERN: Pattern = Pattern.compile("(?is)<title[^>]*>(.*?)</title>")
+    private val META_CONTENT_PATTERNS: Map<Pair<String, String>, Pattern> = listOf(
+        "property" to "og:title",
+        "name" to "twitter:title",
+        "property" to "og:description",
+        "name" to "description",
+        "name" to "twitter:description",
+        "property" to "og:image",
+        "name" to "twitter:image",
+        "property" to "og:site_name",
+    ).associateWith { (attr, key) -> compileMetaPattern(attr, key) }
 
     /** 取正文中第一个 http(s)/www URL，规范化 scheme。 */
     fun firstHttpUrl(text: String): String? {
@@ -76,7 +84,7 @@ object LinkPreviewPolicy {
 
             // 检查带点分段的数值/十六进制/八进制混合变体（例如 127.1, 127.0.0.0x1, 0x7f.0.0.1, 0177.0.0.1）
             val parts = host.split(".")
-            val isNumericOrHexLabels = parts.all { it.matches(IPV4_HEX_OR_DECIMAL_LABEL_REGEX) }
+            val isNumericOrHexLabels = parts.all { it.matches(IPV4_HEX_OR_DECIMAL_REGEX) }
             if (isNumericOrHexLabels) {
                 // 必须严格为 4 段十进制，不能包含 0x，不能有前导 0（八进制形式）
                 if (parts.size != 4) return null
@@ -204,15 +212,16 @@ object LinkPreviewPolicy {
     private fun metaContent(head: String, property: String? = null, name: String? = null): String? {
         val key = property ?: name ?: return null
         val attr = if (property != null) "property" else "name"
-        // 宽松匹配 <meta ... content="...">
-        val pattern = Pattern.compile(
-            """(?is)<meta\b[^>]*\b$attr\s*=\s*["']${Pattern.quote(key)}["'][^>]*\bcontent\s*=\s*["']([^"']+)["'][^>]*/?>""" +
-                """|(?is)<meta\b[^>]*\bcontent\s*=\s*["']([^"']+)["'][^>]*\b$attr\s*=\s*["']${Pattern.quote(key)}["'][^>]*/?>"""
-        )
+        val pattern = META_CONTENT_PATTERNS[attr to key] ?: compileMetaPattern(attr, key)
         val m = pattern.matcher(head)
         if (!m.find()) return null
         return m.group(1) ?: m.group(2)
     }
+
+    private fun compileMetaPattern(attr: String, key: String): Pattern = Pattern.compile(
+        """(?is)<meta\b[^>]*\b$attr\s*=\s*["']${Pattern.quote(key)}["'][^>]*\bcontent\s*=\s*["']([^"']+)["'][^>]*/?>""" +
+            """|(?is)<meta\b[^>]*\bcontent\s*=\s*["']([^"']+)["'][^>]*\b$attr\s*=\s*["']${Pattern.quote(key)}["'][^>]*/?>"""
+    )
 
     private fun titleTag(head: String): String? {
         val m = TITLE_TAG_PATTERN.matcher(head)

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
+import com.maodouchat.domain.conversation.ChatListLayoutMode
 import com.maodouchat.domain.messaging.ChatFontScale
 import com.maodouchat.domain.messaging.ChatWallpaperPreset
 import com.maodouchat.ui.component.mochi.MaodouListSwitchRow
@@ -312,6 +313,45 @@ internal fun ChatListSwipeActionRow(
         ) {
             options.forEach { (action, label) ->
                 ThemeChoiceChip(label, selected = current == action, onClick = { onChange(action) })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChatListLayoutModeRow(
+    current: ChatListLayoutMode,
+    onChange: (ChatListLayoutMode) -> Unit,
+) {
+    val options = listOf(
+        ChatListLayoutMode.TWO_LINE to stringResource(R.string.general_chat_list_layout_two_line),
+        ChatListLayoutMode.THREE_LINE to stringResource(R.string.general_chat_list_layout_three_line),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.md),
+    ) {
+        Text(
+            stringResource(R.string.general_chat_list_layout_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xxs))
+        Text(
+            stringResource(R.string.general_chat_list_layout_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalChatPalette.current.textSecondary,
+        )
+        Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+        ) {
+            options.forEach { (mode, label) ->
+                ThemeChoiceChip(label, selected = current == mode, onClick = { onChange(mode) })
             }
         }
     }

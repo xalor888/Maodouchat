@@ -58,17 +58,15 @@ object BotMiniAppPolicy {
      * 端口不参与比较（入口与目标走同一套默认端口；显式非默认端口属异常配置，按 host 判即可）。
      */
     fun isNavigationAllowed(entryUrl: String?, targetUrl: String?): Boolean {
-        if (!isLaunchableUrl(entryUrl) && !isHttpsWithHost(entryUrl)) return false
-        // **目标也必须是 https**：只比 host 会放行 `http://同一host`（明文降级）。
-        if (!isHttpsWithHost(targetUrl)) return false
-        val entryHost = hostOf(entryUrl) ?: return false
-        val targetHost = hostOf(targetUrl) ?: return false
+        val entryHost = httpsHostOf(entryUrl) ?: return false
+        val targetHost = httpsHostOf(targetUrl) ?: return false
         return entryHost.equals(targetHost, ignoreCase = true)
     }
 
-    private fun isHttpsWithHost(url: String?): Boolean {
+    private fun httpsHostOf(url: String?): String? {
         val u = url?.trim().orEmpty()
-        return u.startsWith("https://", ignoreCase = true) && hostOf(u) != null
+        if (!u.startsWith("https://", ignoreCase = true)) return null
+        return hostOf(u)
     }
 
     private fun hostOf(url: String?): String? {

@@ -35,22 +35,25 @@ object ReplyThreadPolicy {
      */
     fun buildThread(root: Message, replies: List<Message>): List<Message> {
         val byId = HashMap<String, Message>(replies.size + 1)
-        for (message in replies) byId[message.id] = message
+        val childrenByParent = HashMap<String, MutableList<Message>>()
+        for (message in replies) {
+            byId[message.id] = message
+            val replyToId = message.parsedMeta().replyToId ?: continue
+            childrenByParent.getOrPut(replyToId) { ArrayList() }.add(message)
+        }
 
         val threadIds = LinkedHashSet<String>()
         threadIds.add(root.id)
-        // 迭代展开：先把直接回复收进来，再把它们各自的回复收进来，直到没有新成员。
-        var frontier = listOf(root.id)
-        while (frontier.isNotEmpty()) {
-            val next = ArrayList<String>()
-            for (message in replies) {
-                val replyToId = message.parsedMeta().replyToId ?: continue
-                if (replyToId in frontier && message.id !in threadIds) {
-                    threadIds.add(message.id)
-                    next.add(message.id)
+        val queue = ArrayDeque<String>()
+        queue.addLast(root.id)
+        while (queue.isNotEmpty()) {
+            val parentId = queue.removeFirst()
+            val children = childrenByParent[parentId] ?: continue
+            for (child in children) {
+                if (threadIds.add(child.id)) {
+                    queue.addLast(child.id)
                 }
             }
-            frontier = next
         }
 
         return threadIds.mapNotNull { id ->
@@ -64,23 +67,50 @@ object ReplyThreadPolicy {
      */
     fun replyDepths(root: Message, replies: List<Message>): Map<String, Int> {
         val byId = replies.associateBy { it.id }
-        val memo = HashMap<String, Int>(replies.size + 1)
-        memo[root.id] = 0
-        fun depthOf(id: String, seen: MutableSet<String>): Int {
-            memo[id]?.let { return it }
-            if (!seen.add(id)) return 1
-            val parent = byId[id]?.parsedMeta()?.replyToId
-            val depth = when {
-                parent == null || parent == root.id -> 1
-                parent !in byId -> 1
-                else -> depthOf(parent, seen) + 1
-            }.coerceAtMost(MAX_INDENT_DEPTH)
-            memo[id] = depth
-            return depth
-        }
+        val resolved = HashMap<String, Int>(replies.size + 1)
+        resolved[root.id] = 0
         val depths = HashMap<String, Int>(replies.size + 1)
         depths[root.id] = 0
-        for (reply in replies) depths[reply.id] = depthOf(reply.id, HashSet())
+        for (reply in replies) {
+            if (reply.id == root.id) continue
+            resolved[reply.id]?.let {
+                depths[reply.id] = it
+                continue
+            }
+            val chain = ArrayList<String>()
+            val visited = HashSet<String>()
+            var currentId: String? = reply.id
+            var baseDepth = 0
+            var cyclic = false
+            while (currentId != null) {
+                val cached = resolved[currentId]
+                if (cached != null) {
+                    baseDepth = cached
+                    break
+                }
+                if (!visited.add(currentId)) {
+                    cyclic = true
+                    break
+                }
+                chain.add(currentId)
+                val parent = byId[currentId]?.parsedMeta()?.replyToId
+                if (parent == null || parent == root.id || parent !in byId) {
+                    baseDepth = 0
+                    break
+                }
+                currentId = parent
+            }
+            if (cyclic) {
+                depths[reply.id] = 1
+            } else {
+                for (index in chain.lastIndex downTo 0) {
+                    baseDepth = (baseDepth + 1).coerceAtMost(MAX_INDENT_DEPTH)
+                    val nodeId = chain[index]
+                    resolved[nodeId] = baseDepth
+                    depths[nodeId] = baseDepth
+                }
+            }
+        }
         return depths
     }
 

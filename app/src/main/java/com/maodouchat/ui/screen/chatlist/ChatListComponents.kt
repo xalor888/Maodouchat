@@ -43,6 +43,8 @@ import com.maodouchat.data.local.entity.ChatDraftEntity
 import com.maodouchat.domain.conversation.ChatListAvatarPolicy
 import com.maodouchat.domain.conversation.ChatListDisplayNamePolicy
 import com.maodouchat.domain.conversation.ChatListItemPreviewPolicy
+import com.maodouchat.domain.conversation.ChatListLayoutMode
+import com.maodouchat.domain.conversation.ChatListLayoutPolicy
 import com.maodouchat.domain.conversation.ChatListReceiptPolicy
 import com.maodouchat.domain.conversation.Receipt
 import com.maodouchat.domain.messaging.forwardPreviewText
@@ -72,6 +74,7 @@ internal fun ChatListItem(
     isSelecting: Boolean = false,
     isSelected: Boolean = false,
     receipt: Receipt? = null,
+    layoutMode: ChatListLayoutMode = ChatListLayoutMode.DEFAULT,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     onBadgeClick: (() -> Unit)? = null
@@ -130,7 +133,10 @@ internal fun ChatListItem(
                     if (!isDeleting) onLongClick()
                 }
             )
-            .height(MaodouDesign.Size.chatListRowHeight)
+            .height(
+                if (layoutMode.isThreeLines) MaodouDesign.Size.chatListRowThreeLineHeight
+                else MaodouDesign.Size.chatListRowHeight
+            )
             .padding(start = MaodouDesign.Spacing.chatRowStart, end = MaodouDesign.Spacing.chatRowEnd),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -207,7 +213,7 @@ internal fun ChatListItem(
                     text = rememberChatListRowText(finalPreview, searchQuery),
                     style = ChatListSubtitleStyle,
                     color = chatListPreviewColor(typingPreview != null, !draftText.isNullOrBlank(), MaterialTheme.colorScheme),
-                    maxLines = 1,
+                    maxLines = ChatListLayoutPolicy.previewMaxLines(layoutMode),
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
