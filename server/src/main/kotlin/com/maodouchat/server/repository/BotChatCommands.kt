@@ -4,19 +4,19 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.ChatParticipants
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
-fun BotRepository.listEnabledBotsInChat(chatId: String): List<ChatBotSummary> = transaction {
+suspend fun BotRepository.listEnabledBotsInChat(chatId: String): List<ChatBotSummary> = serverTransaction {
     val now = System.currentTimeMillis()
     val botIds = ChatParticipants.selectAll()
         .where { ChatParticipants.chatId eq chatId }
         .map { it[ChatParticipants.userId] }
         .filter { it.startsWith("bot_") }
-    if (botIds.isEmpty()) return@transaction emptyList()
+    if (botIds.isEmpty()) return@serverTransaction emptyList()
     BotApps.selectAll()
         .where { (BotApps.id inList botIds) and (BotApps.enabled eq true) }
         .mapNotNull { row ->
@@ -32,13 +32,13 @@ fun BotRepository.listEnabledBotsInChat(chatId: String): List<ChatBotSummary> = 
 }
 
 
-fun BotRepository.listCommandsForChat(chatId: String): List<ChatBotCommandItem> = transaction {
+suspend fun BotRepository.listCommandsForChat(chatId: String): List<ChatBotCommandItem> = serverTransaction {
     val now = System.currentTimeMillis()
     val botIds = ChatParticipants.selectAll()
         .where { ChatParticipants.chatId eq chatId }
         .map { it[ChatParticipants.userId] }
         .filter { it.startsWith("bot_") }
-    if (botIds.isEmpty()) return@transaction emptyList()
+    if (botIds.isEmpty()) return@serverTransaction emptyList()
     BotApps.selectAll()
         .where { (BotApps.id inList botIds) and (BotApps.enabled eq true) }
         .flatMap { row ->
@@ -57,14 +57,14 @@ fun BotRepository.listCommandsForChat(chatId: String): List<ChatBotCommandItem> 
 }
 
 
-fun BotRepository.findEnabledBotByUsername(username: String): BotDto? {
+suspend fun BotRepository.findEnabledBotByUsername(username: String): BotDto? {
     val u = normalizeUsername(username) ?: return null
-    return transaction {
+    return serverTransaction {
         val now = System.currentTimeMillis()
         val row = BotApps.selectAll()
             .where { (BotApps.username eq u) and (BotApps.enabled eq true) }
-            .firstOrNull() ?: return@transaction null
-        if (!isOwnerDeliverable(row[BotApps.ownerUserId], now)) return@transaction null
+            .firstOrNull() ?: return@serverTransaction null
+        if (!isOwnerDeliverable(row[BotApps.ownerUserId], now)) return@serverTransaction null
         row.toDto()
     }
 }

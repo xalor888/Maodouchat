@@ -4,10 +4,10 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 internal fun BotRepository.isOwnerDeliverable(ownerUserId: String, now: Long): Boolean {
     val owner = Users.selectAll().where { Users.id eq ownerUserId }.firstOrNull() ?: return false
@@ -28,6 +28,6 @@ internal fun BotRepository.isBotDeliverableInTx(botId: String, now: Long): Boole
 }
 
 
-fun BotRepository.isBotDeliverable(botId: String): Boolean = transaction {
+suspend fun BotRepository.isBotDeliverable(botId: String): Boolean = serverTransaction {
     isBotDeliverableInTx(botId, System.currentTimeMillis())
 }

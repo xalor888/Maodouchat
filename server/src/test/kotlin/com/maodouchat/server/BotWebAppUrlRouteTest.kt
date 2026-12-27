@@ -8,6 +8,7 @@ import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ import kotlin.test.assertTrue
 class BotWebAppUrlRouteTest : ServerAuthzMatrixSupport() {
 
     private fun createBot(ownerId: String = "u1", username: String): Pair<String, String> {
-        val created = BotRepository.create(ownerId, "Bot $username", username, "mini app test bot")
+        val created = runBlocking { BotRepository.create(ownerId, "Bot $username", username, "mini app test bot") }
         assertIs<BotCreateResult.Success>(created)
         return created.bot.id to assertNotNull(created.bot.tokenOnce)
     }

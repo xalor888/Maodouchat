@@ -4,15 +4,15 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.isUniqueViolation
 import com.maodouchat.server.service.maxBotsPerUser
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
-fun BotRepository.create(ownerUserId: String, name: String, username: String, description: String?): BotCreateResult {
+suspend fun BotRepository.create(ownerUserId: String, name: String, username: String, description: String?): BotCreateResult {
     val n = name.trim().take(120)
     val u = normalizeUsername(username) ?: return InvalidInput
     if (n.isBlank()) return InvalidInput
@@ -23,15 +23,15 @@ fun BotRepository.create(ownerUserId: String, name: String, username: String, de
     val token = generateToken()
     val now = System.currentTimeMillis()
     return try {
-        transaction {
+        serverTransaction {
             val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-                ?: return@transaction OwnerInvalid
-            if (owner[Users.deletedAt] != null) return@transaction OwnerInvalid
-            if (owner[Users.suspendedUntil] > now) return@transaction OwnerInvalid
+                ?: return@serverTransaction OwnerInvalid
+            if (owner[Users.deletedAt] != null) return@serverTransaction OwnerInvalid
+            if (owner[Users.suspendedUntil] > now) return@serverTransaction OwnerInvalid
             val owned = BotApps.selectAll().where { BotApps.ownerUserId eq ownerUserId }.count()
-            if (owned >= maxBots.coerceAtLeast(0).toLong()) return@transaction MaxBotsReached
+            if (owned >= maxBots.coerceAtLeast(0).toLong()) return@serverTransaction MaxBotsReached
             if (BotApps.selectAll().where { BotApps.username eq u }.firstOrNull() != null) {
-                return@transaction UsernameTaken
+                return@serverTransaction UsernameTaken
             }
             // Bot identity is also a Users row so message.senderId FK remains valid.
             Users.insert {

@@ -49,7 +49,7 @@ class BotCommandLogsBehaviorTest {
         database = null
     }
 
-    private fun createBot(username: String): String {
+    private suspend fun createBot(username: String): String {
         val created = BotRepository.create("u1", "Log Bot $username", username, "description")
         assertIs<BotCreateResult.Success>(created)
         return created.bot.id

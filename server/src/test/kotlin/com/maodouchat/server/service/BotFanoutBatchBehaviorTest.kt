@@ -164,7 +164,7 @@ class BotFanoutBatchBehaviorTest {
     }
 
     private fun createBot(username: String): String {
-        val created = BotRepository.create("u1", "Bot $username", username, null)
+        val created = runBlocking { BotRepository.create("u1", "Bot $username", username, null) }
         assertIs<BotCreateResult.Success>(created)
         return created.bot.id
     }

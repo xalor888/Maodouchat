@@ -3,6 +3,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.BotUpdateInbox
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -46,7 +47,7 @@ class BotUpdateInboxCapTest {
     }
 
     @Test
-    fun `inbox caps at limit and evicts oldest first`() {
+    fun `inbox caps at limit and evicts oldest first`() = runBlocking {
         setupDb()
         val created = BotRepository.create("u1", "Cap Bot", "bot_cap", "description")
         assertIs<BotCreateResult.Success>(created)

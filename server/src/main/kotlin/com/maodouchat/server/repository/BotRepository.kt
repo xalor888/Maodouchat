@@ -10,7 +10,6 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.or
-import org.jetbrains.exposed.sql.transactions.transaction
 
 object BotRepository {
     internal val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
@@ -32,17 +31,17 @@ object BotRepository {
     )
 
     // 清理超过保留期的未消费 bot 更新（默认 30 天）：停服/失联 bot 的回退，防止收件箱无限增长。
-    fun purgeOldInbox(retentionDays: Int = 30): Int {
+    suspend fun purgeOldInbox(retentionDays: Int = 30): Int {
         val cutoff = System.currentTimeMillis() - retentionDays * 86_400_000L
-        return transaction {
+        return serverTransaction {
             BotUpdateInbox.deleteWhere { BotUpdateInbox.createdAt less cutoff }
         }
     }
 
     // 清理超过保留期的 bot 命令日志（默认 180 天），防止长期累积。
-    fun purgeOldCommandLogs(retentionDays: Int = 180): Int {
+    suspend fun purgeOldCommandLogs(retentionDays: Int = 180): Int {
         val cutoff = System.currentTimeMillis() - retentionDays * 86_400_000L
-        return transaction {
+        return serverTransaction {
             BotCommandLogs.deleteWhere { BotCommandLogs.createdAt less cutoff }
         }
     }

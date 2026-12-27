@@ -4,51 +4,51 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun BotRepository.setWebhook(botId: String, ownerUserId: String, url: String?): BotDto? {
+suspend fun BotRepository.setWebhook(botId: String, ownerUserId: String, url: String?): BotDto? {
     val clean = url?.trim()?.take(500)
     if (!clean.isNullOrBlank() && !isAllowedWebhookUrl(clean)) {
         return null
     }
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@transaction null
+            ?: return@serverTransaction null
+        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@serverTransaction null
         val updated = BotApps.update({
             (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
         }) {
             it[webhookUrl] = clean
             it[updatedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         BotApps.selectAll().where { BotApps.id eq botId }.first().toDto()
     }
 }
 
 
-fun BotRepository.setWebhookByToken(botId: String, url: String?): BotDto? {
+suspend fun BotRepository.setWebhookByToken(botId: String, url: String?): BotDto? {
     val clean = url?.trim()?.take(500)
     if (!clean.isNullOrBlank() && !isAllowedWebhookUrl(clean)) {
         return null
     }
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         val bot = BotApps.selectAll()
             .where { (BotApps.id eq botId) and (BotApps.enabled eq true) }
             .forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (!isOwnerDeliverable(bot[BotApps.ownerUserId], now)) return@transaction null
+            ?: return@serverTransaction null
+        if (!isOwnerDeliverable(bot[BotApps.ownerUserId], now)) return@serverTransaction null
         val updated = BotApps.update({ BotApps.id eq botId }) {
             it[webhookUrl] = clean
             it[updatedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         BotApps.selectAll().where { BotApps.id eq botId }.first().toDto()
     }
 }
@@ -61,23 +61,23 @@ fun BotRepository.setWebhookByToken(botId: String, url: String?): BotDto? {
  * 但仍强制 **https**：明文 `http://` 在 WebView 里会被 Android 的明文流量策略拦掉，
  * 与其让用户点开一个白屏，不如在设置时直接拒。
  */
-fun BotRepository.setWebAppUrl(botId: String, ownerUserId: String, url: String?): BotDto? {
+suspend fun BotRepository.setWebAppUrl(botId: String, ownerUserId: String, url: String?): BotDto? {
     val clean = url?.trim()?.take(500)
     if (!clean.isNullOrBlank() && !isAllowedWebAppUrl(clean)) {
         return null
     }
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@transaction null
+            ?: return@serverTransaction null
+        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@serverTransaction null
         val updated = BotApps.update({
             (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
         }) {
             it[webAppUrl] = clean
             it[updatedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         BotApps.selectAll().where { BotApps.id eq botId }.first().toDto()
     }
 }

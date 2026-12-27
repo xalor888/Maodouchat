@@ -38,15 +38,15 @@ class BotClusterTransactionModeTest {
     fun `bot inbox is suspended`() {
         assertSuspended(
             "src/main/kotlin/com/maodouchat/server/repository/BotInbox.kt",
-            listOf("countPendingUpdates", "getUpdates", "deleteUpdates"),
-            pairCount = 3,
+            listOf("countPendingUpdates", "enqueueUpdate", "getUpdates", "deleteUpdates"),
+            pairCount = 4,
         )
-        // enqueueUpdate 不在本轮清单里，但仍须留在事务内（阻断空写与淘汰越界）
-        assertTrue(
-            Regex("""\btransaction[ \t]*[({]""").findAll(
+        assertEquals(
+            0,
+            BLOCKING_TRANSACTION.findAll(
                 locate("src/main/kotlin/com/maodouchat/server/repository/BotInbox.kt").readText()
-            ).count() == 1,
-            "BotInbox 只应剩下 enqueueUpdate 一处阻塞事务",
+            ).count(),
+            "BotInbox 不得再有阻塞 transaction {",
         )
     }
 

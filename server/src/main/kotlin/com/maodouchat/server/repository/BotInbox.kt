@@ -11,7 +11,6 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 suspend fun BotRepository.countPendingUpdates(botId: String, offset: Long = 0): Long = serverTransaction {
@@ -33,18 +32,18 @@ internal fun BotRepository.countPendingUpdatesInTx(botId: String, offset: Long =
         .count()
 }
 
-fun BotRepository.enqueueUpdate(botId: String, updateJson: String) {
+suspend fun BotRepository.enqueueUpdate(botId: String, updateJson: String) {
     if (updateJson.length > MAX_UPDATE_JSON_CHARS) {
         logger.warn("Bot update json too large ({} chars), dropping for {}", updateJson.length, botId)
         return
     }
-    transaction {
+    serverTransaction {
         val now = System.currentTimeMillis()
         val bot = BotApps.selectAll()
             .where { (BotApps.id eq botId) and (BotApps.enabled eq true) }
             .forUpdate()
-            .firstOrNull() ?: return@transaction
-        if (!isOwnerDeliverable(bot[BotApps.ownerUserId], now)) return@transaction
+            .firstOrNull() ?: return@serverTransaction
+        if (!isOwnerDeliverable(bot[BotApps.ownerUserId], now)) return@serverTransaction
         evictOldestInboxLocked(botId)
         BotUpdateInbox.insert {
             it[BotUpdateInbox.botId] = botId

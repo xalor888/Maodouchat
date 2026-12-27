@@ -55,7 +55,7 @@ class ServiceMessageSyncEventIntegrationTest {
         database = null
     }
 
-    private fun createBot(username: String = "sync_bot"): String {
+    private suspend fun createBot(username: String = "sync_bot"): String {
         val created = BotRepository.create("alice", "Sync Bot", username, null)
         assertIs<BotCreateResult.Success>(created)
         return created.bot.id

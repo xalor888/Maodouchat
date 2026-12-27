@@ -9,6 +9,7 @@ import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.ServiceMessages
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -18,48 +19,47 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
 /** Validate callback ownership/membership and enqueue it atomically with the audit row. */
-fun BotRepository.enqueueCallbackIfAuthorized(
+suspend fun BotRepository.enqueueCallbackIfAuthorized(
     chatId: String,
     userId: String,
     botId: String,
     messageId: String,
     callbackData: String,
     updateJson: String
-): Boolean = transaction {
+): Boolean = serverTransaction {
     if (!isBoundedId(chatId) || !isBoundedId(userId) || !isBoundedId(botId) || !isBoundedId(messageId)) {
-        return@transaction false
+        return@serverTransaction false
     }
-    if (callbackData.isBlank() || callbackData.length > MAX_CALLBACK_DATA_LENGTH) return@transaction false
+    if (callbackData.isBlank() || callbackData.length > MAX_CALLBACK_DATA_LENGTH) return@serverTransaction false
     // 超限拒写，避免 take 截断产生损坏 JSON 行
-    if (updateJson.length > MAX_UPDATE_JSON_CHARS) return@transaction false
+    if (updateJson.length > MAX_UPDATE_JSON_CHARS) return@serverTransaction false
     val now = System.currentTimeMillis()
     // Bot deletion uses bot -> chat; lock in the same order before writing bot-owned rows.
     val botRow = BotApps.selectAll()
         .where { (BotApps.id eq botId) and (BotApps.enabled eq true) }
         .forUpdate()
-        .firstOrNull() ?: return@transaction false
+        .firstOrNull() ?: return@serverTransaction false
     val owner = Users.selectAll().where { Users.id eq botRow[BotApps.ownerUserId] }.firstOrNull()
     if (owner == null || owner[Users.deletedAt] != null ||
         owner[Users.suspendedUntil] > now ||
         owner[Users.messageRestrictedUntil] > now ||
         owner[Users.postRestrictedUntil] > now
-    ) return@transaction false
+    ) return@serverTransaction false
     Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction false
+        ?: return@serverTransaction false
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
     if (participants.none { it[ChatParticipants.userId] == userId } ||
         participants.none { it[ChatParticipants.userId] == botId }
-    ) return@transaction false
+    ) return@serverTransaction false
     val message = ServiceMessages.selectAll().where {
         (ServiceMessages.id eq messageId) and ServiceMessages.deletedAt.isNull()
     }.firstOrNull()
-        ?: return@transaction false
-    if (message[ServiceMessages.chatId] != chatId || message[ServiceMessages.senderId] != botId) return@transaction false
-    if (!containsCallbackData(message[ServiceMessages.content], callbackData)) return@transaction false
+        ?: return@serverTransaction false
+    if (message[ServiceMessages.chatId] != chatId || message[ServiceMessages.senderId] != botId) return@serverTransaction false
+    if (!containsCallbackData(message[ServiceMessages.content], callbackData)) return@serverTransaction false
     evictOldestInboxLocked(botId)
     BotUpdateInbox.insert {
         it[BotUpdateInbox.botId] = botId
@@ -78,26 +78,26 @@ fun BotRepository.enqueueCallbackIfAuthorized(
 }
 
 
-fun BotRepository.enqueueUserCommand(
+suspend fun BotRepository.enqueueUserCommand(
     chatId: String,
     userId: String,
     text: String,
     botIdHint: String? = null
-): List<Pair<String, String>> = transaction {
+): List<Pair<String, String>> = serverTransaction {
     val cleaned = com.maodouchat.server.bot.BotCommandPolicy.sanitizeInboxText(text)
-        ?: return@transaction emptyList()
+        ?: return@serverTransaction emptyList()
     val now = System.currentTimeMillis()
     val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-        ?: return@transaction emptyList()
-    if (chat[Chats.chatType] == ChatType.SECRET) return@transaction emptyList()
+        ?: return@serverTransaction emptyList()
+    if (chat[Chats.chatType] == ChatType.SECRET) return@serverTransaction emptyList()
     val participants = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.toList()
-    if (participants.none { it[ChatParticipants.userId] == userId }) return@transaction emptyList()
+    if (participants.none { it[ChatParticipants.userId] == userId }) return@serverTransaction emptyList()
     val isGroup = chat[Chats.isGroup]
     val botIds = participants.map { it[ChatParticipants.userId] }.filter { it.startsWith("bot_") }
-    if (botIds.isEmpty()) return@transaction emptyList()
+    if (botIds.isEmpty()) return@serverTransaction emptyList()
     val isDirectWithBot = !isGroup && botIds.size == 1 && participants.size == 2
     if (!com.maodouchat.server.bot.BotCommandPolicy.shouldAcceptInbox(cleaned, isDirectWithBot)) {
-        return@transaction emptyList()
+        return@serverTransaction emptyList()
     }
     val slash = com.maodouchat.server.bot.BotCommandPolicy.parseSlash(cleaned)
     val mention = com.maodouchat.server.bot.BotCommandPolicy.parseMention(cleaned)
@@ -108,12 +108,12 @@ fun BotRepository.enqueueUserCommand(
             val match = BotApps.selectAll()
                 .where { (BotApps.username eq targetedUsername) and (BotApps.id inList botIds) }
                 .map { it[BotApps.id] }
-            if (match.isEmpty()) return@transaction emptyList()
+            if (match.isEmpty()) return@serverTransaction emptyList()
             match
         }
         else -> botIds
     }
-    if (targeted.isEmpty()) return@transaction emptyList()
+    if (targeted.isEmpty()) return@serverTransaction emptyList()
     val rows = BotApps.selectAll()
         .where { (BotApps.id inList targeted) and (BotApps.enabled eq true) }
         .toList()

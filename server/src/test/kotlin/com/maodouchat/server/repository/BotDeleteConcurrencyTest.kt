@@ -57,7 +57,7 @@ class BotDeleteConcurrencyTest {
         database = null
     }
 
-    private fun seedOwnedBot(chatId: String): String {
+    private suspend fun seedOwnedBot(chatId: String): String {
         val created = BotRepository.create("u1", "Delete Bot $chatId", "delete_$chatId", "description")
         assertIs<BotCreateResult.Success>(created)
         val botId = created.bot.id

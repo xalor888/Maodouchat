@@ -51,7 +51,7 @@ class BotAuthInboxBehaviorTest {
         database = null
     }
 
-    private fun createBot(username: String): BotDto {
+    private suspend fun createBot(username: String): BotDto {
         val created = BotRepository.create("u1", "Auth Bot $username", username, "description")
         assertIs<BotCreateResult.Success>(created)
         return created.bot

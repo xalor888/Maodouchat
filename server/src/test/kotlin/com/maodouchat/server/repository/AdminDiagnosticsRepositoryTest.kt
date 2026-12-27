@@ -235,7 +235,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin bot toggle flips enabled and returns null for unknown bot`() {
+    fun `admin bot toggle flips enabled and returns null for unknown bot`() = runBlocking {
         seedUser("u1")
         transaction {
             insertBot("bot-x", enabled = true, webhook = null)

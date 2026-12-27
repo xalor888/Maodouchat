@@ -47,7 +47,7 @@ class BotWebAppInitDataRouteTest : ServerAuthzMatrixSupport() {
     }
 
     private fun createBot(ownerId: String = "u1", username: String): Pair<BotDto, String> {
-        val created = BotRepository.create(ownerId, "Bot $username", username, "webapp test bot")
+        val created = runBlocking { BotRepository.create(ownerId, "Bot $username", username, "webapp test bot") }
         assertIs<BotCreateResult.Success>(created)
         val token = assertNotNull(created.bot.tokenOnce)
         return created.bot to token

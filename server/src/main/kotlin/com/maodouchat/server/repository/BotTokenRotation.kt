@@ -4,19 +4,19 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotApps
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun BotRepository.regenerateToken(botId: String, ownerUserId: String): BotDto? {
+suspend fun BotRepository.regenerateToken(botId: String, ownerUserId: String): BotDto? {
     val token = generateToken()
     val now = System.currentTimeMillis()
-    return transaction {
+    return serverTransaction {
         val owner = Users.selectAll().where { Users.id eq ownerUserId }.forUpdate().firstOrNull()
-            ?: return@transaction null
-        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@transaction null
+            ?: return@serverTransaction null
+        if (owner[Users.deletedAt] != null || owner[Users.suspendedUntil] > now) return@serverTransaction null
         val updated = BotApps.update({
             (BotApps.id eq botId) and (BotApps.ownerUserId eq ownerUserId)
         }) {
@@ -24,7 +24,7 @@ fun BotRepository.regenerateToken(botId: String, ownerUserId: String): BotDto? {
             it[tokenPrefix] = token.take(8)
             it[updatedAt] = now
         }
-        if (updated != 1) return@transaction null
+        if (updated != 1) return@serverTransaction null
         BotApps.selectAll().where { BotApps.id eq botId }.first().toDto().copy(tokenOnce = token)
     }
 }

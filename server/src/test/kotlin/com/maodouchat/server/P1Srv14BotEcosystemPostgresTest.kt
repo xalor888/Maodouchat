@@ -28,6 +28,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import kotlinx.coroutines.runBlocking
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -124,12 +125,14 @@ class P1Srv14BotEcosystemPostgresTest {
     }
 
     private fun createBot(ownerId: String, suffix: String): Pair<String, String> {
-        val created = BotRepository.create(
-            ownerUserId = ownerId,
-            name = "P1 SRV 14 $suffix",
-            username = "p1srv14_$suffix",
-            description = null,
-        )
+        val created = runBlocking {
+            BotRepository.create(
+                ownerUserId = ownerId,
+                name = "P1 SRV 14 $suffix",
+                username = "p1srv14_$suffix",
+                description = null,
+            )
+        }
         val success = created as BotCreateResult.Success
         return success.bot.id to requireNotNull(success.bot.tokenOnce)
     }
