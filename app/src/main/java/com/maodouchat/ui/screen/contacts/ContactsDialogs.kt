@@ -122,11 +122,11 @@ internal fun ContactsDialogs(
                     TextButton(
                         onClick = { onContactActionTargetChange(null); onBlockContactTargetChange(user) },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.contacts_action_block), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
+                    ) { Text(stringResource(R.string.contacts_action_block), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error) }
                     TextButton(
                         onClick = { onContactActionTargetChange(null); reportTarget = user },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.chat_report_user), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed) }
+                    ) { Text(stringResource(R.string.chat_report_user), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
@@ -158,7 +158,7 @@ internal fun ContactsDialogs(
                 TextButton(onClick = {
                     viewModel.blockUser(user)
                     onBlockContactTargetChange(null)
-                }) { Text(stringResource(R.string.contacts_action_block), color = LocalChatPalette.current.unreadRed) }
+                }) { Text(stringResource(R.string.contacts_action_block), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { onBlockContactTargetChange(null) }) {

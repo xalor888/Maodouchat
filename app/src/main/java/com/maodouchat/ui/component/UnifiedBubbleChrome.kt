@@ -39,7 +39,6 @@ import com.maodouchat.core.model.MessageType
 import com.maodouchat.domain.messaging.ChatDateDisplay
 import com.maodouchat.domain.messaging.MessagePreviewText
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 @Composable
 internal fun BubbleSenderHeader(
@@ -267,7 +266,7 @@ internal inline fun BubbleFooterMetaRow(
                 text = ChatDateDisplay.formatHourMinute(timestampMs),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (status == MessageStatus.FAILED && isOwnMessage) {
-                    ensureAccessibleForeground(UnreadRed, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
+                    ensureAccessibleForeground(MaterialTheme.colorScheme.error, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
                 } else {
                     resolvedTokens.secondaryText
                 },
@@ -288,7 +287,7 @@ internal inline fun BubbleFooterMetaRow(
         if (isOwnMessage && showStatusIcon) {
             val statusTint = when (status) {
                 MessageStatus.READ -> resolvedTokens.accentColor
-                MessageStatus.FAILED -> ensureAccessibleForeground(UnreadRed, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
+                MessageStatus.FAILED -> ensureAccessibleForeground(MaterialTheme.colorScheme.error, resolvedTokens.containerColor, resolvedTokens.isDarkContainer)
                 else -> resolvedTokens.secondaryText
             }
             if (onStatusClick != null) {

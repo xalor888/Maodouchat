@@ -1,12 +1,12 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
 import com.maodouchat.ui.component.mochi.MaodouDialog
-import com.maodouchat.ui.theme.LocalChatPalette
 
 /** 会话详情的「安全确认」类对话框：忘记聊天锁、清空本地历史、开启密聊。消息管理与群组/通话类对话框已按专题拆出。 */
 
@@ -31,7 +31,7 @@ internal fun ForgotChatLockConfirmDialog(
         message = stringResource(R.string.chat_lock_forgot_confirm_body),
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.common_clear), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.common_clear), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
@@ -64,7 +64,7 @@ internal fun ClearChatHistoryConfirmDialog(
         message = stringResource(R.string.chat_clear_history_body),
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.common_clear), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.common_clear), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

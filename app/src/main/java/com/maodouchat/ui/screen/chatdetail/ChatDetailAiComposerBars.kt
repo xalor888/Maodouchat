@@ -34,7 +34,6 @@ import com.maodouchat.domain.messaging.aiOperationTitleKind
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.TextSecondary
-import com.maodouchat.ui.theme.UnreadRed
 import java.util.Date
 
 /** 输入栏 AI 附加条：AI 操作状态条与 AI 草稿流式条。（录音/语音预览见 ChatDetailComposerExtras） */
@@ -214,7 +213,7 @@ internal fun AiDraftStreamBar(
                     if (isStreaming) stringResource(R.string.chat_ai_stream_generating)
                     else aiStreamStatusText(errorCode),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (errorCode != null && !isCancelled) UnreadRed else TextSecondary
+                    color = if (errorCode != null && !isCancelled) MaterialTheme.colorScheme.error else TextSecondary
                 )
             }
             if (preview.isNotBlank()) {

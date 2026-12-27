@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.maodouchat.R
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
@@ -90,7 +89,7 @@ internal fun ChatDetailSetChatLockDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 errorMessage?.let {
-                    Text(it, color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.bodySmall)
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

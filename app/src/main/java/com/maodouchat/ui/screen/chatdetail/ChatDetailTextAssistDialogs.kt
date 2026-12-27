@@ -169,7 +169,7 @@ internal fun QuickPhrasesDialog(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (error != null) {
-                        Text(error.orEmpty(), color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                        Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
                     }

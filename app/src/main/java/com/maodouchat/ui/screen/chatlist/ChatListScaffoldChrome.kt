@@ -46,6 +46,7 @@ import com.maodouchat.navigation.ContactsCreateIntent
 import com.maodouchat.navigation.MainTab
 import com.maodouchat.ui.component.CollapsingGlassLargeTopBar
 import androidx.compose.ui.unit.dp
+import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
@@ -189,7 +190,7 @@ internal fun ChatListTopBar(
                                 .align(Alignment.TopEnd)
         .size(8.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.error)
+                                .background(LocalChatPalette.current.unreadRed)
                         )
                     }
                 }

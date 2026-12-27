@@ -54,7 +54,6 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Outline
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.Secondary
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.util.QrCodeGenerator
 
 /**
@@ -96,15 +95,15 @@ internal fun SafetyCodeDialog(
         title = stringResource(R.string.chat_safety_title, contactName),
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.compact)) {
-                warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
+                warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 if (sticky) {
                     Text(
                         stringResource(R.string.chat_safety_changed_sticky_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalChatPalette.current.unreadRed
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
-                deviceSafetyWarning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed) }
+                deviceSafetyWarning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 if (isLoadingDeviceSafety) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconDense), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
@@ -245,7 +244,7 @@ internal fun DeviceSafetyRow(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            Text(device.trustState.toLabel(), style = MaterialTheme.typography.labelMedium, color = if (device.trustState == IdentityTrustState.CHANGED) UnreadRed else Primary)
+            Text(device.trustState.toLabel(), style = MaterialTheme.typography.labelMedium, color = if (device.trustState == IdentityTrustState.CHANGED) MaterialTheme.colorScheme.error else Primary)
         }
         Text(
             displayCode ?: stringResource(R.string.chat_device_session_missing),

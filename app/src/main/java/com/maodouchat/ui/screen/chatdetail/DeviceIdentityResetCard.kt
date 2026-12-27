@@ -60,13 +60,13 @@ internal fun DeviceIdentityResetBanner() {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(palette.unreadRed.copy(alpha = 0.10f))
+            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.10f))
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
         Icon(
             Icons.Outlined.Security,
             contentDescription = null,
-            tint = palette.unreadRed,
+            tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(MaodouDesign.Size.iconCompact),
         )
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
@@ -74,7 +74,7 @@ internal fun DeviceIdentityResetBanner() {
             Text(
                 text = stringResource(R.string.device_reset_required_title),
                 style = MaterialTheme.typography.bodyMedium,
-                color = palette.unreadRed,
+                color = MaterialTheme.colorScheme.error,
             )
             Text(
                 text = stringResource(R.string.device_reset_required_body),

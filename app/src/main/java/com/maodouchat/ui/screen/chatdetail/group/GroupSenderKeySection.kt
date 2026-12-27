@@ -28,7 +28,6 @@ import com.maodouchat.core.model.SenderKeyDistributionStatusDto
 import com.maodouchat.domain.groups.GroupMemberUi
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.core.crypto.Reason
 import com.maodouchat.domain.groups.SenderKeyTargetFilter
 import com.maodouchat.domain.messaging.SenderKeyReasonLabel
@@ -122,13 +121,13 @@ fun GroupSenderKeyStatusSection(
                 Text(
                     senderKeyReasonLabel(assessment.reason),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (needsAction) UnreadRed else LocalChatPalette.current.textSecondary
+                    color = if (needsAction) MaterialTheme.colorScheme.error else LocalChatPalette.current.textSecondary
                 )
             }
             Text(
                 if (needsAction) stringResource(R.string.group_detail_retry_needed) else stringResource(R.string.group_detail_status_normal),
                 style = MaterialTheme.typography.labelLarge,
-                color = if (needsAction) UnreadRed else MaterialTheme.colorScheme.primary
+                color = if (needsAction) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
         }
         Button(onClick = onRedistribute, enabled = !isUpdating, modifier = Modifier.fillMaxWidth()) {
@@ -247,6 +246,6 @@ fun senderKeyStatusLabel(status: String): String = when (senderKeyStatusLabelKin
 @Composable
 fun senderKeyStatusColor(status: String) = when (status.uppercase()) {
     "SENT" -> MaterialTheme.colorScheme.primary
-    "FAILED" -> UnreadRed
+    "FAILED" -> MaterialTheme.colorScheme.error
     else -> LocalChatPalette.current.textHint
 }

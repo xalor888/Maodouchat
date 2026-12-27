@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.OnlineGreen
 
@@ -96,7 +96,7 @@ fun MessageStatusIcon(
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = stringResource(R.string.message_status_failed),
-                    tint = LocalChatPalette.current.unreadRed,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(MaodouDesign.Size.chatInlineIndicator)
                 )
             }

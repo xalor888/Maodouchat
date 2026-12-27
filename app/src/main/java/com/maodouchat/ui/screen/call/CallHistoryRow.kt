@@ -41,7 +41,6 @@ import com.maodouchat.domain.calls.CallRelativeTime
 import com.maodouchat.ui.component.SearchHighlightSurface
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 /**
  * 通话记录的单行（第 11 轮从 `CallHistoryScreen` 的 `items` lambda 里抽出来）。
@@ -84,7 +83,7 @@ internal fun CallHistoryRow(
                 .size(MaodouDesign.Size.callHistoryTile)
                 .testTag(CallHistoryRowAvatarTestTag)
                 .background(
-                    if (isMissed) UnreadRed.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
+                    if (isMissed) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primaryContainer,
                     CircleShape
                 )
         ) {
@@ -94,7 +93,7 @@ internal fun CallHistoryRow(
                     else -> Icons.Filled.CallMade
                 },
                 contentDescription = null,
-                tint = if (isMissed) UnreadRed else MaterialTheme.colorScheme.primary,
+                tint = if (isMissed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(MaodouDesign.Size.iconCompact)
             )
         }
@@ -149,7 +148,7 @@ internal fun CallHistoryRow(
                         }
                     },
                     style = CallHistorySubtitleStyle,
-                    color = if (isMissed) UnreadRed else LocalChatPalette.current.textSecondary,
+                    color = if (isMissed) MaterialTheme.colorScheme.error else LocalChatPalette.current.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),

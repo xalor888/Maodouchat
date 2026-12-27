@@ -74,7 +74,6 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.LocalMotionSettings
 import com.maodouchat.ui.theme.MotionPolicy
 import com.maodouchat.ui.theme.MotionTokens
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.component.mochi.MaodouButton
 import com.maodouchat.ui.component.mochi.MaodouButtonStyle
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -224,7 +223,7 @@ fun GlobalSearchScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(UnreadRed.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
                         .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -232,7 +231,7 @@ fun GlobalSearchScreen(
                         errorText,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalChatPalette.current.unreadRed
+                        color = MaterialTheme.colorScheme.error
                     )
                     if (state.query.isNotBlank() && !state.isSearching && !state.isIndexing) {
                         if (state.mode == GlobalSearchMode.AI) {

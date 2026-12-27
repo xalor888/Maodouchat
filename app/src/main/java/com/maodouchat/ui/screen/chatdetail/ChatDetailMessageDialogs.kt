@@ -45,7 +45,7 @@ internal fun DeleteMessageConfirmDialog(
         confirmButton = {
             if (isOwn) {
                 TextButton(onClick = onDelete) {
-                    Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error)
                 }
             } else {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_acknowledge)) }
@@ -135,7 +135,7 @@ internal fun RevokeMessageConfirmDialog(
         message = stringResource(R.string.chat_revoke_message),
         confirmButton = {
             TextButton(onClick = onRevoke) {
-                Text(stringResource(R.string.chat_revoke_with_limit, remainingMin), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.chat_revoke_with_limit, remainingMin), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
@@ -180,7 +180,7 @@ internal fun RetryMessageDialog(
         },
         dismissButton = {
             TextButton(onClick = onDelete) {
-                Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     )

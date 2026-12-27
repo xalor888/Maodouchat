@@ -27,7 +27,6 @@ import com.maodouchat.ui.component.mochi.MaodouDialog
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.domain.messaging.ChatPinUnlockPolicy
 
 /** 静音至对话框。 */
@@ -73,7 +72,7 @@ internal fun ChatSilentUntilDialog(
                             Toast.makeText(context, silentUntilClearedTip, Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.chat_silent_until_clear), color = LocalChatPalette.current.unreadRed) }
+                    ) { Text(stringResource(R.string.chat_silent_until_clear), color = MaterialTheme.colorScheme.error) }
                 }
             }
         },
@@ -175,7 +174,7 @@ internal fun ChatContactActionsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (isBlockingContact) CircularProgressIndicator(modifier = Modifier.size(MaodouDesign.Size.iconSmall), strokeWidth = MaodouDesign.Elevation.card, color = MaterialTheme.colorScheme.primary)
-                    else Text(stringResource(if (isContactBlocked) R.string.chat_unblock_user else R.string.chat_block_user), color = if (isContactBlocked) Primary else UnreadRed)
+                    else Text(stringResource(if (isContactBlocked) R.string.chat_unblock_user else R.string.chat_block_user), color = if (isContactBlocked) Primary else MaterialTheme.colorScheme.error)
                 }
                 TextButton(
                     onClick = {
@@ -184,7 +183,7 @@ internal fun ChatContactActionsDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.chat_report_user), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.chat_report_user), color = MaterialTheme.colorScheme.error)
                 }
             }
         },

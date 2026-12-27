@@ -138,12 +138,12 @@ AnimatedVisibility(
                 }
             }
             AiStatusStripMode.ERROR -> {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(MaodouDesign.Size.iconDense))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(MaodouDesign.Size.iconDense))
                 Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
                 Text(
                     aiStreamStatusText(aiReplyStreamErrorCode),
                     style = MaterialTheme.typography.labelMedium,
-                    color = LocalChatPalette.current.unreadRed,
+                    color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onRetryStream, modifier = Modifier.size(MaodouDesign.Size.controlDense)) {

@@ -266,7 +266,7 @@ internal fun ChannelUsernameCard(
                 TextButton(onClick = onClear, enabled = enabled) {
                     Text(
                         stringResource(R.string.channel_username_clear_action),
-                        color = LocalChatPalette.current.unreadRed,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
@@ -521,7 +521,7 @@ internal fun ChannelDiscussionGroupCard(
                     TextButton(onClick = onRequestUnbind, enabled = enabled && !loading) {
                         Text(
                             stringResource(R.string.channel_discussion_unlink_action),
-                            color = LocalChatPalette.current.unreadRed,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
@@ -656,7 +656,7 @@ internal fun ChannelDiscussionUnbindDialog(
             TextButton(onClick = onConfirm, enabled = !saving) {
                 Text(
                     stringResource(R.string.channel_discussion_unlink_action),
-                    color = LocalChatPalette.current.unreadRed,
+                    color = MaterialTheme.colorScheme.error,
                 )
             }
         },

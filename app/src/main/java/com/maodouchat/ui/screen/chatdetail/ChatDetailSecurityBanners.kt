@@ -27,7 +27,6 @@ import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
 import com.maodouchat.ui.theme.TextSecondary
-import com.maodouchat.ui.theme.UnreadRed
 
 /**
  * 会话详情页顶部横幅的安全簇：群加密警告、密聊、安全警告。
@@ -136,15 +135,15 @@ internal fun SecurityWarningBanner(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(UnreadRed.copy(alpha = if (sticky) 0.16f else 0.08f))
+            .background(MaterialTheme.colorScheme.error.copy(alpha = if (sticky) 0.16f else 0.08f))
             .clickable(onClick = onClick)
             .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.compact)
     ) {
-        Icon(Icons.Outlined.Security, contentDescription = null, tint = LocalChatPalette.current.unreadRed, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
+        Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(MaodouDesign.Size.iconCompact))
         Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
         Text(
             warning,
-            color = LocalChatPalette.current.unreadRed,
+            color = MaterialTheme.colorScheme.error,
             style = if (sticky) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f)
         )

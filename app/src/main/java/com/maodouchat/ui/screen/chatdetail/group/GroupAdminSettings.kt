@@ -90,7 +90,7 @@ fun GroupDissolveRow(enabled: Boolean, onClick: () -> Unit) {
     Text(
         text = stringResource(R.string.group_dissolve),
         style = MaterialTheme.typography.titleMedium,
-        color = LocalChatPalette.current.unreadRed,
+        color = MaterialTheme.colorScheme.error,
         modifier = Modifier
             .groupSettingsSurface(isTop = true, isBottom = true)
             .clickable(enabled = enabled, onClick = onClick)
@@ -139,7 +139,7 @@ fun GroupMemberLimitDialog(
                     Text(
                         stringResource(R.string.group_member_limit_invalid, GroupMemberLimitPolicy.MIN, upperBound),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalChatPalette.current.unreadRed,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
@@ -164,7 +164,7 @@ fun GroupDissolveConfirmDialog(saving: Boolean, onDismiss: () -> Unit, onConfirm
         message = stringResource(R.string.group_dissolve_message),
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = !saving) {
-                Text(stringResource(R.string.group_dissolve_confirm_action), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.group_dissolve_confirm_action), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

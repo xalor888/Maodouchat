@@ -119,7 +119,7 @@ fun AuthorProfileScreen(
                         )
                         Text(
                             displayError,
-                            color = com.maodouchat.ui.theme.UnreadRed,
+                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = MaodouDesign.Spacing.xs, vertical = MaodouDesign.Spacing.sm)
                         )
@@ -183,7 +183,7 @@ fun AuthorProfileScreen(
                                         Text(
                                             if (state.isBlocked) stringResource(R.string.explore_author_unblock)
                                             else stringResource(R.string.explore_author_block),
-                                            color = if (state.isBlocked) MaterialTheme.colorScheme.primary else com.maodouchat.ui.theme.UnreadRed
+                                            color = if (state.isBlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                         )
                                     }
                                 }

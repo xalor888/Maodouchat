@@ -198,7 +198,7 @@ fun RemoveMemberDialog(
         message = stringResource(R.string.group_detail_remove_confirm, member.displayName),
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.chat_remove), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.chat_remove), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
@@ -221,7 +221,7 @@ fun TransferOwnershipDialog(
         message = stringResource(R.string.group_detail_transfer_confirm, member.displayName),
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.group_detail_transfer_confirm_action), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.group_detail_transfer_confirm_action), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
@@ -248,7 +248,7 @@ fun MuteAllConfirmDialog(
                     Text(stringResource(R.string.group_detail_mute_all_clear), color = MaterialTheme.colorScheme.onSurface)
                 }
                 TextButton(onClick = onMuteAll24h) {
-                    Text(stringResource(R.string.group_detail_mute_all), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.group_detail_mute_all), color = MaterialTheme.colorScheme.error)
                 }
             }
         },

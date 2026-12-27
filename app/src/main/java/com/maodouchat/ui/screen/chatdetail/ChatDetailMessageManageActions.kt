@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.maodouchat.R
@@ -9,7 +10,6 @@ import com.maodouchat.domain.conversation.ReadReceiptPolicy
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.MessageActionAvailabilityPolicy
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.core.model.ChatDetailUiState
 
 
@@ -58,7 +58,7 @@ internal fun ChatDetailMessageRevokeAction(
     MessageActionSheetItem(
         label = stringResource(R.string.chat_revoke),
         subtitle = stringResource(R.string.chat_revoke_remaining, revokeRemainingMin),
-        color = LocalChatPalette.current.unreadRed,
+        color = MaterialTheme.colorScheme.error,
         onClick = {
             onMessageToRevoke(message)
             onMessageToActions(null)
@@ -74,7 +74,7 @@ internal fun ChatDetailMessageReportAction(
 ) {
     MessageActionSheetItem(
         label = stringResource(R.string.chat_report),
-        color = LocalChatPalette.current.unreadRed,
+        color = MaterialTheme.colorScheme.error,
         onClick = {
             onMessageToReport(message)
             onMessageToActions(null)
@@ -90,7 +90,7 @@ internal fun ChatDetailMessageDeleteAction(
 ) {
     MessageActionSheetItem(
         label = stringResource(R.string.chat_delete),
-        color = LocalChatPalette.current.unreadRed,
+        color = MaterialTheme.colorScheme.error,
         onClick = {
             onMessageToDelete(message)
             onMessageToActions(null)

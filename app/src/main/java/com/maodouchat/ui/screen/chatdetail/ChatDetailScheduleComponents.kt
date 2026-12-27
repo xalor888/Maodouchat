@@ -136,7 +136,7 @@ internal fun ScheduledMessagesBanner(
                     Text(stringResource(R.string.schedule_reschedule), color = MaterialTheme.colorScheme.primary)
                 }
                 TextButton(onClick = { onCancel(item.id) }) {
-                    Text(stringResource(R.string.schedule_cancel_one), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.schedule_cancel_one), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -176,7 +176,7 @@ internal fun ScheduledMessagesListSheet(
             // 全部取消
             if (items.isNotEmpty()) {
                 TextButton(onClick = { showCancelAllConfirm = true }) {
-                    Text(stringResource(R.string.schedule_cancel_all), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.schedule_cancel_all), color = MaterialTheme.colorScheme.error)
                 }
             }
             if (ScheduledMessageBannerPolicy.showSearchField(items.size)) {
@@ -248,7 +248,7 @@ internal fun ScheduledMessagesListSheet(
                                 Text(stringResource(R.string.schedule_send_now), color = MaterialTheme.colorScheme.primary)
                             }
                             TextButton(onClick = { onCancel(item.id) }) {
-                                Text(stringResource(R.string.schedule_cancel_one), color = LocalChatPalette.current.unreadRed)
+                                Text(stringResource(R.string.schedule_cancel_one), color = MaterialTheme.colorScheme.error)
                             }
                         }
                         HorizontalDivider(thickness = MaodouDesign.Spacing.halfDp, color = LocalChatPalette.current.divider)
@@ -273,7 +273,7 @@ internal fun ScheduledMessagesListSheet(
                 TextButton(onClick = {
                     showCancelAllConfirm = false
                     onCancelAll()
-                }) { Text(stringResource(R.string.chat_clear_history_yes), color = LocalChatPalette.current.unreadRed) }
+                }) { Text(stringResource(R.string.chat_clear_history_yes), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showCancelAllConfirm = false }) { Text(stringResource(R.string.common_cancel)) }

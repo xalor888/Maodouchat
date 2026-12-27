@@ -84,7 +84,7 @@ internal fun ChatDetailBatchDeleteDialog(
                 onDismiss()
                 // 删除完成提示
                 Toast.makeText(context, batchDeleteDoneTip, Toast.LENGTH_SHORT).show()
-            }) { Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed) }
+            }) { Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error) }
         },
         dismissButton = {
             TextButton(onClick = { onDismiss() }) { Text(stringResource(R.string.common_cancel)) }

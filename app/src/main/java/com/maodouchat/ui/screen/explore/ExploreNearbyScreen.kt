@@ -258,7 +258,7 @@ fun NearbyScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = MaodouDesign.Spacing.lg, vertical = MaodouDesign.Spacing.sm),
-                    color = LocalChatPalette.current.unreadRed,
+                    color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
             }

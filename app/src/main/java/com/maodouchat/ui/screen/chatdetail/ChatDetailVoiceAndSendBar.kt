@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.Dp
 import com.maodouchat.R
 import com.maodouchat.ui.component.accessibleSecondaryText
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 /**
  * 输入框最右侧的「语音 / 发送」条（G93 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 127 行）。
@@ -135,7 +134,7 @@ internal fun ChatDetailVoiceAndSendBar(
                         else R.string.chat_release_to_preview
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (holdCancelArmed) UnreadRed else accessibleSecondaryText(),
+                    color = if (holdCancelArmed) MaterialTheme.colorScheme.error else accessibleSecondaryText(),
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = MaodouDesign.Spacing.xs, bottom = MaodouDesign.Spacing.xxs)
@@ -297,7 +296,7 @@ internal fun ChatDetailVoiceAndSendBar(
             Box(
                 modifier = Modifier
                     .size(if (isRecording) MaodouDesign.Size.controlTile else ZeroDp)
-                    .background(if (isRecording) UnreadRed else Color.Transparent, CircleShape)
+                    .background(if (isRecording) MaterialTheme.colorScheme.error else Color.Transparent, CircleShape)
             ) {
                 if (isRecording) {
                     IconButton(
@@ -307,7 +306,7 @@ internal fun ChatDetailVoiceAndSendBar(
                         Icon(
                             Icons.Outlined.Mic,
                             contentDescription = stringResource(R.string.chat_stop_recording),
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.onError,
                             modifier = Modifier.size(MaodouDesign.Size.iconCompact)
                         )
                     }

@@ -40,7 +40,6 @@ import com.maodouchat.domain.messaging.RecordingWaveformPolicy
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.ui.theme.rememberMotionPulse
 
 /** 输入栏附加条：录音指示器、振幅波形与语音预览。（AI 状态条见 ChatDetailAiComposerBars；贴纸和杂项对话框见 ChatDetailComposerDialogs） */
@@ -63,15 +62,15 @@ internal fun RecordingIndicator(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(UnreadRed.copy(alpha = 0.1f))
+            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.1f))
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.compact)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(MaodouDesign.Spacing.sm).graphicsLayer { this.alpha = alpha }.background(UnreadRed, CircleShape))
+            Box(modifier = Modifier.size(MaodouDesign.Spacing.sm).graphicsLayer { this.alpha = alpha }.background(MaterialTheme.colorScheme.error, CircleShape))
             Spacer(modifier = Modifier.width(MaodouDesign.Spacing.sm))
-            Text(stringResource(R.string.chat_recording), color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.chat_recording), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             Spacer(modifier = Modifier.weight(1f))
-            Text(durationLabel, color = LocalChatPalette.current.unreadRed, style = MaterialTheme.typography.labelLarge)
+            Text(durationLabel, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
         }
         Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
         RecordingWaveformRow(waveform = waveform, liveAmplitude = amplitude)
@@ -102,7 +101,7 @@ internal fun RecordingWaveformRow(
                     .fillMaxWidth()
                     .height((36 * heightFrac).dp)
                     .clip(RoundedCornerShape(MaodouDesign.Spacing.xxs))
-                    .background(UnreadRed.copy(alpha = 0.35f + h * 0.55f))
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.35f + h * 0.55f))
             )
         }
     }

@@ -44,7 +44,6 @@ import com.maodouchat.ui.component.InlineTypingDots
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.UnreadRed
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
 
@@ -195,7 +194,7 @@ FloatingGlassTopBar(
             }
         } else {
             if (RuntimeFlags.isEnabled(context, RuntimeFlags.SAFETY_CODE)) {
-                IconButton(onClick = { viewModel.showSafetyCodeDialog() }) { Icon(Icons.Outlined.Security, contentDescription = stringResource(R.string.chat_safety_code), tint = if (state.identityWarning == null) Primary else UnreadRed, modifier = Modifier.size(MaodouDesign.Size.composerIcon)) }
+                IconButton(onClick = { viewModel.showSafetyCodeDialog() }) { Icon(Icons.Outlined.Security, contentDescription = stringResource(R.string.chat_safety_code), tint = if (state.identityWarning == null) Primary else MaterialTheme.colorScheme.error, modifier = Modifier.size(MaodouDesign.Size.composerIcon)) }
             }
             if (state.isSecretChat != true) {
                 IconButton(onClick = { requestVoiceCallPermission(context, pickers.voiceCallPermission::launch, state.contact.id, state.contact.name, onVoiceCall) }) { Icon(Icons.Outlined.Call, contentDescription = stringResource(R.string.chat_voice_call), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(MaodouDesign.Size.composerIcon)) }
@@ -339,7 +338,7 @@ FloatingGlassTopBar(
                     onClick = { dialogs.showChatOverflow = false; drafts.showDateJumpDialog = true }
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.chat_clear_local_history), color = LocalChatPalette.current.unreadRed) },
+                    text = { Text(stringResource(R.string.chat_clear_local_history), color = MaterialTheme.colorScheme.error) },
                     onClick = {
                         dialogs.showChatOverflow = false
                         dialogs.showClearHistoryConfirm = true

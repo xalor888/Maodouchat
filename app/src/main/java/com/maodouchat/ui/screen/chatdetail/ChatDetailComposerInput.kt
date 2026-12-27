@@ -37,7 +37,6 @@ import com.maodouchat.domain.messaging.ComposerLengthPolicy
 import com.maodouchat.domain.messaging.ComposerLengthWarning
 import com.maodouchat.ui.component.accessibleHintText
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 /**
  * 输入框本体（G95 从 `ChatDetailComponents.kt` 的 `ComposerPane` 拆出，原 46 行）。
@@ -47,7 +46,7 @@ import com.maodouchat.ui.theme.UnreadRed
  *    必须同源于一个 `enterToSend`：开 → 单行 + IME Send + 回车即发；
  *    关 → 多行 + 回车换行。只改其中一处会出现「看着能回车发但实际换了行」这类割裂；
  * 2. 字数计数 80% 才出现、90% 变红，不到 80% 不显示（避免常态噪音），
- *    超过 90% 用 `UnreadRed` 提示即将触顶；
+ *    超过 90% 用 `MaterialTheme.colorScheme.error` 提示即将触顶；
  * 3. 容器与指示线全透明，外层 `Box` 已画好圆角背景，TextField 自己的
  *    container/indicator 若不一并透明会画出双层边框。
  *
@@ -160,7 +159,7 @@ internal fun ChatDetailComposerInput(
                         (ComposerLengthPolicy.MAX_LENGTH - fieldValue.text.length).coerceAtLeast(0),
                     ),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) UnreadRed else hintColor,
+                    color = if (lengthWarning == ComposerLengthWarning.NEAR_LIMIT) MaterialTheme.colorScheme.error else hintColor,
                     modifier = Modifier.padding(start = MaodouDesign.Spacing.tight),
                 )
             }

@@ -81,7 +81,7 @@ internal fun ChatQuietHoursDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.chat_quiet_hours_clear), color = LocalChatPalette.current.unreadRed, modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.chat_quiet_hours_clear), color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 Text(

@@ -94,7 +94,7 @@ internal fun ChatDetailReminderListDialog(
                                 visible = MessageReminderRemovePolicy.removeById(visible, reminder.id)
                         onRemindersChange(visible)
                             }) {
-                                Text(stringResource(R.string.common_delete), color = LocalChatPalette.current.unreadRed)
+                                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -107,7 +107,7 @@ internal fun ChatDetailReminderListDialog(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.message_reminder_clear_all), color = LocalChatPalette.current.unreadRed, modifier = Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.message_reminder_clear_all), color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }

@@ -214,7 +214,7 @@ internal fun ChatWallpaperRow(
             )
             if (customWallpaperUri != null) {
                 TextButton(onClick = onClearCustomWallpaper) {
-                    Text(stringResource(R.string.general_custom_wallpaper_clear), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.general_custom_wallpaper_clear), color = MaterialTheme.colorScheme.error)
                 }
             }
         }

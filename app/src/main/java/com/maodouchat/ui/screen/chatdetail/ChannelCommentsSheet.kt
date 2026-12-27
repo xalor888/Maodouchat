@@ -430,7 +430,7 @@ internal fun ChannelCommentsSheet(
                 ) {
                     Text(
                         text = stringResource(R.string.common_delete),
-                        color = palette.unreadRed,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             },
@@ -548,14 +548,14 @@ private fun ChannelCommentRow(
                             text = {
                                 Text(
                                     text = stringResource(R.string.channel_comments_action_delete),
-                                    color = palette.unreadRed,
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     Icons.Outlined.Delete,
                                     contentDescription = null,
-                                    tint = palette.unreadRed,
+                                    tint = MaterialTheme.colorScheme.error,
                                 )
                             },
                             onClick = {

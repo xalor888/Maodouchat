@@ -42,7 +42,6 @@ import com.maodouchat.ui.theme.LocalSentBubbleContent
 import com.maodouchat.ui.theme.LocalSentBubbleContentSecondary
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.UnreadRed
 
 /** File renderer driven only by mapped presentation data and UI callbacks. */
 
@@ -160,7 +159,7 @@ internal fun FileMessageRenderer(
                                 status,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (transferState == AttachmentTransferState.FAILED) {
-                                    if (isOwnMessage) Color.White else UnreadRed
+                                    if (isOwnMessage) Color.White else MaterialTheme.colorScheme.error
                                 } else if (isOwnMessage) LocalSentBubbleContentSecondary.current else LocalChatPalette.current.textHint,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

@@ -62,7 +62,8 @@ import com.maodouchat.core.model.EmptyStateType
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.MotionSettings
 import com.maodouchat.ui.theme.Primary
-import com.maodouchat.ui.theme.UnreadRed
+import androidx.compose.ui.graphics.Color
+import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.rememberMotionPulse
 import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.UserFacingErrorPolicy
@@ -332,12 +333,12 @@ internal fun BoxScope.ChatDetailTimelineSection(
                         .align(Alignment.TopEnd)
                         .offset(x = MaodouDesign.Spacing.xs, y = (-4).dp)
                         .size(MaodouDesign.Size.iconCompact)
-                        .background(UnreadRed, CircleShape)
+                        .background(LocalChatPalette.current.unreadRed, CircleShape)
                 ) {
                     Text(
                         text = UnreadBadgePolicy.format(scroll.pendingNewMessageCount),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onError
+                        color = Color.White
                     )
             }
         }

@@ -542,7 +542,7 @@ private fun PublisherAdminRow(
                 TextButton(onClick = onDemote, enabled = !isUpdating) {
                     Text(
                         text = stringResource(R.string.channel_publishers_demote_action),
-                        color = LocalChatPalette.current.unreadRed,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }

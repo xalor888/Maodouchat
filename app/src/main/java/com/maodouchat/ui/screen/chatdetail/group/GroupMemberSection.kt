@@ -43,9 +43,7 @@ import com.maodouchat.domain.groups.GroupMemberMuteBadgePolicy
 import com.maodouchat.domain.groups.GroupMemberRoleKind
 import com.maodouchat.domain.groups.groupMemberRoleKind
 import com.maodouchat.domain.messaging.ChatDateDisplay
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 object GroupMemberSectionUtils {
     @Composable
@@ -130,7 +128,7 @@ fun MemberRow(
                         if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) stringResource(R.string.group_detail_muted_until, formatMuteTime(member.mutedUntil)) else null
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) UnreadRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (GroupMemberMuteBadgePolicy.shouldShowMute(member.isMuted, member.role)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -166,9 +164,9 @@ fun MemberRow(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.group_detail_transfer_owner), color = LocalChatPalette.current.unreadRed) },
+                                text = { Text(stringResource(R.string.group_detail_transfer_owner), color = MaterialTheme.colorScheme.error) },
                                 onClick = { actionsExpanded = false; onTransferOwnership() },
-                                leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = LocalChatPalette.current.unreadRed) }
+                                leadingIcon = { Icon(Icons.Outlined.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
                             )
                         }
                         if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
@@ -184,7 +182,7 @@ fun MemberRow(
                         }
                         if (GroupMemberActionPolicy.canModerateMember(isOwner, isMe, member.role)) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.chat_remove), color = LocalChatPalette.current.unreadRed) },
+                                text = { Text(stringResource(R.string.chat_remove), color = MaterialTheme.colorScheme.error) },
                                 onClick = { actionsExpanded = false; onRemove() }
                             )
                         }

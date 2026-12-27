@@ -2,6 +2,7 @@ package com.maodouchat.ui.screen.chatdetail
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,7 +15,6 @@ import com.maodouchat.domain.conversation.isMessageForwardable
 import com.maodouchat.domain.messaging.MessageActionAvailabilityPolicy
 import com.maodouchat.domain.messaging.MessageEditWindowPolicy
 import com.maodouchat.ui.component.mochi.MaodouDialog
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.util.RuntimeFlags
 import com.maodouchat.core.model.ChatDetailUiState
 
@@ -88,11 +88,11 @@ internal fun ChatDetailMessageActionsDialog(
                 Row {
                     if (MessageActionAvailabilityPolicy.canRevoke(isOwn, withinEditWindow, msg.type)) {
                         TextButton(onClick = { onRevoke() }) {
-                            Text(stringResource(R.string.chat_revoke), color = LocalChatPalette.current.unreadRed)
+                            Text(stringResource(R.string.chat_revoke), color = MaterialTheme.colorScheme.error)
                         }
                     }
                     TextButton(onClick = { onDelete() }) {
-                        Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed)
+                        Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
             } else {

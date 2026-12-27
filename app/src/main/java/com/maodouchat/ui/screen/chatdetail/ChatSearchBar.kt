@@ -159,7 +159,7 @@ internal fun ChatSearchBar(
                 color = LocalChatPalette.current.textHint
             )
             semanticSearchError?.let { error ->
-                Text(error, style = MaterialTheme.typography.bodySmall, color = LocalChatPalette.current.unreadRed)
+                Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             if (
                 !isSemanticSearching &&

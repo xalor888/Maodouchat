@@ -30,10 +30,8 @@ import com.maodouchat.core.model.PasswordStrength
 import com.maodouchat.core.model.PasswordStrengthResult
 import com.maodouchat.core.model.Suggestion
 import com.maodouchat.ui.component.mochi.MaodouDialog
-import com.maodouchat.ui.theme.Error
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 
 @Composable
 internal fun ChangePasswordDialog(
@@ -105,8 +103,8 @@ internal fun PasswordStrengthIndicator(strength: PasswordStrengthResult) {
         )
     }
     val (color, label) = when (strength.level) {
-        Level.WEAK -> Error to stringResource(R.string.password_strength_weak)
-        Level.FAIR -> UnreadRed to stringResource(R.string.password_strength_fair)
+        Level.WEAK -> MaterialTheme.colorScheme.error to stringResource(R.string.password_strength_weak)
+        Level.FAIR -> MaterialTheme.colorScheme.tertiary to stringResource(R.string.password_strength_fair)
         Level.STRONG -> MaterialTheme.colorScheme.primary to stringResource(R.string.password_strength_strong)
         Level.VERY_STRONG -> MaterialTheme.colorScheme.primary to stringResource(R.string.password_strength_very_strong)
     }

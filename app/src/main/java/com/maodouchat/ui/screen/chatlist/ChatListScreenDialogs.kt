@@ -139,7 +139,7 @@ internal fun ChatListScreenDialogs(
             // 清空本地聊天记录（保留会话），密聊 / PIN 会话不提供列表直清入口
             if (menuVisibility.canClearHistory) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.chat_clear_local_history), color = LocalChatPalette.current.unreadRed) },
+                    text = { Text(stringResource(R.string.chat_clear_local_history), color = MaterialTheme.colorScheme.error) },
                     onClick = { onClearHistoryChatChange(chat); onMenuChatChange(null)}
                 )
             }
@@ -256,7 +256,7 @@ internal fun ChatListScreenDialogs(
                 TextButton(onClick = {
                     onShowBatchDeleteConfirmChange(false)
                     viewModel.batchDeleteSelected()
-                }) { Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed) }
+                }) { Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { onShowBatchDeleteConfirmChange(false)}) {
@@ -306,7 +306,7 @@ internal fun ChatListScreenDialogs(
                             isSecret = chat.id in state.secretChatIds,
                             isLocked = chat.id in state.lockedChatIds,
                         )
-                    }) { Text(stringResource(R.string.chat_clear_history_yes), color = LocalChatPalette.current.unreadRed) }
+                    }) { Text(stringResource(R.string.chat_clear_history_yes), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = {
                     TextButton(onClick = { onClearHistoryChatChange(null)}) {

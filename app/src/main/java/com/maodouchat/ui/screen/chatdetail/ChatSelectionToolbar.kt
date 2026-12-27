@@ -91,7 +91,7 @@ internal fun ChatSelectionToolbar(
                 }
             }
             TextButton(onClick = onDelete) {
-                Text(stringResource(R.string.chat_delete), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }

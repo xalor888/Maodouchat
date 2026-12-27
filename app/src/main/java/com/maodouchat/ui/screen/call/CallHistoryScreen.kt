@@ -69,9 +69,7 @@ import com.maodouchat.domain.calls.CallHistoryTime
 import com.maodouchat.domain.calls.CallRelativeTime
 import com.maodouchat.ui.component.EmptyState
 import com.maodouchat.ui.theme.MaodouDesign
-import com.maodouchat.ui.theme.UnreadRed
 import kotlinx.coroutines.launch
-import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.domain.calls.Direction
 import com.maodouchat.domain.calls.State
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +142,7 @@ fun CallHistoryScreen(
                 actions = {
                     if (logs.isNotEmpty()) {
                         TextButton(onClick = { showClearConfirm = true }) {
-                            Text(stringResource(R.string.missed_calls_clear_all), color = LocalChatPalette.current.unreadRed)
+                            Text(stringResource(R.string.missed_calls_clear_all), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -280,7 +278,7 @@ fun CallHistoryScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(stringResource(R.string.call_history_delete, displayName), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed)
+                Text(stringResource(R.string.call_history_delete, displayName), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
             }
             TextButton(
                 onClick = {
@@ -310,7 +308,7 @@ fun CallHistoryScreen(
                     com.maodouchat.util.CallRatingPreferences.clear(context)
                     revision++
                 }) {
-                    Text(stringResource(R.string.call_history_clear_confirm_action), color = LocalChatPalette.current.unreadRed)
+                    Text(stringResource(R.string.call_history_clear_confirm_action), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

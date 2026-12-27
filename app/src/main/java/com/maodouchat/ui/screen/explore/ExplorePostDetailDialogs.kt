@@ -4,6 +4,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,11 +47,11 @@ internal fun PostDetailCommentMenuDialog(
                         Text(stringResource(R.string.explore_edit_comment), modifier = Modifier.fillMaxWidth())
                     }
                     TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.explore_delete_comment), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed)
+                        Text(stringResource(R.string.explore_delete_comment), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     TextButton(onClick = onReport, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.explore_report_comment), modifier = Modifier.fillMaxWidth(), color = LocalChatPalette.current.unreadRed)
+                        Text(stringResource(R.string.explore_report_comment), modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
