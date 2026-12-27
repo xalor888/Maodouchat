@@ -22,7 +22,7 @@ internal val sha256HexRegex = Regex("^[a-f0-9]{64}$")
  * 清理未提交附件时才允许删 Blob：COMMITTED 行会让 `removeUncommitted` 返回 false，
  * 此时必须保留密文（提交/过期竞态下 DB 仍是 COMMITTED，误删会让消息永久不可下载）。
  */
-internal fun EncryptedAttachmentRepository.removeUncommittedAndDeleteBlob(id: String, userId: String) {
+internal suspend fun EncryptedAttachmentRepository.removeUncommittedAndDeleteBlob(id: String, userId: String) {
     if (removeUncommitted(id, userId)) BlobStore.delete(id)
 }
 

@@ -11,7 +11,7 @@ class MediaReferenceService(
     private val attachmentRepository: EncryptedAttachmentRepository,
     private val groupMediaReferenceRepository: GroupMediaReferenceRepository,
 ) {
-    fun allReferencedAttachmentIds(): Set<String> = attachmentRepository.allIds()
+    suspend fun allReferencedAttachmentIds(): Set<String> = attachmentRepository.allIds()
     fun allReferencedGroupAvatarFilenames(): Set<String> =
         groupMediaReferenceRepository.allReferencedAvatarFilenames()
 }

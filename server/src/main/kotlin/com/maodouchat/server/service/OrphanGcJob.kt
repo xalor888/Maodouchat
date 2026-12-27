@@ -17,7 +17,7 @@ class OrphanGcJob(
     private val postRepository: PostRepository,
     private val mediaReferenceService: MediaReferenceService,
 ) {
-    fun run(now: Long = System.currentTimeMillis()): OrphanGcResult {
+    suspend fun run(now: Long = System.currentTimeMillis()): OrphanGcResult {
         val deletedAttachments = attachmentRepository.deleteExpired(now)
         deletedAttachments.forEach(BlobStore::delete)
         val staleAttachmentFiles = BlobStore.deleteStaleFiles(

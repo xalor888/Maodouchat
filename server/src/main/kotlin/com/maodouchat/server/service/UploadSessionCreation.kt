@@ -5,7 +5,8 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
-import com.maodouchat.server.tx.withSerializationRetry
+import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.tx.withSerializationRetrySuspend
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.repository.AttachmentMessageAlreadyUsedException
 import com.maodouchat.server.repository.AttachmentNotAllowedException
@@ -22,12 +23,11 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 // 会话创建域：新建/替换待定会话（含用户、会话、成员、禁言、消息复用、配额复检）。
 
-fun UploadSessionService.createReplacingPending(
+suspend fun UploadSessionService.createReplacingPending(
     id: String,
     chatId: String,
     uploaderId: String,
@@ -36,8 +36,8 @@ fun UploadSessionService.createReplacingPending(
     cipherSize: Long,
     expiresAt: Long,
     maxUserBytes: Long
-): List<String> = withSerializationRetry {
-    transaction {
+): List<String> = withSerializationRetrySuspend {
+    serverTransaction {
         if (!RuntimeConfigService.isMediaUploadEnabled()) throw AttachmentNotAllowedException("media_upload_disabled")
         val user = Users.selectAll()
             .where { Users.id eq uploaderId }
@@ -96,7 +96,7 @@ fun UploadSessionService.createReplacingPending(
     }
 }
 
-fun UploadSessionService.createUploadSession(
+suspend fun UploadSessionService.createUploadSession(
     id: String,
     chatId: String,
     uploaderId: String,
@@ -105,8 +105,8 @@ fun UploadSessionService.createUploadSession(
     cipherSize: Long,
     expiresAt: Long,
     maxUserBytes: Long
-): AttachmentUploadSession = withSerializationRetry {
-    transaction {
+): AttachmentUploadSession = withSerializationRetrySuspend {
+    serverTransaction {
         if (!RuntimeConfigService.isMediaUploadEnabled()) throw AttachmentNotAllowedException("media_upload_disabled")
         val user = Users.selectAll()
             .where { Users.id eq uploaderId }
@@ -153,7 +153,7 @@ fun UploadSessionService.createUploadSession(
             EncryptedAttachments.update({ EncryptedAttachments.id eq reusable[EncryptedAttachments.id] }) {
                 it[EncryptedAttachments.expiresAt] = expiresAt
             }
-            return@transaction AttachmentUploadSession(
+            return@serverTransaction AttachmentUploadSession(
                 record = reusable.toRecord().copy(expiresAt = expiresAt),
                 replacedIds = emptyList(),
                 reused = true

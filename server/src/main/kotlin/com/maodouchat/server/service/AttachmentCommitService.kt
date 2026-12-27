@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
 import com.maodouchat.server.repository.AttachmentStatus
 import com.maodouchat.server.repository.EncryptedAttachmentRecord
@@ -14,23 +15,22 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 加密附件提交/绑定/回收子域（读取、绑定活跃消息、按消息/上传者/过期删除）。 */
 class AttachmentCommitService {
-    fun get(id: String): EncryptedAttachmentRecord? = transaction {
+    suspend fun get(id: String): EncryptedAttachmentRecord? = serverTransaction {
         EncryptedAttachments.selectAll().where { EncryptedAttachments.id eq id }.firstOrNull()?.toRecord()
     }
 
-    fun allIds(): Set<String> = transaction {
+    suspend fun allIds(): Set<String> = serverTransaction {
         EncryptedAttachments.select(EncryptedAttachments.id).mapTo(linkedSetOf()) { it[EncryptedAttachments.id] }
     }
 
-    fun isBoundToLiveMessage(id: String): Boolean = transaction {
+    suspend fun isBoundToLiveMessage(id: String): Boolean = serverTransaction {
         val attachment = EncryptedAttachments.selectAll().where {
             (EncryptedAttachments.id eq id) and (EncryptedAttachments.status eq AttachmentStatus.COMMITTED.dbValue)
-        }.limit(1).firstOrNull() ?: return@transaction false
-        val messageId = attachment[EncryptedAttachments.messageId] ?: return@transaction false
+        }.limit(1).firstOrNull() ?: return@serverTransaction false
+        val messageId = attachment[EncryptedAttachments.messageId] ?: return@serverTransaction false
         MessagingV2Messages.select(MessagingV2Messages.id).where {
             (MessagingV2Messages.id eq messageId) and
                 (MessagingV2Messages.conversationId eq attachment[EncryptedAttachments.chatId]) and
@@ -39,7 +39,7 @@ class AttachmentCommitService {
         }.limit(1).any()
     }
 
-    fun deleteExpired(now: Long = System.currentTimeMillis()): List<String> = transaction {
+    suspend fun deleteExpired(now: Long = System.currentTimeMillis()): List<String> = serverTransaction {
         val ids = EncryptedAttachments.selectAll()
             .where { (EncryptedAttachments.status neq AttachmentStatus.COMMITTED.dbValue) and (EncryptedAttachments.expiresAt lessEq now) }
             .orderBy(EncryptedAttachments.createdAt to SortOrder.ASC)
@@ -55,7 +55,7 @@ class AttachmentCommitService {
         ids
     }
 
-    fun deleteForMessage(messageId: String): List<String> = transaction {
+    suspend fun deleteForMessage(messageId: String): List<String> = serverTransaction {
         // FOR UPDATE keeps moderation/account deletion serialized with message send.
         val ids = EncryptedAttachments.selectAll()
             .where { EncryptedAttachments.messageId eq messageId }
@@ -65,7 +65,7 @@ class AttachmentCommitService {
         ids
     }
 
-    fun deleteForUploader(userId: String): List<String> = transaction {
+    suspend fun deleteForUploader(userId: String): List<String> = serverTransaction {
         val ids = EncryptedAttachments.selectAll().where { EncryptedAttachments.uploaderId eq userId }
             .forUpdate()
             .map { it[EncryptedAttachments.id] }

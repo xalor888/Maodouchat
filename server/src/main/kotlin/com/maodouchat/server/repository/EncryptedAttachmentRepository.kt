@@ -41,33 +41,33 @@ class EncryptedAttachmentRepository {
     private val uploadSessionService = UploadSessionService()
     private val commitService = AttachmentCommitService()
 
-    fun hasCapacityFor(uploaderId: String, chatId: String, pendingMessageId: String, cipherSize: Long, maxUserBytes: Long): Boolean =
+    suspend fun hasCapacityFor(uploaderId: String, chatId: String, pendingMessageId: String, cipherSize: Long, maxUserBytes: Long): Boolean =
         uploadSessionService.hasCapacityFor(uploaderId, chatId, pendingMessageId, cipherSize, maxUserBytes)
 
-    fun createReplacingPending(id: String, chatId: String, uploaderId: String, pendingMessageId: String, sha256: String, cipherSize: Long, expiresAt: Long, maxUserBytes: Long): List<String> =
+    suspend fun createReplacingPending(id: String, chatId: String, uploaderId: String, pendingMessageId: String, sha256: String, cipherSize: Long, expiresAt: Long, maxUserBytes: Long): List<String> =
         uploadSessionService.createReplacingPending(id, chatId, uploaderId, pendingMessageId, sha256, cipherSize, expiresAt, maxUserBytes)
 
-    fun createUploadSession(id: String, chatId: String, uploaderId: String, pendingMessageId: String, sha256: String, cipherSize: Long, expiresAt: Long, maxUserBytes: Long): AttachmentUploadSession =
+    suspend fun createUploadSession(id: String, chatId: String, uploaderId: String, pendingMessageId: String, sha256: String, cipherSize: Long, expiresAt: Long, maxUserBytes: Long): AttachmentUploadSession =
         uploadSessionService.createUploadSession(id, chatId, uploaderId, pendingMessageId, sha256, cipherSize, expiresAt, maxUserBytes)
 
-    fun updateUploadProgress(id: String, userId: String, uploadedBytes: Long): Boolean =
+    suspend fun updateUploadProgress(id: String, userId: String, uploadedBytes: Long): Boolean =
         uploadSessionService.updateUploadProgress(id, userId, uploadedBytes)
 
-    fun markUploaded(id: String, userId: String): Boolean =
+    suspend fun markUploaded(id: String, userId: String): Boolean =
         uploadSessionService.markUploaded(id, userId)
 
-    fun removeUncommitted(id: String, userId: String): Boolean =
+    suspend fun removeUncommitted(id: String, userId: String): Boolean =
         uploadSessionService.removeUncommitted(id, userId)
 
-    fun get(id: String): EncryptedAttachmentRecord? = commitService.get(id)
+    suspend fun get(id: String): EncryptedAttachmentRecord? = commitService.get(id)
 
-    fun allIds(): Set<String> = commitService.allIds()
+    suspend fun allIds(): Set<String> = commitService.allIds()
 
-    fun isBoundToLiveMessage(id: String): Boolean = commitService.isBoundToLiveMessage(id)
+    suspend fun isBoundToLiveMessage(id: String): Boolean = commitService.isBoundToLiveMessage(id)
 
-    fun deleteExpired(now: Long = System.currentTimeMillis()): List<String> = commitService.deleteExpired(now)
+    suspend fun deleteExpired(now: Long = System.currentTimeMillis()): List<String> = commitService.deleteExpired(now)
 
-    fun deleteForMessage(messageId: String): List<String> = commitService.deleteForMessage(messageId)
+    suspend fun deleteForMessage(messageId: String): List<String> = commitService.deleteForMessage(messageId)
 
-    fun deleteForUploader(userId: String): List<String> = commitService.deleteForUploader(userId)
+    suspend fun deleteForUploader(userId: String): List<String> = commitService.deleteForUploader(userId)
 }

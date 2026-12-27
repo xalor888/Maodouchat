@@ -1,6 +1,7 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.EncryptedAttachments
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.repository.AttachmentStatus
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
@@ -12,17 +13,16 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 // 配额域：容量预检 + 上传者名下未过期附件字节统计（SQL/内存同口径）。
 
-fun UploadSessionService.hasCapacityFor(
+suspend fun UploadSessionService.hasCapacityFor(
     uploaderId: String,
     chatId: String,
     pendingMessageId: String,
     cipherSize: Long,
     maxUserBytes: Long
-): Boolean = transaction {
+): Boolean = serverTransaction {
     val now = System.currentTimeMillis()
     val replaceableBytes = EncryptedAttachments.selectAll().where {
         (EncryptedAttachments.uploaderId eq uploaderId) and
