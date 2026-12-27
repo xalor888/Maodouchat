@@ -1,7 +1,6 @@
 package com.maodouchat.domain.messaging
 
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * 按需贴纸文件的本地完整性判断。
@@ -11,17 +10,13 @@ import java.security.MessageDigest
  */
 object StickerFilePolicy {
 
-    // MessageDigest 非线程安全，ThreadLocal 每线程复用一个；异常路径走不到 digest()，取用前先 reset。
-    private val sha256Digest: ThreadLocal<MessageDigest> =
-        ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
-
     fun isCurrent(file: File, expectedSha256: String): Boolean {
         if (!file.isFile || file.length() <= 0L) return false
         return sha256(file) == expectedSha256.lowercase()
     }
 
     fun sha256(file: File): String {
-        val digest = sha256Digest.get().also { it.reset() }
+        val digest = sha256Digest()
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) {

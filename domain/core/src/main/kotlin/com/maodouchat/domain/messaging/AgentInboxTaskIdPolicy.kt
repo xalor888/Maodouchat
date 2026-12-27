@@ -18,19 +18,13 @@ object AgentInboxTaskIdPolicy {
     /** 取 SHA-256 的前 16 个十六进制字符：碰撞概率与可读性之间的既有取舍（同 QuickReplyPolicy）。 */
     const val HASH_HEX_CHARS: Int = 16
 
-    private val sha256Digest: ThreadLocal<java.security.MessageDigest> =
-        ThreadLocal.withInitial { java.security.MessageDigest.getInstance("SHA-256") }
-
     /**
      * 空白 key 没有身份可言（`buildTask` 也是直接 return），返回 null 让调用方跳过；
      * 超长 key 不做截断，截断反而会让「前缀相同的两条」撞成同一个 id。
      */
     fun taskId(key: String): String? {
         if (key.isBlank()) return null
-        val hash = sha256Digest.get()
-            .digest(key.toByteArray(Charsets.UTF_8))
-            .copyOf(HASH_HEX_CHARS / 2)
-            .toHexString()
+        val hash = key.toByteArray(Charsets.UTF_8).sha256Hex(HASH_HEX_CHARS / 2)
         return ID_PREFIX + hash
     }
 }

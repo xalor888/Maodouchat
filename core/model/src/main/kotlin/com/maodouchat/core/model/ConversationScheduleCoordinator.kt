@@ -20,48 +20,37 @@ class ConversationScheduleCoordinator(
         return backend.listScheduled(owner, chatId)
     }
 
-    fun queue(request: ScheduledMessageRequest): ConversationScheduleResult<ScheduledMessage> {
-        val owner = ownerUserId().trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        if (request.chatId.isBlank() || !ScheduledMessagePolicy.isValidText(request.text)) {
-            return failure(ConversationScheduleFailure.INVALID_REQUEST)
+    fun queue(request: ScheduledMessageRequest): ConversationScheduleResult<ScheduledMessage> =
+        withOwner { owner ->
+            if (request.chatId.isBlank() || !ScheduledMessagePolicy.isValidText(request.text)) {
+                return@withOwner failure(ConversationScheduleFailure.INVALID_REQUEST)
+            }
+            if (!ScheduledMessagePolicy.canAddMore(backend.listScheduled(owner, request.chatId).size)) {
+                return@withOwner failure(ConversationScheduleFailure.LIMIT_REACHED)
+            }
+            val item = when (val added = runStorage { backend.addScheduled(owner, request) }) {
+                is ConversationScheduleResult.Failure -> return@withOwner added
+                is ConversationScheduleResult.Success -> added.value
+                    ?: return@withOwner failure(ConversationScheduleFailure.STORAGE)
+            }
+            runStorage(onError = { backend.removeScheduled(owner, item.id) }) {
+                backend.scheduleJob(item)
+                item
+            }
         }
-        if (!ScheduledMessagePolicy.canAddMore(backend.listScheduled(owner, request.chatId).size)) {
-            return failure(ConversationScheduleFailure.LIMIT_REACHED)
-        }
-        val item = try {
-            backend.addScheduled(owner, request)
-        } catch (error: Exception) {
-            return failure(ConversationScheduleFailure.STORAGE, error)
-        } ?: return failure(ConversationScheduleFailure.STORAGE)
 
-        return try {
-            backend.scheduleJob(item)
-            ConversationScheduleResult.Success(item)
-        } catch (error: Exception) {
-            runCatching { backend.removeScheduled(owner, item.id) }
-            failure(ConversationScheduleFailure.STORAGE, error)
-        }
-    }
-
-    fun cancel(id: String): ConversationScheduleResult<Unit> {
-        val owner = ownerUserId().trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        if (id.isBlank()) return failure(ConversationScheduleFailure.INVALID_REQUEST)
-        val removed = try {
-            backend.removeScheduled(owner, id)
-        } catch (error: Exception) {
-            return failure(ConversationScheduleFailure.STORAGE, error)
-        }
-        if (!removed) return failure(ConversationScheduleFailure.NOT_FOUND)
-        return try {
-            backend.cancelJob(id)
-            ConversationScheduleResult.Success(Unit)
-        } catch (error: Exception) {
+    fun cancel(id: String): ConversationScheduleResult<Unit> =
+        withOwner { owner ->
+            if (id.isBlank()) return@withOwner failure(ConversationScheduleFailure.INVALID_REQUEST)
+            val removed = when (val result = runStorage { backend.removeScheduled(owner, id) }) {
+                is ConversationScheduleResult.Failure -> return@withOwner result
+                is ConversationScheduleResult.Success -> result.value
+            }
+            if (!removed) return@withOwner failure(ConversationScheduleFailure.NOT_FOUND)
             // The row is already gone. A stale Worker safely exits when it cannot load the item.
+            runCatching { backend.cancelJob(id) }
             ConversationScheduleResult.Success(Unit)
         }
-    }
 
     fun cancelAll(chatId: String): ConversationScheduleResult<Int> {
         return cancelAllForOwner(ownerUserId(), chatId)
@@ -70,59 +59,49 @@ class ConversationScheduleCoordinator(
     fun cancelAllForOwner(
         ownerUserId: String,
         chatId: String,
-    ): ConversationScheduleResult<Int> {
-        val owner = ownerUserId.trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        if (chatId.isBlank()) return failure(ConversationScheduleFailure.INVALID_REQUEST)
-        val removed = try {
-            backend.clearScheduled(owner, chatId)
-        } catch (error: Exception) {
-            return failure(ConversationScheduleFailure.STORAGE, error)
+    ): ConversationScheduleResult<Int> =
+        withOwner(ownerUserId) { owner ->
+            if (chatId.isBlank()) return@withOwner failure(ConversationScheduleFailure.INVALID_REQUEST)
+            val removed = when (val result = runStorage { backend.clearScheduled(owner, chatId) }) {
+                is ConversationScheduleResult.Failure -> return@withOwner result
+                is ConversationScheduleResult.Success -> result.value
+            }
+            removed.forEach { runCatching { backend.cancelJob(it) } }
+            ConversationScheduleResult.Success(removed.size)
         }
-        removed.forEach { runCatching { backend.cancelJob(it) } }
-        return ConversationScheduleResult.Success(removed.size)
-    }
 
     fun reschedule(
         id: String,
         sendAtMillis: Long,
         text: String? = null,
-    ): ConversationScheduleResult<ScheduledMessage> {
-        val owner = ownerUserId().trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        val previous = backend.getScheduled(owner, id)
-            ?: return failure(ConversationScheduleFailure.NOT_FOUND)
-        val updated = try {
-            backend.updateScheduled(owner, id, text, sendAtMillis)
-        } catch (error: Exception) {
-            return failure(ConversationScheduleFailure.STORAGE, error)
-        } ?: return failure(ConversationScheduleFailure.INVALID_REQUEST)
-
-        return try {
-            backend.rescheduleJob(updated)
-            ConversationScheduleResult.Success(updated)
-        } catch (error: Exception) {
-            runCatching {
+    ): ConversationScheduleResult<ScheduledMessage> =
+        withOwner { owner ->
+            val previous = backend.getScheduled(owner, id)
+                ?: return@withOwner failure(ConversationScheduleFailure.NOT_FOUND)
+            val updated = when (val result = runStorage { backend.updateScheduled(owner, id, text, sendAtMillis) }) {
+                is ConversationScheduleResult.Failure -> return@withOwner result
+                is ConversationScheduleResult.Success -> result.value
+                    ?: return@withOwner failure(ConversationScheduleFailure.INVALID_REQUEST)
+            }
+            runStorage(onError = {
                 backend.updateScheduled(owner, id, previous.text, previous.sendAtMillis)
                 backend.rescheduleJob(previous)
+            }) {
+                backend.rescheduleJob(updated)
+                updated
             }
-            failure(ConversationScheduleFailure.STORAGE, error)
         }
-    }
 
     /** Pauses the Worker but keeps the row until the durable outbox commit succeeds. */
-    fun beginImmediateSend(id: String): ConversationScheduleResult<ScheduledMessage> {
-        val owner = ownerUserId().trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        val item = backend.getScheduled(owner, id)
-            ?: return failure(ConversationScheduleFailure.NOT_FOUND)
-        return try {
-            backend.cancelJob(id)
-            ConversationScheduleResult.Success(item)
-        } catch (error: Exception) {
-            failure(ConversationScheduleFailure.STORAGE, error)
+    fun beginImmediateSend(id: String): ConversationScheduleResult<ScheduledMessage> =
+        withOwner { owner ->
+            val item = backend.getScheduled(owner, id)
+                ?: return@withOwner failure(ConversationScheduleFailure.NOT_FOUND)
+            runStorage {
+                backend.cancelJob(id)
+                item
+            }
         }
-    }
 
     fun completeImmediateSend(id: String) {
         completeImmediateSend(ownerUserId(), id)
@@ -149,34 +128,30 @@ class ConversationScheduleCoordinator(
 
     fun scheduleReminder(
         request: MessageReminderRequest,
-    ): ConversationScheduleResult<MessageReminder> {
-        val owner = ownerUserId().trim()
-        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
-        if (request.chatId.isBlank() || request.messageId.isBlank()) {
-            return failure(ConversationScheduleFailure.INVALID_REQUEST)
+    ): ConversationScheduleResult<MessageReminder> =
+        withOwner { owner ->
+            if (request.chatId.isBlank() || request.messageId.isBlank()) {
+                return@withOwner failure(ConversationScheduleFailure.INVALID_REQUEST)
+            }
+            val currentTime = now()
+            val reminder = MessageReminder(
+                id = reminderId(),
+                chatId = request.chatId,
+                messageId = request.messageId,
+                messagePreview = request.messagePreview.trim().take(80),
+                remindAtMillis = request.remindAtMillis.coerceIn(
+                    currentTime + MessageReminderPolicy.MIN_DELAY_MS,
+                    currentTime + MessageReminderPolicy.MAX_DELAY_MS,
+                ),
+                createdAtMillis = currentTime,
+                ownerUserId = owner,
+            )
+            runStorage(onError = { backend.removeReminder(owner, reminder.id) }) {
+                backend.upsertReminder(reminder)
+                backend.scheduleReminderJob(reminder)
+                reminder
+            }
         }
-        val currentTime = now()
-        val reminder = MessageReminder(
-            id = reminderId(),
-            chatId = request.chatId,
-            messageId = request.messageId,
-            messagePreview = request.messagePreview.trim().take(80),
-            remindAtMillis = request.remindAtMillis.coerceIn(
-                currentTime + MessageReminderPolicy.MIN_DELAY_MS,
-                currentTime + MessageReminderPolicy.MAX_DELAY_MS,
-            ),
-            createdAtMillis = currentTime,
-            ownerUserId = owner,
-        )
-        return try {
-            backend.upsertReminder(reminder)
-            backend.scheduleReminderJob(reminder)
-            ConversationScheduleResult.Success(reminder)
-        } catch (error: Exception) {
-            runCatching { backend.removeReminder(owner, reminder.id) }
-            failure(ConversationScheduleFailure.STORAGE, error)
-        }
-    }
 
     fun listReminders(chatId: String): List<MessageReminder> {
         val owner = ownerUserId().trim()
@@ -204,6 +179,25 @@ class ConversationScheduleCoordinator(
         val reminders = backend.listReminders(owner).filter { it.chatId == chatId }
         backend.clearReminders(owner, chatId)
         reminders.forEach { runCatching { backend.cancelReminderJob(it.id) } }
+    }
+
+    private inline fun <T> withOwner(
+        ownerUserId: String = this.ownerUserId(),
+        block: (owner: String) -> ConversationScheduleResult<T>,
+    ): ConversationScheduleResult<T> {
+        val owner = ownerUserId.trim()
+        if (owner.isBlank()) return failure(ConversationScheduleFailure.SESSION_MISSING)
+        return block(owner)
+    }
+
+    private inline fun <T> runStorage(
+        onError: () -> Unit = {},
+        block: () -> T,
+    ): ConversationScheduleResult<T> = try {
+        ConversationScheduleResult.Success(block())
+    } catch (error: Exception) {
+        runCatching(onError)
+        failure(ConversationScheduleFailure.STORAGE, error)
     }
 
     private fun failure(

@@ -11,9 +11,7 @@ object OutboxRetryGuard {
     ): Decision = when {
         existingConversationId == null -> Decision.ENQUEUE
         existingConversationId != conversationId -> Decision.CONVERSATION_MISMATCH
-        existingKind != KIND_DATA -> Decision.KIND_MISMATCH
+        existingKind != OutboxKind.DATA -> Decision.KIND_MISMATCH
         else -> Decision.RETRY
     }
-
-    private const val KIND_DATA = "DATA"
 }

@@ -28,7 +28,7 @@ object MessagingV2ArrivalPolicy {
                 activeChatId != conversationId &&
                 openChatDetailId != conversationId,
             // 群聊不回发全群 DELIVERY_RECEIPT，避免 O(N^2) 回执风暴（1:1 保持送达回执）。
-            shouldSendDeliveryReceipt = isVisibleIncoming && envelopeKind != "SERVICE" && !isGroup,
+            shouldSendDeliveryReceipt = isVisibleIncoming && envelopeKind != EnvelopeKind.SERVICE && !isGroup,
         )
     }
 }

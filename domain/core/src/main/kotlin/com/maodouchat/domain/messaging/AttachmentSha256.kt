@@ -10,9 +10,18 @@ fun File.sha256Hex(): String = sha256Hex(0L, length())
 val mediaApiSha256Digest: ThreadLocal<MessageDigest> =
     ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
 
+internal fun sha256Digest(): MessageDigest =
+    mediaApiSha256Digest.get().also { it.reset() }
+
+internal fun ByteArray.sha256Hex(byteCount: Int? = null): String {
+    val digest = sha256Digest().digest(this)
+    val selected = if (byteCount == null) digest else digest.copyOf(byteCount)
+    return selected.toHexString()
+}
+
 fun File.sha256Hex(offset: Long, length: Long): String {
     require(offset >= 0L && length >= 0L && offset + length <= this.length())
-    val digest = mediaApiSha256Digest.get().also { it.reset() }
+    val digest = sha256Digest()
     RandomAccessFile(this, "r").use { input ->
         input.seek(offset)
         var remaining = length

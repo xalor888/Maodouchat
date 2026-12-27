@@ -8,6 +8,18 @@ object MarkdownDetectionPolicy {
     private val MD_LINK_REGEX = Regex("""\[[^\]]+\]\([^\)]+\)""")
     private val MD_IMAGE_REGEX = Regex("""!\[[^\]]*\]\([^\)]+\)""")
     private val MD_ORDERED_LIST_ML_REGEX = Regex("""^\d+\.\s""", RegexOption.MULTILINE)
+    private val MARKER_TOKENS = arrayOf(
+        "~cite:", "~~cite:", "~abbr:", "~note:", "~tip:", "~warn:", "~lock:", "~pin:",
+        "~draft:", "~at:", "~inv:", "~nudge:", "~code:", "~qr:", "~card:", "~blur:",
+        "~dl:", "~loc:", "~file:", "~sec:", "~wm:", "~vc:", "~vd:", "~wp:",
+        "~fs:", "~ur:", "~rg:", "~sd:", "~pv:", "~ph:", "~tk:", "~qd:",
+        "~oa:", "~cl:", "~hz:", "~an:", "~nv:", "~sh:", "~cp:", "~ex:",
+        "~lw:", "~fw:", "~ce:", "~vf:", "~ss:", "~pq:", "~cr:", "~mk:",
+        "~ft:", "~sr:", "~ll:", "~pm:", "~uf:", "~rx:", "~st:", "~mf:",
+        "~tp:", "~rr:", "~ps:", "~ls:", "~rc:", "~img:", "~vid:", "~sum:",
+        "~rw:", "~sg:", "~tx:", "~az:", "~ga:", "~df:", "~sm:", "~gf:",
+        "~tr:",
+    )
 
     fun looksLikeMarkdown(text: String): Boolean {
         if (text.isBlank()) return false
@@ -23,7 +35,6 @@ object MarkdownDetectionPolicy {
                 val t = it.trimStart()
                 t.startsWith("- [ ]") || t.startsWith("- [x]") || t.startsWith("- [X]")
             }) return true
-        if (text.contains("]:") && text.contains("[^")) return true
         if (MD_IMAGE_REGEX.containsMatchIn(text)) return true
         if (text.contains("==") && text.indexOf("==") != text.lastIndexOf("==")) return true
         if (text.contains("++") && text.indexOf("++") != text.lastIndexOf("++")) return true
@@ -32,79 +43,7 @@ object MarkdownDetectionPolicy {
         if (text.contains("[^") && text.contains("]")) return true
         if (text.contains("www.") || text.contains("mailto:")) return true
         if (text.contains("%%") && text.indexOf("%%") != text.lastIndexOf("%%")) return true
-        if (text.contains("~cite:") || text.contains("~~cite:")) return true
-        if (text.contains("~abbr:")) return true
-        if (text.contains("~note:")) return true
-        if (text.contains("~tip:")) return true
-        if (text.contains("~warn:")) return true
-        if (text.contains("~lock:")) return true
-        if (text.contains("~pin:")) return true
-        if (text.contains("~draft:")) return true
-        if (text.contains("~at:")) return true
-        if (text.contains("~inv:")) return true
-        if (text.contains("~nudge:")) return true
-        if (text.contains("~code:")) return true
-        if (text.contains("~qr:")) return true
-        if (text.contains("~card:")) return true
-        if (text.contains("~blur:")) return true
-        if (text.contains("~dl:")) return true
-        if (text.contains("~loc:")) return true
-        if (text.contains("~file:")) return true
-        if (text.contains("~sec:")) return true
-        if (text.contains("~wm:")) return true
-        if (text.contains("~vc:")) return true
-        if (text.contains("~vd:")) return true
-        if (text.contains("~wp:")) return true
-        if (text.contains("~fs:")) return true
-        if (text.contains("~ur:")) return true
-        if (text.contains("~rg:")) return true
-        if (text.contains("~sd:")) return true
-        if (text.contains("~pv:")) return true
-        if (text.contains("~ph:")) return true
-        if (text.contains("~tk:")) return true
-        if (text.contains("~qd:")) return true
-        if (text.contains("~oa:")) return true
-        if (text.contains("~cl:")) return true
-        if (text.contains("~hz:")) return true
-        if (text.contains("~an:")) return true
-        if (text.contains("~nv:")) return true
-        if (text.contains("~sh:")) return true
-        if (text.contains("~cp:")) return true
-        if (text.contains("~ex:")) return true
-        if (text.contains("~lw:")) return true
-        if (text.contains("~fw:")) return true
-        if (text.contains("~ce:")) return true
-        if (text.contains("~vf:")) return true
-        if (text.contains("~ss:")) return true
-        if (text.contains("~pq:")) return true
-        if (text.contains("~cr:")) return true
-        if (text.contains("~mk:")) return true
-        if (text.contains("~ft:")) return true
-        if (text.contains("~sr:")) return true
-        if (text.contains("~ll:")) return true
-        if (text.contains("~pm:")) return true
-        if (text.contains("~uf:")) return true
-        if (text.contains("~rx:")) return true
-        if (text.contains("~st:")) return true
-        if (text.contains("~mf:")) return true
-        if (text.contains("~tp:")) return true
-        if (text.contains("~rr:")) return true
-        if (text.contains("~ps:")) return true
-        if (text.contains("~ls:")) return true
-        if (text.contains("~rc:")) return true
-        if (text.contains("~img:")) return true
-        if (text.contains("~vid:")) return true
-        if (text.contains("~sum:")) return true
-        if (text.contains("~rw:")) return true
-        if (text.contains("~sg:")) return true
-        if (text.contains("~tx:")) return true
-        if (text.contains("~az:")) return true
-        if (text.contains("~ga:")) return true
-        if (text.contains("~df:")) return true
-        if (text.contains("~sm:")) return true
-        if (text.contains("~gf:")) return true
-        if (text.contains("~wm:")) return true
-        if (text.contains("~tr:")) return true
+        if (MARKER_TOKENS.any { text.contains(it) }) return true
         if (lines.any { val t = it.trim(); t == "---" || t == "***" || t == "___" }) return true
         // Definition-style lines: Term: definition
         if (lines.any { line ->

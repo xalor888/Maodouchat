@@ -17,10 +17,18 @@ object GroupPlayFieldEscape {
         hostLabel: String,
         suffix: String,
         maxLength: Int = DEFAULT_MODE_MAX_LENGTH,
+        trim: Boolean = true,
     ): String {
-        val normalized = mode.trim().take(maxLength)
+        val normalized = (if (trim) mode.trim() else mode).take(maxLength)
         return "$prefix${esc(normalized)}|$hostLabel $suffix"
     }
+
+    internal fun formatTaggedInt(
+        prefix: String,
+        value: Int,
+        hostLabel: String,
+        suffix: String,
+    ): String = "$prefix$value|$hostLabel $suffix"
 
     internal fun parseTaggedMode(prefix: String, content: String): String? {
         if (!content.startsWith(prefix)) return null

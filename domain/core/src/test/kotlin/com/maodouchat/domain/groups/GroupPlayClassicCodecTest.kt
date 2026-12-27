@@ -303,5 +303,30 @@ class GroupPlayClassicCodecTest {
         assertEquals("A", GroupPlayClassicQuiz.parseAlphabet("${GroupPlayPolicy.ALPHABET_PREFIX}A|Alice alphabet race"))
         assertNull(GroupPlayClassicQuiz.parseAlphabet("${GroupPlayPolicy.ALPHABET_PREFIX}   |Alice alphabet race"))
         assertNull(GroupPlayClassicQuiz.parseAlphabet("WRONG:A|Alice alphabet race"))
+        assertEquals("|", GroupPlayClassicQuiz.parseAlphabet(GroupPlayClassicQuiz.formatAlphabet("|", "Alice")))
+        assertEquals(
+            "${GroupPlayPolicy.COUNTDOWN_PREFIX}5|Alice started 5s countdown",
+            GroupPlayClassicSprint.formatCountdown(1, "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.SPEED_PREFIX}60|Alice speed challenge — reply in 60s!",
+            GroupPlayClassicSprint.formatSpeedChallenge(99, "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.HOTPOTATO_PREFIX}5|Alice hot potato — pass in 5s!",
+            GroupPlayClassicDuel.formatHotPotato(1, "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.COUNTDOWN_RACE_PREFIX}2|Alice countdown race - first reply wins!",
+            GroupPlayClassicDuel.formatCountdownRace(2, "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.COINFLIP_PREFIX}HEADS|Alice flipped HEADS",
+            GroupPlayClassicDuel.formatCoinFlip("heads", "Alice"),
+        )
+        assertEquals(
+            "${GroupPlayPolicy.WOULD_PREFIX}a\u00011|b\u00022|Alice would you rather",
+            GroupPlayClassicParty.formatWouldYouRather(" a|1 ", " b^2 ", "Alice"),
+        )
     }
 }

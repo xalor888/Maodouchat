@@ -18,10 +18,6 @@ object QuickReplyPolicy {
     fun validate(conversationId: String, text: String): Boolean =
         conversationId.isNotBlank() && text.isNotBlank() && text.length <= MAX_TEXT_LENGTH
 
-    // ThreadLocal SHA-256 digest: MessageDigest is not thread-safe, reuse per thread.
-    private val sha256Digest: ThreadLocal<java.security.MessageDigest> =
-        ThreadLocal.withInitial { java.security.MessageDigest.getInstance("SHA-256") }
-
     /** Trim and cap reply text at the widget contract limit. */
     fun sanitizeReplyText(raw: String?): String =
         raw?.trim().orEmpty().let {
@@ -34,10 +30,7 @@ object QuickReplyPolicy {
 
     /** Stable dedupe key for one account + chat + text (first 8 bytes of SHA-256 hex). */
     fun dedupeKey(ownerUserId: String, chatId: String, text: String): String {
-        val digest = sha256Digest.get()
-            .digest(text.toByteArray(Charsets.UTF_8))
-            .copyOf(8)
-            .toHexString()
+        val digest = text.toByteArray(Charsets.UTF_8).sha256Hex(8)
         return "$ownerUserId|$chatId|$digest"
     }
 

@@ -40,6 +40,16 @@ class GroupPlayFieldEscapeTest {
 
         assertNull(GroupPlayFieldEscape.parseTaggedMode("OTHER:", formatted))
         assertNull(GroupPlayFieldEscape.parseTaggedMode("TAG:", GroupPlayFieldEscape.formatTaggedMode("TAG:", "   ", "Alice", "demo")))
+
+        val untrimmed = GroupPlayFieldEscape.formatTaggedMode("TAG:", "  x|y  ", "Alice", "demo", maxLength = 6, trim = false)
+        assertEquals("TAG:  x\u0001y |Alice demo", untrimmed)
+        assertEquals("  x|y ", GroupPlayFieldEscape.parseTaggedMode("TAG:", untrimmed))
+    }
+
+    @Test
+    fun `formatTaggedInt formats value with host suffix`() {
+        assertEquals("NUM:42|Alice demo 42s", GroupPlayFieldEscape.formatTaggedInt("NUM:", 42, "Alice", "demo 42s"))
+        assertEquals(42, GroupPlayFieldEscape.parseTaggedInt("NUM:", GroupPlayFieldEscape.formatTaggedInt("NUM:", 42, "Alice", "demo")))
     }
 
     @Test

@@ -31,9 +31,14 @@ internal object GroupPlayClassicDuel {
 
     fun spinWheel(): String = spinOptions.random()
 
-    fun formatSpin(result: String, hostLabel: String): String {
-        return "${GroupPlayPolicy.SPIN_PREFIX}${GroupPlayFieldEscape.esc(result.take(40))}|${hostLabel} spun the wheel"
-    }
+    fun formatSpin(result: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.SPIN_PREFIX,
+            result,
+            hostLabel,
+            "spun the wheel",
+            trim = false,
+        )
 
     fun parseSpin(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SPIN_PREFIX, content)
@@ -68,16 +73,26 @@ internal object GroupPlayClassicDuel {
 
     fun formatCoinFlip(side: String, hostLabel: String): String {
         val s = if (side.equals("HEADS", true)) "HEADS" else "TAILS"
-        return "${GroupPlayPolicy.COINFLIP_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} flipped $s"
+        return GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.COINFLIP_PREFIX,
+            s,
+            hostLabel,
+            "flipped $s",
+        )
     }
 
     fun parseCoinFlip(content: String): String? =
         GroupPlayFieldEscape.parseTaggedRaw(GroupPlayPolicy.COINFLIP_PREFIX, content)
 
-    fun formatSimon(seq: String, hostLabel: String): String {
-        val s = seq.take(16)
-        return "${GroupPlayPolicy.SIMON_PREFIX}${GroupPlayFieldEscape.esc(s)}|${hostLabel} simon says — repeat the sequence!"
-    }
+    fun formatSimon(seq: String, hostLabel: String): String =
+        GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.SIMON_PREFIX,
+            seq,
+            hostLabel,
+            "simon says — repeat the sequence!",
+            maxLength = 16,
+            trim = false,
+        )
 
     fun parseSimon(content: String): String? =
         GroupPlayFieldEscape.parseTaggedMode(GroupPlayPolicy.SIMON_PREFIX, content)
@@ -98,7 +113,12 @@ internal object GroupPlayClassicDuel {
 
     fun formatHotPotato(seconds: Int, hostLabel: String): String {
         val s = seconds.coerceIn(5, 30)
-        return "${GroupPlayPolicy.HOTPOTATO_PREFIX}$s|${hostLabel} hot potato — pass in ${s}s!"
+        return GroupPlayFieldEscape.formatTaggedInt(
+            GroupPlayPolicy.HOTPOTATO_PREFIX,
+            s,
+            hostLabel,
+            "hot potato — pass in ${s}s!",
+        )
     }
 
     fun parseHotPotato(content: String): Int? =
@@ -106,7 +126,12 @@ internal object GroupPlayClassicDuel {
 
     fun formatCountdownRace(seconds: Int, hostLabel: String): String {
         val s = seconds.coerceIn(2, 30)
-        return "${GroupPlayPolicy.COUNTDOWN_RACE_PREFIX}$s|${hostLabel} countdown race - first reply wins!"
+        return GroupPlayFieldEscape.formatTaggedInt(
+            GroupPlayPolicy.COUNTDOWN_RACE_PREFIX,
+            s,
+            hostLabel,
+            "countdown race - first reply wins!",
+        )
     }
 
     fun parseCountdownRace(content: String): String? =

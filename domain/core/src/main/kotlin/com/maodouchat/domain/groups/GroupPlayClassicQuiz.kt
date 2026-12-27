@@ -75,7 +75,12 @@ internal object GroupPlayClassicQuiz {
 
     fun formatAlphabet(letter: String, hostLabel: String): String {
         val L = letter.trim().take(1).uppercase().ifBlank { "A" }
-        return "${GroupPlayPolicy.ALPHABET_PREFIX}$L|${hostLabel} alphabet race — name something starting with $L"
+        return GroupPlayFieldEscape.formatTaggedMode(
+            GroupPlayPolicy.ALPHABET_PREFIX,
+            L,
+            hostLabel,
+            "alphabet race — name something starting with $L",
+        )
     }
 
     fun parseAlphabet(content: String): String? =

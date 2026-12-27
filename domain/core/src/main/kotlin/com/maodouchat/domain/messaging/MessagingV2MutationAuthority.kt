@@ -21,7 +21,7 @@ object MessagingV2MutationAuthority {
 
         if (targetSenderUserId == envelopeSenderUserId) return true
         return action == MessagingV2EventAction.DELETE &&
-            envelopeKind == "SERVICE" &&
+            envelopeKind == EnvelopeKind.SERVICE &&
             envelopeSenderDeviceId == 0 &&
             envelopeSenderUserId == "system"
     }

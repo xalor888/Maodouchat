@@ -7,5 +7,5 @@ package com.maodouchat.domain.messaging
 data class GroupControlPayload(val useDecodedBody: Boolean, val payloadType: String)
 
 fun decideGroupControlPayload(kind: String): GroupControlPayload =
-    if (kind == "SENDER_KEY") GroupControlPayload(useDecodedBody = true, payloadType = "SK_DIST")
-    else GroupControlPayload(useDecodedBody = false, payloadType = "KEY_REQUEST")
+    if (kind == OutboxKind.SENDER_KEY) GroupControlPayload(useDecodedBody = true, payloadType = "SK_DIST")
+    else GroupControlPayload(useDecodedBody = false, payloadType = OutboxKind.KEY_REQUEST)

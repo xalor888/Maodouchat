@@ -6,7 +6,12 @@ internal object GroupPlayClassicSprint {
 
     fun formatCountdown(seconds: Int, hostLabel: String): String {
         val s = seconds.coerceIn(5, 600)
-        return "${GroupPlayPolicy.COUNTDOWN_PREFIX}$s|${hostLabel} started ${s}s countdown"
+        return GroupPlayFieldEscape.formatTaggedInt(
+            GroupPlayPolicy.COUNTDOWN_PREFIX,
+            s,
+            hostLabel,
+            "started ${s}s countdown",
+        )
     }
 
     fun parseCountdown(content: String): Int? =
@@ -14,7 +19,12 @@ internal object GroupPlayClassicSprint {
 
     fun formatSpeedChallenge(sec: Int, hostLabel: String): String {
         val s = sec.coerceIn(5, 60)
-        return "${GroupPlayPolicy.SPEED_PREFIX}$s|${hostLabel} speed challenge — reply in ${s}s!"
+        return GroupPlayFieldEscape.formatTaggedInt(
+            GroupPlayPolicy.SPEED_PREFIX,
+            s,
+            hostLabel,
+            "speed challenge — reply in ${s}s!",
+        )
     }
 
     fun parseSpeedChallenge(content: String): Int? =

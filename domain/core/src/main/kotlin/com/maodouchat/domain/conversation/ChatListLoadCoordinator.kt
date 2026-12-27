@@ -99,6 +99,15 @@ class ChatListLoadCoordinator(
                 }
             }
 
+            fun ensureCurrent(): Boolean {
+                if (requestId != loadChatsRequestId) return false
+                if (!stillCurrent()) {
+                    finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
+                    return false
+                }
+                return true
+            }
+
             try {
                 if (!hasSession() || loadOwnerUserId.isBlank()) {
                     val chats = getAllChats().firstOrNull() ?: emptyList()
@@ -123,13 +132,7 @@ class ChatListLoadCoordinator(
                     return@launch
                 }
 
-                if (requestId != loadChatsRequestId) {
-                    return@launch
-                }
-                if (!stillCurrent()) {
-                    finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                    return@launch
-                }
+                if (!ensureCurrent()) return@launch
                 // 离线优先（Telegram 体感）：冷启动/空列表时先把本地 SQLCipher 缓存会话
                 // 直接上屏，不必等远端 /chats 返回（弱网下此前一直停在骨架屏）。
                 // 远端成功后会按原逻辑整表替换；失败则走 onFailure 的本地回退。
@@ -159,11 +162,7 @@ class ChatListLoadCoordinator(
                 val result = fetchRemoteChats()
                 result.fold(
                     onSuccess = { chatDtos ->
-                        if (requestId != loadChatsRequestId) return@fold
-                        if (!stillCurrent()) {
-                            finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                            return@fold
-                        }
+                        if (!ensureCurrent()) return@fold
                         val currentUserId = currentOwnerUserId()
                         val localById = getAllChats().firstOrNull().orEmpty().associateBy { it.id }
                         val uiById = getState().chats.associateBy { it.id }
@@ -185,26 +184,14 @@ class ChatListLoadCoordinator(
                             localIds = getAllChats().firstOrNull().orEmpty().map { it.id },
                             serverChatIds = serverChatIds,
                         )
-                        if (requestId != loadChatsRequestId) return@fold
-                        if (!stillCurrent()) {
-                            finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                            return@fold
-                        }
+                        if (!ensureCurrent()) return@fold
                         withContext(ioDispatcher + NonCancellable) {
                             try {
                                 for (staleId in staleChatIds) {
-                                    if (requestId != loadChatsRequestId) return@withContext
-                                    if (!stillCurrent()) {
-                                        finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                                        return@withContext
-                                    }
+                                    if (!ensureCurrent()) return@withContext
                                     cleanupLocalChat(staleId, loadCleanupSession)
                                 }
-                                if (requestId != loadChatsRequestId) return@withContext
-                                if (!stillCurrent()) {
-                                    finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                                    return@withContext
-                                }
+                                if (!ensureCurrent()) return@withContext
                                 cacheChats(filteredChats)
                             } catch (cleanupError: CancellationException) {
                                 if (requestId == loadChatsRequestId) finishIfCurrent()
@@ -212,19 +199,11 @@ class ChatListLoadCoordinator(
                             } catch (cleanupError: Exception) {
                                 logWarning("Chat cleanup failed", cleanupError)
                             }
-                            if (requestId != loadChatsRequestId) return@withContext
-                            if (!stillCurrent()) {
-                                finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                                return@withContext
-                            }
+                            if (!ensureCurrent()) return@withContext
                             val nickMerged = filteredChats.map { c ->
                                 getChatById(c.id) ?: c
                             }
-                            if (requestId != loadChatsRequestId) return@withContext
-                            if (!stillCurrent()) {
-                                finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                                return@withContext
-                            }
+                            if (!ensureCurrent()) return@withContext
                             updateState {
                                 it.copy(
                                     chats = nickMerged,
@@ -240,11 +219,7 @@ class ChatListLoadCoordinator(
                     },
                     onFailure = { error ->
                         if (error is CancellationException) throw error
-                        if (requestId != loadChatsRequestId) return@fold
-                        if (!stillCurrent()) {
-                            finishIfCurrent(errorMessage = text(sessionExpiredMessageRes))
-                            return@fold
-                        }
+                        if (!ensureCurrent()) return@fold
                         val chats = getAllChats().firstOrNull() ?: emptyList()
                         if (requestId != loadChatsRequestId) return@fold
                         val rateLimited = (error as? ApiException)?.statusCode == 429 ||

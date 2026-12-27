@@ -12,7 +12,13 @@ internal object GroupPlayClassicParty {
     fun formatWouldYouRather(a: String, b: String, hostLabel: String): String {
         val left = a.trim().take(80)
         val right = b.trim().take(80)
-        return "${GroupPlayPolicy.WOULD_PREFIX}${GroupPlayFieldEscape.esc(left)}|${GroupPlayFieldEscape.esc(right)}|${hostLabel} would you rather"
+        return GroupPlayFieldEscape.formatEscapedPair(
+            GroupPlayPolicy.WOULD_PREFIX,
+            left,
+            right,
+            hostLabel,
+            "would you rather",
+        )
     }
 
     fun parseWouldYouRather(content: String): Triple<String, String, String>? {

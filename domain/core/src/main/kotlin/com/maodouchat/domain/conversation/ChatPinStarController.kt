@@ -65,12 +65,7 @@ class ChatPinStarController(
         }
         val state = currentState()
         val message = state.messages.find { it.id == messageId } ?: return
-        val owner = ownerUserId()
-        val targetChatId = chatId()
-        if (token().isBlank() || owner.isBlank() || targetChatId.isBlank()) {
-            warn(PinStarMessage.SESSION_EXPIRED)
-            return
-        }
+        val (owner, targetChatId) = requirePinSession() ?: return
         if (!MessagePinPolicy.canPin(state.chatIsGroup, state.myMemberRole, message.type)) {
             warn(PinStarMessage.PIN_FORBIDDEN)
             return
@@ -85,9 +80,7 @@ class ChatPinStarController(
         scope.launch {
             try {
                 if (!sessionActive(owner)) {
-                    updateState {
-                        it.copy(isTogglingPin = false, groupEncryptionWarning = string(PinStarMessage.SESSION_EXPIRED))
-                    }
+                    finishPinToggle(warning = string(PinStarMessage.SESSION_EXPIRED))
                     return@launch
                 }
                 pinStarGateway.togglePin(token(), targetChatId, messageId).fold(
@@ -104,24 +97,14 @@ class ChatPinStarController(
                         }
                     },
                     onFailure = { error ->
-                        updateState {
-                            it.copy(
-                                isTogglingPin = false,
-                                groupEncryptionWarning = error.message ?: string(PinStarMessage.PIN_FAILED),
-                            )
-                        }
+                        finishPinToggle(warning = error.message ?: string(PinStarMessage.PIN_FAILED))
                     },
                 )
             } catch (error: CancellationException) {
-                updateState { it.copy(isTogglingPin = false) }
+                finishPinToggle()
                 throw error
             } catch (error: Exception) {
-                updateState {
-                    it.copy(
-                        isTogglingPin = false,
-                        groupEncryptionWarning = error.message ?: string(PinStarMessage.PIN_FAILED),
-                    )
-                }
+                finishPinToggle(warning = error.message ?: string(PinStarMessage.PIN_FAILED))
             }
         }
     }
@@ -132,12 +115,7 @@ class ChatPinStarController(
             return
         }
         val state = currentState()
-        val owner = ownerUserId()
-        val targetChatId = chatId()
-        if (token().isBlank() || owner.isBlank() || targetChatId.isBlank()) {
-            warn(PinStarMessage.SESSION_EXPIRED)
-            return
-        }
+        val (owner, targetChatId) = requirePinSession() ?: return
         if (state.isTogglingPin) return
         val pinnedIds = state.pinnedMessages.map { it.messageId }.toSet()
         val targetIds = messageIds.filter { (it in pinnedIds) != shouldPin }
@@ -187,15 +165,10 @@ class ChatPinStarController(
                     )
                 }
             } catch (error: CancellationException) {
-                updateState { it.copy(isTogglingPin = false) }
+                finishPinToggle()
                 throw error
             } catch (error: Exception) {
-                updateState {
-                    it.copy(
-                        isTogglingPin = false,
-                        groupEncryptionWarning = error.message ?: string(PinStarMessage.PIN_FAILED),
-                    )
-                }
+                finishPinToggle(warning = error.message ?: string(PinStarMessage.PIN_FAILED))
                 return@launch
             }
             val failedCount = effectiveTargetIds.size - successCount
@@ -329,6 +302,25 @@ class ChatPinStarController(
             return false
         }
         return true
+    }
+
+    private fun requirePinSession(): Pair<String, String>? {
+        val owner = ownerUserId()
+        val targetChatId = chatId()
+        if (token().isBlank() || owner.isBlank() || targetChatId.isBlank()) {
+            warn(PinStarMessage.SESSION_EXPIRED)
+            return null
+        }
+        return owner to targetChatId
+    }
+
+    private fun finishPinToggle(warning: String? = null) {
+        updateState { state ->
+            state.copy(
+                isTogglingPin = false,
+                groupEncryptionWarning = warning ?: state.groupEncryptionWarning,
+            )
+        }
     }
 
     private fun replaceMessage(message: Message, warning: String? = null) {

@@ -37,6 +37,8 @@ data class ChatMessageRowState(
     val replyCount: Int = 0,
     /** 频道消息去重阅读数（null = 不展示，非频道或尚未拉取）。 */
     val channelViewCount: Long? = null,
+    /** Optional channel post author signature footnote (null when disabled or non-channel). */
+    val channelPostSignature: String? = null,
     /** 声明式插件消息装饰徽标（空列表 = 不组合徽标行，零额外 scope）。 */
     val pluginBadges: List<MessagePluginBadge> = emptyList(),
 )
