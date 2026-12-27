@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 049c58e93 | **refactor(core/domain)：第八轮清理**——`HexBytes` 统一（PinSecurityPolicy 去重）、GroupPlayClassic 再合并、`ChatListMutationCoordinator` / MessagingV2ContentPolicy / StickerFilePolicy 等；core **175 / 1495 / 0**、domain **909 / 7080 / 0**。 |
+| b9feadd7b | **feat(app)：Stories 故事**——`Story` / `StoryPolicy` / `StoryJsonPolicy` + `ui/screen/stories` + `StoryPreferences`（账号隔离）+ 会话列表入口；app **569 suites / 6470 / 0**。 |
+| 22d0e91f0 | **refactor(server)：附件/上传服务 suspend 事务化**——EncryptedAttachmentRepository / AttachmentCommitService / UploadSessionCreation/Progress/Quota / OrphanGcJob / MediaReferenceService；新增事务模式/行为测试；server **1550+155=1705 / 0**（391+36 suites）。 |
 | 5272c250a | **refactor(core/domain)：第七轮清理**——GroupPlayClassic 再合并、`ChatSendControllerSupport`、`MessageActionOrderPolicy`/`QuickReply` 收口 + 测试；core **174 / 1494 / 0**、domain **908 / 7064 / 0**。 |
 | 27ac075fe | **feat(app)：会话主题（Topics）**——`ChatTopic` / `ChatTopicPolicy` / `ChatTopicJsonPolicy` + `ChatTopicsSheet` + `ChatDetailTopicView` + `ChatDetailMessageActionsTopics` + `ChatTopicPreferences`；`chat_topic_error_too_long` 改 plurals；app **567 suites / 6462 / 0**。 |
 | 56e3b515b | **refactor(server)：AdminManagement 仓库 17 个入口改 suspend serverTransaction**——六个 AdminManagement* 文件；新增事务模式/行为测试；server **1542+155=1697 / 0**（389+36 suites）。 |

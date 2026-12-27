@@ -76,14 +76,14 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1697 tests / 0 failed**（389 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
+| server 全量 | **1705 tests / 0 failed**（391 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6462 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
-| `:core:test` | **1494 tests / 0 failed** | `./gradlew :core:test` |
-| `:domain:core:test` | **7064 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:app:testDebugUnitTest` | **6470 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:core:test` | **1495 tests / 0 failed** | `./gradlew :core:test` |
+| `:domain:core:test` | **7080 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
-| 字符串 parity | zh = en = **3386** | `python3 scripts/check-string-parity.py` |
+| 字符串 parity | zh = en = **3432** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **599**、源码字面量 **245**、**非 `/api` 公开面 54 条**、bot 表驱动 **38 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
 | Phase 4 实网 e2e | **51 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |
