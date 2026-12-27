@@ -5,4 +5,5 @@ data class OrphanGcResult(
     val staleAttachmentFiles: Int,
     val stalePostImages: Int,
     val staleGroupAvatars: Int,
+    val staleStoryImages: Int = 0,
 )

@@ -1,5 +1,8 @@
 package com.maodouchat.ui.screen.stories
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,11 +57,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.theme.MaodouDesign
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -62,6 +72,7 @@ internal fun StoryComposerDialog(
     error: StoryValidationError?,
     isPublishing: Boolean = false,
     closeFriendsCount: Int = 0,
+    initialImageUri: String? = null,
     onManageCloseFriends: () -> Unit = {},
     onClearError: () -> Unit,
     onPublish: (
@@ -70,14 +81,26 @@ internal fun StoryComposerDialog(
         backgroundPresetId: String,
         privacy: StoryPrivacy,
         ttlHours: Int,
+        imageUri: String?,
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     var draftText by rememberSaveable { mutableStateOf("") }
     var draftCaption by rememberSaveable { mutableStateOf("") }
+    var selectedImageUri by rememberSaveable(initialImageUri) { mutableStateOf(initialImageUri) }
     var selectedPresetId by rememberSaveable { mutableStateOf(StoryBackgroundPreset.OCEAN.id) }
     var selectedPrivacyName by rememberSaveable { mutableStateOf(StoryPrivacy.CONTACTS.name) }
     var selectedTtlHours by rememberSaveable { mutableIntStateOf(StoryPolicy.DEFAULT_TTL_HOURS) }
+    val hasImage = !selectedImageUri.isNullOrBlank()
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri.toString()
+            if (error != null) onClearError()
+        }
+    }
     val selectedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == selectedPrivacyName }
         ?: StoryPrivacy.CONTACTS
     val previewBrush = remember(selectedPresetId) { storyBackgroundBrush(selectedPresetId) }
@@ -117,37 +140,128 @@ internal fun StoryComposerDialog(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = MaodouDesign.Story.previewMinHeight)
+                        .then(
+                            if (hasImage) {
+                                Modifier.height(MaodouDesign.Story.previewMinHeight)
+                            } else {
+                                Modifier.heightIn(min = MaodouDesign.Story.previewMinHeight)
+                            },
+                        )
                         .clip(RoundedCornerShape(MaodouDesign.Radius.card))
                         .background(previewBrush)
-                        .padding(MaodouDesign.Spacing.lg),
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = draftText.ifBlank { stringResource(R.string.story_text_hint) },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White.copy(alpha = if (draftText.isBlank()) 0.72f else 1f),
-                            textAlign = TextAlign.Center,
+                    if (hasImage) {
+                        val model = remember(context, selectedImageUri) {
+                            OwnerScopedImageKeys.request(
+                                context = context,
+                                data = selectedImageUri,
+                                crossfade = false,
+                                sizeWidth = StoryPolicy.MAX_UPLOAD_IMAGE_DIMENSION,
+                                sizeHeight = StoryPolicy.MAX_UPLOAD_IMAGE_DIMENSION,
+                            )
+                        }
+                        AsyncImage(
+                            model = model,
+                            contentDescription = stringResource(R.string.story_image_preview_cd),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .testTag("storyComposerImagePreview"),
                         )
-                        if (draftCaption.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                        if (draftText.isNotBlank() || draftCaption.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(Color.Black.copy(alpha = 0.28f)),
+                            )
+                        }
+                    }
+                    if (!hasImage || draftText.isNotBlank() || draftCaption.isNotBlank()) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(MaodouDesign.Spacing.lg),
+                        ) {
+                            if (!hasImage || draftText.isNotBlank()) {
+                                Text(
+                                    text = draftText.ifBlank { stringResource(R.string.story_text_hint) },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White.copy(alpha = if (draftText.isBlank()) 0.72f else 1f),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                            if (draftCaption.isNotBlank()) {
+                                if (!hasImage || draftText.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                                }
+                                Text(
+                                    text = draftCaption,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.88f),
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        enabled = !isPublishing,
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Image,
+                            contentDescription = null,
+                            modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                        )
+                        Spacer(modifier = Modifier.size(MaodouDesign.Spacing.xs))
+                        Text(
+                            stringResource(
+                                if (hasImage) R.string.story_change_image else R.string.story_add_image,
+                            ),
+                        )
+                    }
+                    if (hasImage) {
+                        TextButton(
+                            enabled = !isPublishing,
+                            onClick = {
+                                selectedImageUri = null
+                                if (error != null) onClearError()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                            )
+                            Spacer(modifier = Modifier.size(MaodouDesign.Spacing.xs))
                             Text(
-                                text = draftCaption,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.88f),
-                                textAlign = TextAlign.Center,
+                                stringResource(R.string.story_remove_image),
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 OutlinedTextField(
                     value = draftText,
                     onValueChange = { next ->
                         draftText = next
                         if (error != null) onClearError()
                     },
-                    label = { Text(stringResource(R.string.story_text_label)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (hasImage) R.string.story_text_optional_label else R.string.story_text_label,
+                            ),
+                        )
+                    },
                     placeholder = { Text(stringResource(R.string.story_text_hint)) },
                     supportingText = {
                         Text(
@@ -193,48 +307,50 @@ internal fun StoryComposerDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
-                Text(
-                    text = stringResource(R.string.story_background_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                ) {
-                    StoryBackgroundPreset.entries.forEach { preset ->
-                        val isSelected = preset.id == selectedPresetId
-                        val presetLabel = storyBackgroundLabel(preset)
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(MaodouDesign.Story.swatchSize)
-                                .clip(CircleShape)
-                                .background(storyBackgroundBrush(preset.id))
-                                .border(
-                                    width = MaodouDesign.Story.ringStroke,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                    shape = CircleShape,
-                                )
-                                .semantics {
-                                    contentDescription = presetLabel
-                                    selected = isSelected
+                if (!hasImage) {
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
+                    Text(
+                        text = stringResource(R.string.story_background_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        StoryBackgroundPreset.entries.forEach { preset ->
+                            val isSelected = preset.id == selectedPresetId
+                            val presetLabel = storyBackgroundLabel(preset)
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(MaodouDesign.Story.swatchSize)
+                                    .clip(CircleShape)
+                                    .background(storyBackgroundBrush(preset.id))
+                                    .border(
+                                        width = MaodouDesign.Story.ringStroke,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                        shape = CircleShape,
+                                    )
+                                    .semantics {
+                                        contentDescription = presetLabel
+                                        selected = isSelected
+                                    }
+                                    .clickable(role = Role.RadioButton) {
+                                        selectedPresetId = preset.id
+                                    },
+                            ) {
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                                    )
                                 }
-                                .clickable(role = Role.RadioButton) {
-                                    selectedPresetId = preset.id
-                                },
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
-                                )
                             }
                         }
                     }
@@ -312,6 +428,7 @@ internal fun StoryComposerDialog(
                                 selectedPresetId,
                                 selectedPrivacy,
                                 selectedTtlHours,
+                                selectedImageUri,
                             )
                         },
                     ) {

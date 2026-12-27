@@ -7,8 +7,23 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.StoriesFeedResponse
 import com.maodouchat.server.model.StoryItemResponse
+import com.maodouchat.server.service.FileStorageService
+import com.maodouchat.server.service.SavedStoryImage
 import com.maodouchat.server.service.SocialGraphService
+import com.maodouchat.server.service.decodeValidatedStoryImage
+import com.maodouchat.server.service.deleteStoryImage
+import com.maodouchat.server.service.isOwnedStoryImageFilename
+import com.maodouchat.server.service.isStoryImageFilename
 import com.maodouchat.server.service.isUniqueViolation
+import com.maodouchat.server.service.listOwnedStoryImageFiles
+import com.maodouchat.server.service.listStaleStoryImageFiles
+import com.maodouchat.server.service.resolveFile
+import com.maodouchat.server.service.resolveOwnedStoryImageMetadata
+import com.maodouchat.server.service.saveDecodedStoryImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.exceptions.ExposedSQLException
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
@@ -23,6 +38,7 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import org.slf4j.LoggerFactory
 import java.util.UUID
 
 data class StoryBroadcastAudience(
@@ -37,10 +53,24 @@ sealed interface StoryError {
     data object CaptionTooLong : StoryError
     data object InvalidExpiry : StoryError
     data object InvalidPrivacy : StoryError
+    data object InvalidImage : StoryError
+    data object ImageConflict : StoryError
+    data object ImageQuotaExceeded : StoryError
     data object LimitReached : StoryError
     data object NotFound : StoryError
     data object Forbidden : StoryError
     data object CloseFriendsTooMany : StoryError
+}
+
+sealed interface StoryImageUploadResult {
+    data class Uploaded(val image: SavedStoryImage) : StoryImageUploadResult
+    data class Failed(val error: StoryError) : StoryImageUploadResult
+}
+
+sealed interface StoryImageAccessResult {
+    data class Allowed(val storyId: String, val filename: String) : StoryImageAccessResult
+    data object NotFound : StoryImageAccessResult
+    data object Forbidden : StoryImageAccessResult
 }
 
 sealed interface StoryCreateResult {
@@ -202,17 +232,9 @@ class StoryRepository(
                 val authorId = row[Stories.authorId]
                 val authorRow = activeAuthors.getValue(authorId)
                 val isMine = authorId == viewerId
-                StoryItemResponse(
-                    id = storyId,
-                    authorId = authorId,
+                row.toStoryItemResponse(
                     authorName = authorRow[Users.name].ifBlank { authorId },
                     authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
-                    text = row[Stories.text],
-                    caption = row[Stories.caption],
-                    backgroundPresetId = normalizeBackgroundPreset(row[Stories.backgroundPresetId]),
-                    privacy = row[Stories.privacy],
-                    createdAtMs = row[Stories.createdAt],
-                    expiresAtMs = row[Stories.expiresAt],
                     viewed = storyId in viewedIds,
                     viewCount = if (isMine) viewCountsByStoryId[storyId] ?: 0 else null,
                 )
@@ -225,6 +247,120 @@ class StoryRepository(
         )
     }
 
+    suspend fun uploadStoryImage(
+        authorId: String,
+        base64Data: String,
+        nowMs: Long = clock(),
+    ): StoryImageUploadResult {
+        if (base64Data.isBlank()) return StoryImageUploadResult.Failed(StoryError.InvalidImage)
+        val decoded = try {
+            withContext(Dispatchers.IO) {
+                FileStorageService.decodeValidatedStoryImage(base64Data)
+            }
+        } catch (error: IllegalArgumentException) {
+            log.warn("Story image upload rejected for user {}: {}", authorId, error.message)
+            return StoryImageUploadResult.Failed(StoryError.InvalidImage)
+        }
+        var consumed = false
+        return try {
+            storyImageLock.withLock {
+                val quotaError = serverTransaction {
+                    val authorActive = Users.select(Users.id)
+                        .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+                        .forUpdate()
+                        .limit(1)
+                        .any()
+                    if (!authorActive) return@serverTransaction StoryError.Forbidden
+                    val activeCount = Stories.select(Stories.id)
+                        .where { (Stories.authorId eq authorId) and (Stories.expiresAt greater nowMs) }
+                        .count()
+                    if (activeCount >= MAX_STORIES_PER_AUTHOR) {
+                        return@serverTransaction StoryError.LimitReached
+                    }
+                    val claimedFilenames = Stories.select(Stories.mediaFilename)
+                        .where { (Stories.authorId eq authorId) and Stories.mediaFilename.isNotNull() }
+                        .mapNotNullTo(hashSetOf()) { it[Stories.mediaFilename] }
+                    val unclaimedCount = FileStorageService.listOwnedStoryImageFiles(authorId)
+                        .count { it !in claimedFilenames }
+                    if (unclaimedCount >= MAX_UNCLAIMED_STORY_IMAGES_PER_USER) {
+                        return@serverTransaction StoryError.ImageQuotaExceeded
+                    }
+                    null
+                }
+                if (quotaError != null) {
+                    return@withLock StoryImageUploadResult.Failed(quotaError)
+                }
+                consumed = true
+                val saved = withContext(Dispatchers.IO) {
+                    FileStorageService.saveDecodedStoryImage(decoded, authorId)
+                }
+                StoryImageUploadResult.Uploaded(saved)
+            }
+        } finally {
+            if (!consumed) decoded.flush()
+        }
+    }
+
+    suspend fun deleteUnclaimedStoryImage(filename: String, userId: String): Boolean {
+        if (!FileStorageService.isOwnedStoryImageFilename(filename, userId)) return false
+        return storyImageLock.withLock {
+            val canDelete = serverTransaction {
+                val ownerActive = Users.select(Users.id)
+                    .where { (Users.id eq userId) and Users.deletedAt.isNull() }
+                    .forUpdate()
+                    .limit(1)
+                    .any()
+                if (!ownerActive) return@serverTransaction false
+                Stories.select(Stories.id)
+                    .where { Stories.mediaFilename eq filename }
+                    .limit(1)
+                    .empty()
+            }
+            if (!canDelete) return@withLock false
+            withContext(Dispatchers.IO) {
+                FileStorageService.deleteStoryImage(filename)
+            }
+        }
+    }
+
+    suspend fun resolveViewableImageStory(
+        filename: String,
+        viewerId: String,
+        nowMs: Long = clock(),
+    ): StoryImageAccessResult {
+        if (!FileStorageService.isStoryImageFilename(filename)) return StoryImageAccessResult.NotFound
+        return serverTransaction {
+            val row = Stories.selectAll()
+                .where { (Stories.mediaFilename eq filename) and (Stories.expiresAt greater nowMs) }
+                .firstOrNull()
+                ?: return@serverTransaction StoryImageAccessResult.NotFound
+            val authorId = row[Stories.authorId]
+            val authorActive = Users.select(Users.id)
+                .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+                .limit(1)
+                .any()
+            if (!authorActive) return@serverTransaction StoryImageAccessResult.NotFound
+            val storyId = row[Stories.id]
+            if (authorId == viewerId) {
+                return@serverTransaction StoryImageAccessResult.Allowed(storyId, filename)
+            }
+            val blockedIds = SocialGraphService.blockedEitherWayUserIds(viewerId)
+            if (authorId in blockedIds) return@serverTransaction StoryImageAccessResult.Forbidden
+            val privacy = row[Stories.privacy]
+            val visible = when (privacy) {
+                PRIVACY_EVERYONE -> true
+                PRIVACY_CONTACTS -> authorId in SocialGraphService.contactIds(viewerId)
+                PRIVACY_CLOSE_FRIENDS -> StoryCloseFriends.select(StoryCloseFriends.friendId)
+                    .where { (StoryCloseFriends.ownerId eq authorId) and (StoryCloseFriends.friendId eq viewerId) }
+                    .limit(1)
+                    .any()
+                PRIVACY_ONLY_ME -> false
+                else -> false
+            }
+            if (visible) StoryImageAccessResult.Allowed(storyId, filename) else StoryImageAccessResult.Forbidden
+        }
+    }
+
     suspend fun createStory(
         authorId: String,
         text: String,
@@ -233,9 +369,11 @@ class StoryRepository(
         privacy: String = PRIVACY_CONTACTS,
         ttlHours: Int = DEFAULT_TTL_HOURS,
         nowMs: Long = clock(),
+        imageUrl: String? = null,
     ): StoryCreateResult {
+        val cleanImageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
         val normalizedText = normalizeText(text)
-        if (normalizedText.isEmpty()) return StoryCreateResult.Failed(StoryError.BlankText)
+        if (normalizedText.isEmpty() && cleanImageUrl == null) return StoryCreateResult.Failed(StoryError.BlankText)
         if (normalizedText.length > MAX_TEXT_LENGTH) return StoryCreateResult.Failed(StoryError.TextTooLong)
         val normalizedCaption = normalizeCaption(caption)
         if (normalizedCaption.length > MAX_CAPTION_LENGTH) return StoryCreateResult.Failed(StoryError.CaptionTooLong)
@@ -243,52 +381,96 @@ class StoryRepository(
         val normalizedPrivacy = normalizePrivacy(privacy)
             ?: return StoryCreateResult.Failed(StoryError.InvalidPrivacy)
         val normalizedPreset = normalizeBackgroundPreset(backgroundPresetId)
+        val imageMetadata = if (cleanImageUrl != null) {
+            withContext(Dispatchers.IO) {
+                FileStorageService.resolveOwnedStoryImageMetadata(cleanImageUrl, authorId)
+            } ?: return StoryCreateResult.Failed(StoryError.InvalidImage)
+        } else {
+            null
+        }
 
-        return serverTransaction {
-            val authorRow = Users.select(Users.id, Users.name, Users.avatar)
-                .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
-                .forUpdate()
-                .firstOrNull()
-                ?: return@serverTransaction StoryCreateResult.Failed(StoryError.Forbidden)
+        val insertBlock: suspend () -> StoryCreateResult = {
+            try {
+                serverTransaction {
+                    val authorRow = Users.select(Users.id, Users.name, Users.avatar)
+                        .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+                        .forUpdate()
+                        .firstOrNull()
+                        ?: return@serverTransaction StoryCreateResult.Failed(StoryError.Forbidden)
 
-            val activeCount = Stories.select(Stories.id)
-                .where { (Stories.authorId eq authorId) and (Stories.expiresAt greater nowMs) }
-                .count()
-            if (activeCount >= MAX_STORIES_PER_AUTHOR) {
-                return@serverTransaction StoryCreateResult.Failed(StoryError.LimitReached)
+                    val activeCount = Stories.select(Stories.id)
+                        .where { (Stories.authorId eq authorId) and (Stories.expiresAt greater nowMs) }
+                        .count()
+                    if (activeCount >= MAX_STORIES_PER_AUTHOR) {
+                        return@serverTransaction StoryCreateResult.Failed(StoryError.LimitReached)
+                    }
+                    if (imageMetadata != null) {
+                        if (FileStorageService.resolveFile("stories", imageMetadata.filename)?.isFile != true) {
+                            return@serverTransaction StoryCreateResult.Failed(StoryError.InvalidImage)
+                        }
+                        val alreadyClaimed = Stories.select(Stories.id)
+                            .where { Stories.mediaFilename eq imageMetadata.filename }
+                            .limit(1)
+                            .any()
+                        if (alreadyClaimed) {
+                            return@serverTransaction StoryCreateResult.Failed(StoryError.ImageConflict)
+                        }
+                    }
+
+                    val storyId = idGenerator().trim().ifEmpty { UUID.randomUUID().toString() }
+                    val expiresAtMs = nowMs + ttlHours * HOUR_MS
+                    Stories.insert {
+                        it[Stories.id] = storyId
+                        it[Stories.authorId] = authorId
+                        it[Stories.text] = normalizedText
+                        it[Stories.caption] = normalizedCaption
+                        it[Stories.backgroundPresetId] = normalizedPreset
+                        it[Stories.privacy] = normalizedPrivacy
+                        it[Stories.mediaType] = if (imageMetadata != null) MEDIA_TYPE_IMAGE else null
+                        it[Stories.mediaUrl] = imageMetadata?.imageUrl
+                        it[Stories.mediaFilename] = imageMetadata?.filename
+                        it[Stories.mediaWidth] = imageMetadata?.width
+                        it[Stories.mediaHeight] = imageMetadata?.height
+                        it[Stories.createdAt] = nowMs
+                        it[Stories.expiresAt] = expiresAtMs
+                    }
+
+                    val response = StoryItemResponse(
+                        id = storyId,
+                        authorId = authorId,
+                        authorName = authorRow[Users.name].ifBlank { authorId },
+                        authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
+                        text = normalizedText,
+                        caption = normalizedCaption,
+                        backgroundPresetId = normalizedPreset,
+                        privacy = normalizedPrivacy,
+                        createdAtMs = nowMs,
+                        expiresAtMs = expiresAtMs,
+                        viewed = false,
+                        viewCount = 0,
+                        mediaType = if (imageMetadata != null) MEDIA_TYPE_IMAGE else null,
+                        imageUrl = imageMetadata?.imageUrl,
+                        mediaWidth = imageMetadata?.width,
+                        mediaHeight = imageMetadata?.height,
+                    )
+                    StoryCreateResult.Created(
+                        story = response,
+                        audience = StoryBroadcastAudience(authorId = authorId, privacy = normalizedPrivacy),
+                    )
+                }
+            } catch (conflict: ExposedSQLException) {
+                if (imageMetadata != null && isUniqueViolation(conflict)) {
+                    StoryCreateResult.Failed(StoryError.ImageConflict)
+                } else {
+                    throw conflict
+                }
             }
+        }
 
-            val storyId = idGenerator().trim().ifEmpty { UUID.randomUUID().toString() }
-            val expiresAtMs = nowMs + ttlHours * HOUR_MS
-            Stories.insert {
-                it[Stories.id] = storyId
-                it[Stories.authorId] = authorId
-                it[Stories.text] = normalizedText
-                it[Stories.caption] = normalizedCaption
-                it[Stories.backgroundPresetId] = normalizedPreset
-                it[Stories.privacy] = normalizedPrivacy
-                it[Stories.createdAt] = nowMs
-                it[Stories.expiresAt] = expiresAtMs
-            }
-
-            val response = StoryItemResponse(
-                id = storyId,
-                authorId = authorId,
-                authorName = authorRow[Users.name].ifBlank { authorId },
-                authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
-                text = normalizedText,
-                caption = normalizedCaption,
-                backgroundPresetId = normalizedPreset,
-                privacy = normalizedPrivacy,
-                createdAtMs = nowMs,
-                expiresAtMs = expiresAtMs,
-                viewed = false,
-                viewCount = 0,
-            )
-            StoryCreateResult.Created(
-                story = response,
-                audience = StoryBroadcastAudience(authorId = authorId, privacy = normalizedPrivacy),
-            )
+        return if (imageMetadata != null) {
+            storyImageLock.withLock { insertBlock() }
+        } else {
+            insertBlock()
         }
     }
 
@@ -331,19 +513,12 @@ class StoryRepository(
                 .where { (StoryViews.storyId eq storyId) and (StoryViews.viewerId neq actorId) }
                 .count()
                 .toInt()
-            val response = StoryItemResponse(
-                id = storyId,
-                authorId = authorId,
+            val response = row.toStoryItemResponse(
                 authorName = authorRow[Users.name].ifBlank { authorId },
                 authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
-                text = row[Stories.text],
-                caption = row[Stories.caption],
-                backgroundPresetId = normalizeBackgroundPreset(row[Stories.backgroundPresetId]),
-                privacy = normalizedPrivacy,
-                createdAtMs = row[Stories.createdAt],
-                expiresAtMs = row[Stories.expiresAt],
                 viewed = viewed,
                 viewCount = viewCount,
+                privacyOverride = normalizedPrivacy,
             )
             val nextCloseFriends = if (normalizedPrivacy == PRIVACY_CLOSE_FRIENDS) {
                 previousCloseFriends ?: loadCloseFriendIdsInTx(authorId)
@@ -370,32 +545,43 @@ class StoryRepository(
         storyId: String,
         actorId: String,
         nowMs: Long = clock(),
-    ): StoryDeleteResult = serverTransaction {
-        val row = Stories.selectAll()
-            .where { (Stories.id eq storyId) and (Stories.expiresAt greater nowMs) }
-            .forUpdate()
-            .firstOrNull()
-            ?: return@serverTransaction StoryDeleteResult.Failed(StoryError.NotFound)
-        val authorId = row[Stories.authorId]
-        if (authorId != actorId) {
-            return@serverTransaction StoryDeleteResult.Failed(StoryError.Forbidden)
+    ): StoryDeleteResult = storyImageLock.withLock {
+        var mediaFilenameToDelete: String? = null
+        val result = serverTransaction {
+            val row = Stories.selectAll()
+                .where { (Stories.id eq storyId) and (Stories.expiresAt greater nowMs) }
+                .forUpdate()
+                .firstOrNull()
+                ?: return@serverTransaction StoryDeleteResult.Failed(StoryError.NotFound)
+            val authorId = row[Stories.authorId]
+            if (authorId != actorId) {
+                return@serverTransaction StoryDeleteResult.Failed(StoryError.Forbidden)
+            }
+            val privacy = row[Stories.privacy]
+            mediaFilenameToDelete = row[Stories.mediaFilename]
+            val closeFriends = if (privacy == PRIVACY_CLOSE_FRIENDS) {
+                loadCloseFriendIdsInTx(authorId)
+            } else {
+                null
+            }
+            StoryViews.deleteWhere { StoryViews.storyId eq storyId }
+            Stories.deleteWhere { Stories.id eq storyId }
+            StoryDeleteResult.Deleted(
+                storyId = storyId,
+                audience = StoryBroadcastAudience(
+                    authorId = authorId,
+                    privacy = privacy,
+                    closeFriendIdsOverride = closeFriends,
+                ),
+            )
         }
-        val privacy = row[Stories.privacy]
-        val closeFriends = if (privacy == PRIVACY_CLOSE_FRIENDS) {
-            loadCloseFriendIdsInTx(authorId)
-        } else {
-            null
+        val filename = mediaFilenameToDelete
+        if (result is StoryDeleteResult.Deleted && !filename.isNullOrBlank()) {
+            withContext(Dispatchers.IO) {
+                FileStorageService.deleteStoryImage(filename)
+            }
         }
-        StoryViews.deleteWhere { StoryViews.storyId eq storyId }
-        Stories.deleteWhere { Stories.id eq storyId }
-        StoryDeleteResult.Deleted(
-            storyId = storyId,
-            audience = StoryBroadcastAudience(
-                authorId = authorId,
-                privacy = privacy,
-                closeFriendIdsOverride = closeFriends,
-            ),
-        )
+        result
     }
 
     suspend fun markViewed(
@@ -500,17 +686,85 @@ class StoryRepository(
         }
     }
 
-    suspend fun purgeExpiredStories(nowMs: Long = clock()): Int = serverTransaction {
-        val expiredIds = Stories.select(Stories.id)
-            .where { Stories.expiresAt lessEq nowMs }
-            .map { it[Stories.id] }
-        if (expiredIds.isEmpty()) return@serverTransaction 0
-        var removed = 0
-        expiredIds.chunked(PURGE_BATCH_SIZE).forEach { batch ->
-            StoryViews.deleteWhere { StoryViews.storyId inList batch }
-            removed += Stories.deleteWhere { Stories.id inList batch }
+    suspend fun purgeExpiredStories(nowMs: Long = clock()): Int = storyImageLock.withLock {
+        val expiredFilenames = mutableListOf<String>()
+        val removed = serverTransaction {
+            val expiredRows = Stories.select(Stories.id, Stories.mediaFilename)
+                .where { Stories.expiresAt lessEq nowMs }
+                .map { it[Stories.id] to it[Stories.mediaFilename] }
+            if (expiredRows.isEmpty()) return@serverTransaction 0
+            expiredRows.mapNotNullTo(expiredFilenames) { it.second?.takeIf(String::isNotBlank) }
+            var deleted = 0
+            expiredRows.map { it.first }.chunked(PURGE_BATCH_SIZE).forEach { batch ->
+                StoryViews.deleteWhere { StoryViews.storyId inList batch }
+                deleted += Stories.deleteWhere { Stories.id inList batch }
+            }
+            deleted
+        }
+        if (expiredFilenames.isNotEmpty()) {
+            withContext(Dispatchers.IO) {
+                expiredFilenames.distinct().forEach { filename ->
+                    FileStorageService.deleteStoryImage(filename)
+                }
+            }
         }
         removed
+    }
+
+    suspend fun deleteStaleUnreferencedImages(
+        olderThan: Long = clock() - STORY_IMAGE_ORPHAN_GRACE_MS,
+    ): Int {
+        val candidates = withContext(Dispatchers.IO) {
+            FileStorageService.listStaleStoryImageFiles(olderThan)
+        }
+        var deleted = 0
+        for (filename in candidates) {
+            val removed = storyImageLock.withLock {
+                val unreferenced = serverTransaction {
+                    Stories.select(Stories.id)
+                        .where { Stories.mediaFilename eq filename }
+                        .limit(1)
+                        .empty()
+                }
+                if (!unreferenced) return@withLock false
+                withContext(Dispatchers.IO) {
+                    FileStorageService.deleteStoryImage(filename)
+                }
+            }
+            if (removed) deleted += 1
+        }
+        return deleted
+    }
+
+    private fun ResultRow.toStoryItemResponse(
+        authorName: String,
+        authorAvatar: String?,
+        viewed: Boolean,
+        viewCount: Int?,
+        privacyOverride: String? = null,
+    ): StoryItemResponse {
+        val imageUrl = this[Stories.mediaUrl]?.takeIf { it.isNotBlank() }
+        val width = this[Stories.mediaWidth]
+        val height = this[Stories.mediaHeight]
+        val validDims = imageUrl != null && width != null && height != null && width > 0 && height > 0
+        return StoryItemResponse(
+            id = this[Stories.id],
+            authorId = this[Stories.authorId],
+            authorName = authorName,
+            authorAvatar = authorAvatar,
+            text = this[Stories.text],
+            caption = this[Stories.caption],
+            backgroundPresetId = normalizeBackgroundPreset(this[Stories.backgroundPresetId]),
+            privacy = privacyOverride ?: this[Stories.privacy],
+            createdAtMs = this[Stories.createdAt],
+            expiresAtMs = this[Stories.expiresAt],
+            viewed = viewed,
+            viewCount = viewCount,
+            mediaType = if (imageUrl != null) this[Stories.mediaType] ?: MEDIA_TYPE_IMAGE else null,
+            imageUrl = imageUrl,
+            mediaWidth = if (validDims) width else null,
+            mediaHeight = if (validDims) height else null,
+        )
     }
 
     private fun validateViewableStoryInTx(
@@ -578,6 +832,9 @@ class StoryRepository(
         const val MAX_STORIES_PER_AUTHOR = 20
         const val MAX_TOTAL_FEED_STORIES = 200
         const val MAX_CLOSE_FRIENDS = 500
+        const val MAX_UNCLAIMED_STORY_IMAGES_PER_USER = 5
+        const val STORY_IMAGE_ORPHAN_GRACE_MS = 60L * 60L * 1_000L
+        const val MEDIA_TYPE_IMAGE = "IMAGE"
         const val DEFAULT_BACKGROUND_PRESET = "ocean"
         const val PRIVACY_EVERYONE = "EVERYONE"
         const val PRIVACY_CONTACTS = "CONTACTS"
@@ -585,6 +842,8 @@ class StoryRepository(
         const val PRIVACY_ONLY_ME = "ONLY_ME"
 
         private const val PURGE_BATCH_SIZE = 500
+        private val storyImageLock = Mutex()
+        private val log = LoggerFactory.getLogger(StoryRepository::class.java)
         val TTL_HOUR_PRESETS: Set<Int> = setOf(6, 12, 24, 48)
         val ALLOWED_BACKGROUND_PRESETS: Set<String> = setOf(
             "ocean", "sunset", "forest", "midnight", "amber", "slate",

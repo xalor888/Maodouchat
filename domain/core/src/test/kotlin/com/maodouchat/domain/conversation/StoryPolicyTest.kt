@@ -332,4 +332,61 @@ class StoryPolicyTest {
         assertEquals(StoryValidationError.INVALID_EXPIRY, StoryPolicy.validateDraft("ok", "", 5))
         assertEquals(null, StoryPolicy.validateDraft("ok", "cap", 24))
     }
+
+    @Test
+    fun `supports image stories with optional text, url validation, and json roundtrip`() {
+        val imageUrl = "https://api.example.com/api/files/story-image/story_u1_abcd1234.jpg"
+        assertEquals(null, StoryPolicy.validateDraft("  ", "photo cap", 24, hasImage = true))
+        assertEquals(StoryValidationError.TEXT_TOO_LONG, StoryPolicy.validateDraft("x".repeat(StoryPolicy.MAX_TEXT_LENGTH + 1), "", 24, hasImage = true))
+        assertEquals(
+            StoryValidationError.INVALID_IMAGE,
+            StoryPolicy.publishStory(
+                data = StoryStoreData(),
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                imageUrl = "file:///etc/passwd",
+                nowMs = baseTime,
+                idGenerator = { "bad_img" },
+            ).error,
+        )
+
+        val createdResult = StoryPolicy.publishStory(
+            data = StoryStoreData(),
+            authorId = "u1",
+            authorName = "Alice",
+            text = "",
+            caption = "Sunset photo",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            ttlHours = 12,
+            nowMs = baseTime,
+            idGenerator = { "img_1" },
+            imageUrl = imageUrl,
+            mediaWidth = 1080,
+            mediaHeight = 1920,
+        )
+        assertTrue(createdResult.isSuccess)
+        val created = createdResult.story!!
+        assertTrue(created.hasImage)
+        assertEquals(StoryMediaType.IMAGE, created.mediaType)
+        assertEquals(imageUrl, created.imageUrl)
+        assertEquals(1080, created.mediaWidth)
+        assertEquals(1920, created.mediaHeight)
+
+        val encoded = StoryJsonPolicy.encode(createdResult.data, nowMs = baseTime)
+        val decoded = StoryJsonPolicy.decode(encoded, nowMs = baseTime)
+        assertEquals(created, decoded.stories.single())
+
+        val invalidJson = """
+            {"stories":[
+              {"id":"bad1","authorId":"u1","text":"","imageUrl":"javascript:alert(1)","createdAtMs":10,"expiresAtMs":9999},
+              {"id":"ok1","authorId":"u1","text":"","imageUrl":"$imageUrl","mediaWidth":-5,"mediaHeight":100,"createdAtMs":10,"expiresAtMs":9999}
+            ]}
+        """.trimIndent()
+        val decodedInvalid = StoryJsonPolicy.decode(invalidJson, nowMs = 50L)
+        assertEquals(listOf("ok1"), decodedInvalid.stories.map { it.id })
+        assertEquals(StoryMediaType.IMAGE, decodedInvalid.stories.single().mediaType)
+        assertNull(decodedInvalid.stories.single().mediaWidth)
+        assertNull(decodedInvalid.stories.single().mediaHeight)
+    }
 }

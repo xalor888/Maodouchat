@@ -3611,9 +3611,16 @@
     <string name="story_open_cd">查看 %1$s 的动态</string>
     <string name="story_open_mine_cd">查看我的动态</string>
     <string name="story_unseen_cd">有未读动态</string>
-    <string name="story_synced_hint">文字动态会按可见范围同步至其他设备，并在过期后自动移除。</string>
+    <string name="story_synced_hint">动态会按可见范围同步至其他设备，并在过期后自动移除。</string>
     <string name="story_composer_title">发布动态</string>
     <string name="story_text_label">动态内容</string>
+    <string name="story_text_optional_label">动态文字（可选）</string>
+    <string name="story_add_image">添加图片</string>
+    <string name="story_change_image">更换图片</string>
+    <string name="story_remove_image">移除图片</string>
+    <string name="story_image_preview_cd">动态图片预览</string>
+    <string name="story_image_load_failed">图片加载失败</string>
+    <string name="story_image_retry">重试</string>
     <string name="story_text_hint">分享此刻想法…</string>
     <string name="story_caption_label">补充说明（可选）</string>
     <string name="story_caption_hint">添加简短说明</string>
@@ -3663,6 +3670,9 @@
     </plurals>
     <string name="story_error_invalid_expiry">请选择有效的过期时长</string>
     <string name="story_error_invalid_privacy">可见范围无效</string>
+    <string name="story_error_invalid_image">图片无效、过大或不属于当前账号</string>
+    <string name="story_error_image_conflict">该图片已被其他动态使用</string>
+    <string name="story_error_image_quota_exceeded">未发布的动态图片数量已达上限</string>
     <string name="story_error_not_found">未找到该动态</string>
     <string name="story_error_forbidden">无法操作此动态</string>
     <string name="story_error_rate_limited">操作太频繁，请稍后再试</string>

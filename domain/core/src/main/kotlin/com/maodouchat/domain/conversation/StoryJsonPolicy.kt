@@ -24,6 +24,16 @@ object StoryJsonPolicy {
             if (story.viewCount != null && story.viewCount >= 0) {
                 item.put("viewCount", story.viewCount)
             }
+            if (!story.imageUrl.isNullOrBlank()) {
+                item.put("mediaType", (story.mediaType ?: StoryMediaType.IMAGE).name)
+                item.put("imageUrl", story.imageUrl)
+                val width = story.mediaWidth
+                val height = story.mediaHeight
+                if (width != null && height != null && width > 0 && height > 0) {
+                    item.put("mediaWidth", width)
+                    item.put("mediaHeight", height)
+                }
+            }
             storiesArray.put(item)
         }
         val viewedArray = JSONArray()
@@ -46,7 +56,35 @@ object StoryJsonPolicy {
                     val id = item.optString("id", "").trim()
                     val authorId = item.optString("authorId", "").trim()
                     val text = item.optString("text", "")
-                    if (id.isEmpty() || authorId.isEmpty() || text.isBlank()) continue
+                    val imageUrl = StoryPolicy.normalizeImageUrl(
+                        if (item.has("imageUrl") && !item.isNull("imageUrl")) {
+                            item.optString("imageUrl", "")
+                        } else {
+                            null
+                        },
+                    )
+                    if (id.isEmpty() || authorId.isEmpty() || (text.isBlank() && imageUrl == null)) continue
+                    val rawMediaType = if (item.has("mediaType") && !item.isNull("mediaType")) {
+                        item.optString("mediaType", "").trim().uppercase()
+                    } else {
+                        ""
+                    }
+                    val mediaType = if (imageUrl != null) {
+                        StoryMediaType.entries.firstOrNull { it.name == rawMediaType } ?: StoryMediaType.IMAGE
+                    } else {
+                        null
+                    }
+                    val rawWidth = if (item.has("mediaWidth") && !item.isNull("mediaWidth")) {
+                        item.optInt("mediaWidth", 0)
+                    } else {
+                        0
+                    }
+                    val rawHeight = if (item.has("mediaHeight") && !item.isNull("mediaHeight")) {
+                        item.optInt("mediaHeight", 0)
+                    } else {
+                        0
+                    }
+                    val hasValidDimensions = imageUrl != null && rawWidth > 0 && rawHeight > 0
                     val privacyName = item.optString("privacy", StoryPrivacy.CONTACTS.name)
                     val privacy = StoryPrivacy.entries.firstOrNull { it.name == privacyName }
                         ?: StoryPrivacy.CONTACTS
@@ -72,6 +110,10 @@ object StoryJsonPolicy {
                             createdAtMs = item.optLong("createdAtMs", 0L),
                             expiresAtMs = item.optLong("expiresAtMs", 0L),
                             viewCount = viewCount,
+                            mediaType = mediaType,
+                            imageUrl = imageUrl,
+                            mediaWidth = if (hasValidDimensions) rawWidth else null,
+                            mediaHeight = if (hasValidDimensions) rawHeight else null,
                         ),
                     )
                 }

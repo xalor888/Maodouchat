@@ -620,5 +620,40 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 26
+            override val description = "Add optional media columns and unique filename index on stories for image Stories"
+
+            override fun apply() {
+                val hasTable = TransactionManager.current().exec(
+                    "SELECT COUNT(*) FROM information_schema.tables " +
+                        "WHERE table_schema = CURRENT_SCHEMA " +
+                        "AND LOWER(table_name) = 'stories'",
+                ) { rs ->
+                    rs.next()
+                    rs.getInt(1)
+                } ?: 0
+                if (hasTable == 0) return
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_type VARCHAR(16) NULL"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_url VARCHAR(512) NULL"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_filename VARCHAR(160) NULL"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_width INTEGER NULL"
+                )
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_height INTEGER NULL"
+                )
+                TransactionManager.current().exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uidx_stories_media_filename " +
+                        "ON stories (media_filename)"
+                )
+            }
+        },
     )
 }

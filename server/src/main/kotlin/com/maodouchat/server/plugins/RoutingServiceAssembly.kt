@@ -98,10 +98,12 @@ internal fun buildRoutingServiceAssembly(
     val groupAuditRepo = GroupAuditRepository()
     val groupMediaReferenceRepo = GroupMediaReferenceRepository()
     val mediaReferenceService = MediaReferenceService(encryptedAttachmentRepo, groupMediaReferenceRepo)
+    val storyRepo = StoryRepository()
     val orphanGcJob = OrphanGcJob(
         encryptedAttachmentRepo,
         postRepo,
         mediaReferenceService,
+        storyRepo,
     )
     val moderationRuleRepo = ModerationRuleRepository()
     val nearbyRepo = NearbyRepository()
@@ -110,7 +112,6 @@ internal fun buildRoutingServiceAssembly(
     val channelDiscussionRepo = ChannelDiscussionRepository()
     val channelPostCommentRepo = ChannelPostCommentRepository()
     val channelSubscriptionRepo = ChannelSubscriptionRepository()
-    val storyRepo = StoryRepository()
     val chatTopicRepo = ChatTopicRepository()
     return RoutingServiceAssembly(
         signalKeyRepo = signalKeyRepo,

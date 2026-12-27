@@ -8,6 +8,9 @@ object StoryPolicy {
     const val MAX_TEXT_LENGTH = 200
     const val MAX_CAPTION_LENGTH = 120
     const val MAX_AUTHOR_NAME_LENGTH = 64
+    const val MAX_IMAGE_URL_LENGTH = 512
+    const val MAX_UPLOAD_IMAGE_DIMENSION = 1_080
+    const val UPLOAD_IMAGE_QUALITY = 80
     const val MAX_STORIES_PER_AUTHOR = 20
     const val MAX_TOTAL_STORIES = 200
     const val MAX_VIEWED_IDS = 500
@@ -29,6 +32,14 @@ object StoryPolicy {
 
     fun normalizeCaption(raw: String): String =
         raw.replace(ALL_WHITESPACE, " ").trim()
+
+    fun normalizeImageUrl(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed.length > MAX_IMAGE_URL_LENGTH) return null
+        if (trimmed.any { it.isWhitespace() || it.code < 0x20 }) return null
+        val lower = trimmed.lowercase()
+        return trimmed.takeIf { lower.startsWith("https://") || lower.startsWith("http://") }
+    }
 
     fun isExpired(story: Story, nowMs: Long): Boolean = story.expiresAtMs <= nowMs
 
@@ -56,7 +67,8 @@ object StoryPolicy {
             val cleanId = story.id.trim()
             val cleanAuthorId = story.authorId.trim()
             val cleanText = normalizeText(story.text)
-            if (cleanId.isEmpty() || cleanAuthorId.isEmpty() || cleanText.isEmpty()) continue
+            val cleanImageUrl = normalizeImageUrl(story.imageUrl)
+            if (cleanId.isEmpty() || cleanAuthorId.isEmpty() || (cleanText.isEmpty() && cleanImageUrl == null)) continue
             if (cleanId in keptById) continue
             if (nowMs != null && isExpired(story, nowMs)) continue
             val authorCount = perAuthorCount[cleanAuthorId] ?: 0
@@ -67,6 +79,9 @@ object StoryPolicy {
             val cleanAvatar = story.authorAvatar?.trim()?.takeIf { it.isNotEmpty() }
             val cleanCaption = normalizeCaption(story.caption).take(MAX_CAPTION_LENGTH)
             val normalizedPreset = StoryBackgroundPreset.fromId(story.backgroundPresetId).id
+            val hasValidDimensions = cleanImageUrl != null &&
+                (story.mediaWidth ?: 0) > 0 &&
+                (story.mediaHeight ?: 0) > 0
             keptById[cleanId] = story.copy(
                 id = cleanId,
                 authorId = cleanAuthorId,
@@ -76,6 +91,10 @@ object StoryPolicy {
                 caption = cleanCaption,
                 backgroundPresetId = normalizedPreset,
                 viewCount = story.viewCount?.coerceAtLeast(0),
+                mediaType = if (cleanImageUrl != null) StoryMediaType.IMAGE else null,
+                imageUrl = cleanImageUrl,
+                mediaWidth = if (hasValidDimensions) story.mediaWidth else null,
+                mediaHeight = if (hasValidDimensions) story.mediaHeight else null,
             )
             perAuthorCount[cleanAuthorId] = authorCount + 1
             if (keptById.size >= MAX_TOTAL_STORIES) break
@@ -130,14 +149,22 @@ object StoryPolicy {
         ttlHours: Int = DEFAULT_TTL_HOURS,
         nowMs: Long,
         idGenerator: () -> String,
+        imageUrl: String? = null,
+        mediaWidth: Int? = null,
+        mediaHeight: Int? = null,
     ): StoryMutationResult {
         val cleanData = normalizeData(data, nowMs)
         val cleanAuthorId = authorId.trim()
         if (cleanAuthorId.isEmpty()) {
             return StoryMutationResult(cleanData, error = StoryValidationError.FORBIDDEN)
         }
+        val rawImageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanImageUrl = rawImageUrl?.let(::normalizeImageUrl)
+        if (rawImageUrl != null && cleanImageUrl == null) {
+            return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_IMAGE)
+        }
         val cleanText = normalizeText(text)
-        if (cleanText.isEmpty()) {
+        if (cleanText.isEmpty() && cleanImageUrl == null) {
             return StoryMutationResult(cleanData, error = StoryValidationError.BLANK_TEXT)
         }
         if (cleanText.length > MAX_TEXT_LENGTH) {
@@ -161,6 +188,9 @@ object StoryPolicy {
         val cleanName = normalizeCaption(authorName)
             .take(MAX_AUTHOR_NAME_LENGTH)
             .ifEmpty { cleanAuthorId.take(MAX_AUTHOR_NAME_LENGTH) }
+        val hasValidDimensions = cleanImageUrl != null &&
+            (mediaWidth ?: 0) > 0 &&
+            (mediaHeight ?: 0) > 0
         val created = Story(
             id = uniqueId,
             authorId = cleanAuthorId,
@@ -172,6 +202,10 @@ object StoryPolicy {
             privacy = privacy,
             createdAtMs = nowMs,
             expiresAtMs = nowMs + ttlHours * HOUR_MS,
+            mediaType = if (cleanImageUrl != null) StoryMediaType.IMAGE else null,
+            imageUrl = cleanImageUrl,
+            mediaWidth = if (hasValidDimensions) mediaWidth else null,
+            mediaHeight = if (hasValidDimensions) mediaHeight else null,
         )
         val updatedData = normalizeData(
             cleanData.copy(stories = cleanData.stories + created),
@@ -267,9 +301,10 @@ object StoryPolicy {
         text: String,
         caption: String,
         ttlHours: Int,
+        hasImage: Boolean = false,
     ): StoryValidationError? {
         val cleanText = normalizeText(text)
-        if (cleanText.isEmpty()) return StoryValidationError.BLANK_TEXT
+        if (cleanText.isEmpty() && !hasImage) return StoryValidationError.BLANK_TEXT
         if (cleanText.length > MAX_TEXT_LENGTH) return StoryValidationError.TEXT_TOO_LONG
         val cleanCaption = normalizeCaption(caption)
         if (cleanCaption.length > MAX_CAPTION_LENGTH) return StoryValidationError.CAPTION_TOO_LONG

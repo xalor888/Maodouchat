@@ -6,6 +6,7 @@ import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.network.api.HttpStoryApiClient
 import com.maodouchat.network.api.StoryApi
 import com.maodouchat.network.api.StoryFeedSnapshot
+import com.maodouchat.network.api.UploadedStoryImage
 
 internal class StoryNetworkRepository(
     private val api: StoryApi = HttpStoryApiClient(),
@@ -16,6 +17,16 @@ internal class StoryNetworkRepository(
     suspend fun listStories(token: String? = null): Result<StoryFeedSnapshot> =
         api.listStories(token ?: currentAccessToken())
 
+    suspend fun uploadStoryImage(
+        token: String? = null,
+        base64Data: String,
+    ): Result<UploadedStoryImage> = api.uploadStoryImage(token ?: currentAccessToken(), base64Data)
+
+    suspend fun deleteStoryImage(
+        token: String? = null,
+        filename: String,
+    ): Result<Unit> = api.deleteStoryImage(token ?: currentAccessToken(), filename)
+
     suspend fun createStory(
         token: String? = null,
         text: String,
@@ -23,6 +34,7 @@ internal class StoryNetworkRepository(
         backgroundPresetId: String,
         privacy: StoryPrivacy,
         ttlHours: Int,
+        imageUrl: String? = null,
     ): Result<Story> = api.createStory(
         token = token ?: currentAccessToken(),
         text = text,
@@ -30,6 +42,7 @@ internal class StoryNetworkRepository(
         backgroundPresetId = backgroundPresetId,
         privacy = privacy,
         ttlHours = ttlHours,
+        imageUrl = imageUrl,
     )
 
     suspend fun updatePrivacy(

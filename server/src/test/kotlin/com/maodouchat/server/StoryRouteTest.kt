@@ -17,6 +17,10 @@ import com.maodouchat.server.repository.SignalingRepository
 import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.CallInviteRateLimiter
+import com.maodouchat.server.service.FileStorageService
+import com.maodouchat.server.service.deleteStoryImage
+import com.maodouchat.server.service.deleteStoryImagesForUser
+import com.maodouchat.server.service.resolveFile
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
@@ -28,6 +32,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -53,10 +58,16 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -394,6 +405,333 @@ class StoryRouteTest {
             }
         }
         assertTrue(sawRateLimited)
+    }
+
+    @Test
+    fun `supports image story upload, ownership, privacy, sync, quota, rate limit, purge, orphan gc, and account deletion`() = testApplication {
+        application { moduleUnderTest() }
+        val alice = client.register("Alice", "story_img_alice@example.com")
+        val contact = client.register("Bob", "story_img_bob@example.com")
+        val closeFriend = client.register("Carol", "story_img_carol@example.com")
+        val stranger = client.register("Dave", "story_img_dave@example.com")
+        addFriendship(alice.id, contact.id)
+        addFriendship(alice.id, closeFriend.id)
+        val validBase64 = samplePngBase64(width = 16, height = 24)
+
+        try {
+            val badUpload = client.post("/api/stories/images") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("base64Data", Base64.getEncoder().encodeToString("not-an-image".toByteArray()))
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, badUpload.status, badUpload.bodyAsText())
+            assertTrue(badUpload.bodyAsText().contains("STORY_INVALID_IMAGE"))
+
+            suspend fun uploadImage(token: String, data: String = validBase64): JsonObject {
+                val response = client.post("/api/stories/images") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    contentType(ContentType.Application.Json)
+                    setBody(buildJsonObject { put("base64Data", data) }.toString())
+                }
+                assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
+                return json.parseToJsonElement(response.bodyAsText()).jsonObject
+            }
+
+            val setCf = client.put("/api/stories/close-friends") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"friendIds":["${closeFriend.id}"]}""")
+            }
+            assertEquals(HttpStatusCode.OK, setCf.status)
+
+            val uploaded = uploadImage(alice.token)
+            val imageUrl = uploaded["imageUrl"]!!.jsonPrimitive.content
+            val filename = uploaded["filename"]!!.jsonPrimitive.content
+            assertEquals(16, uploaded["width"]!!.jsonPrimitive.int)
+            assertEquals(24, uploaded["height"]!!.jsonPrimitive.int)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val bobSteal = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("imageUrl", imageUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobSteal.status)
+            assertTrue(bobSteal.bodyAsText().contains("STORY_INVALID_IMAGE"))
+
+            val bobDelete = client.delete("/api/stories/images/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobDelete.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val wsClient = createClient { install(WebSockets) }
+            lateinit var storyId: String
+            wsClient.webSocket(
+                request = {
+                    url("/ws")
+                    header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+                },
+            ) {
+                val createdResp = this@testApplication.client.post("/api/stories") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("text", "")
+                            put("caption", "Sunset shot")
+                            put("imageUrl", imageUrl)
+                            put("privacy", "CLOSE_FRIENDS")
+                            put("ttlHours", 24)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.Created, createdResp.status, createdResp.bodyAsText())
+                val createdObj = json.parseToJsonElement(createdResp.bodyAsText()).jsonObject
+                storyId = createdObj["id"]!!.jsonPrimitive.content
+                assertEquals("IMAGE", createdObj["mediaType"]!!.jsonPrimitive.content)
+                assertEquals(imageUrl, createdObj["imageUrl"]!!.jsonPrimitive.content)
+                assertEquals(16, createdObj["mediaWidth"]!!.jsonPrimitive.int)
+                assertEquals(24, createdObj["mediaHeight"]!!.jsonPrimitive.int)
+
+                val signal = withTimeout(10_000L) {
+                    while (true) {
+                        val frame = incoming.receive()
+                        if (frame !is Frame.Text) continue
+                        val outer = json.decodeFromString<WsMessage>(frame.readText())
+                        if (outer.type != "STORIES_CHANGED") continue
+                        return@withTimeout json.parseToJsonElement(outer.payload).jsonObject
+                    }
+                    error("unreachable")
+                }
+                assertEquals(setOf("authorId"), signal.keys)
+                assertEquals(alice.id, signal["authorId"]!!.jsonPrimitive.content)
+                assertFalse(signal.toString().contains(filename))
+            }
+
+            val duplicateClaim = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("imageUrl", imageUrl)
+                        put("privacy", "CONTACTS")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Conflict, duplicateClaim.status, duplicateClaim.bodyAsText())
+            assertTrue(duplicateClaim.bodyAsText().contains("STORY_IMAGE_CONFLICT"))
+
+            val aliceDeleteClaimed = client.delete("/api/stories/images/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.NoContent, aliceDeleteClaimed.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val ownerImage = client.get("/api/files/story-image/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.OK, ownerImage.status)
+            assertEquals("private, no-store", ownerImage.headers[HttpHeaders.CacheControl])
+            assertEquals("nosniff", ownerImage.headers["X-Content-Type-Options"])
+            assertTrue(ownerImage.readBytes().isNotEmpty())
+
+            val cfImage = client.get("/api/files/story-image/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+            }
+            assertEquals(HttpStatusCode.OK, cfImage.status)
+
+            val contactImage = client.get("/api/files/story-image/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+            }
+            assertEquals(HttpStatusCode.Forbidden, contactImage.status)
+
+            val strangerImage = client.get("/api/files/story-image/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${stranger.token}")
+            }
+            assertEquals(HttpStatusCode.Forbidden, strangerImage.status)
+
+            assertEquals(
+                imageUrl,
+                client.getStoryFeed(closeFriend.token).storyById(storyId)["imageUrl"]!!.jsonPrimitive.content,
+            )
+
+            val clearCf = client.put("/api/stories/close-friends") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"friendIds":[]}""")
+            }
+            assertEquals(HttpStatusCode.OK, clearCf.status)
+            val revokedCfImage = client.get("/api/files/story-image/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+            }
+            assertEquals(HttpStatusCode.Forbidden, revokedCfImage.status)
+
+            val openPrivacy = client.put("/api/stories/$storyId/privacy") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"privacy":"EVERYONE"}""")
+            }
+            assertEquals(HttpStatusCode.OK, openPrivacy.status)
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/api/files/story-image/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                }.status,
+            )
+
+            val blockResp = client.post("/api/users/block/${stranger.id}") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.OK, blockResp.status)
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.get("/api/files/story-image/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${stranger.token}")
+                }.status,
+            )
+
+            val staleUpload = uploadImage(alice.token)
+            val staleFilename = staleUpload["filename"]!!.jsonPrimitive.content
+            val staleFile = FileStorageService.resolveFile("stories", staleFilename)
+            assertNotNull(staleFile)
+            assertTrue(staleFile.setLastModified(System.currentTimeMillis() - 2L * StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS))
+            assertTrue(StoryRepository().deleteStaleUnreferencedImages() >= 1)
+            assertFalse(staleFile.exists())
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val deleteStoryResp = client.delete("/api/stories/$storyId") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.OK, deleteStoryResp.status)
+            assertFalse(FileStorageService.resolveFile("stories", filename)?.exists() == true)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.get("/api/files/story-image/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                }.status,
+            )
+
+            val expUpload = uploadImage(alice.token)
+            val expUrl = expUpload["imageUrl"]!!.jsonPrimitive.content
+            val expFilename = expUpload["filename"]!!.jsonPrimitive.content
+            val expCreate = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "expiring")
+                        put("imageUrl", expUrl)
+                        put("privacy", "CONTACTS")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Created, expCreate.status)
+            val expStoryId = json.parseToJsonElement(expCreate.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+            transaction {
+                Stories.update({ Stories.id eq expStoryId }) {
+                    it[expiresAt] = System.currentTimeMillis() - 5_000L
+                }
+            }
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.get("/api/files/story-image/$expFilename") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                }.status,
+            )
+            assertEquals(1, StoryRepository().purgeExpiredStories())
+            assertFalse(FileStorageService.resolveFile("stories", expFilename)?.exists() == true)
+
+            val quotaUser = client.register("Quota", "story_img_quota@example.com")
+            try {
+                val quotaFilenames = mutableListOf<String>()
+                repeat(StoryRepository.MAX_UNCLAIMED_STORY_IMAGES_PER_USER) {
+                    quotaFilenames += uploadImage(quotaUser.token)["filename"]!!.jsonPrimitive.content
+                }
+                val overQuota = client.post("/api/stories/images") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(buildJsonObject { put("base64Data", validBase64) }.toString())
+                }
+                assertEquals(HttpStatusCode.Conflict, overQuota.status, overQuota.bodyAsText())
+                assertTrue(overQuota.bodyAsText().contains("STORY_IMAGE_QUOTA_EXCEEDED"))
+
+                val freed = client.delete("/api/stories/images/${quotaFilenames.first()}") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                }
+                assertEquals(HttpStatusCode.NoContent, freed.status)
+                assertFalse(FileStorageService.resolveFile("stories", quotaFilenames.first())?.exists() == true)
+                quotaFilenames += uploadImage(quotaUser.token)["filename"]!!.jsonPrimitive.content
+            } finally {
+                FileStorageService.deleteStoryImagesForUser(quotaUser.id)
+            }
+
+            val rateUser = client.register("Rate", "story_img_rate@example.com")
+            try {
+                var sawRateLimited = false
+                repeat(12) {
+                    val resp = client.post("/api/stories/images") {
+                        header(HttpHeaders.Authorization, "Bearer ${rateUser.token}")
+                        contentType(ContentType.Application.Json)
+                        setBody(buildJsonObject { put("base64Data", validBase64) }.toString())
+                    }
+                    if (resp.status == HttpStatusCode.Created) {
+                        val uploadedName = json.parseToJsonElement(resp.bodyAsText()).jsonObject["filename"]!!.jsonPrimitive.content
+                        FileStorageService.deleteStoryImage(uploadedName)
+                    } else if (resp.status == HttpStatusCode.TooManyRequests && resp.bodyAsText().contains("RATE_LIMITED")) {
+                        sawRateLimited = true
+                    }
+                }
+                assertTrue(sawRateLimited)
+            } finally {
+                FileStorageService.deleteStoryImagesForUser(rateUser.id)
+            }
+
+            val acctUpload = uploadImage(alice.token)
+            val acctFilename = acctUpload["filename"]!!.jsonPrimitive.content
+            assertTrue(FileStorageService.resolveFile("stories", acctFilename)?.isFile == true)
+            val deleteAccount = client.delete("/api/users/me") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, deleteAccount.status, deleteAccount.bodyAsText())
+            assertFalse(FileStorageService.resolveFile("stories", acctFilename)?.exists() == true)
+        } finally {
+            FileStorageService.deleteStoryImagesForUser(alice.id)
+            FileStorageService.deleteStoryImagesForUser(contact.id)
+            FileStorageService.deleteStoryImagesForUser(closeFriend.id)
+            FileStorageService.deleteStoryImagesForUser(stranger.id)
+        }
+    }
+
+    private fun samplePngBase64(width: Int, height: Int): String {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        try {
+            graphics.color = Color(0x1E, 0x88, 0xE5)
+            graphics.fillRect(0, 0, width, height)
+        } finally {
+            graphics.dispose()
+        }
+        val output = ByteArrayOutputStream()
+        assertTrue(ImageIO.write(image, "png", output))
+        image.flush()
+        return Base64.getEncoder().encodeToString(output.toByteArray())
     }
 
     private companion object {

@@ -9,6 +9,11 @@ object Stories : Table("stories") {
     val caption = varchar("caption", 120).default("")
     val backgroundPresetId = varchar("background_preset_id", 32).default("ocean")
     val privacy = varchar("privacy", 20).default("CONTACTS")
+    val mediaType = varchar("media_type", 16).nullable().default(null)
+    val mediaUrl = varchar("media_url", 512).nullable().default(null)
+    val mediaFilename = varchar("media_filename", 160).nullable().default(null)
+    val mediaWidth = integer("media_width").nullable().default(null)
+    val mediaHeight = integer("media_height").nullable().default(null)
     val createdAt = long("created_at")
     val expiresAt = long("expires_at")
     override val primaryKey = PrimaryKey(id, name = "pk_stories")
@@ -16,6 +21,7 @@ object Stories : Table("stories") {
     init {
         index("idx_stories_expires_created", false, expiresAt, createdAt, id)
         index("idx_stories_author_expires", false, authorId, expiresAt, createdAt)
+        uniqueIndex("uidx_stories_media_filename", mediaFilename)
     }
 }
 

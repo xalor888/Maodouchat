@@ -25,7 +25,9 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryPolicy
@@ -63,10 +70,19 @@ import com.maodouchat.domain.conversation.StoryRing
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
+import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.theme.MaodouDesign
 import kotlinx.coroutines.delay
 
 private const val STORY_TICK_MS = 50L
+private const val STORY_VIEWER_IMAGE_MAX_WIDTH = 1_440
+private const val STORY_VIEWER_IMAGE_MAX_HEIGHT = 2_560
+
+private enum class StoryImageLoadState {
+    LOADING,
+    READY,
+    ERROR,
+}
 
 @Composable
 internal fun StoryViewerDialog(
@@ -89,17 +105,23 @@ internal fun StoryViewerDialog(
     nowMsProvider: () -> Long = System::currentTimeMillis,
     enableAutoAdvance: Boolean = true,
 ) {
+    val context = LocalContext.current
     var elapsedMs by remember(story.id) { mutableLongStateOf(0L) }
     var showPrivacyMenu by remember(story.id) { mutableStateOf(false) }
     var showDeleteConfirm by remember(story.id) { mutableStateOf(false) }
+    var imageRetryTick by remember(story.id, story.imageUrl) { mutableIntStateOf(0) }
+    var imageLoadState by remember(story.id, story.imageUrl, imageRetryTick) {
+        mutableStateOf(if (story.hasImage) StoryImageLoadState.LOADING else StoryImageLoadState.READY)
+    }
     val currentTimeMs = remember(story.id) { nowMsProvider() }
+    val isImageLoading = story.hasImage && imageLoadState == StoryImageLoadState.LOADING
 
     LaunchedEffect(story.id) {
         onMarkViewed(story.id)
     }
 
-    LaunchedEffect(story.id, isPaused, showPrivacyMenu, showDeleteConfirm, enableAutoAdvance) {
-        if (!enableAutoAdvance || isPaused || showPrivacyMenu || showDeleteConfirm) return@LaunchedEffect
+    LaunchedEffect(story.id, isPaused, showPrivacyMenu, showDeleteConfirm, isImageLoading, enableAutoAdvance) {
+        if (!enableAutoAdvance || isPaused || showPrivacyMenu || showDeleteConfirm || isImageLoading) return@LaunchedEffect
         while (elapsedMs < StoryPolicy.AUTO_ADVANCE_DURATION_MS) {
             delay(STORY_TICK_MS)
             elapsedMs += STORY_TICK_MS
@@ -151,9 +173,54 @@ internal fun StoryViewerDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundBrush)
+                .background(if (story.hasImage) Color.Black else Color.Transparent)
+                .then(if (story.hasImage) Modifier else Modifier.background(backgroundBrush))
                 .safeDrawingPadding(),
         ) {
+            if (story.hasImage) {
+                val imageRequest = remember(context, story.imageUrl, imageRetryTick) {
+                    OwnerScopedImageKeys.request(
+                        context = context,
+                        data = story.imageUrl,
+                        crossfade = true,
+                        sizeWidth = STORY_VIEWER_IMAGE_MAX_WIDTH,
+                        sizeHeight = STORY_VIEWER_IMAGE_MAX_HEIGHT,
+                    )
+                }
+                AsyncImage(
+                    model = imageRequest,
+                    contentDescription = stringResource(R.string.story_image_preview_cd),
+                    contentScale = ContentScale.Fit,
+                    onLoading = { imageLoadState = StoryImageLoadState.LOADING },
+                    onSuccess = { imageLoadState = StoryImageLoadState.READY },
+                    onError = { imageLoadState = StoryImageLoadState.ERROR },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("storyViewerImage"),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.28f)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.28f)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
+                            ),
+                        ),
+                )
+            }
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
@@ -328,15 +395,79 @@ internal fun StoryViewerDialog(
                 }
             }
 
-            Text(
-                text = story.text,
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = MaodouDesign.Spacing.xl),
-            )
+            if (story.hasImage) {
+                when (imageLoadState) {
+                    StoryImageLoadState.LOADING -> {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+                    StoryImageLoadState.ERROR -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = MaodouDesign.Spacing.xl),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.story_image_load_failed),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                            TextButton(
+                                onClick = { imageRetryTick += 1 },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                                )
+                                Spacer(modifier = Modifier.size(MaodouDesign.Spacing.xs))
+                                Text(
+                                    text = stringResource(R.string.story_image_retry),
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    }
+                    StoryImageLoadState.READY -> {
+                        if (story.text.isNotBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(MaodouDesign.Radius.card),
+                                color = Color.Black.copy(alpha = 0.45f),
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(horizontal = MaodouDesign.Spacing.xl),
+                            ) {
+                                Text(
+                                    text = story.text,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(
+                                        horizontal = MaodouDesign.Spacing.md,
+                                        vertical = MaodouDesign.Spacing.sm,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = story.text,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = MaodouDesign.Spacing.xl),
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

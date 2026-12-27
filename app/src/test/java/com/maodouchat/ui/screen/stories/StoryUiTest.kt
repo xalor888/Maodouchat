@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
+import com.maodouchat.domain.conversation.StoryMediaType
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
@@ -105,18 +106,20 @@ class StoryUiTest {
         var publishedPreset: String? = null
         var publishedPrivacy: StoryPrivacy? = null
         var publishedTtl = 0
+        var publishedImageUri: String? = "unset"
 
         compose.setContent {
             MaterialTheme {
                 StoryComposerDialog(
                     error = StoryValidationError.BLANK_TEXT,
                     onClearError = {},
-                    onPublish = { text, caption, preset, privacy, ttl ->
+                    onPublish = { text, caption, preset, privacy, ttl, imageUri ->
                         publishedText = text
                         publishedCaption = caption
                         publishedPreset = preset
                         publishedPrivacy = privacy
                         publishedTtl = ttl
+                        publishedImageUri = imageUri
                     },
                     onDismiss = {},
                 )
@@ -136,6 +139,97 @@ class StoryUiTest {
         assertEquals(StoryBackgroundPreset.SUNSET.id, publishedPreset)
         assertEquals(StoryPrivacy.EVERYONE, publishedPrivacy)
         assertEquals(48, publishedTtl)
+        assertEquals(null, publishedImageUri)
+    }
+
+    @Test
+    fun `composer previews selected image, supports optional text, and removes image`() {
+        var publishedText: String? = null
+        var publishedImageUri: String? = null
+        val initialUri = "content://media/external/images/story_1"
+
+        compose.setContent {
+            MaterialTheme {
+                StoryComposerDialog(
+                    error = null,
+                    initialImageUri = initialUri,
+                    onClearError = {},
+                    onPublish = { text, _, _, _, _, imageUri ->
+                        publishedText = text
+                        publishedImageUri = imageUri
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("storyComposerImagePreview").assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_text_optional_label)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_change_image)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_publish)).performScrollTo().performClick()
+        assertEquals("", publishedText)
+        assertEquals(initialUri, publishedImageUri)
+
+        compose.onNodeWithText(context.getString(R.string.story_remove_image)).performScrollTo().performClick()
+        compose.onNodeWithTag("storyComposerImagePreview").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.story_text_label)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_add_image)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_publish)).performScrollTo().performClick()
+        assertEquals(null, publishedImageUri)
+    }
+
+    @Test
+    fun `viewer renders image story surface and metadata cleanly`() {
+        val story = Story(
+            id = "img_s1",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "",
+            caption = "Beach view",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + 3L * StoryPolicy.HOUR_MS,
+            mediaType = StoryMediaType.IMAGE,
+            imageUrl = "https://api.example.com/api/files/story-image/story_bob_1234abcd.jpg",
+            mediaWidth = 1080,
+            mediaHeight = 1440,
+        )
+        val ring = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(story),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        val viewedIds = mutableListOf<String>()
+
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = ring,
+                    story = story,
+                    storyIndex = 0,
+                    isPaused = false,
+                    onTogglePause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onMarkViewed = { viewedIds += it },
+                    onAddStory = {},
+                    onChangePrivacy = {},
+                    onDelete = {},
+                    onDismiss = {},
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        assertEquals(listOf("img_s1"), viewedIds)
+        compose.onNodeWithTag("storyViewerImage").assertExists()
+        compose.onAllNodesWithText("Beach view").assertCountEquals(1)
     }
 
     @Test

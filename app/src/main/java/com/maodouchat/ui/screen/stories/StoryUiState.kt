@@ -269,6 +269,9 @@ internal class StoryStripController(
         backgroundPresetId: String,
         privacy: StoryPrivacy,
         ttlHours: Int,
+        imageUrl: String? = null,
+        mediaWidth: Int? = null,
+        mediaHeight: Int? = null,
     ): Boolean {
         val currentTime = nowMs()
         val result = StoryPolicy.publishStory(
@@ -283,6 +286,9 @@ internal class StoryStripController(
             ttlHours = ttlHours,
             nowMs = currentTime,
             idGenerator = idGenerator,
+            imageUrl = imageUrl,
+            mediaWidth = mediaWidth,
+            mediaHeight = mediaHeight,
         )
         if (!result.isSuccess) {
             composerError = result.error
@@ -495,6 +501,9 @@ internal fun storyErrorMessage(error: StoryValidationError): String = when (erro
     )
     StoryValidationError.INVALID_EXPIRY -> stringResource(R.string.story_error_invalid_expiry)
     StoryValidationError.INVALID_PRIVACY -> stringResource(R.string.story_error_invalid_privacy)
+    StoryValidationError.INVALID_IMAGE -> stringResource(R.string.story_error_invalid_image)
+    StoryValidationError.IMAGE_CONFLICT -> stringResource(R.string.story_error_image_conflict)
+    StoryValidationError.IMAGE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_image_quota_exceeded)
     StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
     StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
     StoryValidationError.RATE_LIMITED -> stringResource(R.string.story_error_rate_limited)

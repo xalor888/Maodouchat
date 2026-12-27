@@ -3,6 +3,8 @@ package com.maodouchat.network.api
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
+import com.maodouchat.domain.conversation.StoryMediaType
+import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
@@ -34,6 +36,10 @@ internal data class StoryItemDto(
     val expiresAtMs: Long = 0L,
     val viewed: Boolean = false,
     val viewCount: Int? = null,
+    val mediaType: String? = null,
+    val imageUrl: String? = null,
+    val mediaWidth: Int? = null,
+    val mediaHeight: Int? = null,
 )
 
 @Serializable
@@ -50,6 +56,30 @@ internal data class CreateStoryBody(
     val backgroundPresetId: String,
     val privacy: String,
     val ttlHours: Int,
+    val imageUrl: String? = null,
+)
+
+@Serializable
+internal data class UploadStoryImageBody(
+    val base64Data: String,
+)
+
+@Serializable
+internal data class UploadStoryImageDto(
+    val status: String = "",
+    val imageUrl: String = "",
+    val filename: String = "",
+    val width: Int = 0,
+    val height: Int = 0,
+    val sizeBytes: Long = 0L,
+)
+
+data class UploadedStoryImage(
+    val imageUrl: String,
+    val filename: String,
+    val width: Int,
+    val height: Int,
+    val sizeBytes: Long,
 )
 
 @Serializable
@@ -83,6 +113,8 @@ data class StoryFeedSnapshot(
 
 interface StoryApi {
     suspend fun listStories(token: String): Result<StoryFeedSnapshot>
+    suspend fun uploadStoryImage(token: String, base64Data: String): Result<UploadedStoryImage>
+    suspend fun deleteStoryImage(token: String, filename: String): Result<Unit>
     suspend fun createStory(
         token: String,
         text: String,
@@ -90,6 +122,7 @@ interface StoryApi {
         backgroundPresetId: String,
         privacy: StoryPrivacy,
         ttlHours: Int,
+        imageUrl: String? = null,
     ): Result<Story>
     suspend fun updatePrivacy(
         token: String,
@@ -110,6 +143,9 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
         "STORY_CAPTION_TOO_LONG" -> StoryValidationError.CAPTION_TOO_LONG
         "STORY_INVALID_EXPIRY" -> StoryValidationError.INVALID_EXPIRY
         "STORY_INVALID_PRIVACY" -> StoryValidationError.INVALID_PRIVACY
+        "STORY_INVALID_IMAGE" -> StoryValidationError.INVALID_IMAGE
+        "STORY_IMAGE_CONFLICT" -> StoryValidationError.IMAGE_CONFLICT
+        "STORY_IMAGE_QUOTA_EXCEEDED" -> StoryValidationError.IMAGE_QUOTA_EXCEEDED
         "STORY_LIMIT_REACHED" -> StoryValidationError.LIMIT_REACHED
         "STORY_NOT_FOUND" -> StoryValidationError.NOT_FOUND
         "STORY_FORBIDDEN" -> StoryValidationError.FORBIDDEN
@@ -156,6 +192,47 @@ internal class HttpStoryApiClient(
         )
     }
 
+    override suspend fun uploadStoryImage(
+        token: String,
+        base64Data: String,
+    ): Result<UploadedStoryImage> = runRequest { base ->
+        val payload = storyJson.encodeToString(UploadStoryImageBody(base64Data = base64Data))
+        val req = Request.Builder()
+            .url("$base/api/stories/images")
+            .header("Authorization", "Bearer $token")
+            .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        val body = execute(req).getOrThrow()
+        val dto = storyJson.decodeFromString<UploadStoryImageDto>(body)
+        val normalizedUrl = StoryPolicy.normalizeImageUrl(dto.imageUrl)
+            ?: throw SerializationException("invalid story image url")
+        val cleanFilename = dto.filename.trim()
+        if (cleanFilename.isEmpty() || '/' in cleanFilename || ".." in cleanFilename) {
+            throw SerializationException("invalid story image filename")
+        }
+        UploadedStoryImage(
+            imageUrl = normalizedUrl,
+            filename = cleanFilename,
+            width = dto.width.coerceAtLeast(0),
+            height = dto.height.coerceAtLeast(0),
+            sizeBytes = dto.sizeBytes.coerceAtLeast(0L),
+        )
+    }
+
+    override suspend fun deleteStoryImage(token: String, filename: String): Result<Unit> = runRequest { base ->
+        val cleanFilename = filename.trim()
+        require(cleanFilename.isNotEmpty() && '/' !in cleanFilename && '\\' !in cleanFilename && ".." !in cleanFilename) {
+            "invalid story image filename"
+        }
+        val encodedFilename = encodeSegment(cleanFilename)
+        val req = Request.Builder()
+            .url("$base/api/stories/images/$encodedFilename")
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        execute(req).getOrThrow()
+    }
+
     override suspend fun createStory(
         token: String,
         text: String,
@@ -163,6 +240,7 @@ internal class HttpStoryApiClient(
         backgroundPresetId: String,
         privacy: StoryPrivacy,
         ttlHours: Int,
+        imageUrl: String?,
     ): Result<Story> = runRequest { base ->
         val payload = storyJson.encodeToString(
             CreateStoryBody(
@@ -171,6 +249,7 @@ internal class HttpStoryApiClient(
                 backgroundPresetId = backgroundPresetId,
                 privacy = privacy.name,
                 ttlHours = ttlHours,
+                imageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
         val req = Request.Builder()
@@ -276,7 +355,15 @@ internal class HttpStoryApiClient(
     private fun StoryItemDto.toDomainOrNull(): Story? {
         val cleanId = id.trim()
         val cleanAuthorId = authorId.trim()
-        if (cleanId.isEmpty() || cleanAuthorId.isEmpty() || text.isBlank()) return null
+        val normalizedImageUrl = StoryPolicy.normalizeImageUrl(imageUrl)
+        if (cleanId.isEmpty() || cleanAuthorId.isEmpty() || (text.isBlank() && normalizedImageUrl == null)) return null
+        val resolvedMediaType = if (normalizedImageUrl != null) {
+            val normalizedType = mediaType?.trim()?.uppercase().orEmpty()
+            StoryMediaType.entries.firstOrNull { it.name == normalizedType } ?: StoryMediaType.IMAGE
+        } else {
+            null
+        }
+        val hasValidDimensions = normalizedImageUrl != null && (mediaWidth ?: 0) > 0 && (mediaHeight ?: 0) > 0
         val resolvedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == privacy.trim().uppercase() }
             ?: StoryPrivacy.CONTACTS
         return Story(
@@ -291,6 +378,10 @@ internal class HttpStoryApiClient(
             createdAtMs = createdAtMs,
             expiresAtMs = expiresAtMs,
             viewCount = viewCount?.takeIf { it >= 0 },
+            mediaType = resolvedMediaType,
+            imageUrl = normalizedImageUrl,
+            mediaWidth = if (hasValidDimensions) mediaWidth else null,
+            mediaHeight = if (hasValidDimensions) mediaHeight else null,
         )
     }
 

@@ -121,6 +121,11 @@ class AccountDeletionOrchestrator(
                 FileStorageService.deletePostImagesForUser(userId)
             }
         }
+        step("storyImages") {
+            withContext(Dispatchers.IO) {
+                FileStorageService.deleteStoryImagesForUser(userId)
+            }
+        }
         step("groupAvatars") {
             val unreferenced = payload.groupAvatarCandidates
                 .filterNot { url -> groupMediaReferenceRepo.isAvatarUrlReferenced(url) }

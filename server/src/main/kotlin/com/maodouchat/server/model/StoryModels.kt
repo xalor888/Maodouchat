@@ -16,6 +16,10 @@ data class StoryItemResponse(
     val expiresAtMs: Long,
     val viewed: Boolean,
     val viewCount: Int? = null,
+    val mediaType: String? = null,
+    val imageUrl: String? = null,
+    val mediaWidth: Int? = null,
+    val mediaHeight: Int? = null,
 )
 
 @Serializable
@@ -32,6 +36,22 @@ data class CreateStoryRequest(
     val backgroundPresetId: String = "ocean",
     val privacy: String = "CONTACTS",
     val ttlHours: Int = 24,
+    val imageUrl: String? = null,
+)
+
+@Serializable
+data class UploadStoryImageRequest(
+    val base64Data: String = "",
+)
+
+@Serializable
+data class UploadStoryImageResponse(
+    val status: String,
+    val imageUrl: String,
+    val filename: String,
+    val width: Int,
+    val height: Int,
+    val sizeBytes: Long,
 )
 
 @Serializable

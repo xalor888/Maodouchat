@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.domain.conversation.Story
+import com.maodouchat.domain.conversation.StoryMediaType
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryStoreData
@@ -110,5 +111,28 @@ class StoryPreferencesTest {
 
         StoryPreferences.save(context, StoryStoreData(), nowMs = baseTime)
         assertTrue(StoryPreferences.load(context, nowMs = baseTime).isEmpty)
+    }
+
+    @Test
+    fun `persists and restores image story metadata per account`() {
+        activeUserId = "u1"
+        val imageStory = Story(
+            id = "img_1",
+            authorId = "u1",
+            authorName = "Alice",
+            text = "",
+            caption = "Evening",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+            mediaType = StoryMediaType.IMAGE,
+            imageUrl = "https://api.example.com/api/files/story-image/story_u1_abcd1234.jpg",
+            mediaWidth = 1080,
+            mediaHeight = 1350,
+        )
+        StoryPreferences.save(context, StoryStoreData(stories = listOf(imageStory)), nowMs = baseTime)
+        val loaded = StoryPreferences.load(context, nowMs = baseTime).stories.single()
+        assertEquals(imageStory, loaded)
+        assertTrue(loaded.hasImage)
     }
 }

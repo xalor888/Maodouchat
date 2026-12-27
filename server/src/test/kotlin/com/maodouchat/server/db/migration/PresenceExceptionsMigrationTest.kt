@@ -24,7 +24,7 @@ class PresenceExceptionsMigrationTest {
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS presence_exceptions")
         }
-        assertEquals(listOf(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25), runDatabaseMigrations(), "既有 v12 库应补跑 v13/v14/v15/v16/v17/v18/v19/v20/v21/v22/v23/v24/v25")
+        assertEquals(listOf(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26), runDatabaseMigrations(), "既有 v12 库应补跑 v13/v14/v15/v16/v17/v18/v19/v20/v21/v22/v23/v24/v25/v26")
         assertEquals(emptyList(), runDatabaseMigrations(), "v13/v14/v15/v16/v17/v18/v19/v20/v21 迁移必须幂等")
         verifyTableAndConstraints()
     }
@@ -37,7 +37,7 @@ class PresenceExceptionsMigrationTest {
         transaction {
             TransactionManager.current().exec("DROP TABLE IF EXISTS presence_exceptions")
         }
-        assertEquals(listOf(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25), runDatabaseMigrations())
+        assertEquals(listOf(13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26), runDatabaseMigrations())
         // 直接重跑 v13 apply() 验证 CREATE TABLE/INDEX IF NOT EXISTS 幂等。
         transaction {
             DatabaseMigrations.all.first { it.version == 13 }.apply()
@@ -48,9 +48,9 @@ class PresenceExceptionsMigrationTest {
     @Test
     fun `a fresh database reaches v13 with presence_exceptions present`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..25).toList(), runDatabaseMigrations())
-        assertEquals(25, expectedMigrationVersion())
-        assertEquals(25, appliedMigrationVersion())
+        assertEquals((1..26).toList(), runDatabaseMigrations())
+        assertEquals(26, expectedMigrationVersion())
+        assertEquals(26, appliedMigrationVersion())
         transaction { assertTrue(tableExists("presence_exceptions")) }
     }
 

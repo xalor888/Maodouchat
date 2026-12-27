@@ -4,6 +4,7 @@ import com.maodouchat.server.common.AttachmentConstants.ATTACHMENT_UPLOAD_TTL_MS
 import com.maodouchat.server.common.AttachmentConstants.MEDIA_ORPHAN_GRACE_MS
 import com.maodouchat.server.repository.EncryptedAttachmentRepository
 import com.maodouchat.server.repository.PostRepository
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.service.MediaReferenceService
 
 /**
@@ -16,6 +17,7 @@ class OrphanGcJob(
     private val attachmentRepository: EncryptedAttachmentRepository,
     private val postRepository: PostRepository,
     private val mediaReferenceService: MediaReferenceService,
+    private val storyRepository: StoryRepository = StoryRepository(),
 ) {
     suspend fun run(now: Long = System.currentTimeMillis()): OrphanGcResult {
         val deletedAttachments = attachmentRepository.deleteExpired(now)
@@ -30,6 +32,15 @@ class OrphanGcJob(
             validFilenames = mediaReferenceService.allReferencedGroupAvatarFilenames(),
             olderThan = olderThan,
         )
-        return OrphanGcResult(deletedAttachments.size, staleAttachmentFiles, stalePostImages, staleGroupAvatars)
+        val staleStoryImages = storyRepository.deleteStaleUnreferencedImages(
+            olderThan = now - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS,
+        )
+        return OrphanGcResult(
+            deletedAttachments = deletedAttachments.size,
+            staleAttachmentFiles = staleAttachmentFiles,
+            stalePostImages = stalePostImages,
+            staleGroupAvatars = staleGroupAvatars,
+            staleStoryImages = staleStoryImages,
+        )
     }
 }

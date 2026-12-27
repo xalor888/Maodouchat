@@ -31,6 +31,16 @@ class StoriesMigrationTest {
         verifyFreshDatabase(postgresMode = true)
     }
 
+    @Test
+    fun `an existing v25 database gains media columns and unique index from v26 while preserving text stories`() {
+        verifyExistingV25Upgrade(postgresMode = false)
+    }
+
+    @Test
+    fun `v26 migration SQL is idempotent in PostgreSQL compatibility mode`() {
+        verifyExistingV25Upgrade(postgresMode = true)
+    }
+
     private fun verifyExistingV22Upgrade(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
         val upToV22 = DatabaseMigrations.all.takeWhile { it.version <= 22 }
@@ -43,36 +53,97 @@ class StoriesMigrationTest {
             assertFalse(tableExists("story_views"))
             assertFalse(tableExists("story_close_friends"))
         }
-        assertEquals(listOf(23, 24, 25), runDatabaseMigrations())
+        assertEquals(listOf(23, 24, 25, 26), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 23 }.apply()
+            DatabaseMigrations.all.first { it.version == 26 }.apply()
             verifySchema()
+        }
+    }
+
+    private fun verifyExistingV25Upgrade(postgresMode: Boolean) {
+        connectDatabase(postgresMode = postgresMode)
+        val upToV25 = DatabaseMigrations.all.takeWhile { it.version <= 25 }
+        assertEquals((1..25).toList(), MigrationRunner(upToV25).run())
+        transaction {
+            TransactionManager.current().exec("DROP INDEX IF EXISTS uidx_stories_media_filename")
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_type")
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_url")
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_filename")
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_width")
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_height")
+            TransactionManager.current().exec(
+                """
+                INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, created_at, expires_at)
+                VALUES ('legacy_1', 'u1', 'Old text story', 'cap', 'ocean', 'CONTACTS', 100, 999999)
+                """.trimIndent(),
+            )
+            assertFalse("media_url" in columnNames("stories"))
+        }
+        assertEquals(listOf(26), runDatabaseMigrations())
+        assertEquals(emptyList(), runDatabaseMigrations())
+        transaction {
+            DatabaseMigrations.all.first { it.version == 26 }.apply()
+            verifySchema()
+            TransactionManager.current().exec(
+                """
+                INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, created_at, expires_at)
+                VALUES ('legacy_2', 'u2', 'Second text story', '', 'sunset', 'EVERYONE', 101, 999999)
+                """.trimIndent(),
+            )
+            val keptCount = TransactionManager.current().exec(
+                "SELECT COUNT(*) FROM stories WHERE id IN ('legacy_1', 'legacy_2') AND media_filename IS NULL",
+            ) { rs ->
+                rs.next()
+                rs.getInt(1)
+            }
+            assertEquals(2, keptCount)
+            TransactionManager.current().exec(
+                """
+                INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, media_type, media_url, media_filename, media_width, media_height, created_at, expires_at)
+                VALUES ('img_1', 'u1', '', '', 'ocean', 'CONTACTS', 'IMAGE', 'http://localhost/api/files/story-image/story_u1_abcd1234.jpg', 'story_u1_abcd1234.jpg', 800, 600, 102, 999999)
+                """.trimIndent(),
+            )
+            val duplicateFailed = runCatching {
+                TransactionManager.current().exec(
+                    """
+                    INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, media_type, media_url, media_filename, media_width, media_height, created_at, expires_at)
+                    VALUES ('img_2', 'u1', '', '', 'ocean', 'CONTACTS', 'IMAGE', 'http://localhost/api/files/story-image/story_u1_abcd1234.jpg', 'story_u1_abcd1234.jpg', 800, 600, 103, 999999)
+                    """.trimIndent(),
+                )
+            }.isFailure
+            assertTrue(duplicateFailed)
         }
     }
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..25).toList(), runDatabaseMigrations())
-        assertEquals(25, expectedMigrationVersion())
-        assertEquals(25, appliedMigrationVersion())
+        assertEquals((1..26).toList(), runDatabaseMigrations())
+        assertEquals(26, expectedMigrationVersion())
+        assertEquals(26, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 
     private fun verifySchema() {
         assertTrue(tableExists("stories"))
         assertEquals(
-            listOf(
+            setOf(
                 "id",
                 "author_id",
                 "text",
                 "caption",
                 "background_preset_id",
                 "privacy",
+                "media_type",
+                "media_url",
+                "media_filename",
+                "media_width",
+                "media_height",
                 "created_at",
                 "expires_at",
             ),
-            columnNames("stories"),
+            columnNames("stories").toSet(),
         )
         assertTrue(indexExists("stories", "idx_stories_expires_created"))
         assertEquals(
@@ -83,6 +154,11 @@ class StoriesMigrationTest {
         assertEquals(
             listOf("author_id", "expires_at", "created_at"),
             indexColumns("stories", "idx_stories_author_expires"),
+        )
+        assertTrue(indexExists("stories", "uidx_stories_media_filename"))
+        assertEquals(
+            listOf("media_filename"),
+            indexColumns("stories", "uidx_stories_media_filename"),
         )
 
         assertTrue(tableExists("story_views"))

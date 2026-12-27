@@ -3664,9 +3664,16 @@
     <string name="story_open_cd">View %1$s\'s story</string>
     <string name="story_open_mine_cd">View my story</string>
     <string name="story_unseen_cd">Unseen story</string>
-    <string name="story_synced_hint">Text stories sync across your devices according to privacy and disappear when expired.</string>
+    <string name="story_synced_hint">Stories sync across your devices according to privacy and disappear when expired.</string>
     <string name="story_composer_title">New story</string>
     <string name="story_text_label">Story text</string>
+    <string name="story_text_optional_label">Story text (optional)</string>
+    <string name="story_add_image">Add photo</string>
+    <string name="story_change_image">Change photo</string>
+    <string name="story_remove_image">Remove photo</string>
+    <string name="story_image_preview_cd">Story photo preview</string>
+    <string name="story_image_load_failed">Failed to load photo</string>
+    <string name="story_image_retry">Retry</string>
     <string name="story_text_hint">Share what\'s on your mind…</string>
     <string name="story_caption_label">Caption (optional)</string>
     <string name="story_caption_hint">Add a short caption</string>
@@ -3722,6 +3729,9 @@
     </plurals>
     <string name="story_error_invalid_expiry">Choose a valid duration</string>
     <string name="story_error_invalid_privacy">Invalid privacy setting</string>
+    <string name="story_error_invalid_image">Invalid, oversized, or unauthorized photo</string>
+    <string name="story_error_image_conflict">This photo is already attached to another story</string>
+    <string name="story_error_image_quota_exceeded">Too many unpublished story photos</string>
     <string name="story_error_not_found">Story not found</string>
     <string name="story_error_forbidden">You cannot modify this story</string>
     <string name="story_error_rate_limited">Too many requests. Try again shortly.</string>

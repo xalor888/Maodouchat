@@ -7,6 +7,10 @@ enum class StoryPrivacy {
     ONLY_ME,
 }
 
+enum class StoryMediaType {
+    IMAGE,
+}
+
 enum class StoryBackgroundPreset(
     val id: String,
     val startArgb: Long,
@@ -40,7 +44,14 @@ data class Story(
     val createdAtMs: Long = 0L,
     val expiresAtMs: Long = 0L,
     val viewCount: Int? = null,
-)
+    val mediaType: StoryMediaType? = null,
+    val imageUrl: String? = null,
+    val mediaWidth: Int? = null,
+    val mediaHeight: Int? = null,
+) {
+    val hasImage: Boolean
+        get() = !imageUrl.isNullOrBlank()
+}
 
 data class StoryStoreData(
     val stories: List<Story> = emptyList(),
@@ -67,6 +78,9 @@ enum class StoryValidationError {
     LIMIT_REACHED,
     INVALID_EXPIRY,
     INVALID_PRIVACY,
+    INVALID_IMAGE,
+    IMAGE_CONFLICT,
+    IMAGE_QUOTA_EXCEEDED,
     NOT_FOUND,
     FORBIDDEN,
     RATE_LIMITED,

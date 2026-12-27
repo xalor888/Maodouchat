@@ -7,19 +7,29 @@ import com.maodouchat.server.model.StoryDeleteResponse
 import com.maodouchat.server.model.StoryViewAckResponse
 import com.maodouchat.server.model.UpdateStoryCloseFriendsRequest
 import com.maodouchat.server.model.UpdateStoryPrivacyRequest
+import com.maodouchat.server.model.UploadStoryImageRequest
+import com.maodouchat.server.model.UploadStoryImageResponse
 import com.maodouchat.server.repository.StoryCloseFriendsReplaceResult
 import com.maodouchat.server.repository.StoryCreateResult
 import com.maodouchat.server.repository.StoryDeleteResult
 import com.maodouchat.server.repository.StoryError
+import com.maodouchat.server.repository.StoryImageAccessResult
+import com.maodouchat.server.repository.StoryImageUploadResult
 import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.StoryUpdatePrivacyResult
 import com.maodouchat.server.repository.StoryViewResult
 import com.maodouchat.server.repository.UserRepository
+import com.maodouchat.server.service.FileStorageService
+import com.maodouchat.server.service.isOwnedStoryImageFilename
+import com.maodouchat.server.service.resolveFile
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondFile
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -30,6 +40,8 @@ private const val STORY_CREATE_LIMIT_PER_MIN = 20
 private const val STORY_MUTATE_LIMIT_PER_MIN = 30
 private const val STORY_VIEW_LIMIT_PER_MIN = 120
 private const val STORY_CLOSE_FRIENDS_LIMIT_PER_MIN = 30
+private const val STORY_IMAGE_UPLOAD_LIMIT_PER_MIN = 10
+private val storyImageFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
 
 internal fun Route.configureStoryRoutes(
     userRepo: UserRepository,
@@ -37,11 +49,94 @@ internal fun Route.configureStoryRoutes(
     writeRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     viewRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     closeFriendsRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    imageUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
         get("/api/stories") {
             val userId = call.requireUserId()
             call.respond(storyRepo.listVisibleStories(userId))
+        }
+
+        post("/api/stories/images") {
+            if (call.rejectIfMaintenance()) return@post
+            val userId = call.requireUserId()
+            if (call.rejectIfPostRestricted(userRepo, userId)) return@post
+            if (!imageUploadRateLimiter.acquire("story-image:$userId", maxPerMinute = STORY_IMAGE_UPLOAD_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("图片上传过于频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@post
+            }
+            val req = call.receiveJson<UploadStoryImageRequest>(MAX_UPLOAD_JSON_BODY_CHARS)
+            if (req == null) {
+                call.respondStoryError(StoryError.InvalidImage)
+                return@post
+            }
+            when (val result = storyRepo.uploadStoryImage(userId, req.base64Data)) {
+                is StoryImageUploadResult.Uploaded -> {
+                    val image = result.image
+                    call.respond(
+                        HttpStatusCode.Created,
+                        UploadStoryImageResponse(
+                            status = "ok",
+                            imageUrl = image.imageUrl,
+                            filename = image.filename,
+                            width = image.width,
+                            height = image.height,
+                            sizeBytes = image.sizeBytes,
+                        ),
+                    )
+                }
+                is StoryImageUploadResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
+        delete("/api/stories/images/{filename}") {
+            if (call.rejectIfMaintenance()) return@delete
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
+            if (!writeRateLimiter.acquire("story-image-delete:$userId", maxPerMinute = STORY_MUTATE_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@delete
+            }
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!FileStorageService.isOwnedStoryImageFilename(filename, userId)) {
+                call.respondStoryError(StoryError.InvalidImage)
+                return@delete
+            }
+            storyRepo.deleteUnclaimedStoryImage(filename, userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/api/files/story-image/{filename}") {
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!filename.matches(storyImageFilenameAllowlistRegex)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("文件名无效", code = "STORY_INVALID_IMAGE"))
+                return@get
+            }
+            val userId = call.requireUserId()
+            when (val access = storyRepo.resolveViewableImageStory(filename, userId)) {
+                StoryImageAccessResult.NotFound -> {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                }
+                StoryImageAccessResult.Forbidden -> {
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该动态图片", code = "STORY_FORBIDDEN"))
+                }
+                is StoryImageAccessResult.Allowed -> {
+                    val file = FileStorageService.resolveFile("stories", access.filename)
+                    if (file == null || !file.exists()) {
+                        call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                        return@get
+                    }
+                    call.response.header(HttpHeaders.CacheControl, "private, no-store")
+                    call.response.header("X-Content-Type-Options", "nosniff")
+                    call.respondFile(file)
+                }
+            }
         }
 
         post("/api/stories") {
@@ -64,6 +159,7 @@ internal fun Route.configureStoryRoutes(
                     backgroundPresetId = req.backgroundPresetId,
                     privacy = req.privacy,
                     ttlHours = req.ttlHours,
+                    imageUrl = req.imageUrl,
                 )
             ) {
                 is StoryCreateResult.Created -> {
@@ -213,6 +309,18 @@ private suspend fun ApplicationCall.respondStoryError(error: StoryError) {
         StoryError.InvalidPrivacy -> respond(
             HttpStatusCode.BadRequest,
             ErrorResponse("可见范围无效", code = "STORY_INVALID_PRIVACY"),
+        )
+        StoryError.InvalidImage -> respond(
+            HttpStatusCode.BadRequest,
+            ErrorResponse("图片数据无效或不属于当前账号", code = "STORY_INVALID_IMAGE"),
+        )
+        StoryError.ImageConflict -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("该图片已被其他动态使用", code = "STORY_IMAGE_CONFLICT"),
+        )
+        StoryError.ImageQuotaExceeded -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("未发布的动态图片数量已达上限", code = "STORY_IMAGE_QUOTA_EXCEEDED"),
         )
         StoryError.LimitReached -> respond(
             HttpStatusCode.Conflict,

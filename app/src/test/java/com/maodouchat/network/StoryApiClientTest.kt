@@ -3,6 +3,7 @@ package com.maodouchat.network
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
+import com.maodouchat.domain.conversation.StoryMediaType
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.HttpStoryApiClient
@@ -10,6 +11,7 @@ import com.maodouchat.network.api.mapStoryError
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,11 +128,118 @@ class StoryApiClientTest {
         assertEquals(StoryValidationError.CAPTION_TOO_LONG, mapStoryError(apiErr(400, "STORY_CAPTION_TOO_LONG")))
         assertEquals(StoryValidationError.INVALID_EXPIRY, mapStoryError(apiErr(400, "STORY_INVALID_EXPIRY")))
         assertEquals(StoryValidationError.INVALID_PRIVACY, mapStoryError(apiErr(400, "STORY_INVALID_PRIVACY")))
+        assertEquals(StoryValidationError.INVALID_IMAGE, mapStoryError(apiErr(400, "STORY_INVALID_IMAGE")))
+        assertEquals(StoryValidationError.IMAGE_CONFLICT, mapStoryError(apiErr(409, "STORY_IMAGE_CONFLICT")))
+        assertEquals(StoryValidationError.IMAGE_QUOTA_EXCEEDED, mapStoryError(apiErr(409, "STORY_IMAGE_QUOTA_EXCEEDED")))
         assertEquals(StoryValidationError.LIMIT_REACHED, mapStoryError(apiErr(409, "STORY_LIMIT_REACHED")))
         assertEquals(StoryValidationError.NOT_FOUND, mapStoryError(apiErr(404, "STORY_NOT_FOUND")))
         assertEquals(StoryValidationError.FORBIDDEN, mapStoryError(apiErr(403, "STORY_FORBIDDEN")))
         assertEquals(StoryValidationError.RATE_LIMITED, mapStoryError(apiErr(429, "RATE_LIMITED")))
         assertEquals(StoryValidationError.MAINTENANCE, mapStoryError(apiErr(503, "MAINTENANCE")))
         assertEquals(StoryValidationError.NETWORK_ERROR, mapStoryError(IllegalStateException("offline")))
+    }
+
+    @Test
+    fun `uploads deletes and decodes image stories while rejecting unsafe urls`() = runTest {
+        val seenRequests = mutableListOf<Request>()
+        val imageUrl = "https://api.example.com/api/files/story-image/story_u1_abcd1234.jpg"
+        val client = HttpStoryApiClient(
+            baseUrl = { "https://api.example.com/" },
+            execute = { req ->
+                seenRequests += req
+                when {
+                    req.method == "POST" && req.url.encodedPath == "/api/stories/images" -> Result.success(
+                        """
+                        {
+                          "status": "ok",
+                          "imageUrl": "$imageUrl",
+                          "filename": "story_u1_abcd1234.jpg",
+                          "width": 1080,
+                          "height": 1920,
+                          "sizeBytes": 12345
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "POST" && req.url.encodedPath == "/api/stories" -> Result.success(
+                        """
+                        {
+                          "id": "img_1",
+                          "authorId": "u1",
+                          "authorName": "Alice",
+                          "text": "",
+                          "caption": "Photo",
+                          "backgroundPresetId": "ocean",
+                          "privacy": "CLOSE_FRIENDS",
+                          "createdAtMs": 100,
+                          "expiresAtMs": 900,
+                          "viewed": false,
+                          "viewCount": 0,
+                          "mediaType": "IMAGE",
+                          "imageUrl": "$imageUrl",
+                          "mediaWidth": 1080,
+                          "mediaHeight": 1920
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "GET" && req.url.encodedPath == "/api/stories" -> Result.success(
+                        """
+                        {
+                          "stories": [
+                            {
+                              "id": "img_1",
+                              "authorId": "u1",
+                              "authorName": "Alice",
+                              "text": "",
+                              "privacy": "CONTACTS",
+                              "createdAtMs": 100,
+                              "expiresAtMs": 900,
+                              "mediaType": "IMAGE",
+                              "imageUrl": "$imageUrl",
+                              "mediaWidth": 1080,
+                              "mediaHeight": 1920
+                            },
+                            {
+                              "id": "bad_1",
+                              "authorId": "u1",
+                              "text": "",
+                              "privacy": "CONTACTS",
+                              "createdAtMs": 101,
+                              "expiresAtMs": 900,
+                              "mediaType": "IMAGE",
+                              "imageUrl": "file:///sdcard/secret.jpg"
+                            }
+                          ],
+                          "viewedStoryIds": [],
+                          "serverTimeMs": 200
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "DELETE" && req.url.encodedPath == "/api/stories/images/story_u1_abcd1234.jpg" -> Result.success("")
+                    else -> Result.failure(IllegalStateException("unexpected ${req.method} ${req.url}"))
+                }
+            },
+        )
+
+        val uploaded = client.uploadStoryImage("tok", "abc").getOrThrow()
+        assertEquals(imageUrl, uploaded.imageUrl)
+        assertEquals("story_u1_abcd1234.jpg", uploaded.filename)
+        assertEquals(1080, uploaded.width)
+        assertEquals(1920, uploaded.height)
+        assertEquals(12345L, uploaded.sizeBytes)
+
+        val created = client.createStory("tok", "", "Photo", "ocean", StoryPrivacy.CLOSE_FRIENDS, 24, imageUrl = imageUrl).getOrThrow()
+        assertTrue(created.hasImage)
+        assertEquals(StoryMediaType.IMAGE, created.mediaType)
+        assertEquals(imageUrl, created.imageUrl)
+
+        val feed = client.listStories("tok").getOrThrow()
+        assertEquals(listOf("img_1"), feed.data.stories.map { it.id })
+        assertEquals(1080, feed.data.stories.single().mediaWidth)
+        assertEquals(1920, feed.data.stories.single().mediaHeight)
+        assertNull(feed.data.stories.single().viewCount)
+
+        client.deleteStoryImage("tok", "story_u1_abcd1234.jpg").getOrThrow()
+        assertTrue(client.deleteStoryImage("tok", "../evil.jpg").isFailure)
+        assertTrue(seenRequests.all { it.header("Authorization") == "Bearer tok" })
     }
 }

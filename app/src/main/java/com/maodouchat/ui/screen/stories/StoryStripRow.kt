@@ -1,5 +1,6 @@
 package com.maodouchat.ui.screen.stories
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,14 +42,19 @@ import com.maodouchat.R
 import com.maodouchat.data.repository.StoryNetworkRepository
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryRing
+import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.mapStoryError
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.ImagePicker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun StoryStripHost(
@@ -57,6 +64,7 @@ internal fun StoryStripHost(
     currentUserAvatar: String? = null,
 ) {
     if (currentUserId.isBlank()) return
+    val context = LocalContext.current
     val repository = remember { StoryNetworkRepository() }
     val scope = rememberCoroutineScope()
     val controller = rememberStoryStripController(currentUserId, repository = repository)
@@ -173,9 +181,10 @@ internal fun StoryStripHost(
             closeFriendsCount = controller.closeFriendIds.size,
             onManageCloseFriends = openCloseFriends,
             onClearError = controller::clearComposerError,
-            onPublish = { text, caption, backgroundPresetId, privacy, ttlHours ->
+            onPublish = { text, caption, backgroundPresetId, privacy, ttlHours, imageUri ->
                 if (controller.isPublishing) return@StoryComposerDialog
-                val localError = StoryPolicy.validateDraft(text, caption, ttlHours)
+                val hasImage = !imageUri.isNullOrBlank()
+                val localError = StoryPolicy.validateDraft(text, caption, ttlHours, hasImage = hasImage)
                 if (localError != null) {
                     controller.composerError = localError
                     return@StoryComposerDialog
@@ -183,13 +192,46 @@ internal fun StoryStripHost(
                 controller.isPublishing = true
                 controller.composerError = null
                 scope.launch {
+                    val uploadedImage = if (hasImage) {
+                        val encoded = withContext(Dispatchers.IO) {
+                            ImagePicker.uriToBase64(
+                                context = context,
+                                uri = Uri.parse(imageUri),
+                                maxWidth = StoryPolicy.MAX_UPLOAD_IMAGE_DIMENSION,
+                                quality = StoryPolicy.UPLOAD_IMAGE_QUALITY,
+                            )
+                        }
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        if (encoded.isNullOrBlank()) {
+                            controller.isPublishing = false
+                            controller.composerError = StoryValidationError.INVALID_IMAGE
+                            return@launch
+                        }
+                        val uploadResult = repository.uploadStoryImage(base64Data = encoded)
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        val uploaded = uploadResult.getOrNull()
+                        if (uploaded == null) {
+                            controller.isPublishing = false
+                            controller.composerError = mapStoryError(uploadResult.exceptionOrNull())
+                            return@launch
+                        }
+                        uploaded
+                    } else {
+                        null
+                    }
                     val result = repository.createStory(
                         text = text,
                         caption = caption,
                         backgroundPresetId = backgroundPresetId,
                         privacy = privacy,
                         ttlHours = ttlHours,
+                        imageUrl = uploadedImage?.imageUrl,
                     )
+                    if (result.isFailure && uploadedImage != null && CurrentSession.ownerUserId() == currentUserId) {
+                        withContext(NonCancellable) {
+                            repository.deleteStoryImage(filename = uploadedImage.filename)
+                        }
+                    }
                     if (CurrentSession.ownerUserId() != currentUserId) return@launch
                     controller.isPublishing = false
                     result.onSuccess { created ->
