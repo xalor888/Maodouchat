@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.History
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,7 @@ internal fun GroupDetailOverview(
     onOpenGroupCheckin: (String) -> Unit,
     onOpenGroupChain: (String) -> Unit,
     onOpenGroupPk: (String) -> Unit,
+    onOpenChannelStats: (String) -> Unit = {},
 ) {
     GroupHeader(
         groupName = state.groupName,
@@ -79,6 +82,15 @@ internal fun GroupDetailOverview(
                 color = LocalChatPalette.current.textSecondary,
                 modifier = Modifier.weight(1f)
             )
+            TextButton(onClick = { onOpenChannelStats(chatId) }) {
+                Icon(
+                    Icons.Outlined.BarChart,
+                    contentDescription = null,
+                    modifier = Modifier.size(MaodouDesign.Size.iconDense)
+                )
+                Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                Text(stringResource(R.string.channel_stats_entry))
+            }
         }
     }
     SectionTitle(stringResource(R.string.group_detail_play))

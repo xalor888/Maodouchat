@@ -67,6 +67,7 @@ fun GroupDetailScreen(
     onOpenGroupPk: (String) -> Unit = {},
     onOpenMessage: (String) -> Unit = {},
     onOpenAgent: () -> Unit = {},
+    onOpenChannelStats: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mediaCenterState by mediaCenterViewModel.uiState.collectAsStateWithLifecycle()
@@ -146,6 +147,7 @@ fun GroupDetailScreen(
                             onOpenGroupCheckin = onOpenGroupCheckin,
                             onOpenGroupChain = onOpenGroupChain,
                             onOpenGroupPk = onOpenGroupPk,
+                            onOpenChannelStats = onOpenChannelStats,
                         )
                     }
                     item(key = "group_tabs", contentType = "group_tabs") {

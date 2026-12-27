@@ -242,6 +242,8 @@ object MaodouDesign {
         val settingsLeadingIconSize: Dp = 24.dp
         /** 会话长按菜单最小宽度：TG DialogsActivity.java:8656/8680/8758/8819/8839 的 `setMinimumWidth(160)`。 */
         val chatListMenuMinWidth: Dp = 160.dp
+        /** 频道统计页每日活跃柱状图高度（84dp）。 */
+        val channelStatsChartHeight: Dp = 84.dp
 
         val iconSmall: Dp = 16.dp
         /** 2dp 流式光标竖条宽：AI 流式气泡末尾的闪烁光标（draw 阶段按 caret 矩形画）。 */
