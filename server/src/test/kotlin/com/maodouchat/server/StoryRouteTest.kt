@@ -21,6 +21,7 @@ import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.deleteStoryImage
 import com.maodouchat.server.service.deleteStoryImagesForUser
+import com.maodouchat.server.service.deleteStoryVoicesForUser
 import com.maodouchat.server.service.resolveFile
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
@@ -53,6 +54,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
@@ -62,6 +64,7 @@ import org.jetbrains.exposed.sql.update
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
@@ -992,6 +995,388 @@ class StoryRouteTest {
             }
         }
         assertTrue(sawRateLimited)
+    }
+
+    @Test
+    fun `supports voice story upload, ownership, privacy, sync, quota, rate limit, purge, orphan gc, and account deletion`() = testApplication {
+        application { moduleUnderTest() }
+        val alice = client.register("Alice", "story_voice_alice@example.com")
+        val contact = client.register("Bob", "story_voice_bob@example.com")
+        val closeFriend = client.register("Carol", "story_voice_carol@example.com")
+        val stranger = client.register("Dave", "story_voice_dave@example.com")
+        addFriendship(alice.id, contact.id)
+        addFriendship(alice.id, closeFriend.id)
+        val validVoiceBase64 = sampleM4aBase64(durationMs = 6_500L)
+
+        try {
+            suspend fun uploadVoice(token: String, data: String = validVoiceBase64, durationMs: Long = 6_500L): JsonObject {
+                val response = client.post("/api/stories/voices") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("base64Data", data)
+                            put("durationMs", durationMs)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
+                return json.parseToJsonElement(response.bodyAsText()).jsonObject
+            }
+
+            val invalidPayloads = listOf(
+                Base64.getEncoder().encodeToString("not-audio".toByteArray()) to 5_000L,
+                sampleM4aBase64(durationMs = 5_000L, handlerType = "vide") to 5_000L,
+                sampleM4aBase64(durationMs = 5_000L, includeSecondVideoTrack = true) to 5_000L,
+                sampleM4aBase64(durationMs = 5_000L, majorBrand = "M4V ") to 5_000L,
+                sampleM4aBase64(durationMs = 200L) to 200L,
+                sampleM4aBase64(durationMs = 35_000L) to 35_000L,
+            )
+            for ((badData, badDuration) in invalidPayloads) {
+                val badResp = client.post("/api/stories/voices") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("base64Data", badData)
+                            put("durationMs", badDuration)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.BadRequest, badResp.status, badResp.bodyAsText())
+                assertTrue(badResp.bodyAsText().contains("STORY_INVALID_VOICE"))
+            }
+
+            val setCf = client.put("/api/stories/close-friends") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"friendIds":["${closeFriend.id}"]}""")
+            }
+            assertEquals(HttpStatusCode.OK, setCf.status)
+
+            val uploaded = uploadVoice(alice.token)
+            val voiceUrl = uploaded["voiceUrl"]!!.jsonPrimitive.content
+            val filename = uploaded["filename"]!!.jsonPrimitive.content
+            assertEquals(6_500L, uploaded["durationMs"]!!.jsonPrimitive.long)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val bobSteal = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("voiceUrl", voiceUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobSteal.status)
+            assertTrue(bobSteal.bodyAsText().contains("STORY_INVALID_VOICE"))
+
+            val bobDelete = client.delete("/api/stories/voices/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobDelete.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val imageUpload = client.post("/api/stories/images") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject { put("base64Data", samplePngBase64(8, 8)) }.toString())
+            }
+            val imageUrl = json.parseToJsonElement(imageUpload.bodyAsText()).jsonObject["imageUrl"]!!.jsonPrimitive.content
+            val imageFilename = json.parseToJsonElement(imageUpload.bodyAsText()).jsonObject["filename"]!!.jsonPrimitive.content
+            val dualMedia = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("imageUrl", imageUrl)
+                        put("voiceUrl", voiceUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, dualMedia.status)
+            assertTrue(dualMedia.bodyAsText().contains("STORY_INVALID_VOICE"))
+            FileStorageService.deleteStoryImage(imageFilename)
+
+            val wsClient = createClient { install(WebSockets) }
+            lateinit var storyId: String
+            wsClient.webSocket(
+                request = {
+                    url("/ws")
+                    header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+                },
+            ) {
+                val createdResp = this@testApplication.client.post("/api/stories") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("text", "")
+                            put("caption", "Morning memo")
+                            put("voiceUrl", voiceUrl)
+                            put("privacy", "CLOSE_FRIENDS")
+                            put("ttlHours", 24)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.Created, createdResp.status, createdResp.bodyAsText())
+                val createdObj = json.parseToJsonElement(createdResp.bodyAsText()).jsonObject
+                storyId = createdObj["id"]!!.jsonPrimitive.content
+                assertEquals("VOICE", createdObj["mediaType"]!!.jsonPrimitive.content)
+                assertEquals(voiceUrl, createdObj["voiceUrl"]!!.jsonPrimitive.content)
+                assertEquals(6_500L, createdObj["mediaDurationMs"]!!.jsonPrimitive.long)
+
+                val signal = withTimeout(10_000L) {
+                    while (true) {
+                        val frame = incoming.receive()
+                        if (frame !is Frame.Text) continue
+                        val outer = json.decodeFromString<WsMessage>(frame.readText())
+                        if (outer.type != "STORIES_CHANGED") continue
+                        return@withTimeout json.parseToJsonElement(outer.payload).jsonObject
+                    }
+                    error("unreachable")
+                }
+                assertEquals(setOf("authorId"), signal.keys)
+                assertEquals(alice.id, signal["authorId"]!!.jsonPrimitive.content)
+            }
+
+            val reuseVoice = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("voiceUrl", voiceUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Conflict, reuseVoice.status, reuseVoice.bodyAsText())
+            assertTrue(reuseVoice.bodyAsText().contains("STORY_VOICE_CONFLICT"))
+
+            val cfFeed = client.getStoryFeed(closeFriend.token).storyById(storyId)
+            assertEquals("VOICE", cfFeed["mediaType"]!!.jsonPrimitive.content)
+            assertEquals(voiceUrl, cfFeed["voiceUrl"]!!.jsonPrimitive.content)
+            assertEquals(6_500L, cfFeed["mediaDurationMs"]!!.jsonPrimitive.long)
+            assertTrue(storyId !in client.getStoryFeed(contact.token).storyIds())
+            assertTrue(storyId !in client.getStoryFeed(stranger.token).storyIds())
+
+            val cfFileResp = client.get("/api/files/story-voice/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+            }
+            assertEquals(HttpStatusCode.OK, cfFileResp.status)
+            assertEquals("audio/mp4", cfFileResp.headers[HttpHeaders.ContentType]?.substringBefore(';'))
+            assertEquals("private, no-store", cfFileResp.headers[HttpHeaders.CacheControl])
+            assertEquals("nosniff", cfFileResp.headers["X-Content-Type-Options"])
+            assertEquals("inline", cfFileResp.headers[HttpHeaders.ContentDisposition])
+            assertTrue(cfFileResp.readBytes().isNotEmpty())
+
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.get("/api/files/story-voice/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                }.status,
+            )
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.get("/api/files/story-voice/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${stranger.token}")
+                }.status,
+            )
+            val badFileResp = client.get("/api/files/story-voice/bad!name.m4a") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.BadRequest, badFileResp.status)
+            assertTrue(badFileResp.bodyAsText().contains("STORY_INVALID_VOICE"))
+
+            val claimedDelete = client.delete("/api/stories/voices/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.NoContent, claimedDelete.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val deleteStoryResp = client.delete("/api/stories/$storyId") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.OK, deleteStoryResp.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.exists() != true)
+
+            val expiredUpload = uploadVoice(alice.token)
+            val expiredFilename = expiredUpload["filename"]!!.jsonPrimitive.content
+            val expiredStoryResp = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("voiceUrl", expiredUpload["voiceUrl"]!!.jsonPrimitive.content)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 6)
+                    }.toString(),
+                )
+            }
+            val expiredStoryId = json.parseToJsonElement(expiredStoryResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+            transaction {
+                Stories.update({ Stories.id eq expiredStoryId }) {
+                    it[Stories.expiresAt] = System.currentTimeMillis() - 1_000L
+                }
+            }
+            assertEquals(1, StoryRepository().purgeExpiredStories())
+            assertTrue(FileStorageService.resolveFile("stories", expiredFilename)?.exists() != true)
+
+            val staleUpload = uploadVoice(alice.token)
+            val staleFilename = staleUpload["filename"]!!.jsonPrimitive.content
+            val staleFile = FileStorageService.resolveFile("stories", staleFilename)!!
+            assertTrue(staleFile.setLastModified(System.currentTimeMillis() - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS - 10_000L))
+            val keptUpload = uploadVoice(alice.token)
+            val keptFilename = keptUpload["filename"]!!.jsonPrimitive.content
+            val keptResp = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("voiceUrl", keptUpload["voiceUrl"]!!.jsonPrimitive.content)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Created, keptResp.status)
+            val keptFile = FileStorageService.resolveFile("stories", keptFilename)!!
+            assertTrue(keptFile.setLastModified(System.currentTimeMillis() - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS - 10_000L))
+            assertTrue(StoryRepository().deleteStaleUnreferencedVoices() >= 1)
+            assertTrue(!staleFile.exists())
+            assertTrue(keptFile.isFile)
+
+            val quotaUser = client.register("Quota", "story_voice_quota@example.com")
+            val quotaFiles = mutableListOf<String>()
+            try {
+                repeat(StoryRepository.MAX_UNCLAIMED_STORY_VOICES_PER_USER) {
+                    quotaFiles += uploadVoice(quotaUser.token)["filename"]!!.jsonPrimitive.content
+                }
+                val overQuota = client.post("/api/stories/voices") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("base64Data", validVoiceBase64)
+                            put("durationMs", 6_500L)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.Conflict, overQuota.status, overQuota.bodyAsText())
+                assertTrue(overQuota.bodyAsText().contains("STORY_VOICE_QUOTA_EXCEEDED"))
+
+                val deleteOne = client.delete("/api/stories/voices/${quotaFiles.first()}") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                }
+                assertEquals(HttpStatusCode.NoContent, deleteOne.status)
+                assertTrue(FileStorageService.resolveFile("stories", quotaFiles.first())?.exists() != true)
+                quotaFiles += uploadVoice(quotaUser.token)["filename"]!!.jsonPrimitive.content
+            } finally {
+                FileStorageService.deleteStoryVoicesForUser(quotaUser.id)
+            }
+
+            val rateUser = client.register("Rate", "story_voice_rate@example.com")
+            try {
+                var sawRateLimited = false
+                repeat(12) {
+                    val resp = client.post("/api/stories/voices") {
+                        header(HttpHeaders.Authorization, "Bearer ${rateUser.token}")
+                        contentType(ContentType.Application.Json)
+                        setBody(
+                            buildJsonObject {
+                                put("base64Data", validVoiceBase64)
+                                put("durationMs", 6_500L)
+                            }.toString(),
+                        )
+                    }
+                    if (resp.status == HttpStatusCode.TooManyRequests && resp.bodyAsText().contains("RATE_LIMITED")) {
+                        sawRateLimited = true
+                    }
+                }
+                assertTrue(sawRateLimited)
+            } finally {
+                FileStorageService.deleteStoryVoicesForUser(rateUser.id)
+            }
+
+            val deleteAlice = client.delete("/api/users/me") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, deleteAlice.status, deleteAlice.bodyAsText())
+            assertTrue(!keptFile.exists())
+        } finally {
+            FileStorageService.deleteStoryVoicesForUser(alice.id)
+            FileStorageService.deleteStoryVoicesForUser(contact.id)
+            FileStorageService.deleteStoryVoicesForUser(closeFriend.id)
+            FileStorageService.deleteStoryVoicesForUser(stranger.id)
+        }
+    }
+
+    private fun sampleM4aBase64(
+        durationMs: Long,
+        handlerType: String = "soun",
+        majorBrand: String = "M4A ",
+        includeSecondVideoTrack: Boolean = false,
+    ): String {
+        fun box(type: String, payload: ByteArray): ByteArray {
+            val out = ByteArrayOutputStream()
+            DataOutputStream(out).use { dos ->
+                dos.writeInt(8 + payload.size)
+                dos.write(type.toByteArray(Charsets.ISO_8859_1))
+                dos.write(payload)
+            }
+            return out.toByteArray()
+        }
+        fun trackBox(handler: String): ByteArray {
+            val hdlrPayload = ByteArrayOutputStream()
+            DataOutputStream(hdlrPayload).use { dos ->
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.write(handler.toByteArray(Charsets.ISO_8859_1))
+                dos.write(ByteArray(12))
+                dos.writeByte(0)
+            }
+            val mdia = box("mdia", box("hdlr", hdlrPayload.toByteArray()))
+            return box("trak", mdia)
+        }
+        val ftypPayload = ByteArrayOutputStream()
+        DataOutputStream(ftypPayload).use { dos ->
+            dos.write(majorBrand.toByteArray(Charsets.ISO_8859_1))
+            dos.writeInt(0)
+            dos.write(majorBrand.toByteArray(Charsets.ISO_8859_1))
+        }
+        val mvhdPayload = ByteArrayOutputStream()
+        DataOutputStream(mvhdPayload).use { dos ->
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(1_000)
+            dos.writeInt(durationMs.toInt())
+        }
+        val moovPayload = ByteArrayOutputStream()
+        moovPayload.write(box("mvhd", mvhdPayload.toByteArray()))
+        moovPayload.write(trackBox(handlerType))
+        if (includeSecondVideoTrack) {
+            moovPayload.write(trackBox("vide"))
+        }
+        val mdat = box("mdat", byteArrayOf(0, 1, 2, 3))
+        val fileBytes = ByteArrayOutputStream()
+        fileBytes.write(box("ftyp", ftypPayload.toByteArray()))
+        fileBytes.write(box("moov", moovPayload.toByteArray()))
+        fileBytes.write(mdat)
+        return Base64.getEncoder().encodeToString(fileBytes.toByteArray())
     }
 
     private fun samplePngBase64(width: Int, height: Int): String {

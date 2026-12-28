@@ -14,6 +14,7 @@ object Stories : Table("stories") {
     val mediaFilename = varchar("media_filename", 160).nullable().default(null)
     val mediaWidth = integer("media_width").nullable().default(null)
     val mediaHeight = integer("media_height").nullable().default(null)
+    val mediaDurationMs = long("media_duration_ms").nullable().default(null)
     val createdAt = long("created_at")
     val expiresAt = long("expires_at")
     override val primaryKey = PrimaryKey(id, name = "pk_stories")

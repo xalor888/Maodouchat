@@ -675,4 +675,114 @@ class StoryUiTest {
             assertTrue("$fileName should stay under 400 lines, got $lineCount", lineCount < 400)
         }
     }
+
+    @Test
+    fun `composer previews selected voice, disables photo, publishes voice, and removes voice`() {
+        var publishedVoicePath: String? = null
+        var publishedVoiceDuration: Long? = null
+        val initialVoicePath = File(context.cacheDir, "story_ui_test.m4a").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4))
+        }.absolutePath
+
+        compose.setContent {
+            MaterialTheme {
+                StoryComposerDialog(
+                    error = null,
+                    initialVoicePath = initialVoicePath,
+                    initialVoiceDurationMs = 5_200L,
+                    onClearError = {},
+                    onPublish = { _, _, _, _, _, _ -> },
+                    onPublishVoice = { _, _, _, _, _, path, durationMs ->
+                        publishedVoicePath = path
+                        publishedVoiceDuration = durationMs
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("storyComposerVoicePreview").assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_text_optional_label)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_rerecord_voice)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_publish)).performScrollTo().performClick()
+        assertEquals(initialVoicePath, publishedVoicePath)
+        assertEquals(5_200L, publishedVoiceDuration)
+
+        compose.onNodeWithTag("storyComposerRemoveVoice").performScrollTo().performClick()
+        compose.onNodeWithTag("storyComposerVoicePreview").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.story_text_label)).assertExists()
+        assertFalse(File(initialVoicePath).exists())
+    }
+
+    @Test
+    fun `viewer handles voice story error retry and load state helpers`() {
+        assertEquals(StoryVoiceLoadState.LOADING, initialStoryVoiceLoadState(hasVoice = true))
+        assertEquals(StoryVoiceLoadState.READY, initialStoryVoiceLoadState(hasVoice = false))
+        assertFalse(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = false,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = false,
+                isVoiceLoading = true,
+            ),
+        )
+
+        val voiceStory = Story(
+            id = "voice_s1",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Quick note",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+            mediaType = StoryMediaType.VOICE,
+            voiceUrl = "https://api.example.com/api/files/story-voice/story_voice_bob_1234abcd.m4a",
+            mediaDurationMs = 7_000L,
+        )
+        val ring = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(voiceStory),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        var attempts = 0
+
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = ring,
+                    story = voiceStory,
+                    storyIndex = 0,
+                    isPaused = false,
+                    onTogglePause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onMarkViewed = {},
+                    onAddStory = {},
+                    onChangePrivacy = {},
+                    onDelete = {},
+                    onDismiss = {},
+                    resolveVoiceFile = {
+                        attempts += 1
+                        Result.failure(IllegalStateException("offline"))
+                    },
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        assertEquals(1, attempts)
+        compose.onNodeWithTag("storyViewerVoiceError").assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_voice_retry)).performClick()
+        compose.waitForIdle()
+        assertEquals(2, attempts)
+    }
 }

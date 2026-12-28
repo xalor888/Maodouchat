@@ -8,10 +8,11 @@ import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.StoryItemResponse
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.SocialGraphService
-import com.maodouchat.server.service.deleteStoryImage
+import com.maodouchat.server.service.deleteStoryMedia
 import com.maodouchat.server.service.isUniqueViolation
 import com.maodouchat.server.service.resolveFile
 import com.maodouchat.server.service.resolveOwnedStoryImageMetadata
+import com.maodouchat.server.service.resolveOwnedStoryVoiceMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -33,10 +34,17 @@ internal suspend fun StoryRepository.createStoryImpl(
     ttlHours: Int,
     nowMs: Long,
     imageUrl: String?,
+    voiceUrl: String?,
 ): StoryCreateResult {
     val cleanImageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
+    val cleanVoiceUrl = voiceUrl?.trim()?.takeIf { it.isNotEmpty() }
+    if (cleanImageUrl != null && cleanVoiceUrl != null) {
+        return StoryCreateResult.Failed(StoryError.InvalidVoice)
+    }
     val normalizedText = StoryRepository.normalizeText(text)
-    if (normalizedText.isEmpty() && cleanImageUrl == null) return StoryCreateResult.Failed(StoryError.BlankText)
+    if (normalizedText.isEmpty() && cleanImageUrl == null && cleanVoiceUrl == null) {
+        return StoryCreateResult.Failed(StoryError.BlankText)
+    }
     if (normalizedText.length > StoryRepository.MAX_TEXT_LENGTH) return StoryCreateResult.Failed(StoryError.TextTooLong)
     val normalizedCaption = StoryRepository.normalizeCaption(caption)
     if (normalizedCaption.length > StoryRepository.MAX_CAPTION_LENGTH) {
@@ -53,6 +61,14 @@ internal suspend fun StoryRepository.createStoryImpl(
     } else {
         null
     }
+    val voiceMetadata = if (cleanVoiceUrl != null) {
+        withContext(Dispatchers.IO) {
+            FileStorageService.resolveOwnedStoryVoiceMetadata(cleanVoiceUrl, authorId)
+        } ?: return StoryCreateResult.Failed(StoryError.InvalidVoice)
+    } else {
+        null
+    }
+    val claimedFilename = imageMetadata?.filename ?: voiceMetadata?.filename
 
     val insertBlock: suspend () -> StoryCreateResult = {
         try {
@@ -69,21 +85,28 @@ internal suspend fun StoryRepository.createStoryImpl(
                 if (activeCount >= StoryRepository.MAX_STORIES_PER_AUTHOR) {
                     return@serverTransaction StoryCreateResult.Failed(StoryError.LimitReached)
                 }
-                if (imageMetadata != null) {
-                    if (FileStorageService.resolveFile("stories", imageMetadata.filename)?.isFile != true) {
-                        return@serverTransaction StoryCreateResult.Failed(StoryError.InvalidImage)
+                if (claimedFilename != null) {
+                    val invalidError = if (voiceMetadata != null) StoryError.InvalidVoice else StoryError.InvalidImage
+                    val conflictError = if (voiceMetadata != null) StoryError.VoiceConflict else StoryError.ImageConflict
+                    if (FileStorageService.resolveFile("stories", claimedFilename)?.isFile != true) {
+                        return@serverTransaction StoryCreateResult.Failed(invalidError)
                     }
                     val alreadyClaimed = Stories.select(Stories.id)
-                        .where { Stories.mediaFilename eq imageMetadata.filename }
+                        .where { Stories.mediaFilename eq claimedFilename }
                         .limit(1)
                         .any()
                     if (alreadyClaimed) {
-                        return@serverTransaction StoryCreateResult.Failed(StoryError.ImageConflict)
+                        return@serverTransaction StoryCreateResult.Failed(conflictError)
                     }
                 }
 
                 val storyId = idGenerator().trim().ifEmpty { UUID.randomUUID().toString() }
                 val expiresAtMs = nowMs + ttlHours * StoryRepository.HOUR_MS
+                val resolvedMediaType = when {
+                    voiceMetadata != null -> StoryRepository.MEDIA_TYPE_VOICE
+                    imageMetadata != null -> StoryRepository.MEDIA_TYPE_IMAGE
+                    else -> null
+                }
                 Stories.insert {
                     it[Stories.id] = storyId
                     it[Stories.authorId] = authorId
@@ -91,11 +114,12 @@ internal suspend fun StoryRepository.createStoryImpl(
                     it[Stories.caption] = normalizedCaption
                     it[Stories.backgroundPresetId] = normalizedPreset
                     it[Stories.privacy] = normalizedPrivacy
-                    it[Stories.mediaType] = if (imageMetadata != null) StoryRepository.MEDIA_TYPE_IMAGE else null
-                    it[Stories.mediaUrl] = imageMetadata?.imageUrl
-                    it[Stories.mediaFilename] = imageMetadata?.filename
+                    it[Stories.mediaType] = resolvedMediaType
+                    it[Stories.mediaUrl] = imageMetadata?.imageUrl ?: voiceMetadata?.voiceUrl
+                    it[Stories.mediaFilename] = claimedFilename
                     it[Stories.mediaWidth] = imageMetadata?.width
                     it[Stories.mediaHeight] = imageMetadata?.height
+                    it[Stories.mediaDurationMs] = voiceMetadata?.durationMs
                     it[Stories.createdAt] = nowMs
                     it[Stories.expiresAt] = expiresAtMs
                 }
@@ -115,10 +139,12 @@ internal suspend fun StoryRepository.createStoryImpl(
                     viewCount = 0,
                     reactionCount = 0,
                     myReaction = null,
-                    mediaType = if (imageMetadata != null) StoryRepository.MEDIA_TYPE_IMAGE else null,
+                    mediaType = resolvedMediaType,
                     imageUrl = imageMetadata?.imageUrl,
                     mediaWidth = imageMetadata?.width,
                     mediaHeight = imageMetadata?.height,
+                    voiceUrl = voiceMetadata?.voiceUrl,
+                    mediaDurationMs = voiceMetadata?.durationMs,
                 )
                 StoryCreateResult.Created(
                     story = response,
@@ -126,15 +152,15 @@ internal suspend fun StoryRepository.createStoryImpl(
                 )
             }
         } catch (conflict: ExposedSQLException) {
-            if (imageMetadata != null && isUniqueViolation(conflict)) {
-                StoryCreateResult.Failed(StoryError.ImageConflict)
+            if (claimedFilename != null && isUniqueViolation(conflict)) {
+                StoryCreateResult.Failed(if (voiceMetadata != null) StoryError.VoiceConflict else StoryError.ImageConflict)
             } else {
                 throw conflict
             }
         }
     }
 
-    return if (imageMetadata != null) {
+    return if (claimedFilename != null) {
         StoryRepository.storyImageLock.withLock { insertBlock() }
     } else {
         insertBlock()
@@ -250,7 +276,7 @@ internal suspend fun StoryRepository.deleteStoryImpl(
     val filename = mediaFilenameToDelete
     if (result is StoryDeleteResult.Deleted && !filename.isNullOrBlank()) {
         withContext(Dispatchers.IO) {
-            FileStorageService.deleteStoryImage(filename)
+            FileStorageService.deleteStoryMedia(filename)
         }
     }
     result

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +64,10 @@ import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.domain.messaging.VoiceMessageDuration
 import com.maodouchat.ui.component.OwnerScopedImageKeys
 import com.maodouchat.ui.theme.MaodouDesign
+import com.maodouchat.util.StoryVoiceCache
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,8 +76,11 @@ internal fun StoryComposerDialog(
     isPublishing: Boolean = false,
     closeFriendsCount: Int = 0,
     initialImageUri: String? = null,
+    initialVoicePath: String? = null,
+    initialVoiceDurationMs: Long? = null,
     onManageCloseFriends: () -> Unit = {},
     onClearError: () -> Unit,
+    onVoiceDraftError: (StoryValidationError) -> Unit = {},
     onPublish: (
         text: String,
         caption: String,
@@ -83,22 +89,50 @@ internal fun StoryComposerDialog(
         ttlHours: Int,
         imageUri: String?,
     ) -> Unit,
+    onPublishVoice: (
+        text: String,
+        caption: String,
+        backgroundPresetId: String,
+        privacy: StoryPrivacy,
+        ttlHours: Int,
+        voicePath: String,
+        voiceDurationMs: Long,
+    ) -> Unit = { _, _, _, _, _, _, _ -> },
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var draftText by rememberSaveable { mutableStateOf("") }
     var draftCaption by rememberSaveable { mutableStateOf("") }
     var selectedImageUri by rememberSaveable(initialImageUri) { mutableStateOf(initialImageUri) }
+    var selectedVoicePath by rememberSaveable(initialVoicePath) { mutableStateOf(initialVoicePath) }
+    var selectedVoiceDurationMs by rememberSaveable(initialVoiceDurationMs) { mutableStateOf(initialVoiceDurationMs) }
+    var isRecordingVoice by remember { mutableStateOf(false) }
     var selectedPresetId by rememberSaveable { mutableStateOf(StoryBackgroundPreset.OCEAN.id) }
     var selectedPrivacyName by rememberSaveable { mutableStateOf(StoryPrivacy.CONTACTS.name) }
     var selectedTtlHours by rememberSaveable { mutableIntStateOf(StoryPolicy.DEFAULT_TTL_HOURS) }
     val hasImage = !selectedImageUri.isNullOrBlank()
+    val hasVoice = !selectedVoicePath.isNullOrBlank() && (selectedVoiceDurationMs ?: 0L) > 0L
+    val hasMedia = hasImage || hasVoice
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
         if (uri != null) {
+            if (!selectedVoicePath.isNullOrBlank()) {
+                StoryVoiceCache.deleteTempRecording(context, selectedVoicePath)
+                selectedVoicePath = null
+                selectedVoiceDurationMs = null
+            }
             selectedImageUri = uri.toString()
             if (error != null) onClearError()
+        }
+    }
+    val dismissWithCleanup: () -> Unit = {
+        if (!isPublishing) {
+            isRecordingVoice = false
+            StoryVoiceCache.deleteTempRecording(context, selectedVoicePath)
+            selectedVoicePath = null
+            selectedVoiceDurationMs = null
+            onDismiss()
         }
     }
     val selectedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == selectedPrivacyName }
@@ -108,7 +142,7 @@ internal fun StoryComposerDialog(
     val errorMessage = error?.let { storyErrorMessage(it) }
 
     Dialog(
-        onDismissRequest = { if (!isPublishing) onDismiss() },
+        onDismissRequest = dismissWithCleanup,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
@@ -176,21 +210,57 @@ internal fun StoryComposerDialog(
                             )
                         }
                     }
-                    if (!hasImage || draftText.isNotBlank() || draftCaption.isNotBlank()) {
+                    if (!hasMedia || hasVoice || draftText.isNotBlank() || draftCaption.isNotBlank()) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(MaodouDesign.Spacing.lg),
                         ) {
+                            if (hasVoice) {
+                                val durationMs = selectedVoiceDurationMs ?: 0L
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.Black.copy(alpha = 0.28f),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                                        modifier = Modifier.padding(
+                                            horizontal = MaodouDesign.Spacing.md,
+                                            vertical = MaodouDesign.Spacing.xs,
+                                        ),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Mic,
+                                            contentDescription = stringResource(R.string.story_voice_preview_cd),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.story_voice_badge,
+                                                VoiceMessageDuration.formatDuration(durationMs),
+                                            ),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                                if (draftText.isNotBlank() || draftCaption.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                                }
+                            }
                             if (!hasImage || draftText.isNotBlank()) {
-                                Text(
-                                    text = draftText.ifBlank { stringResource(R.string.story_text_hint) },
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White.copy(alpha = if (draftText.isBlank()) 0.72f else 1f),
-                                    textAlign = TextAlign.Center,
-                                )
+                                if (!hasVoice || draftText.isNotBlank()) {
+                                    Text(
+                                        text = draftText.ifBlank { stringResource(R.string.story_text_hint) },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = Color.White.copy(alpha = if (draftText.isBlank()) 0.72f else 1f),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                             if (draftCaption.isNotBlank()) {
-                                if (!hasImage || draftText.isNotBlank()) {
+                                if (!hasMedia || draftText.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                                 }
                                 Text(
@@ -207,9 +277,10 @@ internal fun StoryComposerDialog(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                 ) {
                     TextButton(
-                        enabled = !isPublishing,
+                        enabled = !isPublishing && !hasVoice && !isRecordingVoice,
                         onClick = {
                             photoPicker.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -247,7 +318,43 @@ internal fun StoryComposerDialog(
                             )
                         }
                     }
+                    StoryVoiceComposerButton(
+                        hasImage = hasImage,
+                        hasVoice = hasVoice,
+                        isRecording = isRecordingVoice,
+                        isPublishing = isPublishing,
+                        onStartRecording = {
+                            isRecordingVoice = true
+                            if (error != null) onClearError()
+                        },
+                        onRemoveVoice = {
+                            StoryVoiceCache.deleteTempRecording(context, selectedVoicePath)
+                            selectedVoicePath = null
+                            selectedVoiceDurationMs = null
+                            if (error != null) onClearError()
+                        },
+                        onPermissionDenied = {
+                            onVoiceDraftError(StoryValidationError.MIC_PERMISSION_DENIED)
+                        },
+                    )
                 }
+                StoryVoiceComposerControls(
+                    voicePath = selectedVoicePath,
+                    voiceDurationMs = selectedVoiceDurationMs,
+                    isRecording = isRecordingVoice,
+                    isPublishing = isPublishing,
+                    onRecordingStateChange = { recording -> isRecordingVoice = recording },
+                    onVoiceRecorded = { path, durationMs ->
+                        val previous = selectedVoicePath
+                        if (!previous.isNullOrBlank() && previous != path) {
+                            StoryVoiceCache.deleteTempRecording(context, previous)
+                        }
+                        selectedVoicePath = path
+                        selectedVoiceDurationMs = durationMs
+                    },
+                    onVoiceError = onVoiceDraftError,
+                    onClearError = onClearError,
+                )
                 Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 OutlinedTextField(
                     value = draftText,
@@ -258,7 +365,7 @@ internal fun StoryComposerDialog(
                     label = {
                         Text(
                             stringResource(
-                                if (hasImage) R.string.story_text_optional_label else R.string.story_text_label,
+                                if (hasMedia) R.string.story_text_optional_label else R.string.story_text_label,
                             ),
                         )
                     },
@@ -416,20 +523,34 @@ internal fun StoryComposerDialog(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextButton(enabled = !isPublishing, onClick = onDismiss) {
+                    TextButton(enabled = !isPublishing, onClick = dismissWithCleanup) {
                         Text(stringResource(R.string.common_cancel))
                     }
                     TextButton(
-                        enabled = !isPublishing,
+                        enabled = !isPublishing && !isRecordingVoice,
                         onClick = {
-                            onPublish(
-                                draftText,
-                                draftCaption,
-                                selectedPresetId,
-                                selectedPrivacy,
-                                selectedTtlHours,
-                                selectedImageUri,
-                            )
+                            val voicePath = selectedVoicePath
+                            val voiceDurationMs = selectedVoiceDurationMs
+                            if (!voicePath.isNullOrBlank() && voiceDurationMs != null && voiceDurationMs > 0L) {
+                                onPublishVoice(
+                                    draftText,
+                                    draftCaption,
+                                    selectedPresetId,
+                                    selectedPrivacy,
+                                    selectedTtlHours,
+                                    voicePath,
+                                    voiceDurationMs,
+                                )
+                            } else {
+                                onPublish(
+                                    draftText,
+                                    draftCaption,
+                                    selectedPresetId,
+                                    selectedPrivacy,
+                                    selectedTtlHours,
+                                    selectedImageUri,
+                                )
+                            }
                         },
                     ) {
                         Text(

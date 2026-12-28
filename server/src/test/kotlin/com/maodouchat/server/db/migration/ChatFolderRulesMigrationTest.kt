@@ -51,7 +51,7 @@ class ChatFolderRulesMigrationTest {
                     "VALUES ('u_folder', 'f_legacy', 'Work', 0, '[\"c1\"]', 10)",
             )
         }
-        assertEquals(listOf(28, 29), runDatabaseMigrations())
+        assertEquals(listOf(28, 29, 30), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             assertTrue(columnExists("chat_folders", "rule_json"))
@@ -70,9 +70,9 @@ class ChatFolderRulesMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..29).toList(), runDatabaseMigrations())
-        assertEquals(29, expectedMigrationVersion())
-        assertEquals(29, appliedMigrationVersion())
+        assertEquals((1..30).toList(), runDatabaseMigrations())
+        assertEquals(30, expectedMigrationVersion())
+        assertEquals(30, appliedMigrationVersion())
         transaction {
             assertTrue(columnExists("chat_folders", "rule_json"))
             assertTrue(columnExists("chat_folders", "rule_updated_at"))

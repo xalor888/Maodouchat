@@ -124,6 +124,7 @@ class AccountDeletionOrchestrator(
         step("storyImages") {
             withContext(Dispatchers.IO) {
                 FileStorageService.deleteStoryImagesForUser(userId)
+                FileStorageService.deleteStoryVoicesForUser(userId)
             }
         }
         step("groupAvatars") {

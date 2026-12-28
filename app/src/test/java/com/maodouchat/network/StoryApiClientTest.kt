@@ -9,11 +9,17 @@ import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.HttpStoryApiClient
 import com.maodouchat.network.api.mapStoryError
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class StoryApiClientTest {
 
@@ -345,6 +351,130 @@ class StoryApiClientTest {
         assertEquals(
             StoryValidationError.INVALID_REACTION,
             mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 400, serverCode = "STORY_INVALID_REACTION")),
+        )
+    }
+
+    @Test
+    fun `uploads deletes downloads and decodes voice stories with same-origin bearer guard`() = runTest {
+        val seenRequests = mutableListOf<Request>()
+        val seenStreamRequests = mutableListOf<Request>()
+        val voiceUrl = "https://api.example.com/api/files/story-voice/story_voice_u1_abcd1234.m4a"
+        val crossOriginUrl = "https://cdn.other.example/audio/clip.m4a"
+        val client = HttpStoryApiClient(
+            baseUrl = { "https://api.example.com/" },
+            execute = { req ->
+                seenRequests += req
+                when {
+                    req.method == "POST" && req.url.encodedPath == "/api/stories/voices" -> Result.success(
+                        """
+                        {
+                          "status": "ok",
+                          "voiceUrl": "$voiceUrl",
+                          "filename": "story_voice_u1_abcd1234.m4a",
+                          "durationMs": 6500,
+                          "sizeBytes": 1234
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "DELETE" && req.url.encodedPath == "/api/stories/voices/story_voice_u1_abcd1234.m4a" -> Result.success("")
+                    req.method == "POST" && req.url.encodedPath == "/api/stories" -> Result.success(
+                        """
+                        {
+                          "id": "voice_1",
+                          "authorId": "u1",
+                          "authorName": "Alice",
+                          "text": "",
+                          "caption": "Voice note",
+                          "backgroundPresetId": "sunset",
+                          "privacy": "CLOSE_FRIENDS",
+                          "createdAtMs": 100,
+                          "expiresAtMs": 900,
+                          "viewed": false,
+                          "viewCount": 0,
+                          "mediaType": "VOICE",
+                          "voiceUrl": "$voiceUrl",
+                          "mediaDurationMs": 6500
+                        }
+                        """.trimIndent(),
+                    )
+                    else -> Result.failure(IllegalStateException("unexpected ${req.method} ${req.url}"))
+                }
+            },
+            executeStreaming = { req ->
+                seenStreamRequests += req
+                when (req.url.toString()) {
+                    voiceUrl -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body("m4a-bytes".toByteArray().toResponseBody("audio/mp4".toMediaType()))
+                        .build()
+                    crossOriginUrl -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(403)
+                        .message("Forbidden")
+                        .body("""{"error":"forbidden","code":"STORY_FORBIDDEN"}""".toResponseBody("application/json".toMediaType()))
+                        .build()
+                    else -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(404)
+                        .message("Not Found")
+                        .body("""{"error":"missing","code":"STORY_NOT_FOUND"}""".toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+            },
+        )
+
+        val uploaded = client.uploadStoryVoice("tok", "AAAA", 6500L).getOrThrow()
+        assertEquals(voiceUrl, uploaded.voiceUrl)
+        assertEquals("story_voice_u1_abcd1234.m4a", uploaded.filename)
+        assertEquals(6500L, uploaded.durationMs)
+
+        val created = client.createStory(
+            token = "tok",
+            text = "",
+            caption = "Voice note",
+            backgroundPresetId = "sunset",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            ttlHours = 24,
+            voiceUrl = uploaded.voiceUrl,
+        ).getOrThrow()
+        assertEquals(StoryMediaType.VOICE, created.mediaType)
+        assertEquals(voiceUrl, created.voiceUrl)
+        assertEquals(6500L, created.mediaDurationMs)
+        assertTrue(client.deleteStoryVoice("tok", uploaded.filename).isSuccess)
+
+        val tempDir = Files.createTempDirectory("story_voice_api_test").toFile()
+        try {
+            val sameOriginTarget = File(tempDir, "same.m4a")
+            assertTrue(client.downloadStoryVoice("tok", voiceUrl, sameOriginTarget).isSuccess)
+            assertEquals("m4a-bytes", sameOriginTarget.readText())
+            assertEquals("Bearer tok", seenStreamRequests[0].header("Authorization"))
+
+            val crossOriginTarget = File(tempDir, "cross.m4a")
+            val crossFailure = client.downloadStoryVoice("tok", crossOriginUrl, crossOriginTarget)
+            assertTrue(crossFailure.isFailure)
+            assertEquals(null, seenStreamRequests[1].header("Authorization"))
+            assertEquals(StoryValidationError.FORBIDDEN, mapStoryError(crossFailure.exceptionOrNull()))
+            assertTrue(!crossOriginTarget.exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+
+        assertEquals(
+            StoryValidationError.INVALID_VOICE,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 400, serverCode = "STORY_INVALID_VOICE")),
+        )
+        assertEquals(
+            StoryValidationError.VOICE_CONFLICT,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 409, serverCode = "STORY_VOICE_CONFLICT")),
+        )
+        assertEquals(
+            StoryValidationError.VOICE_QUOTA_EXCEEDED,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 409, serverCode = "STORY_VOICE_QUOTA_EXCEEDED")),
         )
     }
 }

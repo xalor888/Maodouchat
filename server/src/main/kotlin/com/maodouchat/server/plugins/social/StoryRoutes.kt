@@ -11,6 +11,8 @@ import com.maodouchat.server.model.UpdateStoryPrivacyRequest
 import com.maodouchat.server.model.UpdateStoryReactionRequest
 import com.maodouchat.server.model.UploadStoryImageRequest
 import com.maodouchat.server.model.UploadStoryImageResponse
+import com.maodouchat.server.model.UploadStoryVoiceRequest
+import com.maodouchat.server.model.UploadStoryVoiceResponse
 import com.maodouchat.server.repository.StoryCloseFriendsReplaceResult
 import com.maodouchat.server.repository.StoryCreateResult
 import com.maodouchat.server.repository.StoryDeleteResult
@@ -22,10 +24,14 @@ import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.StoryUpdatePrivacyResult
 import com.maodouchat.server.repository.StoryViewResult
 import com.maodouchat.server.repository.StoryViewersResult
+import com.maodouchat.server.repository.StoryVoiceAccessResult
+import com.maodouchat.server.repository.StoryVoiceUploadResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.isOwnedStoryImageFilename
+import com.maodouchat.server.service.isOwnedStoryVoiceFilename
 import com.maodouchat.server.service.resolveFile
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -34,6 +40,7 @@ import io.ktor.server.auth.authenticate
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondFile
+import io.ktor.server.response.respondOutputStream
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
@@ -46,7 +53,9 @@ private const val STORY_VIEW_LIMIT_PER_MIN = 120
 private const val STORY_REACTION_LIMIT_PER_MIN = 60
 private const val STORY_CLOSE_FRIENDS_LIMIT_PER_MIN = 30
 private const val STORY_IMAGE_UPLOAD_LIMIT_PER_MIN = 10
+private const val STORY_VOICE_UPLOAD_LIMIT_PER_MIN = 10
 private val storyImageFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
+private val storyVoiceFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
 
 internal fun Route.configureStoryRoutes(
     userRepo: UserRepository,
@@ -55,6 +64,7 @@ internal fun Route.configureStoryRoutes(
     viewRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     closeFriendsRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     imageUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    voiceUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     reactionRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
@@ -145,6 +155,94 @@ internal fun Route.configureStoryRoutes(
             }
         }
 
+        post("/api/stories/voices") {
+            if (call.rejectIfMaintenance()) return@post
+            val userId = call.requireUserId()
+            if (call.rejectIfPostRestricted(userRepo, userId)) return@post
+            if (!voiceUploadRateLimiter.acquire("story-voice:$userId", maxPerMinute = STORY_VOICE_UPLOAD_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("语音上传过于频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@post
+            }
+            val req = call.receiveJson<UploadStoryVoiceRequest>(MAX_UPLOAD_JSON_BODY_CHARS)
+            if (req == null) {
+                call.respondStoryError(StoryError.InvalidVoice)
+                return@post
+            }
+            when (val result = storyRepo.uploadStoryVoice(userId, req.base64Data, req.durationMs)) {
+                is StoryVoiceUploadResult.Uploaded -> {
+                    val voice = result.voice
+                    call.respond(
+                        HttpStatusCode.Created,
+                        UploadStoryVoiceResponse(
+                            status = "ok",
+                            voiceUrl = voice.voiceUrl,
+                            filename = voice.filename,
+                            durationMs = voice.durationMs,
+                            sizeBytes = voice.sizeBytes,
+                        ),
+                    )
+                }
+                is StoryVoiceUploadResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
+        delete("/api/stories/voices/{filename}") {
+            if (call.rejectIfMaintenance()) return@delete
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
+            if (!writeRateLimiter.acquire("story-voice-delete:$userId", maxPerMinute = STORY_MUTATE_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@delete
+            }
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!FileStorageService.isOwnedStoryVoiceFilename(filename, userId)) {
+                call.respondStoryError(StoryError.InvalidVoice)
+                return@delete
+            }
+            storyRepo.deleteUnclaimedStoryVoice(filename, userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/api/files/story-voice/{filename}") {
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!filename.matches(storyVoiceFilenameAllowlistRegex)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("文件名无效", code = "STORY_INVALID_VOICE"))
+                return@get
+            }
+            val userId = call.requireUserId()
+            when (val access = storyRepo.resolveViewableVoiceStory(filename, userId)) {
+                StoryVoiceAccessResult.NotFound -> {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                }
+                StoryVoiceAccessResult.Forbidden -> {
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该动态语音", code = "STORY_FORBIDDEN"))
+                }
+                is StoryVoiceAccessResult.Allowed -> {
+                    val file = FileStorageService.resolveFile("stories", access.filename)
+                    if (file == null || !file.exists()) {
+                        call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                        return@get
+                    }
+                    call.response.header(HttpHeaders.CacheControl, "private, no-store")
+                    call.response.header("X-Content-Type-Options", "nosniff")
+                    call.response.header(HttpHeaders.ContentDisposition, "inline")
+                    call.response.header(HttpHeaders.ContentLength, file.length().toString())
+                    call.respondOutputStream(
+                        contentType = ContentType.Audio.MP4,
+                        status = HttpStatusCode.OK,
+                    ) {
+                        file.inputStream().use { input -> input.copyTo(this) }
+                    }
+                }
+            }
+        }
+
         post("/api/stories") {
             if (call.rejectIfMaintenance()) return@post
             val userId = call.requireUserId()
@@ -166,6 +264,7 @@ internal fun Route.configureStoryRoutes(
                     privacy = req.privacy,
                     ttlHours = req.ttlHours,
                     imageUrl = req.imageUrl,
+                    voiceUrl = req.voiceUrl,
                 )
             ) {
                 is StoryCreateResult.Created -> {
@@ -405,6 +504,18 @@ private suspend fun ApplicationCall.respondStoryError(error: StoryError) {
         StoryError.ImageQuotaExceeded -> respond(
             HttpStatusCode.Conflict,
             ErrorResponse("未发布的动态图片数量已达上限", code = "STORY_IMAGE_QUOTA_EXCEEDED"),
+        )
+        StoryError.InvalidVoice -> respond(
+            HttpStatusCode.BadRequest,
+            ErrorResponse("语音数据无效或不属于当前账号", code = "STORY_INVALID_VOICE"),
+        )
+        StoryError.VoiceConflict -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("该语音已被其他动态使用", code = "STORY_VOICE_CONFLICT"),
+        )
+        StoryError.VoiceQuotaExceeded -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("未发布的动态语音数量已达上限", code = "STORY_VOICE_QUOTA_EXCEEDED"),
         )
         StoryError.InvalidReaction -> respond(
             HttpStatusCode.BadRequest,

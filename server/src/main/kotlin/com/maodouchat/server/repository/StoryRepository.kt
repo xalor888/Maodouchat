@@ -28,6 +28,22 @@ class StoryRepository(
         nowMs: Long = clock(),
     ): StoryImageAccessResult = resolveViewableImageStoryImpl(filename, viewerId, nowMs)
 
+    suspend fun uploadStoryVoice(
+        authorId: String,
+        base64Data: String,
+        durationMs: Long = 0L,
+        nowMs: Long = clock(),
+    ): StoryVoiceUploadResult = uploadStoryVoiceImpl(authorId, base64Data, durationMs, nowMs)
+
+    suspend fun deleteUnclaimedStoryVoice(filename: String, userId: String): Boolean =
+        deleteUnclaimedStoryVoiceImpl(filename, userId)
+
+    suspend fun resolveViewableVoiceStory(
+        filename: String,
+        viewerId: String,
+        nowMs: Long = clock(),
+    ): StoryVoiceAccessResult = resolveViewableVoiceStoryImpl(filename, viewerId, nowMs)
+
     suspend fun createStory(
         authorId: String,
         text: String,
@@ -37,6 +53,7 @@ class StoryRepository(
         ttlHours: Int = DEFAULT_TTL_HOURS,
         nowMs: Long = clock(),
         imageUrl: String? = null,
+        voiceUrl: String? = null,
     ): StoryCreateResult = createStoryImpl(
         authorId = authorId,
         text = text,
@@ -46,6 +63,7 @@ class StoryRepository(
         ttlHours = ttlHours,
         nowMs = nowMs,
         imageUrl = imageUrl,
+        voiceUrl = voiceUrl,
     )
 
     suspend fun updatePrivacy(
@@ -101,6 +119,10 @@ class StoryRepository(
         olderThan: Long = clock() - STORY_IMAGE_ORPHAN_GRACE_MS,
     ): Int = deleteStaleUnreferencedImagesImpl(olderThan)
 
+    suspend fun deleteStaleUnreferencedVoices(
+        olderThan: Long = clock() - STORY_IMAGE_ORPHAN_GRACE_MS,
+    ): Int = deleteStaleUnreferencedVoicesImpl(olderThan)
+
     companion object {
         const val MINUTE_MS = 60_000L
         const val HOUR_MS = 60L * MINUTE_MS
@@ -113,8 +135,15 @@ class StoryRepository(
         const val MAX_REACTION_LENGTH = 16
         const val MAX_VIEWERS_LIST_LIMIT = 100
         const val MAX_UNCLAIMED_STORY_IMAGES_PER_USER = 5
+        const val MAX_UNCLAIMED_STORY_VOICES_PER_USER = 5
+        const val MIN_VOICE_DURATION_MS = 500L
+        const val MAX_VOICE_DURATION_MS = 30_000L
+        const val MAX_VOICE_CONTAINER_DURATION_MS = 32_000L
+        const val MAX_VOICE_BYTES = 1_500_000
+        const val MAX_BASE64_VOICE_CHARS = 2_000_000
         const val STORY_IMAGE_ORPHAN_GRACE_MS = 60L * 60L * 1_000L
         const val MEDIA_TYPE_IMAGE = "IMAGE"
+        const val MEDIA_TYPE_VOICE = "VOICE"
         const val DEFAULT_BACKGROUND_PRESET = "ocean"
         const val PRIVACY_EVERYONE = "EVERYONE"
         const val PRIVACY_CONTACTS = "CONTACTS"

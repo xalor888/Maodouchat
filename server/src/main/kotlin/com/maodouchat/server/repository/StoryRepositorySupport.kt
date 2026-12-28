@@ -20,10 +20,19 @@ internal fun ResultRow.toStoryItemResponse(
     myReaction: String?,
     privacyOverride: String? = null,
 ): StoryItemResponse {
-    val imageUrl = this[Stories.mediaUrl]?.takeIf { it.isNotBlank() }
+    val rawMediaUrl = this[Stories.mediaUrl]?.takeIf { it.isNotBlank() }
+    val rawMediaType = this[Stories.mediaType]?.trim()?.uppercase()
+    val isVoice = rawMediaUrl != null && rawMediaType == StoryRepository.MEDIA_TYPE_VOICE
+    val imageUrl = if (!isVoice) rawMediaUrl else null
+    val voiceUrl = if (isVoice) rawMediaUrl else null
     val width = this[Stories.mediaWidth]
     val height = this[Stories.mediaHeight]
     val validDims = imageUrl != null && width != null && height != null && width > 0 && height > 0
+    val durationMs = if (isVoice) {
+        this[Stories.mediaDurationMs]?.takeIf { it in 1L..StoryRepository.MAX_VOICE_DURATION_MS }
+    } else {
+        null
+    }
     return StoryItemResponse(
         id = this[Stories.id],
         authorId = this[Stories.authorId],
@@ -39,10 +48,16 @@ internal fun ResultRow.toStoryItemResponse(
         viewCount = viewCount,
         reactionCount = reactionCount,
         myReaction = myReaction,
-        mediaType = if (imageUrl != null) this[Stories.mediaType] ?: StoryRepository.MEDIA_TYPE_IMAGE else null,
+        mediaType = when {
+            isVoice -> StoryRepository.MEDIA_TYPE_VOICE
+            imageUrl != null -> StoryRepository.MEDIA_TYPE_IMAGE
+            else -> null
+        },
         imageUrl = imageUrl,
         mediaWidth = if (validDims) width else null,
         mediaHeight = if (validDims) height else null,
+        voiceUrl = voiceUrl,
+        mediaDurationMs = durationMs,
     )
 }
 

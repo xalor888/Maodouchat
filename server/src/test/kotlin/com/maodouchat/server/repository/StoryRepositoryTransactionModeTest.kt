@@ -19,6 +19,9 @@ class StoryRepositoryTransactionModeTest {
                     """suspend\s+fun\s+uploadStoryImage\(""",
                     """suspend\s+fun\s+deleteUnclaimedStoryImage\(""",
                     """suspend\s+fun\s+resolveViewableImageStory\(""",
+                    """suspend\s+fun\s+uploadStoryVoice\(""",
+                    """suspend\s+fun\s+deleteUnclaimedStoryVoice\(""",
+                    """suspend\s+fun\s+resolveViewableVoiceStory\(""",
                     """suspend\s+fun\s+createStory\(""",
                     """suspend\s+fun\s+updatePrivacy\(""",
                     """suspend\s+fun\s+deleteStory\(""",
@@ -30,6 +33,7 @@ class StoryRepositoryTransactionModeTest {
                     """suspend\s+fun\s+replaceCloseFriends\(""",
                     """suspend\s+fun\s+purgeExpiredStories\(""",
                     """suspend\s+fun\s+deleteStaleUnreferencedImages\(""",
+                    """suspend\s+fun\s+deleteStaleUnreferencedVoices\(""",
                 ),
                 expectedServerTransactions = 0,
             ),
@@ -68,6 +72,15 @@ class StoryRepositoryTransactionModeTest {
                 expectedServerTransactions = 3,
             ),
             TargetSpec(
+                relative = "src/main/kotlin/com/maodouchat/server/repository/StoryVoices.kt",
+                entries = listOf(
+                    """internal\s+suspend\s+fun\s+StoryRepository\.uploadStoryVoiceImpl\(""",
+                    """internal\s+suspend\s+fun\s+StoryRepository\.deleteUnclaimedStoryVoiceImpl\(""",
+                    """internal\s+suspend\s+fun\s+StoryRepository\.resolveViewableVoiceStoryImpl\(""",
+                ),
+                expectedServerTransactions = 3,
+            ),
+            TargetSpec(
                 relative = "src/main/kotlin/com/maodouchat/server/repository/StoryLifecycle.kt",
                 entries = listOf(
                     """internal\s+suspend\s+fun\s+StoryRepository\.createStoryImpl\(""",
@@ -100,8 +113,9 @@ class StoryRepositoryTransactionModeTest {
                 entries = listOf(
                     """internal\s+suspend\s+fun\s+StoryRepository\.purgeExpiredStoriesImpl\(""",
                     """internal\s+suspend\s+fun\s+StoryRepository\.deleteStaleUnreferencedImagesImpl\(""",
+                    """internal\s+suspend\s+fun\s+StoryRepository\.deleteStaleUnreferencedVoicesImpl\(""",
                 ),
-                expectedServerTransactions = 2,
+                expectedServerTransactions = 3,
             ),
         )
 
@@ -137,7 +151,7 @@ class StoryRepositoryTransactionModeTest {
             totalSuspended += suspendedCount
             mutexDeclarations += MUTEX_DECLARATION.findAll(source).count()
         }
-        assertEquals(16, totalSuspended, "StoryRepository cluster must contain 16 serverTransaction blocks")
+        assertEquals(20, totalSuspended, "StoryRepository cluster must contain 20 serverTransaction blocks")
         assertEquals(1, mutexDeclarations, "StoryRepository cluster must share a single storyImageLock Mutex")
     }
 
@@ -174,11 +188,26 @@ class StoryRepositoryTransactionModeTest {
         assertOrder(deleteUnclaimedFn, ".forUpdate()", "Stories.select(", "deleteUnclaimedStoryImageImpl")
         assertOrder(deleteUnclaimedFn, "return@withLock false", "FileStorageService.deleteStoryImage", "deleteUnclaimedStoryImageImpl")
 
+        val voices = locate("src/main/kotlin/com/maodouchat/server/repository/StoryVoices.kt").readText()
+        val uploadVoiceFn = voices.substringAfter("internal suspend fun StoryRepository.uploadStoryVoiceImpl(")
+            .substringBefore("internal suspend fun StoryRepository.deleteUnclaimedStoryVoiceImpl(")
+        assertOrder(uploadVoiceFn, "decodeValidatedStoryVoice", "storyImageLock.withLock", "uploadStoryVoiceImpl")
+        assertOrder(uploadVoiceFn, "storyImageLock.withLock", "serverTransaction {", "uploadStoryVoiceImpl")
+        assertOrder(uploadVoiceFn, ".forUpdate()", "Stories.select(", "uploadStoryVoiceImpl")
+        assertOrder(uploadVoiceFn, "if (quotaError != null)", "FileStorageService.saveValidatedStoryVoice", "uploadStoryVoiceImpl")
+
+        val deleteUnclaimedVoiceFn = voices.substringAfter("internal suspend fun StoryRepository.deleteUnclaimedStoryVoiceImpl(")
+            .substringBefore("internal suspend fun StoryRepository.resolveViewableVoiceStoryImpl(")
+        assertOrder(deleteUnclaimedVoiceFn, "storyImageLock.withLock", "serverTransaction {", "deleteUnclaimedStoryVoiceImpl")
+        assertOrder(deleteUnclaimedVoiceFn, ".forUpdate()", "Stories.select(", "deleteUnclaimedStoryVoiceImpl")
+        assertOrder(deleteUnclaimedVoiceFn, "return@withLock false", "FileStorageService.deleteStoryVoice", "deleteUnclaimedStoryVoiceImpl")
+
         val lifecycle = locate("src/main/kotlin/com/maodouchat/server/repository/StoryLifecycle.kt").readText()
         val createFn = lifecycle.substringAfter("internal suspend fun StoryRepository.createStoryImpl(")
             .substringBefore("internal suspend fun StoryRepository.updatePrivacyImpl(")
         assertTrue(createFn.contains("isUniqueViolation(conflict)"), "createStoryImpl must map unique violations")
         assertOrder(createFn, "resolveOwnedStoryImageMetadata", "storyImageLock.withLock", "createStoryImpl")
+        assertOrder(createFn, "resolveOwnedStoryVoiceMetadata", "storyImageLock.withLock", "createStoryImpl")
         assertOrder(createFn, ".forUpdate()", "Stories.insert", "createStoryImpl")
 
         val updatePrivacyFn = lifecycle.substringAfter("internal suspend fun StoryRepository.updatePrivacyImpl(")
@@ -189,7 +218,7 @@ class StoryRepositoryTransactionModeTest {
         assertOrder(deleteFn, "storyImageLock.withLock", "serverTransaction {", "deleteStoryImpl")
         assertOrder(deleteFn, "StoryViews.deleteWhere", "StoryReactions.deleteWhere", "deleteStoryImpl")
         assertOrder(deleteFn, "StoryReactions.deleteWhere", "Stories.deleteWhere", "deleteStoryImpl")
-        assertOrder(deleteFn, "Stories.deleteWhere", "FileStorageService.deleteStoryImage", "deleteStoryImpl")
+        assertOrder(deleteFn, "Stories.deleteWhere", "FileStorageService.deleteStoryMedia", "deleteStoryImpl")
 
         val interactions = locate("src/main/kotlin/com/maodouchat/server/repository/StoryInteractions.kt").readText()
         val markViewedFn = interactions.substringAfter("internal suspend fun StoryRepository.markViewedImpl(")
@@ -220,12 +249,18 @@ class StoryRepositoryTransactionModeTest {
         assertOrder(purgeFn, "storyImageLock.withLock", "serverTransaction {", "purgeExpiredStoriesImpl")
         assertOrder(purgeFn, "StoryViews.deleteWhere", "StoryReactions.deleteWhere", "purgeExpiredStoriesImpl")
         assertOrder(purgeFn, "StoryReactions.deleteWhere", "Stories.deleteWhere", "purgeExpiredStoriesImpl")
-        assertOrder(purgeFn, "Stories.deleteWhere", "FileStorageService.deleteStoryImage", "purgeExpiredStoriesImpl")
+        assertOrder(purgeFn, "Stories.deleteWhere", "FileStorageService.deleteStoryMedia", "purgeExpiredStoriesImpl")
 
         val staleFn = cleanup.substringAfter("internal suspend fun StoryRepository.deleteStaleUnreferencedImagesImpl(")
+            .substringBefore("internal suspend fun StoryRepository.deleteStaleUnreferencedVoicesImpl(")
         assertOrder(staleFn, "listStaleStoryImageFiles", "storyImageLock.withLock", "deleteStaleUnreferencedImagesImpl")
         assertOrder(staleFn, "storyImageLock.withLock", "serverTransaction {", "deleteStaleUnreferencedImagesImpl")
         assertOrder(staleFn, "return@withLock false", "FileStorageService.deleteStoryImage", "deleteStaleUnreferencedImagesImpl")
+
+        val staleVoiceFn = cleanup.substringAfter("internal suspend fun StoryRepository.deleteStaleUnreferencedVoicesImpl(")
+        assertOrder(staleVoiceFn, "listStaleStoryVoiceFiles", "storyImageLock.withLock", "deleteStaleUnreferencedVoicesImpl")
+        assertOrder(staleVoiceFn, "storyImageLock.withLock", "serverTransaction {", "deleteStaleUnreferencedVoicesImpl")
+        assertOrder(staleVoiceFn, "return@withLock false", "FileStorageService.deleteStoryVoice", "deleteStaleUnreferencedVoicesImpl")
     }
 
     @Test

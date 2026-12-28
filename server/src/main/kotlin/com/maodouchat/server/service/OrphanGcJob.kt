@@ -35,12 +35,16 @@ class OrphanGcJob(
         val staleStoryImages = storyRepository.deleteStaleUnreferencedImages(
             olderThan = now - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS,
         )
+        val staleStoryVoices = storyRepository.deleteStaleUnreferencedVoices(
+            olderThan = now - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS,
+        )
         return OrphanGcResult(
             deletedAttachments = deletedAttachments.size,
             staleAttachmentFiles = staleAttachmentFiles,
             stalePostImages = stalePostImages,
             staleGroupAvatars = staleGroupAvatars,
             staleStoryImages = staleStoryImages,
+            staleStoryVoices = staleStoryVoices,
         )
     }
 }

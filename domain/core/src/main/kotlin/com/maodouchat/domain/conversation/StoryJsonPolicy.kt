@@ -32,13 +32,20 @@ object StoryJsonPolicy {
                 item.put("myReaction", normalizedReaction)
             }
             if (!story.imageUrl.isNullOrBlank()) {
-                item.put("mediaType", (story.mediaType ?: StoryMediaType.IMAGE).name)
+                item.put("mediaType", StoryMediaType.IMAGE.name)
                 item.put("imageUrl", story.imageUrl)
                 val width = story.mediaWidth
                 val height = story.mediaHeight
                 if (width != null && height != null && width > 0 && height > 0) {
                     item.put("mediaWidth", width)
                     item.put("mediaHeight", height)
+                }
+            } else if (!story.voiceUrl.isNullOrBlank()) {
+                item.put("mediaType", StoryMediaType.VOICE.name)
+                item.put("voiceUrl", story.voiceUrl)
+                val durationMs = story.mediaDurationMs
+                if (durationMs != null && durationMs > 0L) {
+                    item.put("mediaDurationMs", durationMs)
                 }
             }
             storiesArray.put(item)
@@ -70,16 +77,27 @@ object StoryJsonPolicy {
                             null
                         },
                     )
-                    if (id.isEmpty() || authorId.isEmpty() || (text.isBlank() && imageUrl == null)) continue
+                    val voiceUrl = StoryPolicy.normalizeVoiceUrl(
+                        if (item.has("voiceUrl") && !item.isNull("voiceUrl")) {
+                            item.optString("voiceUrl", "")
+                        } else {
+                            null
+                        },
+                    )
+                    if (id.isEmpty() || authorId.isEmpty() || (text.isBlank() && imageUrl == null && voiceUrl == null)) continue
                     val rawMediaType = if (item.has("mediaType") && !item.isNull("mediaType")) {
                         item.optString("mediaType", "").trim().uppercase()
                     } else {
                         ""
                     }
-                    val mediaType = if (imageUrl != null) {
-                        StoryMediaType.entries.firstOrNull { it.name == rawMediaType } ?: StoryMediaType.IMAGE
-                    } else {
-                        null
+                    val preferVoice = voiceUrl != null &&
+                        (imageUrl == null || rawMediaType == StoryMediaType.VOICE.name)
+                    val resolvedImageUrl = if (preferVoice) null else imageUrl
+                    val resolvedVoiceUrl = if (preferVoice) voiceUrl else null
+                    val mediaType = when {
+                        resolvedVoiceUrl != null -> StoryMediaType.VOICE
+                        resolvedImageUrl != null -> StoryMediaType.IMAGE
+                        else -> null
                     }
                     val rawWidth = if (item.has("mediaWidth") && !item.isNull("mediaWidth")) {
                         item.optInt("mediaWidth", 0)
@@ -91,7 +109,17 @@ object StoryJsonPolicy {
                     } else {
                         0
                     }
-                    val hasValidDimensions = imageUrl != null && rawWidth > 0 && rawHeight > 0
+                    val hasValidDimensions = resolvedImageUrl != null && rawWidth > 0 && rawHeight > 0
+                    val rawDurationMs = if (item.has("mediaDurationMs") && !item.isNull("mediaDurationMs")) {
+                        item.optLong("mediaDurationMs", 0L)
+                    } else {
+                        0L
+                    }
+                    val durationMs = if (resolvedVoiceUrl != null && rawDurationMs in 1L..StoryPolicy.MAX_VOICE_DURATION_MS) {
+                        rawDurationMs
+                    } else {
+                        null
+                    }
                     val privacyName = item.optString("privacy", StoryPrivacy.CONTACTS.name)
                     val privacy = StoryPrivacy.entries.firstOrNull { it.name == privacyName }
                         ?: StoryPrivacy.CONTACTS
@@ -128,9 +156,11 @@ object StoryJsonPolicy {
                             expiresAtMs = item.optLong("expiresAtMs", 0L),
                             viewCount = viewCount,
                             mediaType = mediaType,
-                            imageUrl = imageUrl,
+                            imageUrl = resolvedImageUrl,
                             mediaWidth = if (hasValidDimensions) rawWidth else null,
                             mediaHeight = if (hasValidDimensions) rawHeight else null,
+                            voiceUrl = resolvedVoiceUrl,
+                            mediaDurationMs = durationMs,
                             reactionCount = reactionCount,
                             myReaction = myReaction,
                         ),

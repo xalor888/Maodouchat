@@ -35,6 +35,7 @@ import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.AppRuntime
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.util.StoryPreferences
+import com.maodouchat.util.StoryVoiceCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -360,6 +361,8 @@ internal class StoryStripController(
         imageUrl: String? = null,
         mediaWidth: Int? = null,
         mediaHeight: Int? = null,
+        voiceUrl: String? = null,
+        mediaDurationMs: Long? = null,
     ): Boolean {
         val currentTime = nowMs()
         val result = StoryPolicy.publishStory(
@@ -377,6 +380,8 @@ internal class StoryStripController(
             imageUrl = imageUrl,
             mediaWidth = mediaWidth,
             mediaHeight = mediaHeight,
+            voiceUrl = voiceUrl,
+            mediaDurationMs = mediaDurationMs,
         )
         if (!result.isSuccess) {
             composerError = result.error
@@ -516,6 +521,8 @@ internal fun rememberStoryStripController(
                 scope.launch(Dispatchers.IO) {
                     if (CurrentSession.ownerUserId() != currentUserId) return@launch
                     StoryPreferences.save(context, updatedData, nowMs = nowMs)
+                    val activeVoiceUrls = updatedData.stories.mapNotNullTo(HashSet()) { it.voiceUrl }
+                    StoryVoiceCache.pruneForUser(context, currentUserId, activeVoiceUrls)
                 }
             },
             trustServerVisibility = true,
@@ -592,6 +599,13 @@ internal fun storyErrorMessage(error: StoryValidationError): String = when (erro
     StoryValidationError.INVALID_IMAGE -> stringResource(R.string.story_error_invalid_image)
     StoryValidationError.IMAGE_CONFLICT -> stringResource(R.string.story_error_image_conflict)
     StoryValidationError.IMAGE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_image_quota_exceeded)
+    StoryValidationError.INVALID_VOICE -> stringResource(R.string.story_error_invalid_voice)
+    StoryValidationError.VOICE_CONFLICT -> stringResource(R.string.story_error_voice_conflict)
+    StoryValidationError.VOICE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_voice_quota_exceeded)
+    StoryValidationError.VOICE_TOO_SHORT -> stringResource(R.string.story_error_voice_too_short)
+    StoryValidationError.VOICE_TOO_LONG -> stringResource(R.string.story_error_voice_too_long)
+    StoryValidationError.MIC_PERMISSION_DENIED -> stringResource(R.string.story_error_mic_permission_denied)
+    StoryValidationError.VOICE_RECORDING_FAILED -> stringResource(R.string.story_error_voice_recording_failed)
     StoryValidationError.INVALID_REACTION -> stringResource(R.string.story_error_invalid_reaction)
     StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
     StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)

@@ -451,4 +451,98 @@ class StoryPolicyTest {
         assertNull(legacyDecoded.myReaction)
         assertNull(legacyDecoded.reactionCount)
     }
+
+    @Test
+    fun `supports voice stories with optional text, duration validation, exclusivity, and json roundtrip`() {
+        val voiceUrl = "https://api.example.com/api/files/story-voice/story_voice_u1_abcd1234.m4a"
+        val imageUrl = "https://api.example.com/api/files/story-image/story_u1_abcd1234.jpg"
+        val empty = StoryStoreData()
+
+        assertEquals(voiceUrl, StoryPolicy.normalizeVoiceUrl("  $voiceUrl  "))
+        assertNull(StoryPolicy.normalizeVoiceUrl("file:///sdcard/voice.m4a"))
+        assertNull(StoryPolicy.normalizeVoiceUrl("javascript:alert(1)"))
+        assertEquals(StoryValidationError.VOICE_TOO_SHORT, StoryPolicy.validateDraft("", "", 24, hasVoice = true, voiceDurationMs = 200L))
+        assertEquals(StoryValidationError.VOICE_TOO_LONG, StoryPolicy.validateDraft("", "", 24, hasVoice = true, voiceDurationMs = 31_000L))
+        assertEquals(StoryValidationError.INVALID_VOICE, StoryPolicy.validateDraft("", "", 24, hasVoice = true, voiceDurationMs = null))
+        assertEquals(StoryValidationError.INVALID_VOICE, StoryPolicy.validateDraft("", "", 24, hasImage = true, hasVoice = true, voiceDurationMs = 5_000L))
+        assertNull(StoryValidationError.BLANK_TEXT.takeIf { StoryPolicy.validateDraft("", "", 24, hasVoice = true, voiceDurationMs = 5_000L) != null })
+
+        assertEquals(
+            StoryValidationError.INVALID_VOICE,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "voice_bad_1" },
+                voiceUrl = "ftp://evil.example/v.m4a",
+                mediaDurationMs = 4_000L,
+            ).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_VOICE,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "voice_bad_2" },
+                imageUrl = imageUrl,
+                voiceUrl = voiceUrl,
+                mediaDurationMs = 4_000L,
+            ).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_VOICE,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "voice_bad_3" },
+                voiceUrl = voiceUrl,
+                mediaDurationMs = 100L,
+            ).error,
+        )
+
+        val createdResult = StoryPolicy.publishStory(
+            data = empty,
+            authorId = "u1",
+            authorName = "Alice",
+            text = "",
+            caption = "Voice memo",
+            backgroundPresetId = "sunset",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            nowMs = baseTime,
+            idGenerator = { "voice_1" },
+            voiceUrl = voiceUrl,
+            mediaDurationMs = 8_500L,
+        )
+        assertTrue(createdResult.isSuccess)
+        val created = createdResult.story!!
+        assertTrue(created.hasVoice)
+        assertTrue(created.hasMedia)
+        assertFalse(created.hasImage)
+        assertEquals(StoryMediaType.VOICE, created.mediaType)
+        assertEquals(voiceUrl, created.voiceUrl)
+        assertEquals(8_500L, created.mediaDurationMs)
+
+        val encoded = StoryJsonPolicy.encode(createdResult.data, nowMs = baseTime)
+        val decoded = StoryJsonPolicy.decode(encoded, nowMs = baseTime)
+        assertEquals(created, decoded.stories.single())
+
+        val malformedJson = """
+            {"stories":[
+              {"id":"bad_v","authorId":"u1","text":"","voiceUrl":"file:///tmp/a.m4a","mediaDurationMs":5000,"createdAtMs":10,"expiresAtMs":9999},
+              {"id":"ok_v","authorId":"u1","text":"","voiceUrl":"$voiceUrl","mediaDurationMs":999999,"createdAtMs":10,"expiresAtMs":9999}
+            ]}
+        """.trimIndent()
+        val decodedMalformed = StoryJsonPolicy.decode(malformedJson, nowMs = 50L)
+        assertEquals(listOf("ok_v"), decodedMalformed.stories.map { it.id })
+        assertEquals(StoryMediaType.VOICE, decodedMalformed.stories.single().mediaType)
+        assertNull(decodedMalformed.stories.single().mediaDurationMs)
+    }
 }

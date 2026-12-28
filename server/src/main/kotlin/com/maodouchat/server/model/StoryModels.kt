@@ -22,6 +22,8 @@ data class StoryItemResponse(
     val imageUrl: String? = null,
     val mediaWidth: Int? = null,
     val mediaHeight: Int? = null,
+    val voiceUrl: String? = null,
+    val mediaDurationMs: Long? = null,
 )
 
 @Serializable
@@ -39,6 +41,7 @@ data class CreateStoryRequest(
     val privacy: String = "CONTACTS",
     val ttlHours: Int = 24,
     val imageUrl: String? = null,
+    val voiceUrl: String? = null,
 )
 
 @Serializable
@@ -53,6 +56,21 @@ data class UploadStoryImageResponse(
     val filename: String,
     val width: Int,
     val height: Int,
+    val sizeBytes: Long,
+)
+
+@Serializable
+data class UploadStoryVoiceRequest(
+    val base64Data: String = "",
+    val durationMs: Long = 0L,
+)
+
+@Serializable
+data class UploadStoryVoiceResponse(
+    val status: String,
+    val voiceUrl: String,
+    val filename: String,
+    val durationMs: Long,
     val sizeBytes: Long,
 )
 

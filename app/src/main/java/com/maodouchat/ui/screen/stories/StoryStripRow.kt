@@ -51,12 +51,15 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.ImagePicker
+import com.maodouchat.util.StoryVoiceCache
+import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 internal fun StoryStripHost(
@@ -215,6 +218,16 @@ internal fun StoryStripHost(
                     }
                 }
             },
+            resolveVoiceFile = { voiceUrl ->
+                withContext(Dispatchers.IO) {
+                    if (CurrentSession.ownerUserId() != currentUserId) {
+                        return@withContext Result.failure(IllegalStateException("session changed"))
+                    }
+                    StoryVoiceCache.loadOrDownload(context, currentUserId, voiceUrl) { target ->
+                        repository.downloadStoryVoice(voiceUrl = voiceUrl, target = target)
+                    }
+                }
+            },
             onDismiss = controller::closeViewer,
             nowMsProvider = controller::effectiveNowMs,
         )
@@ -238,6 +251,76 @@ internal fun StoryStripHost(
             closeFriendsCount = controller.closeFriendIds.size,
             onManageCloseFriends = openCloseFriends,
             onClearError = controller::clearComposerError,
+            onVoiceDraftError = { draftError -> controller.composerError = draftError },
+            onPublishVoice = { text, caption, backgroundPresetId, privacy, ttlHours, voicePath, voiceDurationMs ->
+                if (controller.isPublishing) return@StoryComposerDialog
+                val localError = StoryPolicy.validateDraft(
+                    text = text,
+                    caption = caption,
+                    ttlHours = ttlHours,
+                    hasVoice = true,
+                    voiceDurationMs = voiceDurationMs,
+                )
+                if (localError != null) {
+                    controller.composerError = localError
+                    return@StoryComposerDialog
+                }
+                controller.isPublishing = true
+                controller.composerError = null
+                scope.launch {
+                    val encoded = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val file = File(voicePath)
+                            val size = file.length()
+                            if (!file.isFile || size !in 1L..StoryPolicy.MAX_VOICE_BYTES.toLong()) {
+                                null
+                            } else {
+                                Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                            }
+                        }.getOrNull()
+                    }
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    if (encoded.isNullOrBlank()) {
+                        controller.isPublishing = false
+                        controller.composerError = StoryValidationError.INVALID_VOICE
+                        return@launch
+                    }
+                    val uploadResult = repository.uploadStoryVoice(
+                        base64Data = encoded,
+                        durationMs = voiceDurationMs,
+                    )
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    val uploadedVoice = uploadResult.getOrNull()
+                    if (uploadedVoice == null) {
+                        controller.isPublishing = false
+                        controller.composerError = mapStoryError(uploadResult.exceptionOrNull())
+                        return@launch
+                    }
+                    val result = repository.createStory(
+                        text = text,
+                        caption = caption,
+                        backgroundPresetId = backgroundPresetId,
+                        privacy = privacy,
+                        ttlHours = ttlHours,
+                        voiceUrl = uploadedVoice.voiceUrl,
+                    )
+                    if (result.isFailure && CurrentSession.ownerUserId() == currentUserId) {
+                        withContext(NonCancellable) {
+                            repository.deleteStoryVoice(filename = uploadedVoice.filename)
+                        }
+                    }
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isPublishing = false
+                    result.onSuccess { created ->
+                        withContext(Dispatchers.IO) {
+                            StoryVoiceCache.deleteTempRecording(context, voicePath)
+                        }
+                        controller.applyServerCreatedStory(created)
+                    }.onFailure { failure ->
+                        controller.composerError = mapStoryError(failure)
+                    }
+                }
+            },
             onPublish = { text, caption, backgroundPresetId, privacy, ttlHours, imageUri ->
                 if (controller.isPublishing) return@StoryComposerDialog
                 val hasImage = !imageUri.isNullOrBlank()

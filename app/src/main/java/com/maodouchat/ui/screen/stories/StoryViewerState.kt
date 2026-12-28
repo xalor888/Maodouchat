@@ -11,6 +11,12 @@ internal enum class StoryImageLoadState {
     ERROR,
 }
 
+internal enum class StoryVoiceLoadState {
+    LOADING,
+    READY,
+    ERROR,
+}
+
 internal sealed interface StoryExpiryLabel {
     data object Expired : StoryExpiryLabel
     data class Hours(val value: Int) : StoryExpiryLabel
@@ -20,6 +26,9 @@ internal sealed interface StoryExpiryLabel {
 internal fun initialStoryImageLoadState(hasImage: Boolean): StoryImageLoadState =
     if (hasImage) StoryImageLoadState.LOADING else StoryImageLoadState.READY
 
+internal fun initialStoryVoiceLoadState(hasVoice: Boolean): StoryVoiceLoadState =
+    if (hasVoice) StoryVoiceLoadState.LOADING else StoryVoiceLoadState.READY
+
 internal fun shouldAutoAdvanceStory(
     enableAutoAdvance: Boolean,
     isPaused: Boolean,
@@ -27,12 +36,14 @@ internal fun shouldAutoAdvanceStory(
     showDeleteConfirm: Boolean,
     isViewersOpen: Boolean,
     isImageLoading: Boolean,
+    isVoiceLoading: Boolean = false,
 ): Boolean = enableAutoAdvance &&
     !isPaused &&
     !showPrivacyMenu &&
     !showDeleteConfirm &&
     !isViewersOpen &&
-    !isImageLoading
+    !isImageLoading &&
+    !isVoiceLoading
 
 internal fun storyProgressFillFraction(
     segmentIndex: Int,

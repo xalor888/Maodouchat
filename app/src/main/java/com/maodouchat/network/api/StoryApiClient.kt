@@ -1,6 +1,7 @@
 package com.maodouchat.network.api
 
 import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryMediaType
@@ -15,6 +16,8 @@ import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.ApiService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -23,6 +26,9 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.File
+import java.io.FileOutputStream
 import java.net.URLEncoder
 
 @Serializable
@@ -45,6 +51,8 @@ internal data class StoryItemDto(
     val imageUrl: String? = null,
     val mediaWidth: Int? = null,
     val mediaHeight: Int? = null,
+    val voiceUrl: String? = null,
+    val mediaDurationMs: Long? = null,
 )
 
 @Serializable
@@ -62,6 +70,7 @@ internal data class CreateStoryBody(
     val privacy: String,
     val ttlHours: Int,
     val imageUrl: String? = null,
+    val voiceUrl: String? = null,
 )
 
 @Serializable
@@ -84,6 +93,34 @@ data class UploadedStoryImage(
     val filename: String,
     val width: Int,
     val height: Int,
+    val sizeBytes: Long,
+)
+
+@Serializable
+internal data class UploadStoryVoiceBody(
+    val base64Data: String,
+    val durationMs: Long = 0L,
+)
+
+@Serializable
+internal data class UploadStoryVoiceDto(
+    val status: String = "",
+    val voiceUrl: String = "",
+    val filename: String = "",
+    val durationMs: Long = 0L,
+    val sizeBytes: Long = 0L,
+)
+
+@Serializable
+private data class StoryErrorResponseDto(
+    val error: String = "",
+    val code: String = "",
+)
+
+data class UploadedStoryVoice(
+    val voiceUrl: String,
+    val filename: String,
+    val durationMs: Long,
     val sizeBytes: Long,
 )
 
@@ -158,6 +195,9 @@ interface StoryApi {
     suspend fun listStories(token: String): Result<StoryFeedSnapshot>
     suspend fun uploadStoryImage(token: String, base64Data: String): Result<UploadedStoryImage>
     suspend fun deleteStoryImage(token: String, filename: String): Result<Unit>
+    suspend fun uploadStoryVoice(token: String, base64Data: String, durationMs: Long): Result<UploadedStoryVoice>
+    suspend fun deleteStoryVoice(token: String, filename: String): Result<Unit>
+    suspend fun downloadStoryVoice(token: String, voiceUrl: String, target: File): Result<Unit>
     suspend fun createStory(
         token: String,
         text: String,
@@ -166,6 +206,7 @@ interface StoryApi {
         privacy: StoryPrivacy,
         ttlHours: Int,
         imageUrl: String? = null,
+        voiceUrl: String? = null,
     ): Result<Story>
     suspend fun updatePrivacy(
         token: String,
@@ -196,6 +237,9 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
         "STORY_INVALID_IMAGE" -> StoryValidationError.INVALID_IMAGE
         "STORY_IMAGE_CONFLICT" -> StoryValidationError.IMAGE_CONFLICT
         "STORY_IMAGE_QUOTA_EXCEEDED" -> StoryValidationError.IMAGE_QUOTA_EXCEEDED
+        "STORY_INVALID_VOICE" -> StoryValidationError.INVALID_VOICE
+        "STORY_VOICE_CONFLICT" -> StoryValidationError.VOICE_CONFLICT
+        "STORY_VOICE_QUOTA_EXCEEDED" -> StoryValidationError.VOICE_QUOTA_EXCEEDED
         "STORY_INVALID_REACTION" -> StoryValidationError.INVALID_REACTION
         "STORY_LIMIT_REACHED" -> StoryValidationError.LIMIT_REACHED
         "STORY_NOT_FOUND" -> StoryValidationError.NOT_FOUND
@@ -217,6 +261,9 @@ internal class HttpStoryApiClient(
     private val baseUrl: () -> String = { ApiConfig.BASE_URL },
     private val execute: suspend (Request) -> Result<String> = { req ->
         ApiService.executeForText(req, "stories")
+    },
+    private val executeStreaming: suspend (Request) -> Response = { req ->
+        ApiService.executeStreamingWithRefresh(req)
     },
 ) : StoryApi {
 
@@ -284,6 +331,147 @@ internal class HttpStoryApiClient(
         execute(req).getOrThrow()
     }
 
+    override suspend fun uploadStoryVoice(
+        token: String,
+        base64Data: String,
+        durationMs: Long,
+    ): Result<UploadedStoryVoice> = runRequest { base ->
+        val payload = storyJson.encodeToString(
+            UploadStoryVoiceBody(base64Data = base64Data, durationMs = durationMs.coerceAtLeast(0L)),
+        )
+        val req = Request.Builder()
+            .url("$base/api/stories/voices")
+            .header("Authorization", "Bearer $token")
+            .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        val body = execute(req).getOrThrow()
+        val dto = storyJson.decodeFromString<UploadStoryVoiceDto>(body)
+        val normalizedUrl = StoryPolicy.normalizeVoiceUrl(dto.voiceUrl)
+            ?: throw SerializationException("invalid story voice url")
+        val cleanFilename = dto.filename.trim()
+        if (cleanFilename.isEmpty() || '/' in cleanFilename || '\\' in cleanFilename || ".." in cleanFilename) {
+            throw SerializationException("invalid story voice filename")
+        }
+        val normalizedDuration = StoryPolicy.normalizeVoiceDurationMs(dto.durationMs)
+            ?: throw SerializationException("invalid story voice duration")
+        UploadedStoryVoice(
+            voiceUrl = normalizedUrl,
+            filename = cleanFilename,
+            durationMs = normalizedDuration,
+            sizeBytes = dto.sizeBytes.coerceAtLeast(0L),
+        )
+    }
+
+    override suspend fun deleteStoryVoice(token: String, filename: String): Result<Unit> = runRequest { base ->
+        val cleanFilename = filename.trim()
+        require(cleanFilename.isNotEmpty() && '/' !in cleanFilename && '\\' !in cleanFilename && ".." !in cleanFilename) {
+            "invalid story voice filename"
+        }
+        val encodedFilename = encodeSegment(cleanFilename)
+        val req = Request.Builder()
+            .url("$base/api/stories/voices/$encodedFilename")
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        execute(req).getOrThrow()
+    }
+
+    override suspend fun downloadStoryVoice(
+        token: String,
+        voiceUrl: String,
+        target: File,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val normalizedUrl = StoryPolicy.normalizeVoiceUrl(voiceUrl)
+            ?: return@withContext Result.failure(
+                ApiException(
+                    kind = ApiFailureKind.INVALID_RESPONSE,
+                    serverCode = "STORY_INVALID_VOICE",
+                    serverMessage = "invalid story voice url",
+                ),
+            )
+        val parentDir = target.parentFile
+        if (parentDir != null && !parentDir.isDirectory && !parentDir.mkdirs()) {
+            return@withContext Result.failure(IllegalStateException("failed to create story voice cache dir"))
+        }
+        val tempFile = File(parentDir, "${target.name}.tmp")
+        try {
+            runCatching { tempFile.delete() }
+            val requestBuilder = Request.Builder()
+                .url(normalizedUrl)
+                .get()
+            val base = baseUrl().trimEnd('/')
+            if (token.isNotBlank() && MediaDownloadOriginPolicy.shouldAttachBearer(normalizedUrl, base)) {
+                requestBuilder.addHeader("Authorization", "Bearer $token")
+            }
+            executeStreaming(requestBuilder.build()).use { response ->
+                if (!response.isSuccessful) {
+                    val errorBody = runCatching { response.body?.string().orEmpty() }.getOrDefault("")
+                    val parsed = runCatching {
+                        storyJson.decodeFromString<StoryErrorResponseDto>(errorBody)
+                    }.getOrNull()
+                    throw ApiException(
+                        kind = ApiFailureKind.HTTP,
+                        statusCode = response.code,
+                        serverMessage = parsed?.error?.takeIf { it.isNotBlank() } ?: errorBody.takeIf { it.isNotBlank() },
+                        serverCode = parsed?.code?.takeIf { it.isNotBlank() },
+                    )
+                }
+                val body = response.body ?: throw ApiException(
+                    kind = ApiFailureKind.INVALID_RESPONSE,
+                    serverCode = "STORY_INVALID_VOICE",
+                    serverMessage = "story_voice_body_missing",
+                )
+                val maxBytes = StoryPolicy.MAX_VOICE_BYTES.toLong()
+                if (body.contentLength() > maxBytes) {
+                    throw ApiException(
+                        kind = ApiFailureKind.INVALID_RESPONSE,
+                        serverCode = "STORY_INVALID_VOICE",
+                        serverMessage = "story_voice_too_large",
+                    )
+                }
+                var copied = 0L
+                body.byteStream().use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            copied += read
+                            if (copied > maxBytes) {
+                                throw ApiException(
+                                    kind = ApiFailureKind.INVALID_RESPONSE,
+                                    serverCode = "STORY_INVALID_VOICE",
+                                    serverMessage = "story_voice_too_large",
+                                )
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                    }
+                }
+                if (copied <= 0L) {
+                    throw ApiException(
+                        kind = ApiFailureKind.INVALID_RESPONSE,
+                        serverCode = "STORY_INVALID_VOICE",
+                        serverMessage = "story_voice_empty",
+                    )
+                }
+            }
+            if (target.exists()) runCatching { target.delete() }
+            if (!tempFile.renameTo(target)) {
+                tempFile.copyTo(target, overwrite = true)
+                runCatching { tempFile.delete() }
+            }
+            Result.success(Unit)
+        } catch (cancelled: CancellationException) {
+            runCatching { tempFile.delete() }
+            throw cancelled
+        } catch (failure: Exception) {
+            runCatching { tempFile.delete() }
+            Result.failure(failure)
+        }
+    }
+
     override suspend fun createStory(
         token: String,
         text: String,
@@ -292,6 +480,7 @@ internal class HttpStoryApiClient(
         privacy: StoryPrivacy,
         ttlHours: Int,
         imageUrl: String?,
+        voiceUrl: String?,
     ): Result<Story> = runRequest { base ->
         val payload = storyJson.encodeToString(
             CreateStoryBody(
@@ -301,6 +490,7 @@ internal class HttpStoryApiClient(
                 privacy = privacy.name,
                 ttlHours = ttlHours,
                 imageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() },
+                voiceUrl = voiceUrl?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
         val req = Request.Builder()
@@ -460,14 +650,30 @@ internal class HttpStoryApiClient(
         val cleanId = id.trim()
         val cleanAuthorId = authorId.trim()
         val normalizedImageUrl = StoryPolicy.normalizeImageUrl(imageUrl)
-        if (cleanId.isEmpty() || cleanAuthorId.isEmpty() || (text.isBlank() && normalizedImageUrl == null)) return null
-        val resolvedMediaType = if (normalizedImageUrl != null) {
-            val normalizedType = mediaType?.trim()?.uppercase().orEmpty()
-            StoryMediaType.entries.firstOrNull { it.name == normalizedType } ?: StoryMediaType.IMAGE
+        val normalizedVoiceUrl = StoryPolicy.normalizeVoiceUrl(voiceUrl)
+        val normalizedType = mediaType?.trim()?.uppercase().orEmpty()
+        val preferVoice = normalizedVoiceUrl != null &&
+            (normalizedImageUrl == null || normalizedType == StoryMediaType.VOICE.name)
+        val resolvedImageUrl = if (preferVoice) null else normalizedImageUrl
+        val resolvedVoiceUrl = if (preferVoice) normalizedVoiceUrl else null
+        if (
+            cleanId.isEmpty() ||
+            cleanAuthorId.isEmpty() ||
+            (text.isBlank() && resolvedImageUrl == null && resolvedVoiceUrl == null)
+        ) {
+            return null
+        }
+        val resolvedMediaType = when {
+            resolvedVoiceUrl != null -> StoryMediaType.VOICE
+            resolvedImageUrl != null -> StoryMediaType.IMAGE
+            else -> null
+        }
+        val hasValidDimensions = resolvedImageUrl != null && (mediaWidth ?: 0) > 0 && (mediaHeight ?: 0) > 0
+        val resolvedDurationMs = if (resolvedVoiceUrl != null) {
+            mediaDurationMs?.takeIf { it in 1L..StoryPolicy.MAX_VOICE_DURATION_MS }
         } else {
             null
         }
-        val hasValidDimensions = normalizedImageUrl != null && (mediaWidth ?: 0) > 0 && (mediaHeight ?: 0) > 0
         val resolvedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == privacy.trim().uppercase() }
             ?: StoryPrivacy.CONTACTS
         return Story(
@@ -483,9 +689,11 @@ internal class HttpStoryApiClient(
             expiresAtMs = expiresAtMs,
             viewCount = viewCount?.takeIf { it >= 0 },
             mediaType = resolvedMediaType,
-            imageUrl = normalizedImageUrl,
+            imageUrl = resolvedImageUrl,
             mediaWidth = if (hasValidDimensions) mediaWidth else null,
             mediaHeight = if (hasValidDimensions) mediaHeight else null,
+            voiceUrl = resolvedVoiceUrl,
+            mediaDurationMs = resolvedDurationMs,
             reactionCount = reactionCount?.takeIf { it >= 0 },
             myReaction = StoryPolicy.normalizeReaction(myReaction),
         )

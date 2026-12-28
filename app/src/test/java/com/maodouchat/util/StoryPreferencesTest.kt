@@ -150,4 +150,46 @@ class StoryPreferencesTest {
         assertEquals(2, loaded.getValue("s_mine").reactionCount)
         assertEquals("🔥", loaded.getValue("s_other").myReaction)
     }
+
+    @Test
+    fun `persists voice story metadata and clears voice cache per account`() {
+        activeUserId = "u1"
+        val voiceUrl = "https://api.example.com/api/files/story-voice/story_voice_u1_abcd1234.m4a"
+        val staleUrl = "https://api.example.com/api/files/story-voice/story_voice_u1_deadbeef.m4a"
+        val voiceStory = Story(
+            id = "voice_1",
+            authorId = "u1",
+            authorName = "Alice",
+            text = "",
+            caption = "Morning clip",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+            mediaType = StoryMediaType.VOICE,
+            voiceUrl = voiceUrl,
+            mediaDurationMs = 4_200L,
+        )
+        StoryPreferences.save(context, StoryStoreData(stories = listOf(voiceStory)), nowMs = baseTime)
+        val loaded = StoryPreferences.load(context, nowMs = baseTime).stories.single()
+        assertEquals(voiceStory, loaded)
+        assertTrue(loaded.hasVoice)
+
+        val activeCache = StoryVoiceCache.targetFile(context, "u1", voiceUrl)!!
+        val staleCache = StoryVoiceCache.targetFile(context, "u1", staleUrl)!!
+        val otherUserCache = StoryVoiceCache.targetFile(context, "u2", voiceUrl)!!
+        activeCache.parentFile?.mkdirs()
+        activeCache.writeBytes(byteArrayOf(1, 2, 3))
+        staleCache.writeBytes(byteArrayOf(4, 5, 6))
+        otherUserCache.parentFile?.mkdirs()
+        otherUserCache.writeBytes(byteArrayOf(7, 8, 9))
+
+        StoryVoiceCache.pruneForUser(context, "u1", setOf(voiceUrl))
+        assertTrue(activeCache.isFile)
+        assertTrue(!staleCache.exists())
+        assertTrue(otherUserCache.isFile)
+
+        StoryVoiceCache.clearForUser(context, "u1")
+        assertTrue(!activeCache.exists())
+        assertTrue(otherUserCache.isFile)
+    }
 }

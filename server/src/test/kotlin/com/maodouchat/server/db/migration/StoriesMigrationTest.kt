@@ -65,7 +65,7 @@ class StoriesMigrationTest {
             assertFalse(tableExists("story_reactions"))
             assertFalse(tableExists("story_close_friends"))
         }
-        assertEquals(listOf(23, 24, 25, 26, 27, 28, 29), runDatabaseMigrations())
+        assertEquals(listOf(23, 24, 25, 26, 27, 28, 29, 30), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 23 }.apply()
@@ -95,7 +95,7 @@ class StoriesMigrationTest {
             )
             assertFalse("media_url" in columnNames("stories"))
         }
-        assertEquals(listOf(26, 27, 28, 29), runDatabaseMigrations())
+        assertEquals(listOf(26, 27, 28, 29, 30), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 26 }.apply()
@@ -146,7 +146,7 @@ class StoriesMigrationTest {
             )
             assertFalse(tableExists("story_reactions"))
         }
-        assertEquals(listOf(27, 28, 29), runDatabaseMigrations())
+        assertEquals(listOf(27, 28, 29, 30), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 27 }.apply()
@@ -167,11 +167,41 @@ class StoriesMigrationTest {
         }
     }
 
+    @Test
+    fun `an existing v29 database gains media_duration_ms column idempotently`() {
+        connectDatabase(postgresMode = true)
+        val upToV29 = DatabaseMigrations.all.takeWhile { it.version <= 29 }
+        assertEquals((1..29).toList(), MigrationRunner(upToV29).run())
+        transaction {
+            TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_duration_ms")
+            TransactionManager.current().exec(
+                """
+                INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, created_at, expires_at)
+                VALUES ('voice_keep_1', 'u1', 'Keep voice story', '', 'ocean', 'CONTACTS', 100, 999999)
+                """.trimIndent(),
+            )
+            assertFalse("media_duration_ms" in columnNames("stories"))
+        }
+        assertEquals(listOf(30), runDatabaseMigrations())
+        assertEquals(emptyList(), runDatabaseMigrations())
+        transaction {
+            DatabaseMigrations.all.first { it.version == 30 }.apply()
+            verifySchema()
+            val kept = TransactionManager.current().exec(
+                "SELECT COUNT(*) FROM stories WHERE id = 'voice_keep_1'",
+            ) { rs ->
+                rs.next()
+                rs.getInt(1)
+            }
+            assertEquals(1, kept)
+        }
+    }
+
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..29).toList(), runDatabaseMigrations())
-        assertEquals(29, expectedMigrationVersion())
-        assertEquals(29, appliedMigrationVersion())
+        assertEquals((1..30).toList(), runDatabaseMigrations())
+        assertEquals(30, expectedMigrationVersion())
+        assertEquals(30, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 
@@ -190,6 +220,7 @@ class StoriesMigrationTest {
                 "media_filename",
                 "media_width",
                 "media_height",
+                "media_duration_ms",
                 "created_at",
                 "expires_at",
             ),

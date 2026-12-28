@@ -714,5 +714,24 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 30
+            override val description = "Add optional media_duration_ms column on stories for voice Stories"
+
+            override fun apply() {
+                val hasTable = TransactionManager.current().exec(
+                    "SELECT COUNT(*) FROM information_schema.tables " +
+                        "WHERE table_schema = CURRENT_SCHEMA " +
+                        "AND LOWER(table_name) = 'stories'",
+                ) { rs ->
+                    rs.next()
+                    rs.getInt(1)
+                } ?: 0
+                if (hasTable == 0) return
+                TransactionManager.current().exec(
+                    "ALTER TABLE stories ADD COLUMN IF NOT EXISTS media_duration_ms BIGINT NULL",
+                )
+            }
+        },
     )
 }

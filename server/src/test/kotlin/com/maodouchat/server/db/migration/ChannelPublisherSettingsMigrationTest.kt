@@ -29,9 +29,9 @@ class ChannelPublisherSettingsMigrationTest {
     @Test
     fun `a fresh database reaches v29 with channel_publisher_settings present`() {
         connectDatabase(postgresMode = false)
-        assertEquals((1..29).toList(), runDatabaseMigrations())
-        assertEquals(29, expectedMigrationVersion())
-        assertEquals(29, appliedMigrationVersion())
+        assertEquals((1..30).toList(), runDatabaseMigrations())
+        assertEquals(30, expectedMigrationVersion())
+        assertEquals(30, appliedMigrationVersion())
         verifyTableAndConstraints()
     }
 
@@ -43,7 +43,7 @@ class ChannelPublisherSettingsMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS channel_publisher_settings")
             assertFalse(tableExists("channel_publisher_settings"))
         }
-        assertEquals(listOf(29), runDatabaseMigrations())
+        assertEquals(listOf(29, 30), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 29 }.apply()
