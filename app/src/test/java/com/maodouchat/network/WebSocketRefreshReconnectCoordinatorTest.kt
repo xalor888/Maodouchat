@@ -123,6 +123,81 @@ class WebSocketRefreshReconnectCoordinatorTest {
         assertTrue(reconnects.isEmpty(), "刷新失败只能退避重试，不能直接重连")
     }
 
+    @Test
+    fun resetBackoffRestoresInitialRetryDelay() = runTest(dispatcher) {
+        val retries = mutableListOf<Long>()
+        val coordinator = coordinator(
+            retries = retries,
+            refreshResult = { null },
+            sessionAlive = { true },
+        )
+
+        coordinator.refreshThenReconnect()
+        advanceUntilIdle()
+        coordinator.refreshThenReconnect()
+        advanceUntilIdle()
+        coordinator.resetBackoff()
+        coordinator.refreshThenReconnect()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1_000L, 2_000L, 1_000L), retries)
+    }
+
+    @Test
+    fun sessionDeadFiresWhenRefreshFailsAndSessionIsNoLongerAlive() = runTest(dispatcher) {
+        val retries = mutableListOf<Long>()
+        val reconnects = mutableListOf<String>()
+        var sessionDeadCalls = 0
+        val coordinator = WebSocketRefreshReconnectCoordinator(
+            scope = { CoroutineScope(dispatcher) },
+            shouldReconnect = { true },
+            currentAccessToken = { "expired-token" },
+            refreshAccessToken = { null },
+            isSessionAlive = { false },
+            onRefreshedToken = { reconnects += it },
+            onRefreshFailureRetry = { retries += it },
+            onSessionDead = { sessionDeadCalls += 1 },
+        )
+
+        coordinator.refreshThenReconnect()
+        advanceUntilIdle()
+
+        assertEquals(1, sessionDeadCalls)
+        assertTrue(retries.isEmpty())
+        assertTrue(reconnects.isEmpty())
+    }
+
+    @Test
+    fun supersededRefreshCannotNotifyOrMutateRetryBackoff() = runTest(dispatcher) {
+        val firstRefresh = CompletableDeferred<String?>()
+        val secondRefresh = CompletableDeferred<String?>()
+        val retries = mutableListOf<Long>()
+        val reconnects = mutableListOf<String>()
+        var calls = 0
+        val coordinator = coordinator(
+            reconnects = reconnects,
+            retries = retries,
+            refresh = {
+                calls += 1
+                if (calls == 1) firstRefresh.await() else secondRefresh.await()
+            },
+        )
+
+        coordinator.refreshThenReconnect()
+        runCurrent()
+        coordinator.refreshThenReconnect()
+        runCurrent()
+
+        firstRefresh.complete(null)
+        runCurrent()
+        assertTrue(retries.isEmpty(), "已失效的旧刷新不得推进退避")
+
+        secondRefresh.complete(null)
+        advanceUntilIdle()
+        assertEquals(listOf(1_000L), retries)
+        assertTrue(reconnects.isEmpty())
+    }
+
     private fun coordinator(
         refreshedTokens: MutableList<String?> = mutableListOf(),
         reconnects: MutableList<String> = mutableListOf(),
