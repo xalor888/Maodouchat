@@ -28,6 +28,9 @@ suspend fun UserRepository.isCurrentAvatarUrl(avatarUrl: String): Boolean =
 suspend fun UserRepository.findByUsername(username: String): UserResponse? =
     profileService.findByUsername(username)
 
+suspend fun UserRepository.findIdsByUsernames(usernames: Collection<String>): Map<String, String> =
+    profileService.findIdsByUsernames(usernames)
+
 suspend fun UserRepository.setUsername(userId: String, username: String): String? =
     profileService.setUsername(userId, username)
 

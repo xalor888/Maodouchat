@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.AiAuditLogs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.AiAuditLogResponse
 import java.time.LocalDate
 import java.time.ZoneId
@@ -34,7 +35,7 @@ fun AiRepository.startOfTodayMillis(zone: ZoneId = ZoneId.systemDefault()): Long
 }
 
 
-fun AiRepository.getAuditLogs(userId: String, limit: Int = 50): List<AiAuditLogResponse> = transaction {
+suspend fun AiRepository.getAuditLogs(userId: String, limit: Int = 50): List<AiAuditLogResponse> = serverTransaction {
     AiAuditLogs.selectAll()
         .where { AiAuditLogs.userId eq userId }
         .orderBy(AiAuditLogs.createdAt to SortOrder.DESC, AiAuditLogs.id to SortOrder.DESC)

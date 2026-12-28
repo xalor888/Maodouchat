@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotCommandLogs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.BotHealthStatus
 import com.maodouchat.server.model.DeveloperHealthResponse
 import com.maodouchat.server.model.ServerHealthStatus
@@ -12,10 +13,9 @@ import com.maodouchat.server.service.isMediaUploadEnabled
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 开发者门户：综合健康检查。 */
-fun DeveloperAnalyticsRepository.health(botId: String): DeveloperHealthResponse = transaction {
+suspend fun DeveloperAnalyticsRepository.health(botId: String): DeveloperHealthResponse = serverTransaction {
     val bot = BotRepository.getInTx(botId)
     val webhookHealthy = runCatching {
         bot != null && bot.enabled && !bot.webhookUrl.isNullOrBlank()

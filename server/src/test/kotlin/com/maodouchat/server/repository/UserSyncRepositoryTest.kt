@@ -493,6 +493,68 @@ class UserSyncRepositoryTest {
         assertEquals(0L, u2G1Filtered.nextPts)
     }
 
+    @Test
+    fun `recordEvents batches distinct non-blank recipients and skips empty input`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedUserWithDevice("u3", deviceId = 1)
+
+        assertEquals(0, repo.recordEvents(listOf("", "   "), UserEventKind.CHANNEL_COMMENT, "ch1", "cmt-0"))
+        val written = repo.recordEvents(
+            userIds = listOf("u1", " ", "u2", "u1", "", "u2"),
+            kind = UserEventKind.CHANNEL_COMMENT,
+            conversationId = "ch1",
+            payloadRef = "cmt-1",
+            nowMs = 2_000L,
+        )
+        assertEquals(2, written)
+
+        val totalRows = transaction { UserEvents.selectAll().toList() }
+        assertEquals(2, totalRows.size)
+        assertEquals(listOf("cmt-1"), repo.eventsSince("u1", deviceId = 1, sincePts = 0L).events.map { it.payloadRef })
+        assertEquals(listOf("cmt-1"), repo.eventsSince("u2", deviceId = 1, sincePts = 0L).events.map { it.payloadRef })
+        assertTrue(repo.eventsSince("u3", deviceId = 1, sincePts = 0L).events.isEmpty())
+    }
+
+    @Test
+    fun `eventsSince returns max visible pts on empty tail beyond cursor`() = runBlocking {
+        val p1 = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m1", nowMs = 100L)
+        val p2 = repo.recordEvent("u1", UserEventKind.MESSAGE, "c1", "m2", nowMs = 200L)
+        assertTrue(p1 < p2)
+
+        val nonEmptyTail = repo.eventsSince("u1", deviceId = 1, sincePts = p1, limit = 10)
+        assertFalse(nonEmptyTail.hasMore)
+        assertEquals(listOf(p2), nonEmptyTail.events.map { it.pts })
+        assertEquals(p2, nonEmptyTail.nextPts)
+
+        val emptyBeyondCursor = repo.eventsSince("u1", deviceId = 1, sincePts = p2 + 500L, limit = 10)
+        assertFalse(emptyBeyondCursor.hasMore)
+        assertTrue(emptyBeyondCursor.events.isEmpty())
+        assertEquals(p2, emptyBeyondCursor.nextPts)
+    }
+
+    @Test
+    fun `findIdsByUsernames batches normalization and skips deleted or unknown users`() = runBlocking {
+        seedUserWithDevice("u1", deviceId = 1)
+        seedUserWithDevice("u2", deviceId = 1)
+        seedUserWithDevice("u3", deviceId = 1)
+        transaction {
+            Users.insert {
+                it[id] = "u_deleted"
+                it[name] = "deleted"
+                it[username] = "ghost_user"
+                it[email] = "ghost@example.com"
+                it[passwordHash] = "hash"
+                it[deletedAt] = 999L
+            }
+        }
+        val userRepo = UserRepository()
+        assertEquals(emptyMap(), userRepo.findIdsByUsernames(listOf("", "  ")))
+
+        val resolved = userRepo.findIdsByUsernames(listOf("@U1", " u2 ", "u1", "ghost_user", "missing"))
+        assertEquals(mapOf("u1" to "u1", "u2" to "u2"), resolved)
+    }
+
     private fun seedChat(
         chatId: String,
         isGroup: Boolean,

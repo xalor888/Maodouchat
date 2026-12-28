@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.RateLimitStatsRepository
 import io.ktor.server.routing.Route
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ScheduledThreadPoolExecutor
@@ -33,9 +34,11 @@ fun startRateLimitStatsSampler(rateLimitStatsRepo: RateLimitStatsRepository): Sc
     exec.scheduleWithFixedDelay(
         {
             runCatching {
-                rateLimitStatsRepo.recordMinute()
-                val cutoff = System.currentTimeMillis() - rateLimitStatsRepo.retentionDays * 86_400_000L
-                rateLimitStatsRepo.prune(cutoff)
+                runBlocking {
+                    rateLimitStatsRepo.recordMinute()
+                    val cutoff = System.currentTimeMillis() - rateLimitStatsRepo.retentionDays * 86_400_000L
+                    rateLimitStatsRepo.prune(cutoff)
+                }
             }.onFailure { e -> samplerLogger.warn("Rate-limit stats sampling failed", e) }
         },
         SAMPLE_DELAY_MS, SAMPLE_DELAY_MS, TimeUnit.MILLISECONDS

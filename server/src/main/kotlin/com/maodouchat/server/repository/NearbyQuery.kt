@@ -4,6 +4,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.UserLocations
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.NearbyUserResponse
 import com.maodouchat.server.model.UserResponse
 import java.util.concurrent.atomic.AtomicLong
@@ -23,7 +24,6 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 private const val MIN_DISPLAY_DISTANCE_METERS = 100
 // 距离展示量化粒度（防多点三角定位）
@@ -31,7 +31,7 @@ private const val DISTANCE_QUANTUM_METERS = 100
 private const val NEARBY_CLEANUP_INTERVAL_MS = 5L * 60L * 1000L
 private val lastNearbyCleanupAt = AtomicLong(0)
 
-fun NearbyRepository.getNearby(userId: String, radiusKm: Double = 10.0, limit: Int = 50): List<NearbyUserResponse> = transaction {
+suspend fun NearbyRepository.getNearby(userId: String, radiusKm: Double = 10.0, limit: Int = 50): List<NearbyUserResponse> = serverTransaction {
     val now = System.currentTimeMillis()
     // 限流清理：每 5 分钟最多执行一次过期位置清理，避免高并发下每次查询都触发 DELETE
     val lastCleanup = lastNearbyCleanupAt.get()
@@ -39,8 +39,8 @@ fun NearbyRepository.getNearby(userId: String, radiusKm: Double = 10.0, limit: I
         UserLocations.deleteWhere { UserLocations.expiresAt lessEq now }
     }
     val self = UserLocations.selectAll().where { UserLocations.userId eq userId }.firstOrNull()
-        ?: return@transaction emptyList()
-    if (!self[UserLocations.visible] || self[UserLocations.expiresAt] <= now) return@transaction emptyList()
+        ?: return@serverTransaction emptyList()
+    if (!self[UserLocations.visible] || self[UserLocations.expiresAt] <= now) return@serverTransaction emptyList()
 
     val radius = radiusKm.coerceIn(0.5, 30.0)
     val originLat = self[UserLocations.latitude]

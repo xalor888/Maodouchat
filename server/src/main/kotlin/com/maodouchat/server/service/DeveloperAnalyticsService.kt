@@ -14,16 +14,16 @@ import com.maodouchat.server.repository.health
 class DeveloperAnalyticsService(
     internal val repository: DeveloperAnalyticsRepository = DeveloperAnalyticsRepository(),
 ) {
-    fun dashboard(botId: String): DeveloperDashboardResponse =
+    suspend fun dashboard(botId: String): DeveloperDashboardResponse =
         repository.dashboard(botId)
 
-    fun analytics(botId: String, days: Int): BotAnalyticsResponse =
+    suspend fun analytics(botId: String, days: Int): BotAnalyticsResponse =
         repository.analytics(botId, days)
 
-    fun health(botId: String): DeveloperHealthResponse =
+    suspend fun health(botId: String): DeveloperHealthResponse =
         repository.health(botId)
 
-    fun commandLogs(
+    suspend fun commandLogs(
         botId: String,
         commandFilter: String?,
         sinceMs: Long?,

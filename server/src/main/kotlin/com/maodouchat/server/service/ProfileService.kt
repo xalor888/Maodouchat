@@ -8,6 +8,7 @@ import com.maodouchat.server.service.MAX_NAME_LENGTH
 import com.maodouchat.server.service.isUniqueViolation
 import com.maodouchat.server.service.toPublicUser
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
@@ -55,7 +56,7 @@ class ProfileService {
     }
 
     suspend fun findByUsername(username: String): UserResponse? {
-        val clean = username.trim().lowercase().removePrefix("@")
+        val clean = normalizeUsernameHandle(username)
         if (clean.isBlank()) return null
         return serverTransaction {
             Users.selectAll().where { (Users.username eq clean) and Users.deletedAt.isNull() }.firstOrNull()
@@ -63,9 +64,27 @@ class ProfileService {
         }
     }
 
+    suspend fun findIdsByUsernames(usernames: Collection<String>): Map<String, String> {
+        val normalized = usernames
+            .asSequence()
+            .map(::normalizeUsernameHandle)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .toList()
+        if (normalized.isEmpty()) return emptyMap()
+        return serverTransaction {
+            Users.select(Users.id, Users.username)
+                .where { (Users.username inList normalized) and Users.deletedAt.isNull() }
+                .mapNotNull { row ->
+                    row[Users.username]?.lowercase()?.let { handle -> handle to row[Users.id] }
+                }
+                .toMap()
+        }
+    }
+
     /** 设置/更新当前用户的用户名（唯一、小写、去 @ 前缀） */
     suspend fun setUsername(userId: String, username: String): String? {
-        val clean = username.trim().lowercase().removePrefix("@")
+        val clean = normalizeUsernameHandle(username)
         if (clean.isBlank() || clean.length < 3 || clean.length > 50) return null
         if (!clean.all { it.isLetterOrDigit() || it == '_' || it == '-' }) return null
         return try {
@@ -82,6 +101,9 @@ class ProfileService {
             if (isUniqueViolation(error)) null else throw error
         }
     }
+
+    private fun normalizeUsernameHandle(raw: String): String =
+        raw.trim().lowercase().removePrefix("@")
 
     /** 清除用户名（设为 null） */
     suspend fun clearUsername(userId: String): Boolean = serverTransaction {

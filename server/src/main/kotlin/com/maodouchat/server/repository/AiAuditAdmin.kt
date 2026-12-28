@@ -1,13 +1,13 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.AiAuditLogs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.AiUsageAdminResponse
 import com.maodouchat.server.service.AdminAiAuditPolicy
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 // AI 审计管理后台查询与导出。
 
@@ -18,12 +18,12 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * (`SELECT id, input_tokens, output_tokens ...`) 回填 token。token 列 9.137 起已进 Table 单例，
  * 因此这里直接读列，回填链路整体消失。
  */
-fun AiRepository.listAuditLogsForAdmin(
+suspend fun AiRepository.listAuditLogsForAdmin(
     limit: Int,
     offset: Long,
     featureFilter: String?,
     userFilter: String?,
-): List<AiUsageAdminResponse> = transaction {
+): List<AiUsageAdminResponse> = serverTransaction {
     val query = AiAuditLogs.selectAll()
     if (featureFilter != null) query.andWhere { AiAuditLogs.feature eq featureFilter }
     if (userFilter != null) query.andWhere { AiAuditLogs.userId eq userFilter }
@@ -55,7 +55,7 @@ fun AiRepository.listAuditLogsForAdmin(
  * Table 单例，直接读列即可，那条 `SELECT id, input_tokens, output_tokens ...` 整体消失。
  * 只返回元数据，绝不包含 prompt / 正文。
  */
-fun AiRepository.auditExportRows(limit: Int): List<AiAuditExportRow> = transaction {
+suspend fun AiRepository.auditExportRows(limit: Int): List<AiAuditExportRow> = serverTransaction {
     AiAuditLogs.selectAll()
         .orderBy(AiAuditLogs.createdAt to SortOrder.DESC, AiAuditLogs.id to SortOrder.DESC)
         .limit(limit)

@@ -6,6 +6,7 @@ import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.NearbyRepository
 import com.maodouchat.server.repository.getNearby
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -17,7 +18,7 @@ import kotlin.test.assertTrue
 class NearbyVisibilityBatchTest {
 
     @Test
-    fun `nearby keeps paging past blocked users to fill visible results`() {
+    fun `nearby keeps paging past blocked users to fill visible results`() = runBlocking {
         val dbUrl =
             "jdbc:h2:mem:nearby-test-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
         Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")
@@ -92,7 +93,7 @@ class NearbyVisibilityBatchTest {
     }
 
     @Test
-    fun `nearby returns empty when self location is not visible`() {
+    fun `nearby returns empty when self location is not visible`() = runBlocking {
         val now = openDb()
         insertUser("u1")
         insertUser("u2")
@@ -103,7 +104,7 @@ class NearbyVisibilityBatchTest {
     }
 
     @Test
-    fun `nearby returns empty when self location already expired`() {
+    fun `nearby returns empty when self location already expired`() = runBlocking {
         val now = openDb()
         insertUser("u1")
         insertUser("u2")
@@ -114,7 +115,7 @@ class NearbyVisibilityBatchTest {
     }
 
     @Test
-    fun `suspended users are excluded from nearby results`() {
+    fun `suspended users are excluded from nearby results`() = runBlocking {
         val now = openDb()
         insertUser("u1")
         insertUser("u2", suspendedUntil = now + 3_600_000L)
@@ -129,7 +130,7 @@ class NearbyVisibilityBatchTest {
     }
 
     @Test
-    fun `expired locations of others are excluded`() {
+    fun `expired locations of others are excluded`() = runBlocking {
         val now = openDb()
         insertUser("u1")
         insertUser("u2")
@@ -144,7 +145,7 @@ class NearbyVisibilityBatchTest {
     }
 
     @Test
-    fun `co-located users report the privacy floor distance`() {
+    fun `co-located users report the privacy floor distance`() = runBlocking {
         val now = openDb()
         insertUser("u1")
         insertUser("u2")

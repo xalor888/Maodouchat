@@ -8,6 +8,7 @@ import com.maodouchat.server.db.SystemAnnouncements
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.repository.purgeAdminOperationalData
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -24,7 +25,7 @@ import kotlin.test.assertTrue
 class AdminOperationalDataPurgeTest {
 
     @Test
-    fun `purge deletes only rows older than retention window and is a no-op when empty`() {
+    fun `purge deletes only rows older than retention window and is a no-op when empty`() = runBlocking {
         val dbUrl =
             "jdbc:h2:mem:purge-test-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
         // 直接以参数连接：绝不设置 DATABASE_URL 系统属性，避免泄漏污染同进程其它测试类。

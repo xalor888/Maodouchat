@@ -17,6 +17,7 @@ import com.maodouchat.server.service.ModerationEngine
 import com.maodouchat.server.service.RuntimeConfigService
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.runBlocking
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -177,7 +178,7 @@ class PostgresAiModerationAuditTest {
     }
 
     @Test
-    fun `successful moderation writes an audit row with the real user id`() {
+    fun `successful moderation writes an audit row with the real user id`() = runBlocking {
         val database = newScopedSchema()
         try {
             withUpstream { gateway ->

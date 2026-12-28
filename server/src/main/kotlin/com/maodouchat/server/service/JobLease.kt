@@ -1,12 +1,12 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.JobLeases
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import java.util.UUID
 
@@ -23,11 +23,11 @@ class JobLease(
     val ownerId: String = "job-${UUID.randomUUID()}",
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    fun tryAcquire(name: String, ttlMs: Long, now: Long = clock()): Boolean = transaction {
+    suspend fun tryAcquire(name: String, ttlMs: Long, now: Long = clock()): Boolean = serverTransaction {
         val row = JobLeases.selectAll().where { JobLeases.name eq name }.forUpdate().firstOrNull()
         if (row == null) {
             // 并发双实例同时见到空行：恰好一个 INSERT 成功，败者吃唯一冲突返回 false。
-            return@transaction runCatching {
+            return@serverTransaction runCatching {
                 JobLeases.insert {
                     it[JobLeases.name] = name
                     it[owner] = ownerId
@@ -43,12 +43,12 @@ class JobLease(
                 it[owner] = ownerId
                 it[expiresAt] = now + ttlMs
             }
-            return@transaction true
+            return@serverTransaction true
         }
         false
     }
 
-    fun heartbeat(name: String, ttlMs: Long, now: Long = clock()): Boolean = transaction {
+    suspend fun heartbeat(name: String, ttlMs: Long, now: Long = clock()): Boolean = serverTransaction {
         JobLeases.update({
             (JobLeases.name eq name) and (JobLeases.owner eq ownerId)
         }) {
@@ -56,13 +56,13 @@ class JobLease(
         } > 0
     }
 
-    fun release(name: String) {
-        transaction {
+    suspend fun release(name: String) {
+        serverTransaction {
             JobLeases.deleteWhere { (JobLeases.name eq name) and (JobLeases.owner eq ownerId) }
         }
     }
 
-    fun ownerOf(name: String): String? = transaction {
+    suspend fun ownerOf(name: String): String? = serverTransaction {
         JobLeases.selectAll().where { JobLeases.name eq name }.firstOrNull()?.get(JobLeases.owner)
     }
 }

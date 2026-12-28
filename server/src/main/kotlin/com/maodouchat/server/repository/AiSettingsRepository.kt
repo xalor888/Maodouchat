@@ -2,11 +2,12 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.AiUserSettings
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.AiSettingsDto
 import com.maodouchat.server.model.AiSettingsUpdateRequest
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import org.jetbrains.exposed.sql.update
 
 /**
@@ -15,7 +16,7 @@ import org.jetbrains.exposed.sql.update
  */
 class AiSettingsRepository {
 
-    fun get(userId: String): AiSettingsDto = transaction {
+    suspend fun get(userId: String): AiSettingsDto = serverTransaction {
         AiUserSettings.selectAll()
             .where { AiUserSettings.userId eq userId }
             .singleOrNull()
@@ -32,7 +33,7 @@ class AiSettingsRepository {
             ?: AiSettingsDto()
     }
 
-    fun update(userId: String, request: AiSettingsUpdateRequest): AiSettingsDto = transaction {
+    suspend fun update(userId: String, request: AiSettingsUpdateRequest): AiSettingsDto = serverTransaction {
         val user = Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()
@@ -45,48 +46,43 @@ class AiSettingsRepository {
             .forUpdate()
             .singleOrNull()
         val now = System.currentTimeMillis()
-        val model = request.model?.let(::normalizeModel)
-            ?: existing?.get(AiUserSettings.model)
-            ?: ""
-        val temperature = request.temperature?.let(::clampTemperature)
-            ?: existing?.get(AiUserSettings.temperature)
-        val topP = request.topP?.let(::clampTopP)
-            ?: existing?.get(AiUserSettings.topP)
-        val maxTokens = request.maxTokens?.let(::clampMaxTokens)
-            ?: existing?.get(AiUserSettings.maxTokens)
-            ?: DEFAULT_MAX_TOKENS
-        val systemPrompt = request.systemPrompt?.let(::normalizeSystemPrompt)
-            ?: existing?.get(AiUserSettings.systemPrompt)
-            ?: ""
+        val resolved = AiSettingsDto(
+            model = request.model?.let(::normalizeModel)
+                ?: existing?.get(AiUserSettings.model)
+                ?: "",
+            temperature = request.temperature?.let(::clampTemperature)
+                ?: existing?.get(AiUserSettings.temperature),
+            topP = request.topP?.let(::clampTopP)
+                ?: existing?.get(AiUserSettings.topP),
+            maxTokens = request.maxTokens?.let(::clampMaxTokens)
+                ?: existing?.get(AiUserSettings.maxTokens)
+                ?: DEFAULT_MAX_TOKENS,
+            systemPrompt = request.systemPrompt?.let(::normalizeSystemPrompt)
+                ?: existing?.get(AiUserSettings.systemPrompt)
+                ?: "",
+            updatedAt = now,
+        )
 
         if (existing == null) {
             AiUserSettings.insert {
                 it[AiUserSettings.userId] = userId
-                it[AiUserSettings.model] = model
-                it[AiUserSettings.temperature] = temperature
-                it[AiUserSettings.topP] = topP
-                it[AiUserSettings.maxTokens] = maxTokens
-                it[AiUserSettings.systemPrompt] = systemPrompt
-                it[AiUserSettings.updatedAt] = now
+                it.fillAiSettings(resolved)
             }
         } else {
             AiUserSettings.update({ AiUserSettings.userId eq userId }) {
-                it[AiUserSettings.model] = model
-                it[AiUserSettings.temperature] = temperature
-                it[AiUserSettings.topP] = topP
-                it[AiUserSettings.maxTokens] = maxTokens
-                it[AiUserSettings.systemPrompt] = systemPrompt
-                it[AiUserSettings.updatedAt] = now
+                it.fillAiSettings(resolved)
             }
         }
-        AiSettingsDto(
-            model = model,
-            temperature = temperature,
-            topP = topP,
-            maxTokens = maxTokens,
-            systemPrompt = systemPrompt,
-            updatedAt = now,
-        )
+        resolved
+    }
+
+    private fun UpdateBuilder<*>.fillAiSettings(settings: AiSettingsDto) {
+        this[AiUserSettings.model] = settings.model
+        this[AiUserSettings.temperature] = settings.temperature
+        this[AiUserSettings.topP] = settings.topP
+        this[AiUserSettings.maxTokens] = settings.maxTokens
+        this[AiUserSettings.systemPrompt] = settings.systemPrompt
+        this[AiUserSettings.updatedAt] = settings.updatedAt
     }
 
     companion object {

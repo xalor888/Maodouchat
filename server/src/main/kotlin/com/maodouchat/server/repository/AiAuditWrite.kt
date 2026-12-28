@@ -1,17 +1,18 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.AiAuditLogs
+import com.maodouchat.server.db.serverTransaction
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.transactions.transaction
 
 // AI 审计写入与过期清理。
 
 private val logger = org.slf4j.LoggerFactory.getLogger(AiRepository::class.java)
 
-fun AiRepository.recordAudit(
+suspend fun AiRepository.recordAudit(
     userId: String,
     chatId: String?,
     feature: String,
@@ -25,7 +26,7 @@ fun AiRepository.recordAudit(
     outputTokens: Long? = null
 ) {
     try {
-        transaction {
+        serverTransaction {
             AiAuditLogs.insert {
                 it[id] = "ai_${UUID.randomUUID()}"
                 it[AiAuditLogs.userId] = userId
@@ -42,6 +43,8 @@ fun AiRepository.recordAudit(
                 it[AiAuditLogs.createdAt] = System.currentTimeMillis()
             }
         }
+    } catch (cancel: CancellationException) {
+        throw cancel
     } catch (auditError: Exception) {
         logger.warn(
             "recordAudit failed (best-effort): feature={} model={} userId={} error={}",
@@ -54,9 +57,9 @@ fun AiRepository.recordAudit(
 }
 
 
-fun AiRepository.purgeOldAuditLogs(retentionDays: Int = 90): Int {
+suspend fun AiRepository.purgeOldAuditLogs(retentionDays: Int = 90): Int {
     val cutoff = System.currentTimeMillis() - retentionDays * 86_400_000L
-    return transaction {
+    return serverTransaction {
         AiAuditLogs.deleteWhere { AiAuditLogs.createdAt less cutoff }
     }
 }

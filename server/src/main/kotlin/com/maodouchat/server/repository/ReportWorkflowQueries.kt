@@ -11,7 +11,6 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
 import com.maodouchat.server.db.serverTransaction
-import org.jetbrains.exposed.sql.transactions.transaction
 
 suspend fun ReportWorkflow.getMyReports(reporterId: String, limit: Int = 50): List<ReportResponse> = serverTransaction {
     Reports.selectAll()
@@ -38,9 +37,9 @@ suspend fun ReportWorkflow.getReports(status: String? = null, limit: Int = 50, o
  * 清理办结超过保留期的举报记录（默认 365 天，按 resolvedAt 计），防止无限增长。
  * 未办结（OPEN/IN_REVIEW）的举报永不清理。由 Routing.kt 的周期清理循环调用。
  */
-fun ReportWorkflow.purgeResolvedOlderThan(retentionDays: Long = 365): Int {
+suspend fun ReportWorkflow.purgeResolvedOlderThan(retentionDays: Long = 365): Int {
     val cutoff = System.currentTimeMillis() - retentionDays * 86_400_000L
-    return transaction {
+    return serverTransaction {
         Reports.deleteWhere {
             (Reports.resolvedAt.isNotNull()) and (Reports.resolvedAt less cutoff)
         }

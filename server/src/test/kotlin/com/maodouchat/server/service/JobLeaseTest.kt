@@ -1,6 +1,7 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.junit.jupiter.api.AfterEach
@@ -25,7 +26,7 @@ class JobLeaseTest {
     }
 
     @Test
-    fun `acquire release and reacquire`() {
+    fun `acquire release and reacquire`() = runBlocking {
         setupDb()
         val lease = JobLease("owner-1") { 1_000L }
         assertTrue(lease.tryAcquire("gc", 60_000L))
@@ -38,7 +39,7 @@ class JobLeaseTest {
     }
 
     @Test
-    fun `live lease blocks others, expired lease is taken over`() {
+    fun `live lease blocks others, expired lease is taken over`() = runBlocking {
         var now = 1_000L
         val a = JobLease("a") { now }
         val b = JobLease("b") { now }
@@ -68,7 +69,10 @@ class JobLeaseTest {
         repeat(threads) { i ->
             pool.submit {
                 start.await(10, TimeUnit.SECONDS)
-                if (JobLease("owner-$i") { System.currentTimeMillis() }.tryAcquire("gc", 60_000L)) {
+                val acquired = runBlocking {
+                    JobLease("owner-$i") { System.currentTimeMillis() }.tryAcquire("gc", 60_000L)
+                }
+                if (acquired) {
                     wins.incrementAndGet()
                 }
             }

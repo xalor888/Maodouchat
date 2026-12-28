@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotCommandLogs
 import com.maodouchat.server.db.dayBucketExpression
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.BotAnalyticsResponse
 import com.maodouchat.server.model.CommandUsageEntry
 import com.maodouchat.server.model.DailyStat
@@ -14,7 +15,6 @@ import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.countDistinct
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * 聚合查询内存上限：对 BotCommandLogs 做进程内 group-by，不限流会物化全表行导致 OOM。
@@ -25,7 +25,7 @@ private val maxAggRows = 50_000
 private val dayMs = 86_400_000L
 
 /** 开发者门户：Bot 概览看板聚合。 */
-fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardResponse = transaction {
+suspend fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardResponse = serverTransaction {
     val bot = BotRepository.getInTx(botId)
     val totalCommands = BotCommandLogs.selectAll()
         .where { BotCommandLogs.botId eq botId }
@@ -48,16 +48,7 @@ fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardRes
         .withDistinct()
         .count()
 
-    val topCommands = BotCommandLogs.selectAll()
-        .where { BotCommandLogs.botId eq botId }
-        .limit(maxAggRows)
-        .map { it[BotCommandLogs.command] }
-        .groupingBy { it }
-        .eachCount()
-        .entries
-        .sortedByDescending { it.value }
-        .take(10)
-        .map { CommandUsageEntry(command = it.key, count = it.value) }
+    val topCommands = topCommandBreakdownInTx(botId = botId, cutoffMs = null, topLimit = 10)
 
     DeveloperDashboardResponse(
         botId = botId,
@@ -74,10 +65,10 @@ fun DeveloperAnalyticsRepository.dashboard(botId: String): DeveloperDashboardRes
 }
 
 /** 开发者门户：按天统计分析。 */
-fun DeveloperAnalyticsRepository.analytics(botId: String, days: Int): BotAnalyticsResponse {
+suspend fun DeveloperAnalyticsRepository.analytics(botId: String, days: Int): BotAnalyticsResponse {
     val now = System.currentTimeMillis()
     val cutoff = now - days * dayMs
-    return transaction {
+    return serverTransaction {
         val totalCommands = BotCommandLogs.selectAll()
             .where { (BotCommandLogs.botId eq botId) and (BotCommandLogs.createdAt greater cutoff) }
             .count()
@@ -116,16 +107,7 @@ fun DeveloperAnalyticsRepository.analytics(botId: String, days: Int): BotAnalyti
             }
         }
 
-        val commandBreakdown = BotCommandLogs.selectAll()
-            .where { (BotCommandLogs.botId eq botId) and (BotCommandLogs.createdAt greater cutoff) }
-            .limit(maxAggRows)
-            .map { it[BotCommandLogs.command] }
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .take(20)
-            .map { CommandUsageEntry(command = it.key, count = it.value) }
+        val commandBreakdown = topCommandBreakdownInTx(botId = botId, cutoffMs = cutoff, topLimit = 20)
 
         BotAnalyticsResponse(
             botId = botId,
@@ -136,6 +118,28 @@ fun DeveloperAnalyticsRepository.analytics(botId: String, days: Int): BotAnalyti
             generatedAt = now,
         )
     }
+}
+
+private fun topCommandBreakdownInTx(
+    botId: String,
+    cutoffMs: Long?,
+    topLimit: Int,
+): List<CommandUsageEntry> {
+    val predicate = if (cutoffMs != null) {
+        (BotCommandLogs.botId eq botId) and (BotCommandLogs.createdAt greater cutoffMs)
+    } else {
+        BotCommandLogs.botId eq botId
+    }
+    return BotCommandLogs.select(BotCommandLogs.command)
+        .where { predicate }
+        .limit(maxAggRows)
+        .map { it[BotCommandLogs.command] }
+        .groupingBy { it }
+        .eachCount()
+        .entries
+        .sortedByDescending { it.value }
+        .take(topLimit)
+        .map { CommandUsageEntry(command = it.key, count = it.value) }
 }
 
 private fun DeveloperAnalyticsRepository.unixDayStartMs(epochMs: Long, dayMs: Long): Long =

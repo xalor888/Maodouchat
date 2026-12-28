@@ -9,8 +9,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
-import com.maodouchat.server.repository.lastSnapshotAt
-import com.maodouchat.server.repository.summarize
+import com.maodouchat.server.repository.dashboardSnapshot
 
 /** 限流仪表盘查询。 */
 internal fun Route.configureAdminRateLimitDashboardRoutes(
@@ -30,7 +29,8 @@ internal fun Route.configureAdminRateLimitDashboardRoutes(
                         }
                         val now = System.currentTimeMillis()
                         val fromMs = now - hours * 3_600_000L
-                        val summary = rateLimitStatsRepo.summarize(fromMs, now)
+                        val snapshot = rateLimitStatsRepo.dashboardSnapshot(fromMs, now)
+                        val summary = snapshot.summary
                         call.respond(
                             RateLimitDashboardResponse(
                                 range = range,
@@ -54,7 +54,7 @@ internal fun Route.configureAdminRateLimitDashboardRoutes(
                                         maxPerMinute = it.maxPerMinute
                                     )
                                 },
-                                lastSnapshotAt = rateLimitStatsRepo.lastSnapshotAt() ?: 0L,
+                                lastSnapshotAt = snapshot.lastSnapshotAt ?: 0L,
                                 retentionDays = rateLimitStatsRepo.retentionDays
                             )
                         )

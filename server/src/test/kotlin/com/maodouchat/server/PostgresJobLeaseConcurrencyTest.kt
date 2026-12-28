@@ -3,6 +3,7 @@ package com.maodouchat.server
 import com.maodouchat.server.db.JobLeases
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.service.JobLease
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
 @Tag("postgres")
 class PostgresJobLeaseConcurrencyTest {
 
-    private fun <T> withPostgresSchema(block: (scopedUrl: String) -> T): T {
+    private suspend fun <T> withPostgresSchema(block: suspend (scopedUrl: String) -> T): T {
         val baseUrl = System.getenv("POSTGRES_TEST_DATABASE_URL")
             ?: "jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=maodouchat_test&password=maodouchat_test_password"
         val schema = "maodou_jl_${UUID.randomUUID().toString().replace("-", "").take(12)}"
@@ -56,7 +57,7 @@ class PostgresJobLeaseConcurrencyTest {
     }
 
     @Test
-    fun `concurrent tryAcquire against empty table allows exactly one winner`() {
+    fun `concurrent tryAcquire against empty table allows exactly one winner`() = runBlocking {
         withPostgresSchema {
             val concurrency = 16
             val readyLatch = CountDownLatch(concurrency)
@@ -71,7 +72,7 @@ class PostgresJobLeaseConcurrencyTest {
                     readyLatch.countDown()
                     startLatch.await()
                     try {
-                        if (lease.tryAcquire("task_daily_report", 30_000L)) {
+                        if (runBlocking { lease.tryAcquire("task_daily_report", 30_000L) }) {
                             successCount.incrementAndGet()
                             winners.add(lease.ownerId)
                         }
@@ -95,7 +96,7 @@ class PostgresJobLeaseConcurrencyTest {
     }
 
     @Test
-    fun `lease renewal heartbeat is exclusive to current owner and rejects others`() {
+    fun `lease renewal heartbeat is exclusive to current owner and rejects others`() = runBlocking {
         withPostgresSchema {
             val ownerA = JobLease("owner-A")
             val ownerB = JobLease("owner-B")
@@ -118,7 +119,7 @@ class PostgresJobLeaseConcurrencyTest {
     }
 
     @Test
-    fun `expired lease can be atomically taken over by another instance`() {
+    fun `expired lease can be atomically taken over by another instance`() = runBlocking {
         withPostgresSchema {
             val ownerA = JobLease("owner-A")
             val ownerB = JobLease("owner-B")
@@ -139,7 +140,7 @@ class PostgresJobLeaseConcurrencyTest {
     }
 
     @Test
-    fun `voluntary release enables immediate acquisition by another instance`() {
+    fun `voluntary release enables immediate acquisition by another instance`() = runBlocking {
         withPostgresSchema {
             val ownerA = JobLease("owner-A")
             val ownerB = JobLease("owner-B")

@@ -167,7 +167,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin ai audit list filters by feature and user and never projects chat identity`() {
+    fun `admin ai audit list filters by feature and user and never projects chat identity`() = runBlocking {
         seedUser("u1")
         seedUser("u2")
         transaction {
@@ -205,7 +205,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin ai audit list paginates without overlap`() {
+    fun `admin ai audit list paginates without overlap`() = runBlocking {
         seedUser("u1")
         transaction {
             (1..5).forEach { i ->
@@ -221,7 +221,7 @@ class AdminDiagnosticsRepositoryTest {
     }
 
     @Test
-    fun `admin ai audit row without token columns falls back to estimate`() {
+    fun `admin ai audit row without token columns falls back to estimate`() = runBlocking {
         seedUser("u3")
         transaction {
             seedAuditRow("legacy-1", "u3", "summary", createdAt = 50L, inputTokens = null, outputTokens = null)

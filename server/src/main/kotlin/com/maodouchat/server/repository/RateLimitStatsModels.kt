@@ -28,3 +28,8 @@ data class DashboardSummary(
     val peakRejectionsPerMinute: Long,
     val live: RateLimitStats
 )
+
+data class RateLimitDashboardSnapshot(
+    val summary: DashboardSummary,
+    val lastSnapshotAt: Long?
+)

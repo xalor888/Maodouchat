@@ -4,9 +4,9 @@ import com.maodouchat.server.db.AnnouncementAcks
 import com.maodouchat.server.db.AuditExportRecords
 import com.maodouchat.server.db.DeviceEventConsistencyLog
 import com.maodouchat.server.db.ModerationAuditLog
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.deleteWhere
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * 清理 B6 运维数据中的过期记录（由 MaintenanceRunner 的 6 小时周期循环调用），
@@ -21,10 +21,10 @@ import org.jetbrains.exposed.sql.transactions.transaction
  * 从 plugins/AdminEnhanceRouting.kt 迁到 repository/。顺带消除了
  * service(MaintenanceRunner) → plugins 的一条反向依赖。
  */
-fun purgeAdminOperationalData(): Map<String, Int> {
+suspend fun purgeAdminOperationalData(): Map<String, Int> {
     val now = System.currentTimeMillis()
     val day = 86_400_000L
-    return transaction {
+    return serverTransaction {
         mapOf(
             "announcementAcks" to AnnouncementAcks.deleteWhere {
                 AnnouncementAcks.ackedAt less now - 90 * day

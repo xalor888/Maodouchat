@@ -10,7 +10,7 @@ import com.maodouchat.server.repository.ChannelPostCommentUpdateResult
 import com.maodouchat.server.repository.UserEventKind
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.UserSyncRepository
-import com.maodouchat.server.repository.findByUsername
+import com.maodouchat.server.repository.findIdsByUsernames
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
@@ -98,16 +98,7 @@ internal fun Route.configureChannelPostCommentRoutes(
                         val audience = channelPostCommentRepo.commentAudience(channelId)
                         val readerIds = audience.readers
                         val adminIds = audience.moderators.filter { it in readerIds }
-                        adminIds
-                            .filter { it != userId }
-                            .forEach { adminId ->
-                                userSyncRepository.recordEvent(
-                                    userId = adminId,
-                                    kind = UserEventKind.CHANNEL_COMMENT,
-                                    conversationId = channelId,
-                                    payloadRef = result.commentId,
-                                )
-                            }
+                        val adminRecipientIds = adminIds.filter { it != userId }
                         // B7 @提及：把「@username」解析成用户后单独通知。
                         // - 作者本人不通知（自己提到自己没意义）；
                         // - 已作为管理员通知过的不重复写事件（避免同一人收两条）；
@@ -117,22 +108,27 @@ internal fun Route.configureChannelPostCommentRoutes(
                         //   也泄露了"某频道存在某条评论"（conversationId + payloadRef）。
                         //   判据用**讨论群成员**而不是频道订阅者：评论的读权限就定义在讨论群上
                         //   （`validateAccessInTx`），用订阅者会两头错——漏掉合法读者、又把 id 推给打不开的人。
-                        val alreadyNotified = adminIds.toMutableSet().apply { add(userId) }
+                        val alreadyNotified = adminIds.toSet() + userId
                         // 复用上面已查到的读者集合，避免同一次请求打两次同样的查询。
                         val memberIds = readerIds
-                        ChannelCommentMentions.parse(trimmed)
-                            .mapNotNull { handle -> runCatching { userRepo.findByUsername(handle) }.getOrNull()?.id }
+                        val mentionHandles = ChannelCommentMentions.parse(trimmed)
+                        val resolvedMentions = if (mentionHandles.isEmpty()) {
+                            emptyMap()
+                        } else {
+                            runCatching { userRepo.findIdsByUsernames(mentionHandles) }.getOrDefault(emptyMap())
+                        }
+                        val mentionedRecipientIds = mentionHandles
+                            .mapNotNull { handle -> resolvedMentions[handle.trim().lowercase().removePrefix("@")] }
                             .filter { it !in alreadyNotified && it in memberIds }
-                            .distinct()
-                            .forEach { mentionedId ->
-                                alreadyNotified += mentionedId
-                                userSyncRepository.recordEvent(
-                                    userId = mentionedId,
-                                    kind = UserEventKind.CHANNEL_COMMENT,
-                                    conversationId = channelId,
-                                    payloadRef = result.commentId,
-                                )
-                            }
+                        val recipientIds = (adminRecipientIds + mentionedRecipientIds).distinct()
+                        if (recipientIds.isNotEmpty()) {
+                            userSyncRepository.recordEvents(
+                                userIds = recipientIds,
+                                kind = UserEventKind.CHANNEL_COMMENT,
+                                conversationId = channelId,
+                                payloadRef = result.commentId,
+                            )
+                        }
                     }.onFailure { error ->
                         org.slf4j.LoggerFactory.getLogger("com.maodouchat.server.plugins.ChannelComment")
                             .warn("channel comment notifications failed for $channelId", error)

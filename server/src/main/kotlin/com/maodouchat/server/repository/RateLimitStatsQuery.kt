@@ -1,18 +1,39 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.RateLimitStatsSnapshots
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.common.RateLimitStatsProvider
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 限流仪表盘读路径：区间聚合与快照新鲜度。 */
 
 /** 聚合 [fromMs, toMs) 范围内的分钟桶为仪表盘序列。 */
-fun RateLimitStatsRepository.summarize(fromMs: Long, toMs: Long): DashboardSummary = transaction {
+suspend fun RateLimitStatsRepository.summarize(fromMs: Long, toMs: Long): DashboardSummary = serverTransaction {
+    summarizeInTx(fromMs, toMs)
+}
+
+/** 单事务读取仪表盘聚合序列与最新快照时间戳，避免同一请求开两次事务。 */
+suspend fun RateLimitStatsRepository.dashboardSnapshot(
+    fromMs: Long,
+    toMs: Long,
+): RateLimitDashboardSnapshot = serverTransaction {
+    RateLimitDashboardSnapshot(
+        summary = summarizeInTx(fromMs, toMs),
+        lastSnapshotAt = lastSnapshotAtInTx(),
+    )
+}
+
+/** 最近一次快照时间（用于前端展示数据新鲜度）。 */
+suspend fun RateLimitStatsRepository.lastSnapshotAt(): Long? = serverTransaction {
+    lastSnapshotAtInTx()
+}
+
+private fun summarizeInTx(fromMs: Long, toMs: Long): DashboardSummary {
     val buckets = RateLimitStatsSnapshots.selectAll().where {
         (RateLimitStatsSnapshots.bucketStartMs greaterEq fromMs) and
             (RateLimitStatsSnapshots.bucketStartMs less toMs)
@@ -41,7 +62,7 @@ fun RateLimitStatsRepository.summarize(fromMs: Long, toMs: Long): DashboardSumma
         )
         prev = b
     }
-    DashboardSummary(
+    return DashboardSummary(
         points = points,
         totalAllowed = totalAllowed,
         totalRejected = totalRejected,
@@ -50,13 +71,12 @@ fun RateLimitStatsRepository.summarize(fromMs: Long, toMs: Long): DashboardSumma
     )
 }
 
-/** 最近一次快照时间（用于前端展示数据新鲜度）。 */
-fun RateLimitStatsRepository.lastSnapshotAt(): Long? = transaction {
-    RateLimitStatsSnapshots.selectAll()
-        .orderBy(RateLimitStatsSnapshots.sampledAt, org.jetbrains.exposed.sql.SortOrder.DESC)
+private fun lastSnapshotAtInTx(): Long? =
+    RateLimitStatsSnapshots.select(RateLimitStatsSnapshots.sampledAt)
+        .orderBy(RateLimitStatsSnapshots.sampledAt, SortOrder.DESC)
         .limit(1)
-        .firstOrNull()?.let { it[RateLimitStatsSnapshots.sampledAt] }
-}
+        .firstOrNull()
+        ?.get(RateLimitStatsSnapshots.sampledAt)
 
 internal fun ResultRow.toMinuteBucket(): MinuteBucket = MinuteBucket(
     bucketStartMs = this[RateLimitStatsSnapshots.bucketStartMs],
