@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 911fab15f | **feat(channel)：频道署名偏好跨设备同步**——迁移 v29 新增 per-user per-channel `channel_publisher_settings`；GET/PUT `/api/channels/{chatId}/publisher-settings` 支持成员读、OWNER/ADMIN 写、乐观版本冲突与用户级 `CHANNEL_PUBLISHER_SETTINGS` 同步事件；客户端离线优先、账号隔离、旧本地设置自动迁移为待上传，UI 与文案同步为跨设备语义；补齐账号/会话清理与迁移/路由/同步测试；round 19 全量门禁：server **1677+155=1832 / 0**（424+36 suites），app **586 / 6563 / 0 / 1 skip**，core **179 / 1514 / 0**，domain **918 / 7134 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3533**，路由 **621·236·54**，lint 零活跃。 |
+| 5279eb15c | **refactor(app)：话题与故事查看器拆分**——`ChatDetailTopicView` 657→193 行，拆出状态/头部/消息列表/输入栏；`StoryViewerDialog` 671→188 行，拆出状态/媒体层/头部/底部；对外签名、导航与无障碍语义保持不变，扩展 `ChatDetailTopicsUiTest`（20/20）与 `StoryUiTest`（12/12）。 |
+| 7fa1a77ff | **refactor(server)：会话设置与配对事务簇**——`ConversationSettingsRepository`、`ConversationDirectPairs`、`ConversationSecretPairs`、`ConversationCreationGuards/Core/Types/Service`、`ConversationCommandService` 等 11 处阻塞事务迁为 `suspend` + `serverTransaction`；补行为/事务模式测试，定向 4/4 与其余 29 项通过。 |
 | fd5b4c2b1 | **feat(folders)：规则跨设备同步与三路合并**——迁移 v28 在 `chat_folders` 增加 `rule_json`/`rule_updated_at`；复用 `GET/PUT /api/chat-folders` 的乐观基准校验、冲突标记与 `SECRET` 过滤；客户端账号隔离同步元数据、三路字段合并、墓碑/旧版服务端兼容与在飞写入合并；round 18 全量门禁：server **1664+155=1819 / 0**（420+36 suites），app **584 / 6555 / 0 / 1 skip**，core **178 / 1511 / 0**，domain **917 / 7127 / 0**，parity **3533**，路由 **619·234·54**，lint 零活跃。 |
 | 0fbcb7cdb | **refactor(server)：GroupProfile 事务簇**——群名/公告/人数上限/头像/头衔/群昵称 4 处阻塞事务改 `suspend` + `serverTransaction`，`BotChatProfileWriteSpec.apply` 适配 `suspend`；保持 Bot deliverable → `lockForAdmin` 锁序、审计/同步事件/错误语义，新增事务模式与 H2 行为测试；定向 41 例绿。 |
 | 3f5d9b59a | **refactor(stories)：StoryRepository 拆分**——1208 行拆为 168 行门面 + 模型/事务内支持/查询/图片/生命周期/互动/密友/清理 8 文件；保留全部公开 API、锁序、16 个 `serverTransaction` 与唯一 Mutex，新增事务模式守卫；定向 16 例绿。 |

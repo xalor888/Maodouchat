@@ -60,7 +60,7 @@
 | Bot Inline Query | **服务端 + 客户端闭环**：用户发起/拉取 + bot `answerInlineQuery`（内存注册表 TTL 120s/4096）；附件菜单入口 + 查询弹窗（300ms 防抖、PENDING 轮询、六态、重试），点击结果复用既有发送链路 | `ea208adf7`、`6921dd9c9` |
 | Stories（文字 + 图片 + 互动） | **服务端 + 客户端跨设备闭环**：迁移 v23 三表 + v26 图片媒体列/唯一索引 + v27 `story_reactions`；可见性/密友/拉黑/过期/孤儿/账号注销清理、`STORIES_CHANGED` 轻量实时刷新；图片上传配额/限流、重编码剥离 EXIF、实时隐私鉴权与独立存储；作者查看者列表与观众白名单表情回应/撤回；客户端离线缓存 + 选图/压缩/预览/发布/查看/查看者弹窗/表情栏；视频/语音、举报/审核仍未做 | `0c96d3fab`、`docs/stories-e2e.md` |
 | 群聊 Topics | **端到端闭环**：迁移 v24 元数据/归属两表 + v25 已读状态表；群成员/角色/禁言/关闭权限、消息归属、话题内直发（V2 `topicId` 同事务原子归属，不改 E2EE 信封）与话题级未读/已读水位；单话题/全部已读 API、本人多端 `CHAT_TOPIC_READ_CHANGED`、未读筛选/分隔线/首条定位/顶栏角标；服务端只读传输元数据，不读取信封/正文；非群聊保留本地模式。话题通知路由与逐消息已读回执仍缺 | `docs/topics-e2e.md` |
-| 频道多发布者权限 | **服务端 + 客户端一致**：V2 `DATA` 准入与频道附件上传统一允许 `OWNER`/`ADMIN`、普通订阅者只读，禁言/信封覆盖校验保持；签名偏好与统计/公开目录治理仍待端到端同步 | `d40fc0068` |
+| 频道多发布者权限 | **服务端 + 客户端一致**：V2 `DATA` 准入与频道附件上传统一允许 `OWNER`/`ADMIN`、普通订阅者只读，禁言/信封覆盖校验保持；频道署名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + 用户级事件 + 离线队列），统计聚合与公开目录治理仍待端到端闭环 | `d40fc0068`、`911fab15f` |
 | **语音转文字**（语音消息转写） | **已落地（客户端链路 + 网关调用）**：`ChatDetailViewModel.transcribeVoiceMessage`（`ChatDetailAiVoiceAnalysis.kt`）→ `LocalAiGateway.transcribe(context, audioBase64, mimeType)` → `LocalAiFileTasks.transcribe`；入口在语音气泡菜单（`MediaVoiceBubble` 的 `chat_transcribe`），并有 `PendingAiAction.TranscribeVoice` 走统一的 AI 操作跟踪。**三道守卫**：密聊会话直接拒绝（解密明文不得送服务端 AI）、`RuntimeFlags.AI_MASTER` 关时提示未开启、同一消息在途去重。用例：`ChatAiOperationModelTest`。**产品口径**：转写发生在"AI 提供方"这一层，服务端没有独立的 ASR 端点——所以它的可用性取决于配置的 AI 服务，不是一个自研语音模型 | `ChatDetailAiVoiceAnalysis.kt`、`LocalAiGateway.kt`、`LocalAiFileTasks` |
 | 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
 | 频道讨论群 / 评论（全部） | **已完成**：绑定 v19 + 评论 v20 + 编辑时间 v21；客户端面板/CRUD/已编辑/评论数角标/`CHANNEL_COMMENT` 通知/面板静默刷新/**@提及**（`core` 的 `MentionScanner` 单一实现 + 通知 + 主题色高亮）/**服务端裁定的 `canDelete`**（管理员可删他人评论，编辑仍限作者）/讨论群镜像 B8 | `4d858e31b`、`849c211e2`、`23e41896e`、`ce5749e1a`、`34733e633`、`3a107b029`、`9c010a318`、`4fa6d295d`、`ad55d29d1`、`3f99fe3de`、`7d78816d4` |
@@ -79,15 +79,15 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1819 tests / 0 failed**（420 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
+| server 全量 | **1832 tests / 0 failed**（424 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6555 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
-| `:core:test` | **1511 tests / 0 failed** | `./gradlew :core:test` |
-| `:domain:core:test` | **7127 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:app:testDebugUnitTest` | **6563 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:core:test` | **1514 tests / 0 failed** | `./gradlew :core:test` |
+| `:domain:core:test` | **7134 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3533** | `python3 scripts/check-string-parity.py` |
-| 路由集合不变量 | `/api` 运行时 **619**、源码字面量 **234**、**非 `/api` 公开面 54 条**、bot 表驱动 **38 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
+| 路由集合不变量 | `/api` 运行时 **621**、源码字面量 **236**、**非 `/api` 公开面 54 条**、bot 表驱动 **38 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
 | Phase 4 实网 e2e | **51 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |
 | 文档一致性 | 九类指标同值 + 六处章节 + **已退役陈述黑名单** | `python3 scripts/check-doc-consistency.py` |
