@@ -58,8 +58,8 @@ block = s[s.find('FROZEN_NON_API_ROUTES'):]
 print(len(re.findall(r'^\s+"[A-Z]+ /', block, re.M)))
 PYEOF
 )
-if [ "${frozen:-0}" -eq 54 ]; then printf '  PASS  非 /api 公开面冻结集 = 54 条\n'; pass=$((pass+1));
-else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 54（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
+if [ "${frozen:-0}" -eq 57 ]; then printf '  PASS  非 /api 公开面冻结集 = 57 条\n'; pass=$((pass+1));
+else printf '  FAIL  非 /api 公开面冻结集 = %s，期望 57（新增外露面需显式同步文档）\n' "$frozen"; fail=$((fail+1)); fi
 
 echo "[verify-fast] 真实依赖用例仍在"
 pg=$(grep -rl '@Tag("postgres")' server/src/test/kotlin --include='*.kt' 2>/dev/null | wc -l | tr -d ' ')
