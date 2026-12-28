@@ -50,10 +50,10 @@ class PushKeepAliveServiceTest {
         transport = RecordingPushTransport()
 
         mockkObject(TokenManager.Companion)
-        every { TokenManager.getInstance(any()) } returns mockk {
-            every { getToken() } returns "token"
-            every { getUserId() } returns "owner"
-        }
+        val tokenManager = mockk<TokenManager>()
+        every { tokenManager.getToken() } returns "token"
+        every { tokenManager.getUserId() } returns "owner"
+        every { TokenManager.getInstance(any()) } returns tokenManager
         mockkStatic("com.maodouchat.push.PushTransportKt")
         every { androidPushTransport(any()) } returns transport
         shadowOf(application).clearStartedServices()
