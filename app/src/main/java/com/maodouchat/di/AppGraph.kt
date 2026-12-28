@@ -66,6 +66,9 @@ internal class AppGraph(
     }
 
     private val navigationRequestSequence = AtomicLong(0L)
+    private val incomingCallWakeSlot = PendingRequestSlot<IncomingCallWake>()
+    private val openMissedCallsSlot = PendingRequestSlot<OpenMissedCallsRequest>()
+    private val openContactsSlot = PendingRequestSlot<OpenContactsRequest>()
 
     /**
      * 跨 ViewModel 共享的"已读事件"流：
@@ -138,48 +141,64 @@ internal class AppGraph(
         )
     }
 
-    private val _incomingCallWakeEvents = MutableStateFlow<IncomingCallWake?>(null)
-    val incomingCallWakeEvents: Flow<IncomingCallWake> = _incomingCallWakeEvents.filterNotNull()
+    val incomingCallWakeEvents: Flow<IncomingCallWake> = incomingCallWakeSlot.events
 
     fun emitIncomingCallWake(wake: IncomingCallWake = IncomingCallWake()) {
-        _incomingCallWakeEvents.value = wake.copy(
-            sessionGeneration = wake.sessionGeneration.takeIf { it != 0L }
-                ?: sessionGenerationProvider(),
-            requestId = navigationRequestSequence.incrementAndGet(),
+        incomingCallWakeSlot.emit(
+            wake.copy(
+                sessionGeneration = wake.sessionGeneration.takeIf { it != 0L }
+                    ?: sessionGenerationProvider(),
+                requestId = navigationRequestSequence.incrementAndGet(),
+            ),
         )
     }
 
     fun consumeIncomingCallWake(wake: IncomingCallWake) {
-        _incomingCallWakeEvents.compareAndSet(wake, null)
+        incomingCallWakeSlot.consume(wake)
     }
 
-    private val _openMissedCallsEvents = MutableStateFlow<OpenMissedCallsRequest?>(null)
-    val openMissedCallsEvents: Flow<OpenMissedCallsRequest> = _openMissedCallsEvents.filterNotNull()
+    val openMissedCallsEvents: Flow<OpenMissedCallsRequest> = openMissedCallsSlot.events
 
     fun emitOpenMissedCalls(atMillis: Long = System.currentTimeMillis()) {
-        _openMissedCallsEvents.value = OpenMissedCallsRequest(
-            atMillis = atMillis,
-            sessionGeneration = sessionGenerationProvider(),
-            requestId = navigationRequestSequence.incrementAndGet(),
+        openMissedCallsSlot.emit(
+            OpenMissedCallsRequest(
+                atMillis = atMillis,
+                sessionGeneration = sessionGenerationProvider(),
+                requestId = navigationRequestSequence.incrementAndGet(),
+            ),
         )
     }
 
     fun consumeOpenMissedCalls(request: OpenMissedCallsRequest) {
-        _openMissedCallsEvents.compareAndSet(request, null)
+        openMissedCallsSlot.consume(request)
     }
 
-    private val _openContactsEvents = MutableStateFlow<OpenContactsRequest?>(null)
-    val openContactsEvents: Flow<OpenContactsRequest> = _openContactsEvents.filterNotNull()
+    val openContactsEvents: Flow<OpenContactsRequest> = openContactsSlot.events
 
     fun emitOpenContacts(atMillis: Long = System.currentTimeMillis()) {
-        _openContactsEvents.value = OpenContactsRequest(
-            atMillis = atMillis,
-            sessionGeneration = sessionGenerationProvider(),
-            requestId = navigationRequestSequence.incrementAndGet(),
+        openContactsSlot.emit(
+            OpenContactsRequest(
+                atMillis = atMillis,
+                sessionGeneration = sessionGenerationProvider(),
+                requestId = navigationRequestSequence.incrementAndGet(),
+            ),
         )
     }
 
     fun consumeOpenContacts(request: OpenContactsRequest) {
-        _openContactsEvents.compareAndSet(request, null)
+        openContactsSlot.consume(request)
+    }
+}
+
+private class PendingRequestSlot<T : Any> {
+    private val state = MutableStateFlow<T?>(null)
+    val events: Flow<T> = state.filterNotNull()
+
+    fun emit(value: T) {
+        state.value = value
+    }
+
+    fun consume(value: T) {
+        state.compareAndSet(value, null)
     }
 }

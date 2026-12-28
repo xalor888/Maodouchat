@@ -16,6 +16,7 @@ import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketTransport
 import com.maodouchat.security.DefaultSecretConversationController
 import com.maodouchat.security.SecureSessionManager
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -24,13 +25,12 @@ import kotlinx.coroutines.CoroutineScope
  * from the previous account cannot fire after the next login.
  */
 internal class SessionGenerationCounter {
-    @Volatile
-    private var sessionGeneration: Long = 0L
+    private val sessionGeneration = AtomicLong(0L)
 
-    fun current(): Long = sessionGeneration
+    fun current(): Long = sessionGeneration.get()
 
     fun invalidate() {
-        sessionGeneration += 1L
+        sessionGeneration.incrementAndGet()
     }
 }
 
@@ -105,56 +105,73 @@ internal class AccountSessionComponent(
 
     // 延迟初始化 + 双检锁：后台线程首次访问时创建，不阻塞 onCreate
     val database: AppDatabase
-        get() = _database ?: synchronized(this) {
-            _database ?: AppDatabase.getInstance(app).also { _database = it }
-        }
+        get() = getOrCreate(
+            read = { _database },
+            write = { _database = it },
+            create = { AppDatabase.getInstance(app) },
+        )
 
     val signalProtocol: SignalProtocol
-        get() = _signalProtocol ?: synchronized(this) {
-            _signalProtocol ?: SignalProtocol(database.signalKeyDao(), database.identityTrustDao())
-                .also { _signalProtocol = it }
-        }
+        get() = getOrCreate(
+            read = { _signalProtocol },
+            write = { _signalProtocol = it },
+            create = { SignalProtocol(database.signalKeyDao(), database.identityTrustDao()) },
+        )
 
     val secureSessionManager: SecureSessionManager
-        get() = _secureSessionManager ?: synchronized(this) {
-            _secureSessionManager ?: SecureSessionManager(
-                context = app,
-                database = database,
-                signalProtocol = signalProtocol,
-                tokenManager = tokenManagerProvider(),
-                realtimeConnectionManager = realtimeConnectionManager,
-                onEncryptedDatabaseDestroyed = onEncryptedDatabaseDestroyed,
-            ).also { _secureSessionManager = it }
-        }
+        get() = getOrCreate(
+            read = { _secureSessionManager },
+            write = { _secureSessionManager = it },
+            create = {
+                SecureSessionManager(
+                    context = app,
+                    database = database,
+                    signalProtocol = signalProtocol,
+                    tokenManager = tokenManagerProvider(),
+                    realtimeConnectionManager = realtimeConnectionManager,
+                    onEncryptedDatabaseDestroyed = onEncryptedDatabaseDestroyed,
+                )
+            },
+        )
 
     val senderKeyRetryManager: SenderKeyRetryManager
-        get() = _senderKeyRetryManager ?: synchronized(this) {
-            _senderKeyRetryManager ?: SenderKeyRetryManager(
-                retryDao = database.senderKeyRetryDao(),
-                signalProtocol = signalProtocol,
-                tokenManager = tokenManagerProvider(),
-                context = app,
-            ).also { _senderKeyRetryManager = it }
-        }
+        get() = getOrCreate(
+            read = { _senderKeyRetryManager },
+            write = { _senderKeyRetryManager = it },
+            create = {
+                SenderKeyRetryManager(
+                    retryDao = database.senderKeyRetryDao(),
+                    signalProtocol = signalProtocol,
+                    tokenManager = tokenManagerProvider(),
+                    context = app,
+                )
+            },
+        )
 
     val imageOcrAutoIndexer: ImageOcrAutoIndexer
-        get() = _imageOcrAutoIndexer ?: synchronized(this) {
-            _imageOcrAutoIndexer ?: ImageOcrAutoIndexer(
-                context = app,
-                database = database,
-            ).also { _imageOcrAutoIndexer = it }
-        }
+        get() = getOrCreate(
+            read = { _imageOcrAutoIndexer },
+            write = { _imageOcrAutoIndexer = it },
+            create = {
+                ImageOcrAutoIndexer(
+                    context = app,
+                    database = database,
+                )
+            },
+        )
 
     val messagingV2Runtime: MessagingV2Runtime
-        get() = _messagingV2Runtime ?: synchronized(this) {
-            _messagingV2Runtime ?: MessagingV2Runtime(
-                app = app,
-                scope = scope,
-                realtimeDispatcher = realtimeEventDispatcher,
-            ).also {
-                _messagingV2Runtime = it
-            }
-        }
+        get() = getOrCreate(
+            read = { _messagingV2Runtime },
+            write = { _messagingV2Runtime = it },
+            create = {
+                MessagingV2Runtime(
+                    app = app,
+                    scope = scope,
+                    realtimeDispatcher = realtimeEventDispatcher,
+                )
+            },
+        )
 
     val messagingV2Outbox: MessagingV2Outbox
         get() = messagingV2Runtime.outboxWriter
@@ -166,13 +183,23 @@ internal class AccountSessionComponent(
     }
 
     val secretConversationController: DefaultSecretConversationController
-        get() = _secretConversationController ?: synchronized(this) {
-            _secretConversationController ?: DefaultSecretConversationController(
-                context = app,
-                database = database,
-                scope = scope,
-            ).also {
-                _secretConversationController = it
-            }
-        }
+        get() = getOrCreate(
+            read = { _secretConversationController },
+            write = { _secretConversationController = it },
+            create = {
+                DefaultSecretConversationController(
+                    context = app,
+                    database = database,
+                    scope = scope,
+                )
+            },
+        )
+
+    private inline fun <T : Any> getOrCreate(
+        read: () -> T?,
+        write: (T) -> Unit,
+        create: () -> T,
+    ): T = read() ?: synchronized(this) {
+        read() ?: create().also(write)
+    }
 }

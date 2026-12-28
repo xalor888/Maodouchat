@@ -2,9 +2,9 @@ package com.maodouchat
 
 import android.app.Application
 import android.content.Context
-import android.os.Build
-import com.maodouchat.ai.AiTaskReminderScheduler
-import com.maodouchat.attachment.AttachmentTransferCoordinator
+import com.maodouchat.bootstrap.AppImageLoaderFactory
+import com.maodouchat.bootstrap.runMainProcessBootstrap
+import com.maodouchat.bootstrap.startAppBackgroundMaintenance
 import com.maodouchat.core.model.IncomingCallWake
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.NotificationCenterItem
@@ -18,21 +18,12 @@ import com.maodouchat.data.repository.NotificationCenterRepository
 import com.maodouchat.di.AccountSessionComponent
 import com.maodouchat.di.AppGraph
 import com.maodouchat.di.SessionGenerationCounter
-import com.maodouchat.domain.messaging.TypingPresenceStore
 import com.maodouchat.messaging.v2.MessagingV2Runtime
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.TokenManager
-import com.maodouchat.network.WebSocketClient
-import com.maodouchat.push.PushRegistrationManager
 import com.maodouchat.security.SecureSessionManager
 import com.maodouchat.session.TokenManagerSessionContextProvider
 import com.maodouchat.util.AppLocaleManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Application 类 — 全局初始化与薄壳委托入口。
@@ -44,13 +35,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  *   Signal 协议栈、`SecureSessionManager`、`SenderKeyRetryManager`、OCR 索引器、
  *   `MessagingV2Runtime`、私密会话控制器及会话世代计数。
  *
- * 本类仅保留 Android Application 生命周期、`ImageLoader` 重建、本地存储重建编排入口，
+ * 同步启动编排、后台维护循环与 `ImageLoader` 构建已下沉至 `com.maodouchat.bootstrap`。
+ * 本类仅保留 Android Application 生命周期、本地存储重建编排入口，
  * 以及强绑定 `MaodouchatApp` Context / 重建清空链的 `sendFacadeCache`、`repositoryCache`、
  * `conversationReadReceiptCoordinator`；全部既有公开与 internal 成员签名保持逐字不变。
- *
- * 启动优化：加密数据库（SQLCipher ~100ms+ 解密）+ SignalProtocol 初始化移到后台线程，
- * 不阻塞首帧渲染。database / signalProtocol / secureSessionManager 均延迟到首次访问时创建，
- * 且重建逻辑（rebuildLocalStorage）仍然有效。
  */
 class MaodouchatApp : Application() {
 
@@ -228,208 +216,16 @@ class MaodouchatApp : Application() {
             return
         }
         instance = this
-        // 进程在通话中被系统杀死后，AudioManager 的 MODE_IN_COMMUNICATION 不会自动复位，
-        // 会污染后续所有通话/系统音频。启动早期主动复位（此时本进程无活动通话）。
-        try {
-            val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-            if (am.mode == android.media.AudioManager.MODE_IN_COMMUNICATION) {
-                am.mode = android.media.AudioManager.MODE_NORMAL
-            }
-        } catch (_: Throwable) { /* 启动期音频复位失败不应阻断应用启动 */ }
-        // 启动即加载运行时服务器配置（设置页可配置，免重新构建 APK），
-        // 必须在任何网络调用（含 ImageLoader 的 apiHost 解析）之前完成
-        ApiConfig.init(this)
-        // 启动时载入已安装的声明式插件清单（纯数据，单条损坏会忽略并记录日志，不阻断启动）
-        runCatching { com.maodouchat.plugin.PluginRegistry.load(this) }
-        // 第三方服务器模式，后台拉取服务器身份（名称/公告），失败静默
-        com.maodouchat.network.ServerIdentity.refreshAsync()
-        // TokenManager is a process singleton; initialize it before any network worker may read tokens.
-        TokenManager.getInstance(this)
-        WebSocketClient.install(accountSession.realtimeConnectionManager)
-        webSocketEventBridge.start(WebSocketClient.events, applicationScope)
-        applicationScope.launch { PushRegistrationManager.initialize(this@MaodouchatApp) }
-        runCatching {
-            val uid = TokenManager.getInstance(this).getUserId().orEmpty()
-            if (uid.isNotBlank()) {
-                com.maodouchat.security.FakeChatManager.restoreLauncherIfHiddenForUser(this, uid)
-            }
-            val pm = packageManager
-            val component = android.content.ComponentName(this, MainActivity::class.java)
-            pm.setComponentEnabledSetting(
-                component,
-                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                android.content.pm.PackageManager.DONT_KILL_APP
-            )
-        }
-        // Application 初始化完成里程碑（DB/Signal/依赖就绪）
-        com.maodouchat.perf.StartupTracer.mark("applicationInit")
-        rebuildImageLoader()
-
-        // 通知渠道必须在主线程建（系统要求）
-        com.maodouchat.notification.NotificationInfrastructure.ensureChannels(this)
-
-        // 冷启动按设置恢复推送保活（登录态在 ensureForUser 内校验）
-        com.maodouchat.push.PushKeepAlive.ensureForUser(this)
-
-        // 经 CallSystemIntegration 注册系统通话 PhoneAccount（来电原生 UI）
-        com.maodouchat.call.CallSystemIntegration(this).registerPhoneAccount()
-
-        // 会话列表「正在输入」presence，订阅领域事件流（进程级单例，随连接生灭自清理）
-        TypingPresenceStore.start(realtimeEventDispatcher, currentUserId = { TokenManager.getInstanceOrNull()?.getUserId().orEmpty() })
-
-        // 把加密数据库 + SignalProtocol 初始化移到后台线程，避免阻塞首帧
-        applicationScope.launch {
-            // 触发 lazy 创建（SQLCipher 解密 ~100ms）
-            database
-            signalProtocol
-            messagingV2Runtime.start()
-            // Cold start while still logged in: restore identity/sessions before chat crypto
-            val tokenManager = TokenManager.getInstance(this@MaodouchatApp)
-            val userId = tokenManager.getUserId()
-            val token = tokenManager.getToken()
-            if (!userId.isNullOrBlank() && tokenManager.isLoggedIn()) {
-                try {
-                    // 挂起点前复核会话未切换，冷启动期间极速登出/换号时，
-                    // 捕获的旧账号 userId/token 不得向新账号的数据库写入密钥状态
-                    fun stillCurrent(): Boolean =
-                        com.maodouchat.security.BackgroundSessionGate.mayContinue(
-                            expectedUserId = userId,
-                        )
-                    if (!stillCurrent()) return@launch
-                    signalProtocol.initialize(token, userId)
-                    if (!stillCurrent()) return@launch
-                    // 运行时补充 PreKey：冷启动后检查池是否低于阈值，低于则生成+上传
-                    signalProtocol.replenishPreKeysIfNeeded(token, userId)
-                    if (!stillCurrent()) return@launch
-                    // Signed PreKey 轮换：超过 7 天则自动轮换
-                    signalProtocol.rotateSignedPreKeyIfNeeded(token, userId)
-                } catch (error: kotlinx.coroutines.CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    android.util.Log.w("MaodouchatApp", "Signal restore on cold start failed", error)
-                }
-            }
-            senderKeyRetryManager.start(applicationScope)
-            AiTaskReminderScheduler.ensureScheduled(this@MaodouchatApp)
-            AttachmentTransferCoordinator.reconcile(this@MaodouchatApp)
-            // 用户可感知的收敛任务前置，进程被杀时卡 SENDING 的消息重发与
-            // 偏好同步优先；自动 OCR 是纯后台索引增强（每张含网络往返），
-            // 此前排在最前会把 outboxWriter flush 拖后数秒，重发消息迟迟不发
-            if (!userId.isNullOrBlank() && tokenManager.isLoggedIn()) {
-                try {
-                    messagingV2Runtime.syncNow()
-                } catch (error: kotlinx.coroutines.CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    android.util.Log.w("MaodouchatApp", "cold-start v2 convergence failed", error)
-                }
-                try {
-                    com.maodouchat.util.ClientPrefsSync.pullAndApply(this@MaodouchatApp)
-                } catch (error: kotlinx.coroutines.CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    android.util.Log.w("MaodouchatApp", "cold-start client prefs pull failed", error)
-                }
-            }
-            // 自动图片 OCR：识别图内文字入搜索索引（静默，条件不满足即整体跳过）
-            if (!userId.isNullOrBlank() && tokenManager.isLoggedIn()) {
-                try {
-                    imageOcrAutoIndexer.runOnce()
-                } catch (error: kotlinx.coroutines.CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    android.util.Log.w("MaodouchatApp", "auto image OCR scan failed", error)
-                }
-            }
-        }
-
-        // 运行期周期性补充 PreKey / 轮换 SignedPreKey：冷启动之外，长会话也需维持前向安全
-        applicationScope.launch {
-            while (true) {
-                delay(6L * 60 * 60 * 1000) // 每 6 小时检查一次
-                val tm = TokenManager.getInstanceOrNull() ?: continue
-                if (!tm.isLoggedIn()) continue
-                val t = tm.getToken()?.takeIf(String::isNotBlank) ?: continue
-                val ownerId = tm.getUserId()?.takeIf(String::isNotBlank) ?: continue
-                if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(ownerId, t, ownerId)) continue
-                try { signalProtocol.replenishPreKeysIfNeeded(t, ownerId) }
-                catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (e: Exception) { android.util.Log.w("MaodouchatApp", "PreKey replenish failed", e) }
-                if (!com.maodouchat.security.BackgroundSessionGate.mayContinue(ownerId)
-                ) continue
-                try { signalProtocol.rotateSignedPreKeyIfNeeded(t, ownerId) }
-                catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (e: Exception) { android.util.Log.w("MaodouchatApp", "SignedPreKey rotation failed", e) }
-            }
-        }
-
-        // 阅后即焚：即使没有聊天界面打开，也周期性清除过期消息（不依赖 ChatDetailViewModel 的 1 秒循环），
-        // 避免聊天关闭/进程存活但无界面时私密内容永久留存于 Room。
-        applicationScope.launch {
-            while (isActive) {
-                delay(60_000L * 5) // 每 5 分钟扫描一次过期消息
-                val tm = TokenManager.getInstanceOrNull() ?: continue
-                if (!tm.isLoggedIn()) continue
-                try {
-                    val now = System.currentTimeMillis()
-                    val ids = database.messageDao().getExpiredMessageIds(now)
-                    if (ids.isNotEmpty()) {
-                        // 删除前取所属 chatId（删除后消息行不存在，无法反查）
-                        val expiredChatIds = ids.mapNotNull { firstId ->
-                            database.messageDao().getMessageById(firstId)?.chatId
-                        }.distinct()
-                        // 分批删除（SQLite 变量数上限 ~999），避免大批自毁消息同时到期崩溃
-                        ids.chunked(900).forEach { chunk ->
-                            database.messageDao().deleteMessagesByIds(chunk)
-                        }
-                        ids.forEach { com.maodouchat.util.MediaCache.deleteCachedMediaForMessage(this@MaodouchatApp, it) }
-                        // 8.32 修复 F9（隐私）：自毁消息清除后同步清理通知中心条目与 tray 预览
-                        runCatching {
-                            notificationCenter.deleteItemsForMessages(ids)
-                        }
-                        runCatching {
-                            expiredChatIds.forEach { chatIdOfExpired ->
-                                com.maodouchat.notification.MessageNotificationService.cancelMessage(this@MaodouchatApp, chatIdOfExpired)
-                            }
-                        }
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    android.util.Log.w("MaodouchatApp", "Expired message cleanup failed", e)
-                }
-            }
-        }
-
-        // 媒体/附件缓存维护：MediaCache.cleanup 此前无调用方，只会在登出/重建时全清；
-        // 这里每 6 小时按年龄与总字节上限清理一次，避免长期运行只涨不清。
-        applicationScope.launch {
-            while (isActive) {
-                delay(6L * 60 * 60 * 1000)
-                try {
-                    withContext(Dispatchers.IO) {
-                        com.maodouchat.util.MediaCache.cleanup(this@MaodouchatApp)
-                    }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    android.util.Log.w("MaodouchatApp", "Media cache cleanup failed", e)
-                }
-            }
-        }
-
+        runMainProcessBootstrap(app = this, accountSession = accountSession)
+        startAppBackgroundMaintenance(app = this)
     }
 
     /**
      * 重建本地存储：SQLCipher 密码变更或数据库损坏时调用。
      * 关闭旧库 → 清空引用 → 下次访问时 lazy 重建。
      */
-
-    @OptIn(coil.annotation.ExperimentalCoilApi::class)
     internal fun clearCoilImageCaches() {
-        val loader = coil.Coil.imageLoader(this)
-        loader.memoryCache?.clear()
-        loader.diskCache?.clear()
+        AppImageLoaderFactory.clearCaches(this)
     }
 
     @Synchronized
@@ -439,47 +235,11 @@ class MaodouchatApp : Application() {
      * 且 PublicNetworkDns 对新主机（局域网 IP）硬阻断。setServer 成功后调用。
      */
     fun rebuildImageLoader() {
-        val maxMemoryBytes = Runtime.getRuntime().maxMemory()
-        val memoryCachePct = if (maxMemoryBytes <= com.maodouchat.perf.ImageMemoryPolicy.LOW_MEMORY_HEAP_THRESHOLD_BYTES) {
-            com.maodouchat.perf.ImageMemoryPolicy.MEMORY_CACHE_PERCENT_LOW
-        } else {
-            com.maodouchat.perf.ImageMemoryPolicy.MEMORY_CACHE_PERCENT_NORMAL
-        }
-        val imageLoader = coil.ImageLoader.Builder(this)
-            .okHttpClient {
-                val apiHost = ApiConfig.BASE_URL.toHttpUrlOrNull()?.host
-                com.maodouchat.network.HttpClients.imageLoader()
-                    .dns(com.maodouchat.domain.messaging.PublicNetworkDns.create(setOfNotNull(apiHost)))
-                    .addInterceptor { chain ->
-                        val request = chain.request()
-                        val isProtectedAppImage = apiHost != null && request.url.host == apiHost &&
-                            (request.url.encodedPath.startsWith("/api/files/") ||
-                                request.url.encodedPath.contains("/avatar/file/"))
-                        val token = if (isProtectedAppImage) TokenManager.getInstance(this).getToken() else null
-                        chain.proceed(
-                            if (token.isNullOrBlank()) request
-                            else request.newBuilder().header("Authorization", "Bearer $token").build()
-                        )
-                    }.build()
-            }
-            .memoryCache {
-                coil.memory.MemoryCache.Builder(this)
-                    .maxSizePercent(memoryCachePct)
-                    .build()
-            }
-            .diskCache {
-                coil.disk.DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(com.maodouchat.perf.ImageMemoryPolicy.DISK_CACHE_BYTES)
-                    .build()
-            }
-            .crossfade(true)
-            .components {
-                add(coil.decode.VideoFrameDecoder.Factory())
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) add(coil.decode.ImageDecoderDecoder.Factory())
-                else add(coil.decode.GifDecoder.Factory())
-            }
-            .build()
+        val imageLoader = AppImageLoaderFactory.build(
+            context = this,
+            apiBaseUrlProvider = { ApiConfig.BASE_URL },
+            tokenProvider = { TokenManager.getInstance(this).getToken() },
+        )
         coil.Coil.setImageLoader(imageLoader)
     }
 
@@ -490,15 +250,13 @@ class MaodouchatApp : Application() {
 
     override fun onLowMemory() {
         super.onLowMemory()
-        // 低内存：清 Coil 图片内存缓存（最大内存占用之一），避免 OOM 崩溃
-        runCatching { coil.Coil.imageLoader(this).memoryCache?.clear() }
+        AppImageLoaderFactory.clearMemoryCache(this)
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // TRIM_MEMORY_RUNNING_LOW 及以上：清图片内存缓存
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            runCatching { coil.Coil.imageLoader(this).memoryCache?.clear() }
+            AppImageLoaderFactory.clearMemoryCache(this)
         }
     }
 

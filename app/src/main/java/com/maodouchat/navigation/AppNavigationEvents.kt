@@ -1,11 +1,13 @@
 package com.maodouchat.navigation
 
+import android.util.Log
 import com.maodouchat.core.model.IncomingCallWake
 import com.maodouchat.core.model.OpenContactsRequest
 import com.maodouchat.core.model.OpenMissedCallsRequest
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.consumeIfStale
 import com.maodouchat.util.ClientPrefsSync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -56,8 +58,12 @@ object AppNavigationEvents {
      */
     fun pullAndApplyClientPrefsAsync() {
         MaodouchatApp.instance.applicationScope.launch {
-            runCatching {
+            try {
                 ClientPrefsSync.pullAndApply(MaodouchatApp.instance)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("AppNavigationEvents", "post-login client prefs pull failed", error)
             }
         }
     }
