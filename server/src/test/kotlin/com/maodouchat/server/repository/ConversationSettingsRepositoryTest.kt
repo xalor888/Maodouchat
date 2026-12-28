@@ -7,6 +7,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.model.UpdateChatSettingsRequest
 import com.maodouchat.server.service.DisappearingMessagePolicy
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -46,7 +47,7 @@ class ConversationSettingsRepositoryTest {
     }
 
     @Test
-    fun `outsider settings update persists nothing`() {
+    fun `outsider settings update persists nothing`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().getOrCreateDirect("u1", "u2").id
 
@@ -64,7 +65,7 @@ class ConversationSettingsRepositoryTest {
     }
 
     @Test
-    fun `partial settings update preserves unspecified fields`() {
+    fun `partial settings update preserves unspecified fields`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().getOrCreateDirect("u1", "u2").id
         val repository = ConversationSettingsRepository()
@@ -95,7 +96,7 @@ class ConversationSettingsRepositoryTest {
     }
 
     @Test
-    fun `group disappearing timer is rejected without mutation`() {
+    fun `group disappearing timer is rejected without mutation`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().create(
             participantIds = listOf("u1", "u2"),
@@ -116,7 +117,7 @@ class ConversationSettingsRepositoryTest {
     }
 
     @Test
-    fun `secret timer always uses secure default`() {
+    fun `secret timer always uses secure default`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().getOrCreateSecret("u1", "u2").id
         transaction {
@@ -138,7 +139,7 @@ class ConversationSettingsRepositoryTest {
     }
 
     @Test
-    fun `direct invalid timer is rejected without normalization`() {
+    fun `direct invalid timer is rejected without normalization`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().getOrCreateDirect("u1", "u2").id
 

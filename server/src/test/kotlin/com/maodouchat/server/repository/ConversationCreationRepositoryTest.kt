@@ -76,7 +76,7 @@ class ConversationCreationRepositoryTest {
     }
 
     @Test
-    fun `direct and secret conversations are separately idempotent`() {
+    fun `direct and secret conversations are separately idempotent`() = runBlocking {
         setupDb()
         val repo = ConversationCreationRepository()
 
@@ -95,7 +95,7 @@ class ConversationCreationRepositoryTest {
     }
 
     @Test
-    fun `legacy direct conversation is backfilled then reused via pair mapping`() {
+    fun `legacy direct conversation is backfilled then reused via pair mapping`() = runBlocking {
         setupDb()
         transaction {
             Chats.insert {

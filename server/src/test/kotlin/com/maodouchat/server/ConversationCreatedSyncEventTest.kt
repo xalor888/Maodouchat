@@ -7,6 +7,7 @@ import com.maodouchat.server.repository.UserEventKind
 import com.maodouchat.server.repository.UserEventPayloadRef
 import com.maodouchat.server.repository.create
 import com.maodouchat.server.repository.getOrCreateDirect
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteAll
 import org.jetbrains.exposed.sql.selectAll
@@ -73,7 +74,7 @@ class ConversationCreatedSyncEventTest : ServerAuthzMatrixSupport() {
     }
 
     @Test
-    fun `getOrCreateDirect writes created events only on first creation`() {
+    fun `getOrCreateDirect writes created events only on first creation`() = runBlocking {
         withDb()
         val first = creationRepo.getOrCreateDirect("u3", "u4")
         val afterFirst = createdEvents()

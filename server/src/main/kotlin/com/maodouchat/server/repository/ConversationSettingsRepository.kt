@@ -3,6 +3,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatSettingsResponse
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.DisappearingMessagesResponse
@@ -14,7 +15,6 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 enum class ConversationSettingsMutationResult {
@@ -37,15 +37,15 @@ data class DisappearingMessagesMutationOutcome(
 
 /** Per-user conversation preferences and shared 1:1 disappearing-message policy. */
 class ConversationSettingsRepository {
-    fun updateUserSettings(
+    suspend fun updateUserSettings(
         chatId: String,
         userId: String,
         request: UpdateChatSettingsRequest,
-    ): ChatSettingsMutationOutcome = transaction {
+    ): ChatSettingsMutationOutcome = serverTransaction {
         Chats.select(Chats.id).where { Chats.id eq chatId }.forUpdate().firstOrNull()
-            ?: return@transaction ChatSettingsMutationOutcome(ConversationSettingsMutationResult.CHAT_NOT_FOUND)
+            ?: return@serverTransaction ChatSettingsMutationOutcome(ConversationSettingsMutationResult.CHAT_NOT_FOUND)
         if (!isParticipantInTx(chatId, userId)) {
-            return@transaction ChatSettingsMutationOutcome(ConversationSettingsMutationResult.NOT_PARTICIPANT)
+            return@serverTransaction ChatSettingsMutationOutcome(ConversationSettingsMutationResult.NOT_PARTICIPANT)
         }
         val existing = ChatUserSettings.selectAll().where {
             (ChatUserSettings.chatId eq chatId) and (ChatUserSettings.userId eq userId)
@@ -104,22 +104,22 @@ class ConversationSettingsRepository {
         )
     }
 
-    fun setDisappearingMessages(
+    suspend fun setDisappearingMessages(
         chatId: String,
         actorId: String,
         requestedSeconds: Int,
-    ): DisappearingMessagesMutationOutcome = transaction {
+    ): DisappearingMessagesMutationOutcome = serverTransaction {
         val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-            ?: return@transaction DisappearingMessagesMutationOutcome(
+            ?: return@serverTransaction DisappearingMessagesMutationOutcome(
                 ConversationSettingsMutationResult.CHAT_NOT_FOUND,
             )
         if (!isParticipantInTx(chatId, actorId)) {
-            return@transaction DisappearingMessagesMutationOutcome(
+            return@serverTransaction DisappearingMessagesMutationOutcome(
                 ConversationSettingsMutationResult.NOT_PARTICIPANT,
             )
         }
         if (chat[Chats.isGroup]) {
-            return@transaction DisappearingMessagesMutationOutcome(
+            return@serverTransaction DisappearingMessagesMutationOutcome(
                 ConversationSettingsMutationResult.GROUP_NOT_SUPPORTED,
             )
         }
@@ -127,7 +127,7 @@ class ConversationSettingsRepository {
             DisappearingMessagePolicy.SECRET_DEFAULT_SECONDS
         } else {
             if (!DisappearingMessagePolicy.isAllowedSeconds(requestedSeconds)) {
-                return@transaction DisappearingMessagesMutationOutcome(
+                return@serverTransaction DisappearingMessagesMutationOutcome(
                     ConversationSettingsMutationResult.INVALID_TIMER,
                 )
             }
@@ -156,7 +156,7 @@ class ConversationSettingsRepository {
         )
     }
 
-    fun areNotificationsMuted(chatId: String, userId: String): Boolean = transaction {
+    suspend fun areNotificationsMuted(chatId: String, userId: String): Boolean = serverTransaction {
         ChatUserSettings.select(ChatUserSettings.notificationsMuted)
             .where {
                 (ChatUserSettings.chatId eq chatId) and
@@ -167,9 +167,9 @@ class ConversationSettingsRepository {
             ?: false
     }
 
-    fun mutedUserIds(chatId: String, userIds: List<String>): Set<String> {
+    suspend fun mutedUserIds(chatId: String, userIds: List<String>): Set<String> {
         if (userIds.isEmpty()) return emptySet()
-        return transaction {
+        return serverTransaction {
             ChatUserSettings.select(ChatUserSettings.userId)
                 .where {
                     (ChatUserSettings.chatId eq chatId) and

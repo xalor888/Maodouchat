@@ -17,6 +17,22 @@ fun ConversationCreationRepository.create(
     creatorId: String? = null,
     chatType: String = if (isGroup) ChatType.GROUP else ChatType.DIRECT,
 ): CreatedConversation = transaction {
+    createInTx(
+        participantIds = participantIds,
+        isGroup = isGroup,
+        groupName = groupName,
+        creatorId = creatorId,
+        chatType = chatType,
+    )
+}
+
+internal fun ConversationCreationRepository.createInTx(
+    participantIds: List<String>,
+    isGroup: Boolean = false,
+    groupName: String? = null,
+    creatorId: String? = null,
+    chatType: String = if (isGroup) ChatType.GROUP else ChatType.DIRECT,
+): CreatedConversation {
     val uniqueParticipantIds = participantIds.distinct()
     if (uniqueParticipantIds.isEmpty()) reject(ConversationCreationFailure.PARTICIPANTS_EMPTY)
     if (creatorId != null && creatorId !in uniqueParticipantIds) {
@@ -49,7 +65,7 @@ fun ConversationCreationRepository.create(
         targetUserIds = uniqueParticipantIds,
         nowMs = now,
     )
-    CreatedConversation(chatId)
+    return CreatedConversation(chatId)
 }
 
 internal const val ROLE_MEMBER = "MEMBER"

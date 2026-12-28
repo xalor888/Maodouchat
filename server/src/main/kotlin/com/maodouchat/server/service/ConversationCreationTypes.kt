@@ -2,12 +2,12 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.repository.GroupMemberMutationResult
-import com.maodouchat.server.repository.create
+import com.maodouchat.server.repository.createInTx
 import com.maodouchat.server.repository.getOrCreateDirect
 import com.maodouchat.server.repository.getOrCreateSecret
 
 /** 按会话类型的实际落库：1:1（普通/密聊）幂等建、频道建、群建 + 初始邀请。 */
-internal fun ConversationCreationService.createPaired(
+internal suspend fun ConversationCreationService.createPaired(
     command: NormalizedCommand.Valid,
 ): CreateConversationOutcome {
     val created = if (command.chatType == ChatType.SECRET) {
@@ -26,7 +26,7 @@ internal fun ConversationCreationService.createChannel(
     actorId: String,
     command: NormalizedCommand.Valid,
 ): CreateConversationOutcome {
-    val created = creationRepository.create(
+    val created = creationRepository.createInTx(
         participantIds = command.allParticipantIds,
         isGroup = true,
         groupName = command.groupName,
@@ -45,7 +45,7 @@ internal fun ConversationCreationService.createGroup(
     command: NormalizedCommand.Valid,
     maxGroupMembers: Int,
 ): CreateConversationOutcome {
-    val created = creationRepository.create(
+    val created = creationRepository.createInTx(
         participantIds = listOf(actorId),
         isGroup = true,
         groupName = command.groupName,

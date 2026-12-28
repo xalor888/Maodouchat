@@ -3,14 +3,14 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.lockUsersInTx
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 会话创建校验簇：参与者校验、拉黑检查与失败拒绝。 */
 
-fun ConversationCreationRepository.validateParticipants(userIds: List<String>): ConversationParticipantValidation = transaction {
+suspend fun ConversationCreationRepository.validateParticipants(userIds: List<String>): ConversationParticipantValidation = serverTransaction {
     validateParticipantsInTx(userIds.distinct())
 }
 

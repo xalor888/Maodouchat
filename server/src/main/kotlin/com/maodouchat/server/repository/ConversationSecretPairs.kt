@@ -1,19 +1,19 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SecretChatPairs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 密聊配对簇：幂等创建与查找。 */
 
-fun ConversationCreationRepository.getOrCreateSecret(userId1: String, userId2: String): CreatedConversation {
+suspend fun ConversationCreationRepository.getOrCreateSecret(userId1: String, userId2: String): CreatedConversation {
     if (userId1 == userId2) reject(ConversationCreationFailure.DIRECT_SELF, userId1)
     val pairKey = pairKey(userId1, userId2)
     return try {
-        transaction {
+        serverTransaction {
             validateParticipantsInTx(listOf(userId1, userId2)).throwIfInvalid()
             lookupSecretIdInTx(pairKey, userId1, userId2)?.let(::CreatedConversation)
                 ?: createPairedConversationInTx(
@@ -29,11 +29,11 @@ fun ConversationCreationRepository.getOrCreateSecret(userId1: String, userId2: S
     }
 }
 
-fun ConversationCreationRepository.findSecret(userId1: String, userId2: String): CreatedConversation? {
+suspend fun ConversationCreationRepository.findSecret(userId1: String, userId2: String): CreatedConversation? {
     if (userId1 == userId2) return null
     val pairKey = pairKey(userId1, userId2)
-    return transaction {
-        if (!hasActivePairInTx(userId1, userId2)) return@transaction null
+    return serverTransaction {
+        if (!hasActivePairInTx(userId1, userId2)) return@serverTransaction null
         lookupSecretIdInTx(pairKey, userId1, userId2)?.let(::CreatedConversation)
     }
 }

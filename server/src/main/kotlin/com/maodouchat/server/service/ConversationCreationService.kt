@@ -1,12 +1,12 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.repository.ConversationCreationRejected
 import com.maodouchat.server.repository.ConversationCreationRepository
 import com.maodouchat.server.repository.CreatedConversation
 import com.maodouchat.server.repository.getOrCreateDirect
-import com.maodouchat.server.repository.validateParticipants
-import org.jetbrains.exposed.sql.transactions.transaction
+import com.maodouchat.server.repository.validateParticipantsInTx
 
 data class CreateConversationCommand(
     val participantIds: List<String>,
@@ -44,7 +44,7 @@ class ConversationCreationService(
     internal val creationRepository: ConversationCreationRepository,
     internal val invitationService: GroupInvitationService,
 ) {
-    fun create(
+    suspend fun create(
         actorId: String,
         command: CreateConversationCommand,
         maxGroupMembers: Int,
@@ -55,17 +55,20 @@ class ConversationCreationService(
         normalized as NormalizedCommand.Valid
 
         return try {
-            transaction {
-                val validation = creationRepository.validateParticipants(normalized.allParticipantIds)
-                if (!validation.valid) {
-                    return@transaction validation.toOutcome(normalized.chatType)
+            when (normalized.chatType) {
+                ChatType.DIRECT, ChatType.SECRET -> createPaired(normalized)
+                ChatType.CHANNEL, ChatType.GROUP -> serverTransaction {
+                    val validation = creationRepository.validateParticipantsInTx(normalized.allParticipantIds)
+                    if (!validation.valid) {
+                        return@serverTransaction validation.toOutcome(normalized.chatType)
+                    }
+                    when (normalized.chatType) {
+                        ChatType.CHANNEL -> createChannel(actorId, normalized)
+                        ChatType.GROUP -> createGroup(actorId, normalized, maxGroupMembers)
+                        else -> CreateConversationOutcome(CreateConversationResult.INVALID_TYPE)
+                    }
                 }
-                when (normalized.chatType) {
-                    ChatType.DIRECT, ChatType.SECRET -> createPaired(normalized)
-                    ChatType.CHANNEL -> createChannel(actorId, normalized)
-                    ChatType.GROUP -> createGroup(actorId, normalized, maxGroupMembers)
-                    else -> CreateConversationOutcome(CreateConversationResult.INVALID_TYPE)
-                }
+                else -> CreateConversationOutcome(CreateConversationResult.INVALID_TYPE)
             }
         } catch (abort: CreationAbort) {
             abort.outcome
@@ -78,7 +81,7 @@ class ConversationCreationService(
      * 幂等打开或创建 1:1 会话（与校验型 [create] 不同：重复调用返回同一会话，
      * 用于机器人私聊等人机直达入口）。pairKey 唯一约束 + 唯一冲突回读保证并发安全。
      */
-    fun getOrCreateDirect(userId1: String, userId2: String): CreatedConversation =
+    suspend fun getOrCreateDirect(userId1: String, userId2: String): CreatedConversation =
         creationRepository.getOrCreateDirect(userId1, userId2)
 
     internal companion object {

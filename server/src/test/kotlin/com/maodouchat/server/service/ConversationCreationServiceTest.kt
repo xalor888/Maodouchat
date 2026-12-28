@@ -12,6 +12,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.repository.create
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -50,7 +51,7 @@ class ConversationCreationServiceTest {
     }
 
     @Test
-    fun `explicit group type creates a group regardless of legacy flag`() {
+    fun `explicit group type creates a group regardless of legacy flag`() = runBlocking {
         setupDb()
 
         val outcome = service().create(
@@ -72,7 +73,7 @@ class ConversationCreationServiceTest {
     }
 
     @Test
-    fun `direct type cannot be persisted with group flag`() {
+    fun `direct type cannot be persisted with group flag`() = runBlocking {
         setupDb()
 
         val outcome = service().create(
@@ -90,7 +91,7 @@ class ConversationCreationServiceTest {
     }
 
     @Test
-    fun `blocked initial invite rolls back whole group creation`() {
+    fun `blocked initial invite rolls back whole group creation`() = runBlocking {
         setupDb()
         transaction {
             BlockedUsers.insert {
@@ -114,7 +115,7 @@ class ConversationCreationServiceTest {
     }
 
     @Test
-    fun `missing initial invitee leaves no partial group`() {
+    fun `missing initial invitee leaves no partial group`() = runBlocking {
         setupDb()
 
         val outcome = service().create(
