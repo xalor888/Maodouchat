@@ -52,7 +52,7 @@ class ConversationCreationRepositoryTest {
     }
 
     @Test
-    fun `group creation revalidates blocked participants inside transaction`() {
+    fun `group creation revalidates blocked participants inside transaction`() = runBlocking {
         setupDb()
         transaction {
             BlockedUsers.insert {

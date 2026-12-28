@@ -46,7 +46,7 @@ class ConversationCreatedSyncEventTest : ServerAuthzMatrixSupport() {
     }
 
     @Test
-    fun `creating a direct conversation writes one created event per participant`() {
+    fun `creating a direct conversation writes one created event per participant`() = runBlocking {
         withDb()
         val created = creationRepo.create(participantIds = listOf("u1", "u2"), creatorId = "u1")
 
@@ -58,7 +58,7 @@ class ConversationCreatedSyncEventTest : ServerAuthzMatrixSupport() {
     }
 
     @Test
-    fun `creating a group writes a single sentinel created event`() {
+    fun `creating a group writes a single sentinel created event`() = runBlocking {
         withDb()
         val created = creationRepo.create(
             participantIds = listOf("u1"),

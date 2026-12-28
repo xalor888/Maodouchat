@@ -118,7 +118,7 @@ class PerUserStateIsolationRouteTest {
     private fun bearer(token: String) = "Bearer $token"
 
     /** 造一个 u1/u2 都在的群，并给双方各插一条消息（u1 的标成 A，u2 的标成 B）。 */
-    private fun seedChatWithTwoMessages(): Pair<String, Pair<String, String>> {
+    private suspend fun seedChatWithTwoMessages(): Pair<String, Pair<String, String>> {
         val repo = ConversationCreationRepository()
         val chat = repo.create(listOf("u1", "u2"), isGroup = true, groupName = "iso-group", creatorId = "u1")
         transaction {
@@ -265,7 +265,7 @@ private class PerUserStateRepoIsolationTest {
     }
 
     @Test
-    fun `star rows never cross accounts at the repository layer`() {
+    fun `star rows never cross accounts at the repository layer`() = runBlocking {
         db()
         val repo = StarMessageRepository()
         val creation = ConversationCreationRepository()
@@ -303,7 +303,7 @@ private class PerUserStateRepoIsolationTest {
     }
 
     @Test
-    fun `chat user settings written for one account are not visible to another`() {
+    fun `chat user settings written for one account are not visible to another`() = runBlocking {
         db()
         val creation = ConversationCreationRepository()
         val chat = creation.create(listOf("u1", "u2"), isGroup = true, groupName = "repo-iso-settings", creatorId = "u1")

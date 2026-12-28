@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 class FederationDiscoveryRouteTest : ServerAuthzMatrixSupport() {
 
-    private fun seedChannel(
+    private suspend fun seedChannel(
         username: String,
         name: String = "Maodou News",
         description: String? = "Official announcements",

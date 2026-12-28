@@ -67,7 +67,7 @@ class ChatListServerDerivedPreviewInvariantTest {
     }
 
     @Test
-    fun `server must not synthesize preview or unread for human messages`() {
+    fun `server must not synthesize preview or unread for human messages`() = runBlocking {
         setupDb()
         val chatId = ConversationCreationRepository().create(participantIds = listOf("u1", "u2")).id
         val base = System.currentTimeMillis() - 30_000L

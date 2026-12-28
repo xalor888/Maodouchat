@@ -108,7 +108,7 @@ abstract class ServerAuthzMatrixSupport {
 
     protected fun bearer(token: String) = "Bearer $token"
 
-    protected fun seedGroup(
+    protected suspend fun seedGroup(
         participantIds: List<String>,
         creatorId: String = "u1",
         name: String = "Authz Matrix Group",

@@ -94,7 +94,7 @@ abstract class GroupAdminRouteTestSupport {
 
     protected fun bearer(token: String) = "Bearer $token"
 
-    protected fun seedGroup(
+    protected suspend fun seedGroup(
         participantIds: List<String>,
         creatorId: String = "u1",
         name: String = "Admin Feature Group",

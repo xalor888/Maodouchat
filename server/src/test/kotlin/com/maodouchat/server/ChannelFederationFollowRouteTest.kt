@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
  */
 class ChannelFederationFollowRouteTest : ServerAuthzMatrixSupport() {
 
-    private fun seedChannel(ownerId: String, username: String?): String {
+    private suspend fun seedChannel(ownerId: String, username: String?): String {
         val chatId = seedGroup(emptyList(), creatorId = ownerId, name = "Federation Channel", chatType = ChatType.CHANNEL)
         if (username != null) {
             transaction { Chats.update({ Chats.id eq chatId }) { it[channelUsername] = username } }

@@ -308,12 +308,14 @@ class GroupPlayBlockedVisibilityTest {
         assertEquals(setOf("u1", "u3"), chatList.single().participants.map { it.id }.toSet())
 
         assertFailsWith<IllegalArgumentException> {
-            ConversationCreationRepository().create(
-                participantIds = listOf("u1", "u2", "u3"),
-                isGroup = true,
-                groupName = "Blocked creation",
-                creatorId = "u1",
-            )
+            runBlocking {
+                ConversationCreationRepository().create(
+                    participantIds = listOf("u1", "u2", "u3"),
+                    isGroup = true,
+                    groupName = "Blocked creation",
+                    creatorId = "u1",
+                )
+            }
         }
 
         transaction {

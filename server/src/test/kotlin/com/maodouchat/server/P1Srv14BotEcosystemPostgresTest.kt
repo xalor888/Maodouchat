@@ -137,7 +137,7 @@ class P1Srv14BotEcosystemPostgresTest {
         return success.bot.id to requireNotNull(success.bot.tokenOnce)
     }
 
-    private fun createGroup(botId: String, humanIds: List<String>): String =
+    private suspend fun createGroup(botId: String, humanIds: List<String>): String =
         ConversationCreationRepository().create(
             participantIds = (humanIds + botId).distinct(),
             isGroup = true,

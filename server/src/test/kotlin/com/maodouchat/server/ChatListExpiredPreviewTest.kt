@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 class ChatListExpiredPreviewTest {
 
     @Test
-    fun `internal transport record is not used as chat activity`() {
+    fun `internal transport record is not used as chat activity`() = runBlocking {
         val dbUrl =
             "jdbc:h2:mem:chat-exp-preview-${kotlin.random.Random.nextInt(1_000_000)}-${AtomicInteger().incrementAndGet()};DB_CLOSE_DELAY=-1"
         Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")

@@ -48,14 +48,14 @@ class CallSignalingGroupMetadataDbTest {
     }
 
     @Test
-    fun `direct chat used as groupId is rejected even though both endpoints are in it`() {
+    fun `direct chat used as groupId is rejected even though both endpoints are in it`() = runBlocking {
         db()
         val dm = ConversationCreationRepository().create(listOf("u1", "u2"), isGroup = false)
         assertFalse(groupMeta(dm.id, listOf("u1", "u2")), "1:1 私聊不允许走群 mesh 信令")
     }
 
     @Test
-    fun `a 2-member and a 6-member mesh pass when all declared members really belong to the group`() {
+    fun `a 2-member and a 6-member mesh pass when all declared members really belong to the group`() = runBlocking {
         db()
         val pair = ConversationCreationRepository().create(listOf("u1", "u2"), isGroup = true, groupName = "mesh2", creatorId = "u1")
         assertTrue(groupMeta(pair.id, listOf("u1", "u2")), "2 人是合法 mesh 下界（守卫已过，查库也应过）")
@@ -66,7 +66,7 @@ class CallSignalingGroupMetadataDbTest {
     }
 
     @Test
-    fun `declared member outside the real group poisons the whole mesh`() {
+    fun `declared member outside the real group poisons the whole mesh`() = runBlocking {
         db()
         val chat = ConversationCreationRepository().create(listOf("u1", "u2", "u3"), isGroup = true, groupName = "mesh3", creatorId = "u1")
         // 掺一个真实存在但不在群里的 u4：哪怕端点 u1/u2 都在群，也必须整体拒

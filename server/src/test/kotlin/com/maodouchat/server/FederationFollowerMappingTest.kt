@@ -161,7 +161,7 @@ class ChannelFederationFollowersRouteTest : ServerAuthzMatrixSupport() {
  */
 class ChannelFederationFollowingRouteTest : ServerAuthzMatrixSupport() {
 
-    private fun seedChannelWithUsername(username: String): String {
+    private suspend fun seedChannelWithUsername(username: String): String {
         val chatId = seedGroup(emptyList(), creatorId = "u1", name = "Fed Channel", chatType = ChatType.CHANNEL)
         transaction {
             Chats.update({ Chats.id eq chatId }) { it[channelUsername] = username }

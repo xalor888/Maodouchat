@@ -2,21 +2,21 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import java.util.UUID
 import org.jetbrains.exposed.sql.batchInsert
 import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 会话创建核心簇：群/单聊创建入口。 */
 
-fun ConversationCreationRepository.create(
+suspend fun ConversationCreationRepository.create(
     participantIds: List<String>,
     isGroup: Boolean = false,
     groupName: String? = null,
     creatorId: String? = null,
     chatType: String = if (isGroup) ChatType.GROUP else ChatType.DIRECT,
-): CreatedConversation = transaction {
+): CreatedConversation = serverTransaction {
     createInTx(
         participantIds = participantIds,
         isGroup = isGroup,

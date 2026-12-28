@@ -51,7 +51,7 @@ class ChatListSkDistPreviewTest {
     }
 
     @Test
-    fun `sk dist as only tail is empty preview unread 0 and keeps sort time`() {
+    fun `sk dist as only tail is empty preview unread 0 and keeps sort time`() = runBlocking {
         setupDb()
         val created = ConversationCreationRepository().create(participantIds = listOf("u1", "u2"))
         val chatId = created.id
@@ -80,7 +80,7 @@ class ChatListSkDistPreviewTest {
     }
 
     @Test
-    fun `sk dist after a real message is excluded from unread and list preview`() {
+    fun `sk dist after a real message is excluded from unread and list preview`() = runBlocking {
         setupDb()
         val created = ConversationCreationRepository().create(participantIds = listOf("u1", "u2"))
         val chatId = created.id
