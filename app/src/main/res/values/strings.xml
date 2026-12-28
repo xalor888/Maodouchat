@@ -3697,7 +3697,9 @@
     <plurals name="story_viewers_summary_reactions">
         <item quantity="other">%1$d 个回应</item>
     </plurals>
-    <string name="story_viewers_truncated_hint">仅显示最近 %1$d 位查看者</string>
+    <plurals name="story_viewers_truncated_hint">
+        <item quantity="other">仅显示最近 %1$d 位查看者</item>
+    </plurals>
     <string name="story_react_cd">用 %1$s 回应</string>
     <string name="story_unreact_cd">撤回 %1$s 回应</string>
     <string name="story_error_invalid_reaction">不支持的表情回应</string>

@@ -3759,7 +3759,10 @@
         <item quantity="one">%1$d reaction</item>
         <item quantity="other">%1$d reactions</item>
     </plurals>
-    <string name="story_viewers_truncated_hint">Showing the %1$d most recent viewers</string>
+    <plurals name="story_viewers_truncated_hint">
+        <item quantity="one">Showing the most recent viewer</item>
+        <item quantity="other">Showing the %1$d most recent viewers</item>
+    </plurals>
     <string name="story_react_cd">React with %1$s</string>
     <string name="story_unreact_cd">Remove %1$s reaction</string>
     <string name="story_error_invalid_reaction">Unsupported reaction emoji</string>

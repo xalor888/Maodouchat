@@ -579,7 +579,11 @@ class StoryUiTest {
         compose.onNodeWithText("Bob").assertExists()
         compose.onNodeWithText("Carol").assertExists()
         compose.onNodeWithText(
-            context.getString(R.string.story_viewers_truncated_hint, StoryPolicy.MAX_VIEWERS_LIST_LIMIT),
+            context.resources.getQuantityString(
+                R.plurals.story_viewers_truncated_hint,
+                StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
+                StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
+            ),
         ).assertExists()
         assertFalse(retried)
     }

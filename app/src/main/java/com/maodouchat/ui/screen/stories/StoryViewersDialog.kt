@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.maodouchat.R
 import com.maodouchat.domain.conversation.StoryPolicy
@@ -192,8 +193,9 @@ internal fun StoryViewersDialog(
                         if (snapshot.hasMore) {
                             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
                             Text(
-                                text = stringResource(
-                                    R.string.story_viewers_truncated_hint,
+                                text = pluralStringResource(
+                                    R.plurals.story_viewers_truncated_hint,
+                                    StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
                                     StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
