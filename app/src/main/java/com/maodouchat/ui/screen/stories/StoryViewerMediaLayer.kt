@@ -153,8 +153,20 @@ internal fun BoxScope.StoryViewerCenterContent(
     voiceProgress: Float = 0f,
     onToggleVoicePlayPause: () -> Unit = {},
     onRetryVoice: () -> Unit = {},
+    videoLoadState: StoryVideoLoadState = StoryVideoLoadState.READY,
+    isVideoMuted: Boolean = false,
+    onToggleVideoMute: () -> Unit = {},
+    onRetryVideo: () -> Unit = {},
 ) {
-    if (story.hasImage) {
+    if (story.hasVideo) {
+        StoryViewerVideoContent(
+            story = story,
+            videoLoadState = videoLoadState,
+            isMuted = isVideoMuted,
+            onToggleMute = onToggleVideoMute,
+            onRetryVideo = onRetryVideo,
+        )
+    } else if (story.hasImage) {
         when (imageLoadState) {
             StoryImageLoadState.LOADING -> {
                 CircularProgressIndicator(

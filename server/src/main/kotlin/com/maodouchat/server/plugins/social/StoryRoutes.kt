@@ -11,6 +11,7 @@ import com.maodouchat.server.model.UpdateStoryPrivacyRequest
 import com.maodouchat.server.model.UpdateStoryReactionRequest
 import com.maodouchat.server.model.UploadStoryImageRequest
 import com.maodouchat.server.model.UploadStoryImageResponse
+import com.maodouchat.server.model.UploadStoryVideoResponse
 import com.maodouchat.server.model.UploadStoryVoiceRequest
 import com.maodouchat.server.model.UploadStoryVoiceResponse
 import com.maodouchat.server.repository.StoryCloseFriendsReplaceResult
@@ -22,13 +23,17 @@ import com.maodouchat.server.repository.StoryImageUploadResult
 import com.maodouchat.server.repository.StoryReactionResult
 import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.StoryUpdatePrivacyResult
+import com.maodouchat.server.repository.StoryVideoAccessResult
+import com.maodouchat.server.repository.StoryVideoUploadResult
 import com.maodouchat.server.repository.StoryViewResult
 import com.maodouchat.server.repository.StoryViewersResult
 import com.maodouchat.server.repository.StoryVoiceAccessResult
 import com.maodouchat.server.repository.StoryVoiceUploadResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.FileStorageService
+import com.maodouchat.server.service.createTempStoryVideoFile
 import com.maodouchat.server.service.isOwnedStoryImageFilename
+import com.maodouchat.server.service.isOwnedStoryVideoFilename
 import com.maodouchat.server.service.isOwnedStoryVoiceFilename
 import com.maodouchat.server.service.resolveFile
 import io.ktor.http.ContentType
@@ -37,6 +42,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.auth.authenticate
+import io.ktor.server.request.contentType
+import io.ktor.server.request.header
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondFile
@@ -46,6 +54,11 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private const val STORY_CREATE_LIMIT_PER_MIN = 20
 private const val STORY_MUTATE_LIMIT_PER_MIN = 30
@@ -54,8 +67,10 @@ private const val STORY_REACTION_LIMIT_PER_MIN = 60
 private const val STORY_CLOSE_FRIENDS_LIMIT_PER_MIN = 30
 private const val STORY_IMAGE_UPLOAD_LIMIT_PER_MIN = 10
 private const val STORY_VOICE_UPLOAD_LIMIT_PER_MIN = 10
+private const val STORY_VIDEO_UPLOAD_LIMIT_PER_MIN = 6
 private val storyImageFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
 private val storyVoiceFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
+private val storyVideoFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
 
 internal fun Route.configureStoryRoutes(
     userRepo: UserRepository,
@@ -65,6 +80,7 @@ internal fun Route.configureStoryRoutes(
     closeFriendsRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     imageUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     voiceUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    videoUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     reactionRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
@@ -243,6 +259,141 @@ internal fun Route.configureStoryRoutes(
             }
         }
 
+        post("/api/stories/videos") {
+            if (call.rejectIfMaintenance()) return@post
+            val userId = call.requireUserId()
+            if (call.rejectIfPostRestricted(userRepo, userId)) return@post
+            if (!videoUploadRateLimiter.acquire("story-video:$userId", maxPerMinute = STORY_VIDEO_UPLOAD_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("视频上传过于频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@post
+            }
+            val requestContentType = call.request.contentType().withoutParameters()
+            if (requestContentType != ContentType.Video.MP4 && requestContentType != ContentType.Application.OctetStream) {
+                call.respond(
+                    HttpStatusCode.UnsupportedMediaType,
+                    ErrorResponse("仅支持 MP4 视频二进制上传", code = "STORY_INVALID_VIDEO"),
+                )
+                return@post
+            }
+            val declaredLength = call.request.header(HttpHeaders.ContentLength)?.toLongOrNull()
+            if (declaredLength != null) {
+                if (declaredLength <= 0L) {
+                    call.respondStoryError(StoryError.InvalidVideo)
+                    return@post
+                }
+                if (declaredLength > StoryRepository.MAX_VIDEO_BYTES.toLong()) {
+                    call.respondStoryError(StoryError.VideoTooLarge)
+                    return@post
+                }
+            }
+            val rawDuration = call.request.queryParameters["durationMs"]
+            val requestedDurationMs = if (rawDuration == null) {
+                0L
+            } else {
+                rawDuration.toLongOrNull()?.takeIf { it >= 0L } ?: run {
+                    call.respondStoryError(StoryError.InvalidVideo)
+                    return@post
+                }
+            }
+            val tempFile = withContext(Dispatchers.IO) { FileStorageService.createTempStoryVideoFile() }
+            val receiveResult = call.receiveBoundedStoryVideo(
+                target = tempFile,
+                maxBytes = StoryRepository.MAX_VIDEO_BYTES.toLong(),
+            )
+            when (receiveResult) {
+                StoryVideoReceiveResult.TooLarge -> {
+                    call.respondStoryError(StoryError.VideoTooLarge)
+                    return@post
+                }
+                StoryVideoReceiveResult.Invalid -> {
+                    call.respondStoryError(StoryError.InvalidVideo)
+                    return@post
+                }
+                is StoryVideoReceiveResult.Ok -> {
+                    if (declaredLength != null && receiveResult.byteCount != declaredLength) {
+                        withContext(Dispatchers.IO) { tempFile.takeIf { it.exists() }?.delete() }
+                        call.respondStoryError(StoryError.InvalidVideo)
+                        return@post
+                    }
+                }
+            }
+            when (val result = storyRepo.uploadStoryVideo(userId, tempFile, requestedDurationMs)) {
+                is StoryVideoUploadResult.Uploaded -> {
+                    val video = result.video
+                    call.respond(
+                        HttpStatusCode.Created,
+                        UploadStoryVideoResponse(
+                            status = "ok",
+                            videoUrl = video.videoUrl,
+                            filename = video.filename,
+                            width = video.width,
+                            height = video.height,
+                            durationMs = video.durationMs,
+                            sizeBytes = video.sizeBytes,
+                        ),
+                    )
+                }
+                is StoryVideoUploadResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
+        delete("/api/stories/videos/{filename}") {
+            if (call.rejectIfMaintenance()) return@delete
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
+            if (!writeRateLimiter.acquire("story-video-delete:$userId", maxPerMinute = STORY_MUTATE_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@delete
+            }
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!FileStorageService.isOwnedStoryVideoFilename(filename, userId)) {
+                call.respondStoryError(StoryError.InvalidVideo)
+                return@delete
+            }
+            storyRepo.deleteUnclaimedStoryVideo(filename, userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/api/files/story-video/{filename}") {
+            val filename = parseRawOrEmpty(call.parameters, "filename")
+            if (!filename.matches(storyVideoFilenameAllowlistRegex)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("文件名无效", code = "STORY_INVALID_VIDEO"))
+                return@get
+            }
+            val userId = call.requireUserId()
+            when (val access = storyRepo.resolveViewableVideoStory(filename, userId)) {
+                StoryVideoAccessResult.NotFound -> {
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                }
+                StoryVideoAccessResult.Forbidden -> {
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("无权访问该动态视频", code = "STORY_FORBIDDEN"))
+                }
+                is StoryVideoAccessResult.Allowed -> {
+                    val file = FileStorageService.resolveFile("stories", access.filename)
+                    if (file == null || !file.exists()) {
+                        call.respond(HttpStatusCode.NotFound, ErrorResponse("文件不存在", code = "STORY_NOT_FOUND"))
+                        return@get
+                    }
+                    call.response.header(HttpHeaders.CacheControl, "private, no-store")
+                    call.response.header("X-Content-Type-Options", "nosniff")
+                    call.response.header(HttpHeaders.ContentDisposition, "inline")
+                    call.response.header(HttpHeaders.ContentLength, file.length().toString())
+                    call.respondOutputStream(
+                        contentType = ContentType.Video.MP4,
+                        status = HttpStatusCode.OK,
+                    ) {
+                        file.inputStream().use { input -> input.copyTo(this) }
+                    }
+                }
+            }
+        }
+
         post("/api/stories") {
             if (call.rejectIfMaintenance()) return@post
             val userId = call.requireUserId()
@@ -265,6 +416,7 @@ internal fun Route.configureStoryRoutes(
                     ttlHours = req.ttlHours,
                     imageUrl = req.imageUrl,
                     voiceUrl = req.voiceUrl,
+                    videoUrl = req.videoUrl,
                 )
             ) {
                 is StoryCreateResult.Created -> {
@@ -517,6 +669,22 @@ private suspend fun ApplicationCall.respondStoryError(error: StoryError) {
             HttpStatusCode.Conflict,
             ErrorResponse("未发布的动态语音数量已达上限", code = "STORY_VOICE_QUOTA_EXCEEDED"),
         )
+        StoryError.InvalidVideo -> respond(
+            HttpStatusCode.BadRequest,
+            ErrorResponse("视频数据无效或不属于当前账号", code = "STORY_INVALID_VIDEO"),
+        )
+        StoryError.VideoConflict -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("该视频已被其他动态使用", code = "STORY_VIDEO_CONFLICT"),
+        )
+        StoryError.VideoQuotaExceeded -> respond(
+            HttpStatusCode.Conflict,
+            ErrorResponse("未发布的动态视频数量已达上限", code = "STORY_VIDEO_QUOTA_EXCEEDED"),
+        )
+        StoryError.VideoTooLarge -> respond(
+            HttpStatusCode(413, "Request Entity Too Large"),
+            ErrorResponse("动态视频过大", code = "STORY_VIDEO_TOO_LARGE"),
+        )
         StoryError.InvalidReaction -> respond(
             HttpStatusCode.BadRequest,
             ErrorResponse("不支持的表情回应", code = "STORY_INVALID_REACTION"),
@@ -537,5 +705,50 @@ private suspend fun ApplicationCall.respondStoryError(error: StoryError) {
             HttpStatusCode.BadRequest,
             ErrorResponse("密友名单人数超出上限", code = "STORY_CLOSE_FRIENDS_TOO_MANY"),
         )
+    }
+}
+
+private sealed interface StoryVideoReceiveResult {
+    data class Ok(val byteCount: Long) : StoryVideoReceiveResult
+    data object TooLarge : StoryVideoReceiveResult
+    data object Invalid : StoryVideoReceiveResult
+}
+
+private suspend fun ApplicationCall.receiveBoundedStoryVideo(
+    target: File,
+    maxBytes: Long,
+): StoryVideoReceiveResult {
+    val channel = receiveChannel()
+    var total = 0L
+    return try {
+        withContext(Dispatchers.IO) {
+            target.outputStream().buffered().use { output ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val read = channel.readAvailable(buffer, 0, buffer.size)
+                    if (read < 0) break
+                    if (read == 0) {
+                        channel.awaitContent()
+                        continue
+                    }
+                    total += read
+                    if (total > maxBytes) {
+                        return@withContext StoryVideoReceiveResult.TooLarge
+                    }
+                    output.write(buffer, 0, read)
+                }
+            }
+            if (total <= 0L) StoryVideoReceiveResult.Invalid else StoryVideoReceiveResult.Ok(total)
+        }
+    } catch (cancelled: CancellationException) {
+        withContext(Dispatchers.IO) { target.takeIf { it.exists() }?.delete() }
+        throw cancelled
+    } catch (_: Exception) {
+        withContext(Dispatchers.IO) { target.takeIf { it.exists() }?.delete() }
+        StoryVideoReceiveResult.Invalid
+    }.also { result ->
+        if (result !is StoryVideoReceiveResult.Ok) {
+            withContext(Dispatchers.IO) { target.takeIf { it.exists() }?.delete() }
+        }
     }
 }

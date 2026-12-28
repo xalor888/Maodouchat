@@ -3,6 +3,7 @@ package com.maodouchat.network.api
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.domain.conversation.StoryPolicy
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.Response
 import java.io.File
@@ -67,6 +68,71 @@ internal class StoryMediaClient(
         )
     }
 
+    suspend fun uploadVideo(
+        token: String,
+        file: File,
+        durationMs: Long,
+    ): Result<UploadedStoryVideo> = transport.run(token) {
+        val size = file.length()
+        if (!file.isFile || size <= 0L) {
+            throw ApiException(
+                kind = ApiFailureKind.INVALID_RESPONSE,
+                serverCode = "STORY_INVALID_VIDEO",
+                serverMessage = "invalid story video file",
+            )
+        }
+        if (size > StoryPolicy.MAX_VIDEO_BYTES.toLong()) {
+            throw ApiException(
+                kind = ApiFailureKind.HTTP,
+                statusCode = 413,
+                serverCode = "STORY_VIDEO_TOO_LARGE",
+                serverMessage = "story video too large",
+            )
+        }
+        val safeDuration = durationMs.coerceAtLeast(0L)
+        val path = if (safeDuration > 0L) {
+            "/api/stories/videos?durationMs=$safeDuration"
+        } else {
+            "/api/stories/videos"
+        }
+        postFile(
+            path = path,
+            file = file,
+            contentType = VIDEO_MP4_MEDIA_TYPE,
+            responseSerializer = UploadStoryVideoDto.serializer(),
+        ).toUploadedVideo()
+    }
+
+    suspend fun deleteVideo(token: String, filename: String): Result<Unit> =
+        deleteMedia(token = token, routeSegment = "videos", filename = filename, label = "video")
+
+    suspend fun downloadVideo(token: String, videoUrl: String, target: File): Result<Unit> {
+        val normalizedUrl = StoryPolicy.normalizeVideoUrl(videoUrl)
+            ?: return Result.failure(
+                ApiException(
+                    kind = ApiFailureKind.INVALID_RESPONSE,
+                    serverCode = "STORY_INVALID_VIDEO",
+                    serverMessage = "invalid story video url",
+                ),
+            )
+        return BoundedMediaDownloader.download(
+            url = normalizedUrl,
+            token = token,
+            apiBaseUrl = transport.normalizedBaseUrl(),
+            target = target,
+            maxBytes = StoryPolicy.MAX_VIDEO_BYTES.toLong(),
+            useAtomicTempFile = true,
+            ensureParentDir = true,
+            parentDirErrorMessage = "failed to create story video cache dir",
+            serverCode = "STORY_INVALID_VIDEO",
+            missingBodyMessage = "story_video_body_missing",
+            tooLargeMessage = "story_video_too_large",
+            emptyMessage = "story_video_empty",
+            executeStreaming = executeStreaming,
+            httpError = ::parseStoryHttpError,
+        )
+    }
+
     private suspend fun deleteMedia(
         token: String,
         routeSegment: String,
@@ -77,5 +143,9 @@ internal class StoryMediaClient(
         require(isSafeStoryMediaFilename(cleanFilename)) { "invalid story $label filename" }
         val encodedFilename = encodeSegment(cleanFilename, label = "$label filename")
         deleteUnit("/api/stories/$routeSegment/$encodedFilename")
+    }
+
+    private companion object {
+        val VIDEO_MP4_MEDIA_TYPE = "video/mp4".toMediaType()
     }
 }

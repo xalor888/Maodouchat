@@ -138,6 +138,7 @@ fun FileStorageService.deleteStoryVoice(filename: String): Boolean {
 
 fun FileStorageService.deleteStoryMedia(filename: String): Boolean = when {
     isStoryVoiceFilename(filename) -> deleteStoryVoice(filename)
+    isStoryVideoFilename(filename) -> deleteStoryVideo(filename)
     isStoryImageFilename(filename) -> deleteStoryImage(filename)
     else -> false
 }

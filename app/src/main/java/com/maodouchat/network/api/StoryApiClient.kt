@@ -52,6 +52,21 @@ internal class HttpStoryApiClient(
         target: File,
     ): Result<Unit> = mediaClient.downloadVoice(token, voiceUrl, target)
 
+    override suspend fun uploadStoryVideo(
+        token: String,
+        file: File,
+        durationMs: Long,
+    ): Result<UploadedStoryVideo> = mediaClient.uploadVideo(token, file, durationMs)
+
+    override suspend fun deleteStoryVideo(token: String, filename: String): Result<Unit> =
+        mediaClient.deleteVideo(token, filename)
+
+    override suspend fun downloadStoryVideo(
+        token: String,
+        videoUrl: String,
+        target: File,
+    ): Result<Unit> = mediaClient.downloadVideo(token, videoUrl, target)
+
     override suspend fun createStory(
         token: String,
         text: String,
@@ -61,6 +76,7 @@ internal class HttpStoryApiClient(
         ttlHours: Int,
         imageUrl: String?,
         voiceUrl: String?,
+        videoUrl: String?,
     ): Result<Story> = transport.run(token) {
         postJson(
             path = "/api/stories",
@@ -72,6 +88,7 @@ internal class HttpStoryApiClient(
                 ttlHours = ttlHours,
                 imageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() },
                 voiceUrl = voiceUrl?.trim()?.takeIf { it.isNotEmpty() },
+                videoUrl = videoUrl?.trim()?.takeIf { it.isNotEmpty() },
             ),
             requestSerializer = CreateStoryBody.serializer(),
             responseSerializer = StoryItemDto.serializer(),

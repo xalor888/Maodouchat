@@ -10,6 +10,7 @@ enum class StoryPrivacy {
 enum class StoryMediaType {
     IMAGE,
     VOICE,
+    VIDEO,
 }
 
 enum class StoryBackgroundPreset(
@@ -50,6 +51,7 @@ data class Story(
     val mediaWidth: Int? = null,
     val mediaHeight: Int? = null,
     val voiceUrl: String? = null,
+    val videoUrl: String? = null,
     val mediaDurationMs: Long? = null,
     val reactionCount: Int? = null,
     val myReaction: String? = null,
@@ -60,8 +62,11 @@ data class Story(
     val hasVoice: Boolean
         get() = !voiceUrl.isNullOrBlank()
 
+    val hasVideo: Boolean
+        get() = !videoUrl.isNullOrBlank()
+
     val hasMedia: Boolean
-        get() = hasImage || hasVoice
+        get() = hasImage || hasVoice || hasVideo
 }
 
 data class StoryViewer(
@@ -122,6 +127,12 @@ enum class StoryValidationError {
     VOICE_TOO_LONG,
     MIC_PERMISSION_DENIED,
     VOICE_RECORDING_FAILED,
+    INVALID_VIDEO,
+    VIDEO_CONFLICT,
+    VIDEO_QUOTA_EXCEEDED,
+    VIDEO_TOO_SHORT,
+    VIDEO_TOO_LONG,
+    VIDEO_TOO_LARGE,
     INVALID_REACTION,
     NOT_FOUND,
     FORBIDDEN,

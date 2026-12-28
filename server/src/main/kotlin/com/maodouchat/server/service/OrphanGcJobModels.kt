@@ -7,4 +7,5 @@ data class OrphanGcResult(
     val staleGroupAvatars: Int,
     val staleStoryImages: Int = 0,
     val staleStoryVoices: Int = 0,
+    val staleStoryVideos: Int = 0,
 )

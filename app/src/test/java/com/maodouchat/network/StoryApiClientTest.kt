@@ -4,6 +4,7 @@ import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryMediaType
+import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.HttpStoryApiClient
@@ -475,6 +476,154 @@ class StoryApiClientTest {
         assertEquals(
             StoryValidationError.VOICE_QUOTA_EXCEEDED,
             mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 409, serverCode = "STORY_VOICE_QUOTA_EXCEEDED")),
+        )
+    }
+
+    @Test
+    fun `uploads deletes downloads and decodes video stories with same-origin bearer guard`() = runTest {
+        val seenRequests = mutableListOf<Request>()
+        val seenStreamRequests = mutableListOf<Request>()
+        val videoUrl = "https://api.example.com/api/files/story-video/story_video_u1_abcd1234.mp4"
+        val crossOriginUrl = "https://cdn.other.example/video/clip.mp4"
+        val client = HttpStoryApiClient(
+            baseUrl = { "https://api.example.com/" },
+            execute = { req ->
+                seenRequests += req
+                when {
+                    req.method == "POST" && req.url.encodedPath == "/api/stories/videos" -> Result.success(
+                        """
+                        {
+                          "status": "ok",
+                          "videoUrl": "$videoUrl",
+                          "filename": "story_video_u1_abcd1234.mp4",
+                          "width": 720,
+                          "height": 1280,
+                          "durationMs": 7500,
+                          "sizeBytes": 12345
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "DELETE" && req.url.encodedPath == "/api/stories/videos/story_video_u1_abcd1234.mp4" -> Result.success("")
+                    req.method == "POST" && req.url.encodedPath == "/api/stories" -> Result.success(
+                        """
+                        {
+                          "id": "video_1",
+                          "authorId": "u1",
+                          "authorName": "Alice",
+                          "text": "",
+                          "caption": "Trip clip",
+                          "backgroundPresetId": "ocean",
+                          "privacy": "CLOSE_FRIENDS",
+                          "createdAtMs": 100,
+                          "expiresAtMs": 900,
+                          "viewed": false,
+                          "viewCount": 0,
+                          "mediaType": "VIDEO",
+                          "videoUrl": "$videoUrl",
+                          "mediaWidth": 720,
+                          "mediaHeight": 1280,
+                          "mediaDurationMs": 7500
+                        }
+                        """.trimIndent(),
+                    )
+                    else -> Result.failure(IllegalStateException("unexpected ${req.method} ${req.url}"))
+                }
+            },
+            executeStreaming = { req ->
+                seenStreamRequests += req
+                when (req.url.toString()) {
+                    videoUrl -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body("mp4-bytes".toByteArray().toResponseBody("video/mp4".toMediaType()))
+                        .build()
+                    crossOriginUrl -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(403)
+                        .message("Forbidden")
+                        .body("""{"error":"forbidden","code":"STORY_FORBIDDEN"}""".toResponseBody("application/json".toMediaType()))
+                        .build()
+                    else -> Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(404)
+                        .message("Not Found")
+                        .body("""{"error":"missing","code":"STORY_NOT_FOUND"}""".toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+            },
+        )
+
+        val tempDir = Files.createTempDirectory("story_video_api_test").toFile()
+        try {
+            val uploadFile = File(tempDir, "upload.mp4").apply { writeBytes("mp4-upload".toByteArray()) }
+            val uploaded = client.uploadStoryVideo("tok", uploadFile, 7500L).getOrThrow()
+            assertEquals(videoUrl, uploaded.videoUrl)
+            assertEquals("story_video_u1_abcd1234.mp4", uploaded.filename)
+            assertEquals(720, uploaded.width)
+            assertEquals(1280, uploaded.height)
+            assertEquals(7500L, uploaded.durationMs)
+            assertEquals("7500", seenRequests.first().url.queryParameter("durationMs"))
+            assertEquals("video/mp4", seenRequests.first().body?.contentType()?.toString())
+
+            val created = client.createStory(
+                token = "tok",
+                text = "",
+                caption = "Trip clip",
+                backgroundPresetId = "ocean",
+                privacy = StoryPrivacy.CLOSE_FRIENDS,
+                ttlHours = 24,
+                videoUrl = uploaded.videoUrl,
+            ).getOrThrow()
+            assertEquals(StoryMediaType.VIDEO, created.mediaType)
+            assertEquals(videoUrl, created.videoUrl)
+            assertEquals(720, created.mediaWidth)
+            assertEquals(1280, created.mediaHeight)
+            assertEquals(7500L, created.mediaDurationMs)
+            assertTrue(client.deleteStoryVideo("tok", uploaded.filename).isSuccess)
+
+            val oversized = File(tempDir, "too_big.mp4").apply { writeBytes(ByteArray(StoryPolicy.MAX_VIDEO_BYTES + 1)) }
+            val tooLargeFailure = client.uploadStoryVideo("tok", oversized, 7500L)
+            assertTrue(tooLargeFailure.isFailure)
+            assertEquals(StoryValidationError.VIDEO_TOO_LARGE, mapStoryError(tooLargeFailure.exceptionOrNull()))
+
+            val sameOriginTarget = File(tempDir, "same.mp4")
+            assertTrue(client.downloadStoryVideo("tok", videoUrl, sameOriginTarget).isSuccess)
+            assertEquals("mp4-bytes", sameOriginTarget.readText())
+            assertEquals("Bearer tok", seenStreamRequests[0].header("Authorization"))
+
+            val crossOriginTarget = File(tempDir, "cross.mp4")
+            val crossFailure = client.downloadStoryVideo("tok", crossOriginUrl, crossOriginTarget)
+            assertTrue(crossFailure.isFailure)
+            assertEquals(null, seenStreamRequests[1].header("Authorization"))
+            assertEquals(StoryValidationError.FORBIDDEN, mapStoryError(crossFailure.exceptionOrNull()))
+            assertTrue(!crossOriginTarget.exists())
+        } finally {
+            tempDir.deleteRecursively()
+        }
+
+        assertEquals(
+            StoryValidationError.INVALID_VIDEO,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 400, serverCode = "STORY_INVALID_VIDEO")),
+        )
+        assertEquals(
+            StoryValidationError.VIDEO_CONFLICT,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 409, serverCode = "STORY_VIDEO_CONFLICT")),
+        )
+        assertEquals(
+            StoryValidationError.VIDEO_QUOTA_EXCEEDED,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 409, serverCode = "STORY_VIDEO_QUOTA_EXCEEDED")),
+        )
+        assertEquals(
+            StoryValidationError.VIDEO_TOO_LARGE,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 413, serverCode = "STORY_VIDEO_TOO_LARGE")),
+        )
+        assertEquals(
+            StoryValidationError.VIDEO_TOO_LARGE,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 413)),
         )
     }
 }

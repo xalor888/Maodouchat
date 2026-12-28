@@ -7,8 +7,10 @@ import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.deleteStoryImage
 import com.maodouchat.server.service.deleteStoryMedia
+import com.maodouchat.server.service.deleteStoryVideo
 import com.maodouchat.server.service.deleteStoryVoice
 import com.maodouchat.server.service.listStaleStoryImageFiles
+import com.maodouchat.server.service.listStaleStoryVideoFiles
 import com.maodouchat.server.service.listStaleStoryVoiceFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +63,29 @@ internal suspend fun StoryRepository.deleteStaleUnreferencedImagesImpl(olderThan
             if (!unreferenced) return@withLock false
             withContext(Dispatchers.IO) {
                 FileStorageService.deleteStoryImage(filename)
+            }
+        }
+        if (removed) deleted += 1
+    }
+    return deleted
+}
+
+internal suspend fun StoryRepository.deleteStaleUnreferencedVideosImpl(olderThan: Long): Int {
+    val candidates = withContext(Dispatchers.IO) {
+        FileStorageService.listStaleStoryVideoFiles(olderThan)
+    }
+    var deleted = 0
+    for (filename in candidates) {
+        val removed = StoryRepository.storyImageLock.withLock {
+            val unreferenced = serverTransaction {
+                Stories.select(Stories.id)
+                    .where { Stories.mediaFilename eq filename }
+                    .limit(1)
+                    .empty()
+            }
+            if (!unreferenced) return@withLock false
+            withContext(Dispatchers.IO) {
+                FileStorageService.deleteStoryVideo(filename)
             }
         }
         if (removed) deleted += 1

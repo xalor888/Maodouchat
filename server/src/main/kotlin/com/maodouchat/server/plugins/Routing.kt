@@ -180,14 +180,21 @@ fun Application.configureRouting(
                     path.startsWith("/api/attachment-uploads") ||
                     path.matches(attachmentChunkPathRegex)
                 val isAppUpdateUpload = path == "/api/internal/app-update"
+                val isStoryVideoUpload = path == "/api/stories/videos"
                 val maxBytes = when {
                     isAttachmentUpload -> MAX_ATTACHMENT_CIPHER_BYTES
                     isAppUpdateUpload -> com.maodouchat.server.update.AppUpdatePublishPolicy.MAX_APK_BYTES
+                    isStoryVideoUpload -> com.maodouchat.server.repository.StoryRepository.MAX_VIDEO_BYTES.toLong()
                     else -> MAX_GLOBAL_BODY_BYTES
                 }
                 val contentLength = call.request.header(HttpHeaders.ContentLength)?.toLongOrNull()
                 if (contentLength != null && contentLength > maxBytes) {
-                    call.respond(HttpStatusCode(413, "Request Entity Too Large"), ErrorResponse("请求体过大"))
+                    val errorBody = if (isStoryVideoUpload) {
+                        ErrorResponse("动态视频过大", code = "STORY_VIDEO_TOO_LARGE")
+                    } else {
+                        ErrorResponse("请求体过大")
+                    }
+                    call.respond(HttpStatusCode(413, "Request Entity Too Large"), errorBody)
                     finish()
                 }
             }

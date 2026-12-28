@@ -10,12 +10,18 @@ object StoryPolicy {
     const val MAX_AUTHOR_NAME_LENGTH = 64
     const val MAX_IMAGE_URL_LENGTH = 512
     const val MAX_VOICE_URL_LENGTH = 512
+    const val MAX_VIDEO_URL_LENGTH = 512
     const val MAX_UPLOAD_IMAGE_DIMENSION = 1_080
     const val UPLOAD_IMAGE_QUALITY = 80
     const val MIN_VOICE_DURATION_MS = 500L
     const val MAX_VOICE_DURATION_MS = 30_000L
     const val MAX_VOICE_BYTES = 1_500_000
     const val MAX_BASE64_VOICE_CHARS = 2_000_000
+    const val MIN_VIDEO_DURATION_MS = 500L
+    const val MAX_VIDEO_DURATION_MS = 30_000L
+    const val MAX_VIDEO_BYTES = 8_000_000
+    const val MAX_VIDEO_DIMENSION = 3_840
+    const val MAX_VIDEO_PIXELS = 3_840L * 2_160L
     const val MAX_STORIES_PER_AUTHOR = 20
     const val MAX_TOTAL_STORIES = 200
     const val MAX_VIEWED_IDS = 500
@@ -50,9 +56,18 @@ object StoryPolicy {
         return normalizeMediaUrl(raw, MAX_VOICE_URL_LENGTH)
     }
 
+    fun normalizeVideoUrl(raw: String?): String? {
+        return normalizeMediaUrl(raw, MAX_VIDEO_URL_LENGTH)
+    }
+
     fun normalizeVoiceDurationMs(raw: Long?): Long? {
         if (raw == null) return null
         return raw.takeIf { it in MIN_VOICE_DURATION_MS..MAX_VOICE_DURATION_MS }
+    }
+
+    fun normalizeVideoDurationMs(raw: Long?): Long? {
+        if (raw == null) return null
+        return raw.takeIf { it in MIN_VIDEO_DURATION_MS..MAX_VIDEO_DURATION_MS }
     }
 
     private fun normalizeMediaUrl(raw: String?, maxLength: Int): String? {
@@ -97,14 +112,25 @@ object StoryPolicy {
             val cleanText = normalizeText(story.text)
             val normalizedImageUrl = normalizeImageUrl(story.imageUrl)
             val normalizedVoiceUrl = normalizeVoiceUrl(story.voiceUrl)
-            val preferVoice = normalizedVoiceUrl != null &&
-                (normalizedImageUrl == null || story.mediaType == StoryMediaType.VOICE)
-            val cleanImageUrl = if (preferVoice) null else normalizedImageUrl
-            val cleanVoiceUrl = if (preferVoice) normalizedVoiceUrl else null
+            val normalizedVideoUrl = normalizeVideoUrl(story.videoUrl)
+            val resolvedMediaType = resolveExclusiveMediaType(
+                preferred = story.mediaType,
+                hasImage = normalizedImageUrl != null,
+                hasVoice = normalizedVoiceUrl != null,
+                hasVideo = normalizedVideoUrl != null,
+            )
+            val cleanImageUrl = if (resolvedMediaType == StoryMediaType.IMAGE) normalizedImageUrl else null
+            val cleanVoiceUrl = if (resolvedMediaType == StoryMediaType.VOICE) normalizedVoiceUrl else null
+            val cleanVideoUrl = if (resolvedMediaType == StoryMediaType.VIDEO) normalizedVideoUrl else null
             if (
                 cleanId.isEmpty() ||
                 cleanAuthorId.isEmpty() ||
-                (cleanText.isEmpty() && cleanImageUrl == null && cleanVoiceUrl == null)
+                (
+                    cleanText.isEmpty() &&
+                        cleanImageUrl == null &&
+                        cleanVoiceUrl == null &&
+                        cleanVideoUrl == null
+                )
             ) {
                 continue
             }
@@ -118,18 +144,16 @@ object StoryPolicy {
             val cleanAvatar = story.authorAvatar?.trim()?.takeIf { it.isNotEmpty() }
             val cleanCaption = normalizeCaption(story.caption).take(MAX_CAPTION_LENGTH)
             val normalizedPreset = StoryBackgroundPreset.fromId(story.backgroundPresetId).id
-            val hasValidDimensions = cleanImageUrl != null &&
+            val hasValidDimensions = (cleanImageUrl != null || cleanVideoUrl != null) &&
                 (story.mediaWidth ?: 0) > 0 &&
                 (story.mediaHeight ?: 0) > 0
-            val resolvedMediaType = when {
-                cleanVoiceUrl != null -> StoryMediaType.VOICE
-                cleanImageUrl != null -> StoryMediaType.IMAGE
-                else -> null
-            }
-            val cleanDurationMs = if (cleanVoiceUrl != null) {
-                story.mediaDurationMs?.takeIf { it in 1L..MAX_VOICE_DURATION_MS }
-            } else {
-                null
+            val cleanDurationMs = when (resolvedMediaType) {
+                StoryMediaType.VOICE ->
+                    story.mediaDurationMs?.takeIf { it in 1L..MAX_VOICE_DURATION_MS }
+                StoryMediaType.VIDEO ->
+                    story.mediaDurationMs?.takeIf { it in 1L..MAX_VIDEO_DURATION_MS }
+                StoryMediaType.IMAGE,
+                null -> null
             }
             keptById[cleanId] = story.copy(
                 id = cleanId,
@@ -145,6 +169,7 @@ object StoryPolicy {
                 mediaWidth = if (hasValidDimensions) story.mediaWidth else null,
                 mediaHeight = if (hasValidDimensions) story.mediaHeight else null,
                 voiceUrl = cleanVoiceUrl,
+                videoUrl = cleanVideoUrl,
                 mediaDurationMs = cleanDurationMs,
                 reactionCount = story.reactionCount?.coerceAtLeast(0),
                 myReaction = normalizeReaction(story.myReaction),
@@ -219,6 +244,7 @@ object StoryPolicy {
         mediaHeight: Int? = null,
         voiceUrl: String? = null,
         mediaDurationMs: Long? = null,
+        videoUrl: String? = null,
     ): StoryMutationResult {
         val cleanData = normalizeData(data, nowMs)
         val cleanAuthorId = authorId.trim()
@@ -227,6 +253,10 @@ object StoryPolicy {
         }
         val rawImageUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
         val rawVoiceUrl = voiceUrl?.trim()?.takeIf { it.isNotEmpty() }
+        val rawVideoUrl = videoUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (rawVideoUrl != null && (rawImageUrl != null || rawVoiceUrl != null)) {
+            return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VIDEO)
+        }
         if (rawImageUrl != null && rawVoiceUrl != null) {
             return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VOICE)
         }
@@ -238,14 +268,24 @@ object StoryPolicy {
         if (rawVoiceUrl != null && cleanVoiceUrl == null) {
             return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VOICE)
         }
-        val cleanVoiceDurationMs = if (cleanVoiceUrl != null) {
-            normalizeVoiceDurationMs(mediaDurationMs)
+        val cleanVideoUrl = rawVideoUrl?.let(::normalizeVideoUrl)
+        if (rawVideoUrl != null && cleanVideoUrl == null) {
+            return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VIDEO)
+        }
+        val cleanDurationMs = when {
+            cleanVoiceUrl != null -> normalizeVoiceDurationMs(mediaDurationMs)
                 ?: return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VOICE)
-        } else {
-            null
+            cleanVideoUrl != null -> normalizeVideoDurationMs(mediaDurationMs)
+                ?: return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_VIDEO)
+            else -> null
         }
         val cleanText = normalizeText(text)
-        if (cleanText.isEmpty() && cleanImageUrl == null && cleanVoiceUrl == null) {
+        if (
+            cleanText.isEmpty() &&
+            cleanImageUrl == null &&
+            cleanVoiceUrl == null &&
+            cleanVideoUrl == null
+        ) {
             return StoryMutationResult(cleanData, error = StoryValidationError.BLANK_TEXT)
         }
         if (cleanText.length > MAX_TEXT_LENGTH) {
@@ -269,10 +309,11 @@ object StoryPolicy {
         val cleanName = normalizeCaption(authorName)
             .take(MAX_AUTHOR_NAME_LENGTH)
             .ifEmpty { cleanAuthorId.take(MAX_AUTHOR_NAME_LENGTH) }
-        val hasValidDimensions = cleanImageUrl != null &&
+        val hasValidDimensions = (cleanImageUrl != null || cleanVideoUrl != null) &&
             (mediaWidth ?: 0) > 0 &&
             (mediaHeight ?: 0) > 0
         val resolvedMediaType = when {
+            cleanVideoUrl != null -> StoryMediaType.VIDEO
             cleanVoiceUrl != null -> StoryMediaType.VOICE
             cleanImageUrl != null -> StoryMediaType.IMAGE
             else -> null
@@ -293,7 +334,8 @@ object StoryPolicy {
             mediaWidth = if (hasValidDimensions) mediaWidth else null,
             mediaHeight = if (hasValidDimensions) mediaHeight else null,
             voiceUrl = cleanVoiceUrl,
-            mediaDurationMs = cleanVoiceDurationMs,
+            videoUrl = cleanVideoUrl,
+            mediaDurationMs = cleanDurationMs,
         )
         val updatedData = normalizeData(
             cleanData.copy(stories = cleanData.stories + created),
@@ -428,10 +470,15 @@ object StoryPolicy {
         hasImage: Boolean = false,
         hasVoice: Boolean = false,
         voiceDurationMs: Long? = null,
+        hasVideo: Boolean = false,
+        videoDurationMs: Long? = null,
     ): StoryValidationError? {
+        if (hasVideo && (hasImage || hasVoice)) return StoryValidationError.INVALID_VIDEO
         if (hasImage && hasVoice) return StoryValidationError.INVALID_VOICE
         val cleanText = normalizeText(text)
-        if (cleanText.isEmpty() && !hasImage && !hasVoice) return StoryValidationError.BLANK_TEXT
+        if (cleanText.isEmpty() && !hasImage && !hasVoice && !hasVideo) {
+            return StoryValidationError.BLANK_TEXT
+        }
         if (cleanText.length > MAX_TEXT_LENGTH) return StoryValidationError.TEXT_TOO_LONG
         val cleanCaption = normalizeCaption(caption)
         if (cleanCaption.length > MAX_CAPTION_LENGTH) return StoryValidationError.CAPTION_TOO_LONG
@@ -440,6 +487,11 @@ object StoryPolicy {
             val duration = voiceDurationMs ?: return StoryValidationError.INVALID_VOICE
             if (duration < MIN_VOICE_DURATION_MS) return StoryValidationError.VOICE_TOO_SHORT
             if (duration > MAX_VOICE_DURATION_MS) return StoryValidationError.VOICE_TOO_LONG
+        }
+        if (hasVideo) {
+            val duration = videoDurationMs ?: return StoryValidationError.INVALID_VIDEO
+            if (duration < MIN_VIDEO_DURATION_MS) return StoryValidationError.VIDEO_TOO_SHORT
+            if (duration > MAX_VIDEO_DURATION_MS) return StoryValidationError.VIDEO_TOO_LONG
         }
         return null
     }
@@ -542,6 +594,21 @@ object StoryPolicy {
     ): Float {
         if (durationMs <= 0L) return 1f
         return (elapsedMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    }
+
+    fun resolveExclusiveMediaType(
+        preferred: StoryMediaType?,
+        hasImage: Boolean,
+        hasVoice: Boolean,
+        hasVideo: Boolean,
+    ): StoryMediaType? = when {
+        preferred == StoryMediaType.VIDEO && hasVideo -> StoryMediaType.VIDEO
+        preferred == StoryMediaType.VOICE && hasVoice -> StoryMediaType.VOICE
+        preferred == StoryMediaType.IMAGE && hasImage -> StoryMediaType.IMAGE
+        hasVideo -> StoryMediaType.VIDEO
+        hasVoice -> StoryMediaType.VOICE
+        hasImage -> StoryMediaType.IMAGE
+        else -> null
     }
 
     private fun generateUniqueId(baseId: String, existingIds: Set<String>): String {

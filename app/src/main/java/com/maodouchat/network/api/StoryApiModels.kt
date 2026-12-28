@@ -30,6 +30,7 @@ internal data class StoryItemDto(
     val mediaWidth: Int? = null,
     val mediaHeight: Int? = null,
     val voiceUrl: String? = null,
+    val videoUrl: String? = null,
     val mediaDurationMs: Long? = null,
 )
 
@@ -49,6 +50,7 @@ internal data class CreateStoryBody(
     val ttlHours: Int,
     val imageUrl: String? = null,
     val voiceUrl: String? = null,
+    val videoUrl: String? = null,
 )
 
 @Serializable
@@ -92,6 +94,26 @@ internal data class UploadStoryVoiceDto(
 data class UploadedStoryVoice(
     val voiceUrl: String,
     val filename: String,
+    val durationMs: Long,
+    val sizeBytes: Long,
+)
+
+@Serializable
+internal data class UploadStoryVideoDto(
+    val status: String = "",
+    val videoUrl: String = "",
+    val filename: String = "",
+    val width: Int = 0,
+    val height: Int = 0,
+    val durationMs: Long = 0L,
+    val sizeBytes: Long = 0L,
+)
+
+data class UploadedStoryVideo(
+    val videoUrl: String,
+    val filename: String,
+    val width: Int,
+    val height: Int,
     val durationMs: Long,
     val sizeBytes: Long,
 )
@@ -170,6 +192,9 @@ interface StoryApi {
     suspend fun uploadStoryVoice(token: String, base64Data: String, durationMs: Long): Result<UploadedStoryVoice>
     suspend fun deleteStoryVoice(token: String, filename: String): Result<Unit>
     suspend fun downloadStoryVoice(token: String, voiceUrl: String, target: File): Result<Unit>
+    suspend fun uploadStoryVideo(token: String, file: File, durationMs: Long): Result<UploadedStoryVideo>
+    suspend fun deleteStoryVideo(token: String, filename: String): Result<Unit>
+    suspend fun downloadStoryVideo(token: String, videoUrl: String, target: File): Result<Unit>
     suspend fun createStory(
         token: String,
         text: String,
@@ -179,6 +204,7 @@ interface StoryApi {
         ttlHours: Int,
         imageUrl: String? = null,
         voiceUrl: String? = null,
+        videoUrl: String? = null,
     ): Result<Story>
     suspend fun updatePrivacy(
         token: String,

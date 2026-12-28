@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.model.StoriesFeedResponse
 import kotlinx.coroutines.sync.Mutex
+import java.io.File
 import java.util.UUID
 
 class StoryRepository(
@@ -44,6 +45,22 @@ class StoryRepository(
         nowMs: Long = clock(),
     ): StoryVoiceAccessResult = resolveViewableVoiceStoryImpl(filename, viewerId, nowMs)
 
+    suspend fun uploadStoryVideo(
+        authorId: String,
+        videoFile: File,
+        durationMs: Long = 0L,
+        nowMs: Long = clock(),
+    ): StoryVideoUploadResult = uploadStoryVideoImpl(authorId, videoFile, durationMs, nowMs)
+
+    suspend fun deleteUnclaimedStoryVideo(filename: String, userId: String): Boolean =
+        deleteUnclaimedStoryVideoImpl(filename, userId)
+
+    suspend fun resolveViewableVideoStory(
+        filename: String,
+        viewerId: String,
+        nowMs: Long = clock(),
+    ): StoryVideoAccessResult = resolveViewableVideoStoryImpl(filename, viewerId, nowMs)
+
     suspend fun createStory(
         authorId: String,
         text: String,
@@ -54,6 +71,7 @@ class StoryRepository(
         nowMs: Long = clock(),
         imageUrl: String? = null,
         voiceUrl: String? = null,
+        videoUrl: String? = null,
     ): StoryCreateResult = createStoryImpl(
         authorId = authorId,
         text = text,
@@ -64,6 +82,7 @@ class StoryRepository(
         nowMs = nowMs,
         imageUrl = imageUrl,
         voiceUrl = voiceUrl,
+        videoUrl = videoUrl,
     )
 
     suspend fun updatePrivacy(
@@ -123,6 +142,10 @@ class StoryRepository(
         olderThan: Long = clock() - STORY_IMAGE_ORPHAN_GRACE_MS,
     ): Int = deleteStaleUnreferencedVoicesImpl(olderThan)
 
+    suspend fun deleteStaleUnreferencedVideos(
+        olderThan: Long = clock() - STORY_IMAGE_ORPHAN_GRACE_MS,
+    ): Int = deleteStaleUnreferencedVideosImpl(olderThan)
+
     companion object {
         const val MINUTE_MS = 60_000L
         const val HOUR_MS = 60L * MINUTE_MS
@@ -136,14 +159,22 @@ class StoryRepository(
         const val MAX_VIEWERS_LIST_LIMIT = 100
         const val MAX_UNCLAIMED_STORY_IMAGES_PER_USER = 5
         const val MAX_UNCLAIMED_STORY_VOICES_PER_USER = 5
+        const val MAX_UNCLAIMED_STORY_VIDEOS_PER_USER = 3
         const val MIN_VOICE_DURATION_MS = 500L
         const val MAX_VOICE_DURATION_MS = 30_000L
         const val MAX_VOICE_CONTAINER_DURATION_MS = 32_000L
         const val MAX_VOICE_BYTES = 1_500_000
         const val MAX_BASE64_VOICE_CHARS = 2_000_000
+        const val MIN_VIDEO_DURATION_MS = 500L
+        const val MAX_VIDEO_DURATION_MS = 30_000L
+        const val MAX_VIDEO_CONTAINER_DURATION_MS = 32_000L
+        const val MAX_VIDEO_BYTES = 8_000_000
+        const val MAX_VIDEO_DIMENSION = 3_840
+        const val MAX_VIDEO_PIXELS = 3_840L * 2_160L
         const val STORY_IMAGE_ORPHAN_GRACE_MS = 60L * 60L * 1_000L
         const val MEDIA_TYPE_IMAGE = "IMAGE"
         const val MEDIA_TYPE_VOICE = "VOICE"
+        const val MEDIA_TYPE_VIDEO = "VIDEO"
         const val DEFAULT_BACKGROUND_PRESET = "ocean"
         const val PRIVACY_EVERYONE = "EVERYONE"
         const val PRIVACY_CONTACTS = "CONTACTS"

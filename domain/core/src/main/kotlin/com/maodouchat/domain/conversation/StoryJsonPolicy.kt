@@ -47,6 +47,19 @@ object StoryJsonPolicy {
                 if (durationMs != null && durationMs > 0L) {
                     item.put("mediaDurationMs", durationMs)
                 }
+            } else if (!story.videoUrl.isNullOrBlank()) {
+                item.put("mediaType", StoryMediaType.VIDEO.name)
+                item.put("videoUrl", story.videoUrl)
+                val width = story.mediaWidth
+                val height = story.mediaHeight
+                if (width != null && height != null && width > 0 && height > 0) {
+                    item.put("mediaWidth", width)
+                    item.put("mediaHeight", height)
+                }
+                val durationMs = story.mediaDurationMs
+                if (durationMs != null && durationMs > 0L) {
+                    item.put("mediaDurationMs", durationMs)
+                }
             }
             storiesArray.put(item)
         }
@@ -84,21 +97,35 @@ object StoryJsonPolicy {
                             null
                         },
                     )
-                    if (id.isEmpty() || authorId.isEmpty() || (text.isBlank() && imageUrl == null && voiceUrl == null)) continue
+                    val videoUrl = StoryPolicy.normalizeVideoUrl(
+                        if (item.has("videoUrl") && !item.isNull("videoUrl")) {
+                            item.optString("videoUrl", "")
+                        } else {
+                            null
+                        },
+                    )
+                    if (
+                        id.isEmpty() ||
+                        authorId.isEmpty() ||
+                        (text.isBlank() && imageUrl == null && voiceUrl == null && videoUrl == null)
+                    ) {
+                        continue
+                    }
                     val rawMediaType = if (item.has("mediaType") && !item.isNull("mediaType")) {
                         item.optString("mediaType", "").trim().uppercase()
                     } else {
                         ""
                     }
-                    val preferVoice = voiceUrl != null &&
-                        (imageUrl == null || rawMediaType == StoryMediaType.VOICE.name)
-                    val resolvedImageUrl = if (preferVoice) null else imageUrl
-                    val resolvedVoiceUrl = if (preferVoice) voiceUrl else null
-                    val mediaType = when {
-                        resolvedVoiceUrl != null -> StoryMediaType.VOICE
-                        resolvedImageUrl != null -> StoryMediaType.IMAGE
-                        else -> null
-                    }
+                    val preferredType = StoryMediaType.entries.firstOrNull { it.name == rawMediaType }
+                    val mediaType = StoryPolicy.resolveExclusiveMediaType(
+                        preferred = preferredType,
+                        hasImage = imageUrl != null,
+                        hasVoice = voiceUrl != null,
+                        hasVideo = videoUrl != null,
+                    )
+                    val resolvedImageUrl = if (mediaType == StoryMediaType.IMAGE) imageUrl else null
+                    val resolvedVoiceUrl = if (mediaType == StoryMediaType.VOICE) voiceUrl else null
+                    val resolvedVideoUrl = if (mediaType == StoryMediaType.VIDEO) videoUrl else null
                     val rawWidth = if (item.has("mediaWidth") && !item.isNull("mediaWidth")) {
                         item.optInt("mediaWidth", 0)
                     } else {
@@ -109,16 +136,19 @@ object StoryJsonPolicy {
                     } else {
                         0
                     }
-                    val hasValidDimensions = resolvedImageUrl != null && rawWidth > 0 && rawHeight > 0
+                    val hasValidDimensions = (resolvedImageUrl != null || resolvedVideoUrl != null) &&
+                        rawWidth > 0 &&
+                        rawHeight > 0
                     val rawDurationMs = if (item.has("mediaDurationMs") && !item.isNull("mediaDurationMs")) {
                         item.optLong("mediaDurationMs", 0L)
                     } else {
                         0L
                     }
-                    val durationMs = if (resolvedVoiceUrl != null && rawDurationMs in 1L..StoryPolicy.MAX_VOICE_DURATION_MS) {
-                        rawDurationMs
-                    } else {
-                        null
+                    val durationMs = when (mediaType) {
+                        StoryMediaType.VOICE -> rawDurationMs.takeIf { it in 1L..StoryPolicy.MAX_VOICE_DURATION_MS }
+                        StoryMediaType.VIDEO -> rawDurationMs.takeIf { it in 1L..StoryPolicy.MAX_VIDEO_DURATION_MS }
+                        StoryMediaType.IMAGE,
+                        null -> null
                     }
                     val privacyName = item.optString("privacy", StoryPrivacy.CONTACTS.name)
                     val privacy = StoryPrivacy.entries.firstOrNull { it.name == privacyName }
@@ -160,6 +190,7 @@ object StoryJsonPolicy {
                             mediaWidth = if (hasValidDimensions) rawWidth else null,
                             mediaHeight = if (hasValidDimensions) rawHeight else null,
                             voiceUrl = resolvedVoiceUrl,
+                            videoUrl = resolvedVideoUrl,
                             mediaDurationMs = durationMs,
                             reactionCount = reactionCount,
                             myReaction = myReaction,

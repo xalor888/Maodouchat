@@ -545,4 +545,120 @@ class StoryPolicyTest {
         assertEquals(StoryMediaType.VOICE, decodedMalformed.stories.single().mediaType)
         assertNull(decodedMalformed.stories.single().mediaDurationMs)
     }
+
+    @Test
+    fun `supports video stories with optional text, duration and dimension validation, exclusivity, and json roundtrip`() {
+        val videoUrl = "https://api.example.com/api/files/story-video/story_video_u1_abcd1234.mp4"
+        val voiceUrl = "https://api.example.com/api/files/story-voice/story_voice_u1_abcd1234.m4a"
+        val imageUrl = "https://api.example.com/api/files/story-image/story_u1_abcd1234.jpg"
+        val empty = StoryStoreData()
+
+        assertEquals(videoUrl, StoryPolicy.normalizeVideoUrl("  $videoUrl  "))
+        assertNull(StoryPolicy.normalizeVideoUrl("file:///sdcard/clip.mp4"))
+        assertNull(StoryPolicy.normalizeVideoUrl("javascript:alert(1)"))
+        assertEquals(StoryValidationError.VIDEO_TOO_SHORT, StoryPolicy.validateDraft("", "", 24, hasVideo = true, videoDurationMs = 200L))
+        assertEquals(StoryValidationError.VIDEO_TOO_LONG, StoryPolicy.validateDraft("", "", 24, hasVideo = true, videoDurationMs = 31_000L))
+        assertEquals(StoryValidationError.INVALID_VIDEO, StoryPolicy.validateDraft("", "", 24, hasVideo = true, videoDurationMs = null))
+        assertEquals(StoryValidationError.INVALID_VIDEO, StoryPolicy.validateDraft("", "", 24, hasImage = true, hasVideo = true, videoDurationMs = 5_000L))
+        assertEquals(StoryValidationError.INVALID_VIDEO, StoryPolicy.validateDraft("", "", 24, hasVoice = true, voiceDurationMs = 5_000L, hasVideo = true, videoDurationMs = 5_000L))
+        assertNull(StoryPolicy.validateDraft("", "", 24, hasVideo = true, videoDurationMs = 5_000L))
+
+        assertEquals(
+            StoryValidationError.INVALID_VIDEO,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "video_bad_1" },
+                videoUrl = "ftp://evil.example/v.mp4",
+                mediaDurationMs = 4_000L,
+            ).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_VIDEO,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "video_bad_2" },
+                imageUrl = imageUrl,
+                videoUrl = videoUrl,
+                mediaDurationMs = 4_000L,
+            ).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_VIDEO,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "video_bad_3" },
+                voiceUrl = voiceUrl,
+                videoUrl = videoUrl,
+                mediaDurationMs = 4_000L,
+            ).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_VIDEO,
+            StoryPolicy.publishStory(
+                data = empty,
+                authorId = "u1",
+                authorName = "Alice",
+                text = "",
+                nowMs = baseTime,
+                idGenerator = { "video_bad_4" },
+                videoUrl = videoUrl,
+                mediaDurationMs = 100L,
+            ).error,
+        )
+
+        val createdResult = StoryPolicy.publishStory(
+            data = empty,
+            authorId = "u1",
+            authorName = "Alice",
+            text = "",
+            caption = "Sunset clip",
+            privacy = StoryPrivacy.CLOSE_FRIENDS,
+            nowMs = baseTime,
+            idGenerator = { "video_1" },
+            mediaWidth = 720,
+            mediaHeight = 1280,
+            videoUrl = videoUrl,
+            mediaDurationMs = 9_200L,
+        )
+        assertTrue(createdResult.isSuccess)
+        val created = createdResult.story!!
+        assertTrue(created.hasVideo)
+        assertTrue(created.hasMedia)
+        assertFalse(created.hasImage)
+        assertFalse(created.hasVoice)
+        assertEquals(StoryMediaType.VIDEO, created.mediaType)
+        assertEquals(videoUrl, created.videoUrl)
+        assertEquals(720, created.mediaWidth)
+        assertEquals(1280, created.mediaHeight)
+        assertEquals(9_200L, created.mediaDurationMs)
+
+        val encoded = StoryJsonPolicy.encode(createdResult.data, nowMs = baseTime)
+        val decoded = StoryJsonPolicy.decode(encoded, nowMs = baseTime)
+        assertEquals(created, decoded.stories.single())
+
+        val malformedJson = """
+            {"stories":[
+              {"id":"bad_vid","authorId":"u1","text":"","videoUrl":"file:///tmp/a.mp4","mediaDurationMs":5000,"createdAtMs":10,"expiresAtMs":9999},
+              {"id":"ok_vid","authorId":"u1","text":"","videoUrl":"$videoUrl","mediaWidth":-1,"mediaHeight":720,"mediaDurationMs":999999,"createdAtMs":10,"expiresAtMs":9999}
+            ]}
+        """.trimIndent()
+        val decodedMalformed = StoryJsonPolicy.decode(malformedJson, nowMs = 50L)
+        assertEquals(listOf("ok_vid"), decodedMalformed.stories.map { it.id })
+        assertEquals(StoryMediaType.VIDEO, decodedMalformed.stories.single().mediaType)
+        assertNull(decodedMalformed.stories.single().mediaWidth)
+        assertNull(decodedMalformed.stories.single().mediaHeight)
+        assertNull(decodedMalformed.stories.single().mediaDurationMs)
+    }
 }

@@ -4,10 +4,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.net.URLEncoder
 
 internal class StoryApiTransport(
@@ -92,6 +95,20 @@ internal class StoryRequestScope(
             path = path,
             method = "POST",
             requestBody = rawJson.toRequestBody(StoryApiTransport.JSON_MEDIA_TYPE),
+        )
+        return storyApiJson.decodeFromString(responseSerializer, body)
+    }
+
+    suspend fun <ResponseValue> postFile(
+        path: String,
+        file: File,
+        contentType: MediaType,
+        responseSerializer: KSerializer<ResponseValue>,
+    ): ResponseValue {
+        val body = send(
+            path = path,
+            method = "POST",
+            requestBody = file.asRequestBody(contentType),
         )
         return storyApiJson.decodeFromString(responseSerializer, body)
     }

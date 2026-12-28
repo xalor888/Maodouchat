@@ -51,6 +51,8 @@ import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.util.ImagePicker
+import com.maodouchat.util.StoryVideoCache
+import com.maodouchat.util.StoryVideoDraftException
 import com.maodouchat.util.StoryVoiceCache
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -228,6 +230,16 @@ internal fun StoryStripHost(
                     }
                 }
             },
+            resolveVideoFile = { videoUrl ->
+                withContext(Dispatchers.IO) {
+                    if (CurrentSession.ownerUserId() != currentUserId) {
+                        return@withContext Result.failure(IllegalStateException("session changed"))
+                    }
+                    StoryVideoCache.loadOrDownload(context, currentUserId, videoUrl) { target ->
+                        repository.downloadStoryVideo(videoUrl = videoUrl, target = target)
+                    }
+                }
+            },
             onDismiss = controller::closeViewer,
             nowMsProvider = controller::effectiveNowMs,
         )
@@ -252,6 +264,89 @@ internal fun StoryStripHost(
             onManageCloseFriends = openCloseFriends,
             onClearError = controller::clearComposerError,
             onVoiceDraftError = { draftError -> controller.composerError = draftError },
+            onVideoDraftError = { draftError -> controller.composerError = draftError },
+            onPublishVideo = { text, caption, backgroundPresetId, privacy, ttlHours, videoUri, videoDurationMs ->
+                if (controller.isPublishing) return@StoryComposerDialog
+                val localError = StoryPolicy.validateDraft(
+                    text = text,
+                    caption = caption,
+                    ttlHours = ttlHours,
+                    hasVideo = true,
+                    videoDurationMs = videoDurationMs,
+                )
+                if (localError != null) {
+                    controller.composerError = localError
+                    return@StoryComposerDialog
+                }
+                controller.isPublishing = true
+                controller.composerError = null
+                scope.launch {
+                    var tempFile: File? = null
+                    try {
+                        val copyResult = withContext(Dispatchers.IO) {
+                            StoryVideoCache.copyUriToTempFile(context, videoUri.toUri())
+                        }
+                        val copied = copyResult.getOrNull()
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        if (copied == null) {
+                            controller.isPublishing = false
+                            controller.composerError = (copyResult.exceptionOrNull() as? StoryVideoDraftException)?.error
+                                ?: StoryValidationError.INVALID_VIDEO
+                            return@launch
+                        }
+                        tempFile = copied
+                        val metaResult = withContext(Dispatchers.IO) {
+                            StoryVideoCache.readVideoMetadata(copied)
+                        }
+                        val metadata = metaResult.getOrNull()
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        if (metadata == null) {
+                            controller.isPublishing = false
+                            controller.composerError = (metaResult.exceptionOrNull() as? StoryVideoDraftException)?.error
+                                ?: StoryValidationError.INVALID_VIDEO
+                            return@launch
+                        }
+                        val uploadResult = repository.uploadStoryVideo(
+                            file = copied,
+                            durationMs = metadata.durationMs,
+                        )
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        val uploadedVideo = uploadResult.getOrNull()
+                        if (uploadedVideo == null) {
+                            controller.isPublishing = false
+                            controller.composerError = mapStoryError(uploadResult.exceptionOrNull())
+                            return@launch
+                        }
+                        val result = repository.createStory(
+                            text = text,
+                            caption = caption,
+                            backgroundPresetId = backgroundPresetId,
+                            privacy = privacy,
+                            ttlHours = ttlHours,
+                            videoUrl = uploadedVideo.videoUrl,
+                        )
+                        if (result.isFailure && CurrentSession.ownerUserId() == currentUserId) {
+                            withContext(NonCancellable) {
+                                repository.deleteStoryVideo(filename = uploadedVideo.filename)
+                            }
+                        }
+                        if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                        controller.isPublishing = false
+                        result.onSuccess { created ->
+                            controller.applyServerCreatedStory(created)
+                        }.onFailure { failure ->
+                            controller.composerError = mapStoryError(failure)
+                        }
+                    } finally {
+                        val toDelete = tempFile
+                        if (toDelete != null) {
+                            withContext(NonCancellable + Dispatchers.IO) {
+                                StoryVideoCache.deleteTempFile(context, toDelete)
+                            }
+                        }
+                    }
+                }
+            },
             onPublishVoice = { text, caption, backgroundPresetId, privacy, ttlHours, voicePath, voiceDurationMs ->
                 if (controller.isPublishing) return@StoryComposerDialog
                 val localError = StoryPolicy.validateDraft(

@@ -205,6 +205,7 @@ class SecureSessionManager(
                     com.maodouchat.util.ChatTopicPreferences.clearForUser(context, uid)
                     com.maodouchat.util.StoryPreferences.clearForUser(context, uid)
                     com.maodouchat.util.StoryVoiceCache.clearForUser(context, uid)
+                    com.maodouchat.util.StoryVideoCache.clearForUser(context, uid)
                     com.maodouchat.util.ChannelPublisherPreferences.clearForUser(context, uid)
                     com.maodouchat.util.CallRatingPreferences.clearForUser(context, uid)
                     com.maodouchat.util.EmojiRecentPreferences.clearForUser(context, uid)

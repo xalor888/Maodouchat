@@ -51,6 +51,7 @@ internal fun StoryViewerDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
     resolveVoiceFile: (suspend (String) -> Result<File>)? = null,
+    resolveVideoFile: (suspend (String) -> Result<File>)? = null,
     nowMsProvider: () -> Long = System::currentTimeMillis,
     enableAutoAdvance: Boolean = true,
 ) {
@@ -69,6 +70,14 @@ internal fun StoryViewerDialog(
         mutableStateOf<File?>(null)
     }
     val latestResolveVoiceFile by rememberUpdatedState(resolveVoiceFile)
+    var videoRetryTick by remember(story.id, story.videoUrl) { mutableIntStateOf(0) }
+    var videoLoadState by remember(story.id, story.videoUrl, videoRetryTick) {
+        mutableStateOf(initialStoryVideoLoadState(story.hasVideo))
+    }
+    var resolvedVideoFile by remember(story.id, story.videoUrl, videoRetryTick) {
+        mutableStateOf<File?>(null)
+    }
+    val latestResolveVideoFile by rememberUpdatedState(resolveVideoFile)
     val voicePlayer = rememberStoryVoicePlayer(
         onCompleted = {
             if (
@@ -86,9 +95,28 @@ internal fun StoryViewerDialog(
             }
         },
     )
+    val videoPlayer = rememberStoryVideoPlayer(
+        onCompleted = {
+            if (
+                shouldAutoAdvanceStory(
+                    enableAutoAdvance = enableAutoAdvance,
+                    isPaused = isPaused,
+                    showPrivacyMenu = showPrivacyMenu,
+                    showDeleteConfirm = showDeleteConfirm,
+                    isViewersOpen = isViewersOpen,
+                    isImageLoading = false,
+                    isVoiceLoading = false,
+                    isVideoLoading = false,
+                )
+            ) {
+                onNext()
+            }
+        },
+    )
     val currentTimeMs = remember(story.id) { nowMsProvider() }
     val isImageLoading = story.hasImage && imageLoadState == StoryImageLoadState.LOADING
     val isVoiceLoading = story.hasVoice && voiceLoadState == StoryVoiceLoadState.LOADING
+    val isVideoLoading = story.hasVideo && videoLoadState == StoryVideoLoadState.LOADING
     val effectivePaused = isPaused || showPrivacyMenu || showDeleteConfirm || isViewersOpen
 
     LaunchedEffect(story.id) {
@@ -142,18 +170,61 @@ internal fun StoryViewerDialog(
         }
     }
 
+    LaunchedEffect(story.id, story.videoUrl, videoRetryTick) {
+        videoPlayer.release()
+        val videoUrl = story.videoUrl
+        if (!story.hasVideo || videoUrl.isNullOrBlank()) {
+            resolvedVideoFile = null
+            videoLoadState = StoryVideoLoadState.READY
+            return@LaunchedEffect
+        }
+        videoLoadState = StoryVideoLoadState.LOADING
+        resolvedVideoFile = null
+        val loader = latestResolveVideoFile
+        if (loader == null) {
+            videoLoadState = StoryVideoLoadState.ERROR
+            return@LaunchedEffect
+        }
+        val file = loader(videoUrl).getOrNull()
+        if (file == null || !file.isFile) {
+            videoLoadState = StoryVideoLoadState.ERROR
+            return@LaunchedEffect
+        }
+        resolvedVideoFile = file
+        videoLoadState = StoryVideoLoadState.READY
+    }
+
+    LaunchedEffect(effectivePaused, videoLoadState, resolvedVideoFile) {
+        if (!story.hasVideo || videoLoadState != StoryVideoLoadState.READY || resolvedVideoFile == null) {
+            return@LaunchedEffect
+        }
+        if (effectivePaused) {
+            videoPlayer.pause()
+        } else if (videoPlayer.status == StoryVideoPlaybackStatus.PAUSED) {
+            videoPlayer.resume()
+        }
+    }
+
+    LaunchedEffect(videoPlayer.isError, story.hasVideo) {
+        if (story.hasVideo && videoPlayer.isError) {
+            videoLoadState = StoryVideoLoadState.ERROR
+        }
+    }
+
     LaunchedEffect(
         story.id,
         story.hasVoice,
+        story.hasVideo,
         isPaused,
         showPrivacyMenu,
         showDeleteConfirm,
         isViewersOpen,
         isImageLoading,
         isVoiceLoading,
+        isVideoLoading,
         enableAutoAdvance,
     ) {
-        if (story.hasVoice) return@LaunchedEffect
+        if (story.hasVoice || story.hasVideo) return@LaunchedEffect
         if (
             !shouldAutoAdvanceStory(
                 enableAutoAdvance = enableAutoAdvance,
@@ -163,6 +234,7 @@ internal fun StoryViewerDialog(
                 isViewersOpen = isViewersOpen,
                 isImageLoading = isImageLoading,
                 isVoiceLoading = isVoiceLoading,
+                isVideoLoading = isVideoLoading,
             )
         ) {
             return@LaunchedEffect
@@ -174,10 +246,10 @@ internal fun StoryViewerDialog(
         onNext()
     }
 
-    val currentProgress = if (story.hasVoice) {
-        if (voiceLoadState == StoryVoiceLoadState.READY) voicePlayer.progressFraction else 0f
-    } else {
-        StoryPolicy.progressFraction(elapsedMs)
+    val currentProgress = when {
+        story.hasVideo -> if (videoLoadState == StoryVideoLoadState.READY) videoPlayer.progressFraction else 0f
+        story.hasVoice -> if (voiceLoadState == StoryVoiceLoadState.READY) voicePlayer.progressFraction else 0f
+        else -> StoryPolicy.progressFraction(elapsedMs)
     }
     val backgroundBrush = remember(story.backgroundPresetId) {
         storyBackgroundBrush(story.backgroundPresetId)
@@ -213,14 +285,24 @@ internal fun StoryViewerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val darkMediaBackdrop = story.hasImage || story.hasVideo
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (story.hasImage) Color.Black else Color.Transparent)
-                .then(if (story.hasImage) Modifier else Modifier.background(backgroundBrush))
+                .background(if (darkMediaBackdrop) Color.Black else Color.Transparent)
+                .then(if (darkMediaBackdrop) Modifier else Modifier.background(backgroundBrush))
                 .safeDrawingPadding(),
         ) {
-            if (story.hasImage) {
+            if (story.hasVideo && videoLoadState == StoryVideoLoadState.READY) {
+                resolvedVideoFile?.let { file ->
+                    StoryViewerVideoBackdrop(
+                        videoFile = file,
+                        durationHintMs = story.mediaDurationMs ?: 0L,
+                        autoPlay = !effectivePaused,
+                        controller = videoPlayer,
+                    )
+                }
+            } else if (story.hasImage) {
                 StoryViewerImageBackdrop(
                     imageUrl = story.imageUrl,
                     imageRetryTick = imageRetryTick,
@@ -267,6 +349,10 @@ internal fun StoryViewerDialog(
                     )
                 },
                 onRetryVoice = { voiceRetryTick += 1 },
+                videoLoadState = videoLoadState,
+                isVideoMuted = videoPlayer.isMuted,
+                onToggleVideoMute = videoPlayer::toggleMute,
+                onRetryVideo = { videoRetryTick += 1 },
             )
             StoryViewerFooter(
                 story = story,

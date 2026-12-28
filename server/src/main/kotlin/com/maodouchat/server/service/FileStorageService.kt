@@ -22,6 +22,7 @@ object FileStorageService {
     internal val safeFilenamePattern = Regex("^[A-Za-z0-9_.-]+$")
     internal val randomImageSuffixPattern = Regex("^[A-Fa-f0-9]{8}\\.jpg$")
     internal val randomVoiceSuffixPattern = Regex("^[A-Fa-f0-9]{8}\\.m4a$")
+    internal val randomVideoSuffixPattern = Regex("^[A-Fa-f0-9]{8}\\.mp4$")
     internal val storageTypes = setOf("avatars", "posts", "group-avatars", "stories")
 
     init {

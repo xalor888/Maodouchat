@@ -785,4 +785,115 @@ class StoryUiTest {
         compose.waitForIdle()
         assertEquals(2, attempts)
     }
+
+    @Test
+    fun `composer previews selected video, publishes video, and removes video`() {
+        var publishedVideoUri: String? = null
+        var publishedVideoDuration: Long? = null
+        val initialVideoUri = "content://media/external/video/media/42"
+
+        compose.setContent {
+            MaterialTheme {
+                StoryComposerDialog(
+                    error = null,
+                    initialVideoUri = initialVideoUri,
+                    initialVideoDurationMs = 7_500L,
+                    onClearError = {},
+                    onPublish = { _, _, _, _, _, _ -> },
+                    onPublishVideo = { _, _, _, _, _, uri, durationMs ->
+                        publishedVideoUri = uri
+                        publishedVideoDuration = durationMs
+                    },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag("storyComposerVideoPreview").assertExists()
+        compose.onNodeWithTag("storyComposerVideoBadge").assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_text_optional_label)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_change_video)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_publish)).performScrollTo().performClick()
+        assertEquals(initialVideoUri, publishedVideoUri)
+        assertEquals(7_500L, publishedVideoDuration)
+
+        compose.onNodeWithTag("storyComposerRemoveVideo").performScrollTo().performClick()
+        compose.onNodeWithTag("storyComposerVideoPreview").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.story_text_label)).assertExists()
+    }
+
+    @Test
+    fun `viewer handles video story error retry and load state helpers`() {
+        assertEquals(StoryVideoLoadState.LOADING, initialStoryVideoLoadState(hasVideo = true))
+        assertEquals(StoryVideoLoadState.READY, initialStoryVideoLoadState(hasVideo = false))
+        assertFalse(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = false,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = false,
+                isVoiceLoading = false,
+                isVideoLoading = true,
+            ),
+        )
+
+        val videoStory = Story(
+            id = "video_s1",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Clip note",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+            mediaType = StoryMediaType.VIDEO,
+            videoUrl = "https://api.example.com/api/files/story-video/story_video_bob_1234abcd.mp4",
+            mediaWidth = 720,
+            mediaHeight = 1280,
+            mediaDurationMs = 7_500L,
+        )
+        val ring = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(videoStory),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        var attempts = 0
+
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = ring,
+                    story = videoStory,
+                    storyIndex = 0,
+                    isPaused = false,
+                    onTogglePause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onMarkViewed = {},
+                    onAddStory = {},
+                    onChangePrivacy = {},
+                    onDelete = {},
+                    onDismiss = {},
+                    resolveVideoFile = {
+                        attempts += 1
+                        Result.failure(IllegalStateException("offline"))
+                    },
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        assertEquals(1, attempts)
+        compose.onNodeWithTag("storyViewerVideoError").assertExists()
+        compose.onNodeWithText(context.getString(R.string.story_video_retry)).performClick()
+        compose.waitForIdle()
+        assertEquals(2, attempts)
+    }
 }

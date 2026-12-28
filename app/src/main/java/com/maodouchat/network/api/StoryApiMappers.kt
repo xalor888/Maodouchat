@@ -39,6 +39,10 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
         "STORY_INVALID_VOICE" -> StoryValidationError.INVALID_VOICE
         "STORY_VOICE_CONFLICT" -> StoryValidationError.VOICE_CONFLICT
         "STORY_VOICE_QUOTA_EXCEEDED" -> StoryValidationError.VOICE_QUOTA_EXCEEDED
+        "STORY_INVALID_VIDEO" -> StoryValidationError.INVALID_VIDEO
+        "STORY_VIDEO_CONFLICT" -> StoryValidationError.VIDEO_CONFLICT
+        "STORY_VIDEO_QUOTA_EXCEEDED" -> StoryValidationError.VIDEO_QUOTA_EXCEEDED
+        "STORY_VIDEO_TOO_LARGE" -> StoryValidationError.VIDEO_TOO_LARGE
         "STORY_INVALID_REACTION" -> StoryValidationError.INVALID_REACTION
         "STORY_LIMIT_REACHED" -> StoryValidationError.LIMIT_REACHED
         "STORY_NOT_FOUND" -> StoryValidationError.NOT_FOUND
@@ -49,6 +53,7 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
             403 -> StoryValidationError.FORBIDDEN
             404 -> StoryValidationError.NOT_FOUND
             409 -> StoryValidationError.LIMIT_REACHED
+            413 -> StoryValidationError.VIDEO_TOO_LARGE
             429 -> StoryValidationError.RATE_LIMITED
             503 -> StoryValidationError.MAINTENANCE
             else -> StoryValidationError.NETWORK_ERROR
@@ -123,6 +128,25 @@ internal fun UploadStoryVoiceDto.toUploadedVoice(): UploadedStoryVoice {
     )
 }
 
+internal fun UploadStoryVideoDto.toUploadedVideo(): UploadedStoryVideo {
+    val normalizedUrl = StoryPolicy.normalizeVideoUrl(videoUrl)
+        ?: throw SerializationException("invalid story video url")
+    val cleanFilename = filename.trim()
+    if (!isSafeStoryMediaFilename(cleanFilename)) {
+        throw SerializationException("invalid story video filename")
+    }
+    val normalizedDuration = StoryPolicy.normalizeVideoDurationMs(durationMs)
+        ?: throw SerializationException("invalid story video duration")
+    return UploadedStoryVideo(
+        videoUrl = normalizedUrl,
+        filename = cleanFilename,
+        width = width.coerceAtLeast(0),
+        height = height.coerceAtLeast(0),
+        durationMs = normalizedDuration,
+        sizeBytes = sizeBytes.coerceAtLeast(0L),
+    )
+}
+
 internal fun StoriesFeedDto.toDomain(): StoryFeedSnapshot {
     val domainStories = stories.mapNotNull { it.toDomainOrNull() }
     val viewedIds = viewedStoryIds
@@ -144,28 +168,33 @@ internal fun StoryItemDto.toDomainOrNull(): Story? {
     val cleanAuthorId = authorId.trim()
     val normalizedImageUrl = StoryPolicy.normalizeImageUrl(imageUrl)
     val normalizedVoiceUrl = StoryPolicy.normalizeVoiceUrl(voiceUrl)
+    val normalizedVideoUrl = StoryPolicy.normalizeVideoUrl(videoUrl)
     val normalizedType = mediaType?.trim()?.uppercase().orEmpty()
-    val preferVoice = normalizedVoiceUrl != null &&
-        (normalizedImageUrl == null || normalizedType == StoryMediaType.VOICE.name)
-    val resolvedImageUrl = if (preferVoice) null else normalizedImageUrl
-    val resolvedVoiceUrl = if (preferVoice) normalizedVoiceUrl else null
+    val preferredType = StoryMediaType.entries.firstOrNull { it.name == normalizedType }
+    val resolvedMediaType = StoryPolicy.resolveExclusiveMediaType(
+        preferred = preferredType,
+        hasImage = normalizedImageUrl != null,
+        hasVoice = normalizedVoiceUrl != null,
+        hasVideo = normalizedVideoUrl != null,
+    )
+    val resolvedImageUrl = if (resolvedMediaType == StoryMediaType.IMAGE) normalizedImageUrl else null
+    val resolvedVoiceUrl = if (resolvedMediaType == StoryMediaType.VOICE) normalizedVoiceUrl else null
+    val resolvedVideoUrl = if (resolvedMediaType == StoryMediaType.VIDEO) normalizedVideoUrl else null
     if (
         cleanId.isEmpty() ||
         cleanAuthorId.isEmpty() ||
-        (text.isBlank() && resolvedImageUrl == null && resolvedVoiceUrl == null)
+        (text.isBlank() && resolvedImageUrl == null && resolvedVoiceUrl == null && resolvedVideoUrl == null)
     ) {
         return null
     }
-    val resolvedMediaType = when {
-        resolvedVoiceUrl != null -> StoryMediaType.VOICE
-        resolvedImageUrl != null -> StoryMediaType.IMAGE
-        else -> null
-    }
-    val hasValidDimensions = resolvedImageUrl != null && (mediaWidth ?: 0) > 0 && (mediaHeight ?: 0) > 0
-    val resolvedDurationMs = if (resolvedVoiceUrl != null) {
-        mediaDurationMs?.takeIf { it in 1L..StoryPolicy.MAX_VOICE_DURATION_MS }
-    } else {
-        null
+    val hasValidDimensions = (resolvedImageUrl != null || resolvedVideoUrl != null) &&
+        (mediaWidth ?: 0) > 0 &&
+        (mediaHeight ?: 0) > 0
+    val resolvedDurationMs = when (resolvedMediaType) {
+        StoryMediaType.VOICE -> mediaDurationMs?.takeIf { it in 1L..StoryPolicy.MAX_VOICE_DURATION_MS }
+        StoryMediaType.VIDEO -> mediaDurationMs?.takeIf { it in 1L..StoryPolicy.MAX_VIDEO_DURATION_MS }
+        StoryMediaType.IMAGE,
+        null -> null
     }
     val resolvedPrivacy = StoryPrivacy.entries.firstOrNull { it.name == privacy.trim().uppercase() }
         ?: StoryPrivacy.CONTACTS
@@ -186,6 +215,7 @@ internal fun StoryItemDto.toDomainOrNull(): Story? {
         mediaWidth = if (hasValidDimensions) mediaWidth else null,
         mediaHeight = if (hasValidDimensions) mediaHeight else null,
         voiceUrl = resolvedVoiceUrl,
+        videoUrl = resolvedVideoUrl,
         mediaDurationMs = resolvedDurationMs,
         reactionCount = reactionCount?.takeIf { it >= 0 },
         myReaction = StoryPolicy.normalizeReaction(myReaction),

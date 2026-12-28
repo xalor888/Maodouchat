@@ -23,15 +23,21 @@ internal fun ResultRow.toStoryItemResponse(
     val rawMediaUrl = this[Stories.mediaUrl]?.takeIf { it.isNotBlank() }
     val rawMediaType = this[Stories.mediaType]?.trim()?.uppercase()
     val isVoice = rawMediaUrl != null && rawMediaType == StoryRepository.MEDIA_TYPE_VOICE
-    val imageUrl = if (!isVoice) rawMediaUrl else null
+    val isVideo = rawMediaUrl != null && rawMediaType == StoryRepository.MEDIA_TYPE_VIDEO
+    val imageUrl = if (!isVoice && !isVideo) rawMediaUrl else null
     val voiceUrl = if (isVoice) rawMediaUrl else null
+    val videoUrl = if (isVideo) rawMediaUrl else null
     val width = this[Stories.mediaWidth]
     val height = this[Stories.mediaHeight]
-    val validDims = imageUrl != null && width != null && height != null && width > 0 && height > 0
-    val durationMs = if (isVoice) {
-        this[Stories.mediaDurationMs]?.takeIf { it in 1L..StoryRepository.MAX_VOICE_DURATION_MS }
-    } else {
-        null
+    val validDims = (imageUrl != null || videoUrl != null) &&
+        width != null &&
+        height != null &&
+        width > 0 &&
+        height > 0
+    val durationMs = when {
+        isVoice -> this[Stories.mediaDurationMs]?.takeIf { it in 1L..StoryRepository.MAX_VOICE_DURATION_MS }
+        isVideo -> this[Stories.mediaDurationMs]?.takeIf { it in 1L..StoryRepository.MAX_VIDEO_DURATION_MS }
+        else -> null
     }
     return StoryItemResponse(
         id = this[Stories.id],
@@ -49,6 +55,7 @@ internal fun ResultRow.toStoryItemResponse(
         reactionCount = reactionCount,
         myReaction = myReaction,
         mediaType = when {
+            isVideo -> StoryRepository.MEDIA_TYPE_VIDEO
             isVoice -> StoryRepository.MEDIA_TYPE_VOICE
             imageUrl != null -> StoryRepository.MEDIA_TYPE_IMAGE
             else -> null
@@ -57,6 +64,7 @@ internal fun ResultRow.toStoryItemResponse(
         mediaWidth = if (validDims) width else null,
         mediaHeight = if (validDims) height else null,
         voiceUrl = voiceUrl,
+        videoUrl = videoUrl,
         mediaDurationMs = durationMs,
     )
 }

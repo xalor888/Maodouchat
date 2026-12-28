@@ -21,6 +21,7 @@ import com.maodouchat.server.service.CallInviteRateLimiter
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.deleteStoryImage
 import com.maodouchat.server.service.deleteStoryImagesForUser
+import com.maodouchat.server.service.deleteStoryVideosForUser
 import com.maodouchat.server.service.deleteStoryVoicesForUser
 import com.maodouchat.server.service.resolveFile
 import io.ktor.client.HttpClient
@@ -1322,6 +1323,428 @@ class StoryRouteTest {
             FileStorageService.deleteStoryVoicesForUser(closeFriend.id)
             FileStorageService.deleteStoryVoicesForUser(stranger.id)
         }
+    }
+
+    @Test
+    fun `supports video story upload, ownership, privacy, sync, quota, rate limit, purge, orphan gc, and account deletion`() = testApplication {
+        application { moduleUnderTest() }
+        val alice = client.register("Alice", "story_video_alice@example.com")
+        val contact = client.register("Bob", "story_video_bob@example.com")
+        val closeFriend = client.register("Carol", "story_video_carol@example.com")
+        val stranger = client.register("Dave", "story_video_dave@example.com")
+        addFriendship(alice.id, contact.id)
+        addFriendship(alice.id, closeFriend.id)
+        val validVideoBytes = sampleMp4VideoBytes(durationMs = 7_500L, width = 1280, height = 720, rotate90 = true)
+
+        try {
+            suspend fun uploadVideo(
+                token: String,
+                bytes: ByteArray = validVideoBytes,
+                durationMs: Long = 7_500L,
+            ): JsonObject {
+                val response = client.post("/api/stories/videos?durationMs=$durationMs") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    contentType(ContentType.Video.MP4)
+                    setBody(bytes)
+                }
+                assertEquals(HttpStatusCode.Created, response.status, response.bodyAsText())
+                return json.parseToJsonElement(response.bodyAsText()).jsonObject
+            }
+
+            val wrongContentType = client.post("/api/stories/videos") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"base64Data":"AAAA"}""")
+            }
+            assertEquals(HttpStatusCode.UnsupportedMediaType, wrongContentType.status, wrongContentType.bodyAsText())
+            assertTrue(wrongContentType.bodyAsText().contains("STORY_INVALID_VIDEO"))
+
+            val tooLarge = client.post("/api/stories/videos") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Video.MP4)
+                setBody(ByteArray(StoryRepository.MAX_VIDEO_BYTES + 1))
+            }
+            assertEquals(413, tooLarge.status.value, tooLarge.bodyAsText())
+            assertTrue(tooLarge.bodyAsText().contains("STORY_VIDEO_TOO_LARGE"))
+
+            val invalidPayloads = listOf(
+                "not-video".toByteArray() to 5_000L,
+                sampleMp4VideoBytes(durationMs = 5_000L, width = 640, height = 480, handlerType = "soun") to 5_000L,
+                sampleMp4VideoBytes(durationMs = 5_000L, width = 0, height = 480) to 5_000L,
+                sampleMp4VideoBytes(durationMs = 5_000L, width = 640, height = 480, majorBrand = "M4A ") to 5_000L,
+                sampleMp4VideoBytes(durationMs = 200L, width = 640, height = 480) to 200L,
+                sampleMp4VideoBytes(durationMs = 35_000L, width = 640, height = 480) to 35_000L,
+            )
+            val invalidUser = client.register("Invalid", "story_video_invalid@example.com")
+            for ((badBytes, badDuration) in invalidPayloads) {
+                val badResp = client.post("/api/stories/videos?durationMs=$badDuration") {
+                    header(HttpHeaders.Authorization, "Bearer ${invalidUser.token}")
+                    contentType(ContentType.Video.MP4)
+                    setBody(badBytes)
+                }
+                assertEquals(HttpStatusCode.BadRequest, badResp.status, badResp.bodyAsText())
+                assertTrue(badResp.bodyAsText().contains("STORY_INVALID_VIDEO"))
+            }
+
+            val setCf = client.put("/api/stories/close-friends") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"friendIds":["${closeFriend.id}"]}""")
+            }
+            assertEquals(HttpStatusCode.OK, setCf.status)
+
+            val uploaded = uploadVideo(alice.token)
+            val videoUrl = uploaded["videoUrl"]!!.jsonPrimitive.content
+            val filename = uploaded["filename"]!!.jsonPrimitive.content
+            assertEquals(7_500L, uploaded["durationMs"]!!.jsonPrimitive.long)
+            assertEquals(720, uploaded["width"]!!.jsonPrimitive.int)
+            assertEquals(1280, uploaded["height"]!!.jsonPrimitive.int)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val bobSteal = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("videoUrl", videoUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobSteal.status)
+            assertTrue(bobSteal.bodyAsText().contains("STORY_INVALID_VIDEO"))
+
+            val bobDelete = client.delete("/api/stories/videos/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+            }
+            assertEquals(HttpStatusCode.BadRequest, bobDelete.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val imageUpload = client.post("/api/stories/images") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(buildJsonObject { put("base64Data", samplePngBase64(8, 8)) }.toString())
+            }
+            val imageObj = json.parseToJsonElement(imageUpload.bodyAsText()).jsonObject
+            val dualMedia = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("imageUrl", imageObj["imageUrl"]!!.jsonPrimitive.content)
+                        put("videoUrl", videoUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, dualMedia.status)
+            assertTrue(dualMedia.bodyAsText().contains("STORY_INVALID_VIDEO"))
+            FileStorageService.deleteStoryImage(imageObj["filename"]!!.jsonPrimitive.content)
+
+            val wsClient = createClient { install(WebSockets) }
+            lateinit var storyId: String
+            wsClient.webSocket(
+                request = {
+                    url("/ws")
+                    header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+                },
+            ) {
+                val createdResp = this@testApplication.client.post("/api/stories") {
+                    header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("text", "")
+                            put("caption", "Trip clip")
+                            put("videoUrl", videoUrl)
+                            put("privacy", "CLOSE_FRIENDS")
+                            put("ttlHours", 24)
+                        }.toString(),
+                    )
+                }
+                assertEquals(HttpStatusCode.Created, createdResp.status, createdResp.bodyAsText())
+                val createdObj = json.parseToJsonElement(createdResp.bodyAsText()).jsonObject
+                storyId = createdObj["id"]!!.jsonPrimitive.content
+                assertEquals("VIDEO", createdObj["mediaType"]!!.jsonPrimitive.content)
+                assertEquals(videoUrl, createdObj["videoUrl"]!!.jsonPrimitive.content)
+                assertEquals(720, createdObj["mediaWidth"]!!.jsonPrimitive.int)
+                assertEquals(1280, createdObj["mediaHeight"]!!.jsonPrimitive.int)
+                assertEquals(7_500L, createdObj["mediaDurationMs"]!!.jsonPrimitive.long)
+
+                val signal = withTimeout(10_000L) {
+                    while (true) {
+                        val frame = incoming.receive()
+                        if (frame !is Frame.Text) continue
+                        val outer = json.decodeFromString<WsMessage>(frame.readText())
+                        if (outer.type != "STORIES_CHANGED") continue
+                        return@withTimeout json.parseToJsonElement(outer.payload).jsonObject
+                    }
+                    error("unreachable")
+                }
+                assertEquals(setOf("authorId"), signal.keys)
+                assertEquals(alice.id, signal["authorId"]!!.jsonPrimitive.content)
+            }
+
+            val reuseVideo = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("videoUrl", videoUrl)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Conflict, reuseVideo.status, reuseVideo.bodyAsText())
+            assertTrue(reuseVideo.bodyAsText().contains("STORY_VIDEO_CONFLICT"))
+
+            val cfFeed = client.getStoryFeed(closeFriend.token).storyById(storyId)
+            assertEquals("VIDEO", cfFeed["mediaType"]!!.jsonPrimitive.content)
+            assertEquals(videoUrl, cfFeed["videoUrl"]!!.jsonPrimitive.content)
+            assertEquals(720, cfFeed["mediaWidth"]!!.jsonPrimitive.int)
+            assertEquals(1280, cfFeed["mediaHeight"]!!.jsonPrimitive.int)
+            assertEquals(7_500L, cfFeed["mediaDurationMs"]!!.jsonPrimitive.long)
+            assertTrue(storyId !in client.getStoryFeed(contact.token).storyIds())
+            assertTrue(storyId !in client.getStoryFeed(stranger.token).storyIds())
+
+            val cfFileResp = client.get("/api/files/story-video/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${closeFriend.token}")
+            }
+            assertEquals(HttpStatusCode.OK, cfFileResp.status)
+            assertEquals("video/mp4", cfFileResp.headers[HttpHeaders.ContentType]?.substringBefore(';'))
+            assertEquals("private, no-store", cfFileResp.headers[HttpHeaders.CacheControl])
+            assertEquals("nosniff", cfFileResp.headers["X-Content-Type-Options"])
+            assertEquals("inline", cfFileResp.headers[HttpHeaders.ContentDisposition])
+            assertTrue(cfFileResp.readBytes().isNotEmpty())
+
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.get("/api/files/story-video/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${contact.token}")
+                }.status,
+            )
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.get("/api/files/story-video/$filename") {
+                    header(HttpHeaders.Authorization, "Bearer ${stranger.token}")
+                }.status,
+            )
+            val badFileResp = client.get("/api/files/story-video/bad!name.mp4") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.BadRequest, badFileResp.status)
+            assertTrue(badFileResp.bodyAsText().contains("STORY_INVALID_VIDEO"))
+
+            val claimedDelete = client.delete("/api/stories/videos/$filename") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.NoContent, claimedDelete.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.isFile == true)
+
+            val deleteStoryResp = client.delete("/api/stories/$storyId") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }
+            assertEquals(HttpStatusCode.OK, deleteStoryResp.status)
+            assertTrue(FileStorageService.resolveFile("stories", filename)?.exists() != true)
+
+            val expiredUpload = uploadVideo(alice.token)
+            val expiredFilename = expiredUpload["filename"]!!.jsonPrimitive.content
+            val expiredStoryResp = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("videoUrl", expiredUpload["videoUrl"]!!.jsonPrimitive.content)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 6)
+                    }.toString(),
+                )
+            }
+            val expiredStoryId = json.parseToJsonElement(expiredStoryResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+            transaction {
+                Stories.update({ Stories.id eq expiredStoryId }) {
+                    it[Stories.expiresAt] = System.currentTimeMillis() - 1_000L
+                }
+            }
+            assertEquals(1, StoryRepository().purgeExpiredStories())
+            assertTrue(FileStorageService.resolveFile("stories", expiredFilename)?.exists() != true)
+
+            val staleUpload = uploadVideo(alice.token)
+            val staleFilename = staleUpload["filename"]!!.jsonPrimitive.content
+            val staleFile = FileStorageService.resolveFile("stories", staleFilename)!!
+            assertTrue(staleFile.setLastModified(System.currentTimeMillis() - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS - 10_000L))
+            val keptUpload = uploadVideo(alice.token)
+            val keptFilename = keptUpload["filename"]!!.jsonPrimitive.content
+            val keptResp = client.post("/api/stories") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("text", "")
+                        put("videoUrl", keptUpload["videoUrl"]!!.jsonPrimitive.content)
+                        put("privacy", "EVERYONE")
+                        put("ttlHours", 24)
+                    }.toString(),
+                )
+            }
+            assertEquals(HttpStatusCode.Created, keptResp.status)
+            val keptFile = FileStorageService.resolveFile("stories", keptFilename)!!
+            assertTrue(keptFile.setLastModified(System.currentTimeMillis() - StoryRepository.STORY_IMAGE_ORPHAN_GRACE_MS - 10_000L))
+            assertTrue(StoryRepository().deleteStaleUnreferencedVideos() >= 1)
+            assertTrue(!staleFile.exists())
+            assertTrue(keptFile.isFile)
+
+            val quotaUser = client.register("Quota", "story_video_quota@example.com")
+            val quotaFiles = mutableListOf<String>()
+            try {
+                repeat(StoryRepository.MAX_UNCLAIMED_STORY_VIDEOS_PER_USER) {
+                    quotaFiles += uploadVideo(quotaUser.token)["filename"]!!.jsonPrimitive.content
+                }
+                val overQuota = client.post("/api/stories/videos?durationMs=7500") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                    contentType(ContentType.Video.MP4)
+                    setBody(validVideoBytes)
+                }
+                assertEquals(HttpStatusCode.Conflict, overQuota.status, overQuota.bodyAsText())
+                assertTrue(overQuota.bodyAsText().contains("STORY_VIDEO_QUOTA_EXCEEDED"))
+
+                val deleteOne = client.delete("/api/stories/videos/${quotaFiles.first()}") {
+                    header(HttpHeaders.Authorization, "Bearer ${quotaUser.token}")
+                }
+                assertEquals(HttpStatusCode.NoContent, deleteOne.status)
+                assertTrue(FileStorageService.resolveFile("stories", quotaFiles.first())?.exists() != true)
+                quotaFiles += uploadVideo(quotaUser.token)["filename"]!!.jsonPrimitive.content
+            } finally {
+                FileStorageService.deleteStoryVideosForUser(quotaUser.id)
+            }
+
+            val rateUser = client.register("Rate", "story_video_rate@example.com")
+            try {
+                var sawRateLimited = false
+                repeat(8) {
+                    val resp = client.post("/api/stories/videos?durationMs=7500") {
+                        header(HttpHeaders.Authorization, "Bearer ${rateUser.token}")
+                        contentType(ContentType.Video.MP4)
+                        setBody(validVideoBytes)
+                    }
+                    if (resp.status == HttpStatusCode.TooManyRequests && resp.bodyAsText().contains("RATE_LIMITED")) {
+                        sawRateLimited = true
+                    }
+                }
+                assertTrue(sawRateLimited)
+            } finally {
+                FileStorageService.deleteStoryVideosForUser(rateUser.id)
+            }
+
+            val deleteAlice = client.delete("/api/users/me") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"password":"password123"}""")
+            }
+            assertEquals(HttpStatusCode.OK, deleteAlice.status, deleteAlice.bodyAsText())
+            assertTrue(!keptFile.exists())
+        } finally {
+            FileStorageService.deleteStoryVideosForUser(alice.id)
+            FileStorageService.deleteStoryVideosForUser(contact.id)
+            FileStorageService.deleteStoryVideosForUser(closeFriend.id)
+            FileStorageService.deleteStoryVideosForUser(stranger.id)
+        }
+    }
+
+    private fun sampleMp4VideoBytes(
+        durationMs: Long,
+        width: Int,
+        height: Int,
+        handlerType: String = "vide",
+        majorBrand: String = "mp42",
+        rotate90: Boolean = false,
+    ): ByteArray {
+        fun box(type: String, payload: ByteArray): ByteArray {
+            val out = ByteArrayOutputStream()
+            DataOutputStream(out).use { dos ->
+                dos.writeInt(8 + payload.size)
+                dos.write(type.toByteArray(Charsets.ISO_8859_1))
+                dos.write(payload)
+            }
+            return out.toByteArray()
+        }
+        val ftypPayload = ByteArrayOutputStream()
+        DataOutputStream(ftypPayload).use { dos ->
+            dos.write(majorBrand.toByteArray(Charsets.ISO_8859_1))
+            dos.writeInt(0)
+            dos.write(majorBrand.toByteArray(Charsets.ISO_8859_1))
+        }
+        val mvhdPayload = ByteArrayOutputStream()
+        DataOutputStream(mvhdPayload).use { dos ->
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(1_000)
+            dos.writeInt(durationMs.toInt())
+        }
+        val tkhdPayload = ByteArrayOutputStream()
+        DataOutputStream(tkhdPayload).use { dos ->
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.writeInt(1)
+            dos.writeInt(0)
+            dos.writeInt(durationMs.toInt())
+            dos.write(ByteArray(8))
+            dos.writeShort(0)
+            dos.writeShort(0)
+            dos.writeShort(0)
+            dos.writeShort(0)
+            if (rotate90) {
+                dos.writeInt(0)
+                dos.writeInt(0x00010000)
+                dos.writeInt(0)
+                dos.writeInt(-0x00010000)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0x40000000)
+            } else {
+                dos.writeInt(0x00010000)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0x00010000)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0)
+                dos.writeInt(0x40000000)
+            }
+            dos.writeInt(width shl 16)
+            dos.writeInt(height shl 16)
+        }
+        val hdlrPayload = ByteArrayOutputStream()
+        DataOutputStream(hdlrPayload).use { dos ->
+            dos.writeInt(0)
+            dos.writeInt(0)
+            dos.write(handlerType.toByteArray(Charsets.ISO_8859_1))
+            dos.write(ByteArray(12))
+            dos.writeByte(0)
+        }
+        val trakPayload = ByteArrayOutputStream()
+        trakPayload.write(box("tkhd", tkhdPayload.toByteArray()))
+        trakPayload.write(box("mdia", box("hdlr", hdlrPayload.toByteArray())))
+        val moovPayload = ByteArrayOutputStream()
+        moovPayload.write(box("mvhd", mvhdPayload.toByteArray()))
+        moovPayload.write(box("trak", trakPayload.toByteArray()))
+        val out = ByteArrayOutputStream()
+        out.write(box("ftyp", ftypPayload.toByteArray()))
+        out.write(box("mdat", byteArrayOf(0, 1, 2, 3, 4, 5)))
+        out.write(box("moov", moovPayload.toByteArray()))
+        return out.toByteArray()
     }
 
     private fun sampleM4aBase64(

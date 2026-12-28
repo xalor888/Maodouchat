@@ -3,6 +3,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.model.StoryItemResponse
 import com.maodouchat.server.model.StoryViewersResponse
 import com.maodouchat.server.service.SavedStoryImage
+import com.maodouchat.server.service.SavedStoryVideo
 import com.maodouchat.server.service.SavedStoryVoice
 
 data class StoryBroadcastAudience(
@@ -23,6 +24,10 @@ sealed interface StoryError {
     data object InvalidVoice : StoryError
     data object VoiceConflict : StoryError
     data object VoiceQuotaExceeded : StoryError
+    data object InvalidVideo : StoryError
+    data object VideoConflict : StoryError
+    data object VideoQuotaExceeded : StoryError
+    data object VideoTooLarge : StoryError
     data object InvalidReaction : StoryError
     data object LimitReached : StoryError
     data object NotFound : StoryError
@@ -50,6 +55,17 @@ sealed interface StoryVoiceAccessResult {
     data class Allowed(val storyId: String, val filename: String) : StoryVoiceAccessResult
     data object NotFound : StoryVoiceAccessResult
     data object Forbidden : StoryVoiceAccessResult
+}
+
+sealed interface StoryVideoUploadResult {
+    data class Uploaded(val video: SavedStoryVideo) : StoryVideoUploadResult
+    data class Failed(val error: StoryError) : StoryVideoUploadResult
+}
+
+sealed interface StoryVideoAccessResult {
+    data class Allowed(val storyId: String, val filename: String) : StoryVideoAccessResult
+    data object NotFound : StoryVideoAccessResult
+    data object Forbidden : StoryVideoAccessResult
 }
 
 sealed interface StoryCreateResult {

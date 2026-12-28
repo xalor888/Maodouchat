@@ -9,6 +9,7 @@ import com.maodouchat.network.api.HttpStoryApiClient
 import com.maodouchat.network.api.StoryApi
 import com.maodouchat.network.api.StoryFeedSnapshot
 import com.maodouchat.network.api.UploadedStoryImage
+import com.maodouchat.network.api.UploadedStoryVideo
 import com.maodouchat.network.api.UploadedStoryVoice
 import java.io.File
 
@@ -48,6 +49,23 @@ internal class StoryNetworkRepository(
         target: File,
     ): Result<Unit> = api.downloadStoryVoice(token ?: currentAccessToken(), voiceUrl, target)
 
+    suspend fun uploadStoryVideo(
+        token: String? = null,
+        file: File,
+        durationMs: Long,
+    ): Result<UploadedStoryVideo> = api.uploadStoryVideo(token ?: currentAccessToken(), file, durationMs)
+
+    suspend fun deleteStoryVideo(
+        token: String? = null,
+        filename: String,
+    ): Result<Unit> = api.deleteStoryVideo(token ?: currentAccessToken(), filename)
+
+    suspend fun downloadStoryVideo(
+        token: String? = null,
+        videoUrl: String,
+        target: File,
+    ): Result<Unit> = api.downloadStoryVideo(token ?: currentAccessToken(), videoUrl, target)
+
     suspend fun createStory(
         token: String? = null,
         text: String,
@@ -57,6 +75,7 @@ internal class StoryNetworkRepository(
         ttlHours: Int,
         imageUrl: String? = null,
         voiceUrl: String? = null,
+        videoUrl: String? = null,
     ): Result<Story> = api.createStory(
         token = token ?: currentAccessToken(),
         text = text,
@@ -66,6 +85,7 @@ internal class StoryNetworkRepository(
         ttlHours = ttlHours,
         imageUrl = imageUrl,
         voiceUrl = voiceUrl,
+        videoUrl = videoUrl,
     )
 
     suspend fun updatePrivacy(
