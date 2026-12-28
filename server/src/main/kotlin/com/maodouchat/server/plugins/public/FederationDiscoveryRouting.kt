@@ -307,9 +307,8 @@ internal fun Route.configureFederationDiscoveryRoutes(
         val body = call.receiveBoundedTextOrEmpty().toByteArray()
         val headers = call.request.headers.entries()
             .associate { (k, v) -> k.lowercase() to v.first() }
-        // **必须切到 IO 调度器**：入站流水线里的重放票据是 `DbActivityPubReplayGuard`
-        // （B1 第二十五片为跨实例去重换成落库实现），它的 `accept()` 里是**阻塞 JDBC 事务**。
-        // 直接在路由处理器里跑会占住事件循环线程——本仓有同类先例（`docs/server-event-loop-jdbc.md`）。
+        // `DbActivityPubReplayGuard` 已迁移至 `suspend` + `serverTransaction`，这里仍保留 IO 调度器，
+        // 以隔离 `resolveKey` 经 `federationHttpGet` 触发的出站 DNS 校验（阻塞调用）。
         val outcome = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             processor.process(
                 method = call.request.local.method.value,
@@ -339,9 +338,8 @@ internal fun Route.configureFederationDiscoveryRoutes(
                     // 指向错误主机的 actor URI（Accept 会投到不存在的地址）。
                     // 回执失败不影响入站结果（Follow 已验签通过），但**必须留痕**：
                     // 全静默的 runCatching 会让"对端永远收不到 Accept"变成一条查不出来的悬案。
-                    // **同样要在 IO 上跑**：回调最终落在 `ActivityPubFederationService.acceptFollow`，
-                    // 那里的 `queue.enqueue` 是 `DbActivityPubDeliveryQueue` 的**阻塞 JDBC 事务**。
-                    // 只把 `processor.process` 包进 IO 是不够的——回执这一半也会占住事件循环。
+                    // `queue.enqueue` 与订阅落库已使用 `suspend` + `serverTransaction`；保留 IO 调度器
+                    // 以隔离 `acceptFollow` 解析远端 inbox 时 `federationHttpGet` 的阻塞 DNS 校验。
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         // **跨实例身份映射**：把这段订阅关系落库（此前只回 Accept 就忘掉了）。
                         // 放在**路由层**而不是 `ActivityPubFederationService`：service 是纯装配门面、

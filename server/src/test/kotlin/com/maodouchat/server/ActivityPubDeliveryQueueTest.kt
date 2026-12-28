@@ -2,6 +2,7 @@ package com.maodouchat.server
 
 import com.maodouchat.server.plugins.ActivityPubDeliveryPolicy
 import com.maodouchat.server.plugins.InMemoryActivityPubDeliveryQueue
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,7 +13,7 @@ class ActivityPubDeliveryQueueTest {
     private val inbox = "https://b.test/ap/channels/x/inbox"
 
     @Test
-    fun `enqueue is idempotent for the same inbox and activity`() {
+    fun `enqueue is idempotent for the same inbox and activity`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         queue.enqueue(inbox, "a-1", """{"v":1}""", nowMs = 0)
         queue.enqueue(inbox, "a-1", """{"v":2}""", nowMs = 0)
@@ -22,7 +23,7 @@ class ActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `due returns only items whose time has come ordered by due time`() {
+    fun `due returns only items whose time has come ordered by due time`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         queue.enqueue(inbox, "a-late", "x", nowMs = 0)
         queue.enqueue("https://c.test/inbox", "a-early", "y", nowMs = 0)
@@ -35,7 +36,7 @@ class ActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `failure schedules retry with backoff and success removes the item`() {
+    fun `failure schedules retry with backoff and success removes the item`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         queue.enqueue(inbox, "a-1", "x", nowMs = 0)
 
@@ -48,7 +49,7 @@ class ActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `item is dropped after attempts are exhausted`() {
+    fun `item is dropped after attempts are exhausted`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         queue.enqueue(inbox, "a-1", "x", nowMs = 0)
         var now = 0L
@@ -66,7 +67,7 @@ class ActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `recordFailure on unknown item is a no-op`() {
+    fun `recordFailure on unknown item is a no-op`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         assertFalse(queue.recordFailure(inbox, "missing", nowMs = 0))
         queue.recordSuccess(inbox, "missing")

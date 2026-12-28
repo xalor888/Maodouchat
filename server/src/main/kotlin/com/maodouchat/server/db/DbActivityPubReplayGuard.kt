@@ -2,11 +2,13 @@ package com.maodouchat.server.db
 
 import com.maodouchat.server.plugins.ActivityPubReplayGuard
 import com.maodouchat.server.plugins.ReplayGuard
+import com.maodouchat.server.service.isUniqueViolation
+import com.maodouchat.server.tx.withSerializationRetrySuspend
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.insertIgnore
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * 重放票据的**跨实例实现**（B1 第二十五片）。
@@ -26,27 +28,48 @@ class DbActivityPubReplayGuard(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ReplayGuard {
 
-    override fun accept(guardKey: String): Boolean {
+    override suspend fun accept(guardKey: String): Boolean {
         if (guardKey.isBlank()) return false
+        val normalizedKey = guardKey.take(MAX_GUARD_KEY_LENGTH)
         val now = clock()
-        return transaction {
-            FederationReplayKeys.deleteWhere { FederationReplayKeys.seenAt less (now - ttlMs) }
-            val exists = FederationReplayKeys.selectAll()
-                .where { org.jetbrains.exposed.sql.SqlExpressionBuilder.run { FederationReplayKeys.guardKey eq guardKey } }
-                .any()
-            if (exists) {
-                false
-            } else {
-                runCatching {
-                    FederationReplayKeys.insert {
-                        it[FederationReplayKeys.guardKey] = guardKey.take(128)
-                        it[seenAt] = now
+        val expiredBefore = now - ttlMs
+        return withSerializationRetrySuspend {
+            try {
+                serverTransaction {
+                    FederationReplayKeys.deleteWhere { FederationReplayKeys.seenAt less expiredBefore }
+                    if (isH2Db()) {
+                        val exists = !FederationReplayKeys
+                            .select(FederationReplayKeys.guardKey)
+                            .where { FederationReplayKeys.guardKey eq normalizedKey }
+                            .limit(1)
+                            .empty()
+                        if (exists) {
+                            false
+                        } else {
+                            FederationReplayKeys.insert {
+                                it[FederationReplayKeys.guardKey] = normalizedKey
+                                it[seenAt] = now
+                            }
+                            true
+                        }
+                    } else {
+                        FederationReplayKeys.insertIgnore {
+                            it[FederationReplayKeys.guardKey] = normalizedKey
+                            it[seenAt] = now
+                        }.insertedCount > 0
                     }
-                }.isSuccess
+                }
+            } catch (error: Exception) {
+                if (!isUniqueViolation(error)) throw error
+                false
             }
         }
     }
 
     /** 当前票据条数（诊断/测试用）。 */
-    fun size(): Int = transaction { FederationReplayKeys.selectAll().count().toInt() }
+    suspend fun size(): Int = serverTransaction { FederationReplayKeys.selectAll().count().toInt() }
+
+    private companion object {
+        const val MAX_GUARD_KEY_LENGTH: Int = 128
+    }
 }

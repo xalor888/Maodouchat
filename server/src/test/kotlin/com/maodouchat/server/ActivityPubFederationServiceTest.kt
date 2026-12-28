@@ -31,7 +31,7 @@ class ActivityPubFederationServiceTest {
     )
 
     @Test
-    fun `accept is queued idempotently and shows up in backlog`() {
+    fun `accept is queued idempotently and shows up in backlog`() = runBlocking {
         val queue = InMemoryActivityPubDeliveryQueue()
         val s = service(queue)
 

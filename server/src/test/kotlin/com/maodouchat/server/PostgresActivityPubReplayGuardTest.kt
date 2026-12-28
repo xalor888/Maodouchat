@@ -2,6 +2,10 @@ package com.maodouchat.server
 
 import com.maodouchat.server.db.DbActivityPubReplayGuard
 import com.maodouchat.server.db.FederationReplayKeys
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -9,6 +13,8 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.sql.DriverManager
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -38,7 +44,7 @@ class PostgresActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `duplicate ticket is rejected and a second instance sees it too`() {
+    fun `duplicate ticket is rejected and a second instance sees it too`() = runBlocking {
         newScopedDatabase()
         val nodeA = DbActivityPubReplayGuard(clock = { 1_000L })
         val nodeB = DbActivityPubReplayGuard(clock = { 1_000L })
@@ -50,7 +56,7 @@ class PostgresActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `expired ticket is accepted again and purged`() {
+    fun `expired ticket is accepted again and purged`() = runBlocking {
         newScopedDatabase()
         var now = 0L
         val guard = DbActivityPubReplayGuard(ttlMs = 1_000L, clock = { now })
@@ -64,11 +70,68 @@ class PostgresActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `blank ticket never passes`() {
+    fun `blank ticket never passes`() = runBlocking {
         newScopedDatabase()
         val guard = DbActivityPubReplayGuard(clock = { 0L })
         assertFalse(guard.accept(""))
         assertFalse(guard.accept("   "))
         assertEquals(0, guard.size())
+    }
+
+    @Test
+    fun `overlong ticket is truncated consistently and rejected on replay`() = runBlocking {
+        newScopedDatabase()
+        val guard = DbActivityPubReplayGuard(clock = { 1_000L })
+        val longKey = "a".repeat(200)
+
+        assertTrue(guard.accept(longKey))
+        assertFalse(guard.accept(longKey))
+        assertFalse(guard.accept("a".repeat(128)))
+        assertEquals(1, guard.size())
+    }
+
+    @Test
+    fun `concurrent accept across instances lets exactly one winner pass`() = runBlocking {
+        newScopedDatabase()
+        val concurrency = 16
+        val ready = CountDownLatch(concurrency)
+        val start = CountDownLatch(1)
+        val results = (0 until concurrency).map {
+            val node = DbActivityPubReplayGuard(clock = { 5_000L })
+            async(Dispatchers.IO) {
+                ready.countDown()
+                assertTrue(start.await(10, TimeUnit.SECONDS))
+                node.accept("kid|concurrent-sig")
+            }
+        }
+        assertTrue(ready.await(10, TimeUnit.SECONDS))
+        start.countDown()
+        val winners = results.awaitAll().count { it }
+        assertEquals(1, winners, "并发重放票据必须全局仅放行一次")
+        assertEquals(1, DbActivityPubReplayGuard(clock = { 5_000L }).size())
+    }
+
+    @Test
+    fun `concurrent accept on expired ticket lets exactly one winner pass`() = runBlocking {
+        newScopedDatabase()
+        val seed = DbActivityPubReplayGuard(ttlMs = 1_000L, clock = { 0L })
+        assertTrue(seed.accept("kid|expiring"))
+
+        val concurrency = 12
+        val ready = CountDownLatch(concurrency)
+        val start = CountDownLatch(1)
+        val results = (0 until concurrency).map {
+            val node = DbActivityPubReplayGuard(ttlMs = 1_000L, clock = { 1_500L })
+            async(Dispatchers.IO) {
+                ready.countDown()
+                assertTrue(start.await(10, TimeUnit.SECONDS))
+                node.accept("kid|expiring")
+            }
+        }
+        assertTrue(ready.await(10, TimeUnit.SECONDS))
+        start.countDown()
+        val winners = results.awaitAll().count { it }
+        assertEquals(1, winners, "过期票据并发重建仍应仅放行一次")
+        assertEquals(1, seed.size())
     }
 }

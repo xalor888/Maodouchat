@@ -1,6 +1,7 @@
 package com.maodouchat.server
 
 import com.maodouchat.server.plugins.ActivityPubReplayGuard
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,7 +13,7 @@ class ActivityPubReplayGuardTest {
         ActivityPubReplayGuard(maxEntries = max, ttlMs = ttl, clock = clock)
 
     @Test
-    fun `first delivery is accepted and immediate replay is rejected`() {
+    fun `first delivery is accepted and immediate replay is rejected`() = runBlocking {
         var now = 0L
         val g = guard { now }
 
@@ -22,7 +23,7 @@ class ActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `blank guard key is rejected so callers cannot skip the check`() {
+    fun `blank guard key is rejected so callers cannot skip the check`() = runBlocking {
         val g = guard { 0L }
         assertFalse(g.accept(""))
         assertFalse(g.accept("   "))
@@ -30,7 +31,7 @@ class ActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `expired entry allows the same key again`() {
+    fun `expired entry allows the same key again`() = runBlocking {
         var now = 0L
         val g = guard(ttl = 1_000L) { now }
 
@@ -41,7 +42,7 @@ class ActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `capacity overflow evicts oldest instead of growing unbounded`() {
+    fun `capacity overflow evicts oldest instead of growing unbounded`() = runBlocking {
         var now = 0L
         val g = guard(max = 3, ttl = 10_000L) { now }
 
@@ -53,7 +54,7 @@ class ActivityPubReplayGuardTest {
     }
 
     @Test
-    fun `distinct keys are independent`() {
+    fun `distinct keys are independent`() = runBlocking {
         val g = guard { 5L }
         assertTrue(g.accept("a"))
         assertTrue(g.accept("b"))

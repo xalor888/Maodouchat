@@ -3,13 +3,21 @@ package com.maodouchat.server
 import com.maodouchat.server.db.DbActivityPubDeliveryQueue
 import com.maodouchat.server.db.FederationDeliveryQueue
 import com.maodouchat.server.plugins.ActivityPubDeliveryPolicy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import java.sql.DriverManager
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -47,7 +55,7 @@ class PostgresActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `enqueue is idempotent on the real unique key`() {
+    fun `enqueue is idempotent on the real unique key`() = runBlocking {
         val queue = freshQueue()
         queue.enqueue(inbox, "a-1", """{"v":1}""", nowMs = 0)
         queue.enqueue(inbox, "a-1", """{"v":2}""", nowMs = 0)
@@ -57,18 +65,89 @@ class PostgresActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `due filters by time and orders ascending`() {
+    fun `enqueue upsert preserves createdAt and resets retry state`() = runBlocking {
+        var now = 1_000L
+        newScopedDatabase()
+        transaction { SchemaUtils.create(FederationDeliveryQueue) }
+        val queue = DbActivityPubDeliveryQueue(clock = { now })
+
+        queue.enqueue(inbox, "a-1", """{"v":1}""", nowMs = 1_000L)
+        assertTrue(queue.recordFailure(inbox, "a-1", nowMs = 1_000L))
+
+        now = 9_999L
+        queue.enqueue(inbox, "a-1", """{"v":2}""", nowMs = 2_000L)
+
+        val stored = transaction {
+            FederationDeliveryQueue.selectAll()
+                .where { (FederationDeliveryQueue.inboxUri eq inbox) and (FederationDeliveryQueue.activityId eq "a-1") }
+                .single()
+        }
+        assertEquals("""{"v":2}""", stored[FederationDeliveryQueue.payload])
+        assertEquals(0, stored[FederationDeliveryQueue.attempts])
+        assertEquals(2_000L, stored[FederationDeliveryQueue.nextAttemptAt])
+        assertEquals(1_000L, stored[FederationDeliveryQueue.createdAt], "重复入队不得覆盖原始 createdAt")
+    }
+
+    @Test
+    fun `concurrent enqueue across instances stays idempotent`() = runBlocking {
+        freshQueue()
+        val concurrency = 12
+        val ready = CountDownLatch(concurrency)
+        val start = CountDownLatch(1)
+        val jobs = (0 until concurrency).map { index ->
+            val instance = DbActivityPubDeliveryQueue(clock = { 100L + index })
+            async(Dispatchers.IO) {
+                ready.countDown()
+                assertTrue(start.await(10, TimeUnit.SECONDS))
+                instance.enqueue(inbox, "shared-1", """{"v":$index}""", nowMs = 0L)
+            }
+        }
+        assertTrue(ready.await(10, TimeUnit.SECONDS))
+        start.countDown()
+        jobs.awaitAll()
+
+        val verifier = DbActivityPubDeliveryQueue()
+        assertEquals(1, verifier.size())
+        assertEquals(0, verifier.due(0).single().attempts)
+    }
+
+    @Test
+    fun `concurrent recordFailure across instances does not lose increments`() = runBlocking {
+        val queue = freshQueue()
+        queue.enqueue(inbox, "shared-fail", "x", nowMs = 0)
+        val concurrency = 5
+        val ready = CountDownLatch(concurrency)
+        val start = CountDownLatch(1)
+        val results = (0 until concurrency).map {
+            val instance = DbActivityPubDeliveryQueue()
+            async(Dispatchers.IO) {
+                ready.countDown()
+                assertTrue(start.await(10, TimeUnit.SECONDS))
+                instance.recordFailure(inbox, "shared-fail", nowMs = 1_000L)
+            }
+        }
+        assertTrue(ready.await(10, TimeUnit.SECONDS))
+        start.countDown()
+        assertTrue(results.awaitAll().all { it })
+
+        assertEquals(concurrency, queue.due(Long.MAX_VALUE).single().attempts)
+    }
+
+    @Test
+    fun `due filters by time and orders ascending`() = runBlocking {
         val queue = freshQueue()
         queue.enqueue("https://c.test/inbox", "a-2", "y", nowMs = 0)
         queue.enqueue(inbox, "a-1", "x", nowMs = 0)
         queue.recordFailure("https://c.test/inbox", "a-2", nowMs = 0)
 
+        assertTrue(queue.due(0, limit = 0).isEmpty())
+        assertTrue(queue.due(0, limit = -5).isEmpty())
         assertEquals(listOf("a-1"), queue.due(0).map { it.activityId })
         assertEquals(2, queue.due(ActivityPubDeliveryPolicy.BASE_DELAY_MS).size)
     }
 
     @Test
-    fun `failure reschedules and success deletes`() {
+    fun `failure reschedules and success deletes`() = runBlocking {
         val queue = freshQueue()
         queue.enqueue(inbox, "a-1", "x", nowMs = 0)
 
@@ -81,7 +160,7 @@ class PostgresActivityPubDeliveryQueueTest {
     }
 
     @Test
-    fun `give up removes the row instead of keeping it forever`() {
+    fun `give up removes the row instead of keeping it forever`() = runBlocking {
         val queue = freshQueue()
         queue.enqueue(inbox, "a-1", "x", nowMs = 0)
         var now = 0L

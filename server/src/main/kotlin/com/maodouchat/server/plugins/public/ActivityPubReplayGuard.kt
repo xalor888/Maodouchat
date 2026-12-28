@@ -22,7 +22,7 @@ package com.maodouchat.server.plugins
  * 与数据库实现（`DbActivityPubReplayGuard`）可以互换，不必改流水线。
  */
 interface ReplayGuard {
-    fun accept(guardKey: String): Boolean
+    suspend fun accept(guardKey: String): Boolean
 }
 
 class ActivityPubReplayGuard(
@@ -30,6 +30,7 @@ class ActivityPubReplayGuard(
     private val ttlMs: Long = DEFAULT_TTL_MS,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : ReplayGuard {
+    private val lock = Any()
     private val seen = object : LinkedHashMap<String, Long>(64, 0.75f, false) {}
 
     /**
@@ -38,24 +39,22 @@ class ActivityPubReplayGuard(
      * @return `true` = 首次（可以继续处理）；`false` = TTL 内重复（应拒绝，通常 401/409）。
      *   空白键一律 `false`（调用方没给票据就不该放行）。
      */
-    @Synchronized
-    override fun accept(guardKey: String): Boolean {
+    override suspend fun accept(guardKey: String): Boolean = synchronized(lock) {
         if (guardKey.isBlank()) return false
         val now = clock()
         purgeExpired(now)
         val previous = seen[guardKey]
-        if (previous != null && now - previous < ttlMs) return false
+        if (previous != null && now - previous < ttlMs) return@synchronized false
         seen[guardKey] = now
         while (seen.size > maxEntries) {
             val oldest = seen.keys.firstOrNull() ?: break
             seen.remove(oldest)
         }
-        return true
+        true
     }
 
     /** 当前记录条数（诊断/测试用）。 */
-    @Synchronized
-    fun size(): Int = seen.size
+    fun size(): Int = synchronized(lock) { seen.size }
 
     private fun purgeExpired(now: Long) {
         val iterator = seen.entries.iterator()

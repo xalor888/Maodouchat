@@ -211,8 +211,8 @@ internal fun Route.configureChannelFederationRoutes(
             }
             val base = baseUrlProvider().trimEnd('/')
             val followId = "$base/ap/follow/${java.util.UUID.randomUUID()}"
-            // 同样必须在 IO 上跑：`followRemote` 内部既会**出站取对端 actor 文档**（网络），
-            // 又会 `queue.enqueue`（`DbActivityPubDeliveryQueue` 的阻塞 JDBC 事务）。
+            // `queue.enqueue` 已迁移至 `suspend` + `serverTransaction`；这里保留 IO 调度器，
+            // 以隔离 `followRemote` 出站取对端 actor 文档时 `federationHttpGet` 的阻塞 DNS 校验。
             val queued = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 service.followRemote(
                     remoteActorUri = remoteActorUri,

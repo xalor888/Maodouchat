@@ -29,7 +29,7 @@ internal class ActivityPubFederationService(
      *
      * @param deliveryId 活动 id（用于幂等：同一 `(inbox, activityId)` 只会有一条待发）
      */
-    fun enqueueFollowAccept(inboxUri: String, deliveryId: String, acceptJson: String): ActivityPubDeliveryQueue.Pending =
+    suspend fun enqueueFollowAccept(inboxUri: String, deliveryId: String, acceptJson: String): ActivityPubDeliveryQueue.Pending =
         queue.enqueue(inboxUri = inboxUri, activityId = deliveryId, payload = acceptJson, nowMs = clock())
 
     /** 跑一轮投递，返回本轮统计（供日志/指标）。 */
@@ -37,7 +37,7 @@ internal class ActivityPubFederationService(
         deliveryWorker.runOnce(limit)
 
     /** 当前积压条数（监控用）。 */
-    fun backlog(): Int = queue.size()
+    suspend fun backlog(): Int = queue.size()
 
     /**
      * 接受一次 `Follow`：解析对方 inbox → 生成 `Accept` → 排进待发队列。

@@ -25,23 +25,23 @@ interface ActivityPubDeliveryQueue {
     )
 
     /** 入队（幂等）。 */
-    fun enqueue(inboxUri: String, activityId: String, payload: String, nowMs: Long): Pending
+    suspend fun enqueue(inboxUri: String, activityId: String, payload: String, nowMs: Long): Pending
 
     /** 取到期项（按 `nextAttemptAtMs` 升序）。 */
-    fun due(nowMs: Long, limit: Int = DEFAULT_DUE_LIMIT): List<Pending>
+    suspend fun due(nowMs: Long, limit: Int = DEFAULT_DUE_LIMIT): List<Pending>
 
     /**
      * 记录一次失败：按 [ActivityPubDeliveryPolicy] 计算下次时间或移除（放弃）。
      *
      * @return `true` 表示已安排重试；`false` 表示已放弃并从队列移除。
      */
-    fun recordFailure(inboxUri: String, activityId: String, nowMs: Long, jitter: Double = 0.0): Boolean
+    suspend fun recordFailure(inboxUri: String, activityId: String, nowMs: Long, jitter: Double = 0.0): Boolean
 
     /** 记录成功：从队列移除。 */
-    fun recordSuccess(inboxUri: String, activityId: String)
+    suspend fun recordSuccess(inboxUri: String, activityId: String)
 
     /** 当前待发条数（诊断/测试用）。 */
-    fun size(): Int
+    suspend fun size(): Int
 
     companion object {
         const val DEFAULT_DUE_LIMIT: Int = 50
@@ -55,17 +55,17 @@ interface ActivityPubDeliveryQueue {
  * 生产必须换成表实现——那时本类仍可保留给测试。
  */
 class InMemoryActivityPubDeliveryQueue : ActivityPubDeliveryQueue {
+    private val lock = Any()
     private val items = object : LinkedHashMap<String, ActivityPubDeliveryQueue.Pending>(64, 0.75f, false) {}
 
     private fun key(inboxUri: String, activityId: String) = "$inboxUri|$activityId"
 
-    @Synchronized
-    override fun enqueue(
+    override suspend fun enqueue(
         inboxUri: String,
         activityId: String,
         payload: String,
         nowMs: Long,
-    ): ActivityPubDeliveryQueue.Pending {
+    ): ActivityPubDeliveryQueue.Pending = synchronized(lock) {
         val pending = ActivityPubDeliveryQueue.Pending(
             inboxUri = inboxUri,
             activityId = activityId,
@@ -74,21 +74,20 @@ class InMemoryActivityPubDeliveryQueue : ActivityPubDeliveryQueue {
             nextAttemptAtMs = nowMs,
         )
         items[key(inboxUri, activityId)] = pending
-        return pending
+        pending
     }
 
-    @Synchronized
-    override fun due(nowMs: Long, limit: Int): List<ActivityPubDeliveryQueue.Pending> =
+    override suspend fun due(nowMs: Long, limit: Int): List<ActivityPubDeliveryQueue.Pending> = synchronized(lock) {
         items.values
             .filter { it.nextAttemptAtMs <= nowMs }
             .sortedBy { it.nextAttemptAtMs }
             .take(limit.coerceAtLeast(0))
+    }
 
-    @Synchronized
-    override fun recordFailure(inboxUri: String, activityId: String, nowMs: Long, jitter: Double): Boolean {
+    override suspend fun recordFailure(inboxUri: String, activityId: String, nowMs: Long, jitter: Double): Boolean = synchronized(lock) {
         val k = key(inboxUri, activityId)
-        val current = items[k] ?: return false
-        return when (val decision = ActivityPubDeliveryPolicy.nextDecision(current.attempts + 1, nowMs, jitter)) {
+        val current = items[k] ?: return@synchronized false
+        when (val decision = ActivityPubDeliveryPolicy.nextDecision(current.attempts + 1, nowMs, jitter)) {
             is ActivityPubDeliveryPolicy.Decision.Retry -> {
                 items[k] = current.copy(
                     attempts = decision.attemptNumber - 1,
@@ -103,11 +102,10 @@ class InMemoryActivityPubDeliveryQueue : ActivityPubDeliveryQueue {
         }
     }
 
-    @Synchronized
-    override fun recordSuccess(inboxUri: String, activityId: String) {
+    override suspend fun recordSuccess(inboxUri: String, activityId: String) = synchronized(lock) {
         items.remove(key(inboxUri, activityId))
+        Unit
     }
 
-    @Synchronized
-    override fun size(): Int = items.size
+    override suspend fun size(): Int = synchronized(lock) { items.size }
 }
