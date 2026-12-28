@@ -14,12 +14,28 @@ data class MarkReadRequest(val throughId: String? = null)
 
 
 @Serializable
+data class ChatFolderRuleDto(
+    val includeDirect: Boolean = false,
+    val includeGroups: Boolean = false,
+    val includeChannels: Boolean = false,
+    val unreadOnly: Boolean = false,
+    val mutedFilter: String = "ANY",
+    val keyword: String = "",
+    val excludedChatIds: List<String> = emptyList(),
+)
+
+
+@Serializable
 data class ChatFolderDto(
     val id: String,
     val name: String,
     val sortOrder: Int = 0,
     val chatIds: List<String> = emptyList(),
-    val updatedAt: Long = 0
+    val updatedAt: Long = 0,
+    val rule: ChatFolderRuleDto? = null,
+    val ruleUpdatedAt: Long = 0,
+    val baseRuleUpdatedAt: Long? = null,
+    val ruleConflict: Boolean = false,
 )
 
 

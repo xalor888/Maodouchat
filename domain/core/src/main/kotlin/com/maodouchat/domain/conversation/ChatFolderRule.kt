@@ -38,3 +38,11 @@ data class FolderMembershipToggleResult(
     val folders: List<ChatFolder>,
     val rules: Map<String, ChatFolderRule>,
 )
+
+data class ChatFolderRuleSyncEntry(
+    val updatedAt: Long = 0L,
+    val dirty: Boolean = false,
+    val baseRule: ChatFolderRule? = null,
+    val baseUpdatedAt: Long = 0L,
+    val hasBase: Boolean = false,
+)

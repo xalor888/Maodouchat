@@ -3,6 +3,7 @@ package com.maodouchat.server.db.migration
 import com.maodouchat.server.db.addSignalingEpochSequenceColumns
 import com.maodouchat.server.db.addAuthSessionIdentityMismatchCountColumn
 import com.maodouchat.server.db.addChatChannelUsernameColumn
+import com.maodouchat.server.db.addChatFolderRuleColumns
 import com.maodouchat.server.db.addChatMemberLimitColumn
 import com.maodouchat.server.db.applyBaselineSchemaMigration
 import com.maodouchat.server.db.backfillDirectChatPairs
@@ -679,6 +680,14 @@ internal object DatabaseMigrations {
                     "CREATE INDEX IF NOT EXISTS idx_story_reactions_viewer_reacted " +
                         "ON story_reactions (viewer_id, reacted_at)"
                 )
+            }
+        },
+        object : DatabaseMigration {
+            override val version = 28
+            override val description = "Add rule_json and rule_updated_at columns on chat_folders for cross-device rule sync"
+
+            override fun apply() {
+                addChatFolderRuleColumns()
             }
         },
     )

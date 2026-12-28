@@ -64,8 +64,8 @@ class SignalDeviceBackfillMigrationTest {
         val dbUrl =
             "jdbc:h2:mem:signal-device-chain-${kotlin.random.Random.nextInt(1_000_000)};MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
         database = Database.connect(dbUrl, driver = "org.h2.Driver", user = "sa", password = "")
-        assertEquals((1..27).toList(), runDatabaseMigrations())
-        assertEquals(27, expectedMigrationVersion())
-        assertEquals(27, appliedMigrationVersion())
+        assertEquals((1..28).toList(), runDatabaseMigrations())
+        assertEquals(28, expectedMigrationVersion())
+        assertEquals(28, appliedMigrationVersion())
     }
 }

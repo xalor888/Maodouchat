@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.domain.conversation.ChatFolderRule
+import com.maodouchat.domain.conversation.ChatFolderRuleSyncEntry
 import com.maodouchat.domain.conversation.FolderMutedFilter
 import com.maodouchat.network.TokenManager
 import io.mockk.every
@@ -82,5 +83,44 @@ class ChatFolderRulePreferencesTest {
         ChatFolderRulePreferences.setRules(context, mapOf("f1" to ChatFolderRule(includeDirect = true)))
         ChatFolderRulePreferences.setRules(context, emptyMap())
         assertTrue(ChatFolderRulePreferences.getRules(context).isEmpty())
+    }
+
+    @Test
+    fun `sync meta is isolated per user and cleared by clearForUser or empty map`() {
+        val metaA = mapOf(
+            "work" to ChatFolderRuleSyncEntry(
+                updatedAt = 120L,
+                dirty = true,
+                baseRule = ChatFolderRule(includeGroups = true),
+                baseUpdatedAt = 100L,
+                hasBase = true,
+            ),
+        )
+        val metaB = mapOf(
+            "friends" to ChatFolderRuleSyncEntry(
+                updatedAt = 50L,
+                dirty = false,
+                baseRule = null,
+                baseUpdatedAt = 50L,
+                hasBase = true,
+            ),
+        )
+        activeUserId = "user-a"
+        ChatFolderRulePreferences.setSyncMeta(context, metaA)
+        assertEquals(metaA, ChatFolderRulePreferences.getSyncMeta(context))
+
+        activeUserId = "user-b"
+        ChatFolderRulePreferences.setSyncMeta(context, metaB)
+        assertEquals(metaB, ChatFolderRulePreferences.getSyncMeta(context))
+
+        ChatFolderRulePreferences.clearForUser(context, "user-a")
+        assertEquals(metaB, ChatFolderRulePreferences.getSyncMeta(context))
+
+        activeUserId = "user-a"
+        assertTrue(ChatFolderRulePreferences.getSyncMeta(context).isEmpty())
+
+        activeUserId = "user-b"
+        ChatFolderRulePreferences.setSyncMeta(context, emptyMap())
+        assertTrue(ChatFolderRulePreferences.getSyncMeta(context).isEmpty())
     }
 }

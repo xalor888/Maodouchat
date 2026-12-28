@@ -6,6 +6,10 @@ import com.maodouchat.core.model.ChatFoldersSyncResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 会话列表「文件夹 + 未读优先」控制器。
@@ -36,12 +40,24 @@ class ChatFolderController(
     private val getLocalFolderRules: () -> Map<String, ChatFolderRule> = { emptyMap() },
     private val setLocalFolderRules: (Map<String, ChatFolderRule>) -> Unit = {},
     private val getCurrentUserId: () -> String = ownerUserId,
+    private val getLocalFolderRuleSyncMeta: () -> Map<String, ChatFolderRuleSyncEntry> = { emptyMap() },
+    private val setLocalFolderRuleSyncMeta: (Map<String, ChatFolderRuleSyncEntry>) -> Unit = {},
+    private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
+    private val syncMutex = Mutex()
+    private val pendingPushOwner = AtomicReference<String?>(null)
+    private val pushWorkerRunning = AtomicBoolean(false)
+    private var folderRuleSyncMeta: Map<String, ChatFolderRuleSyncEntry> = emptyMap()
+
     fun loadFolders() {
         val folders = getLocalFolders()
         updateFolders(folders)
-        val rules = ChatFolderRulePolicy.pruneToExistingFolders(getLocalFolderRules(), folders)
+        val rules = sanitizeRules(getLocalFolderRules(), folders)
         updateFolderRules(rules)
+        folderRuleSyncMeta = ChatFolderRuleSyncPolicy.pruneMetaToExistingFolders(
+            getLocalFolderRuleSyncMeta(),
+            folders,
+        )
         syncFoldersFromCloud()
     }
 
@@ -50,57 +66,226 @@ class ChatFolderController(
         val ownerId = ownerUserId()
         if (!hasSession()) return
         scope.launch {
-            if (!sessionMayContinue(ownerId)) return@launch
-            val remoteResult = fetchRemoteFolders()
-            val remoteError = remoteResult.exceptionOrNull()
-            if (remoteError is CancellationException) throw remoteError
-            val remote = remoteResult.getOrNull() ?: return@launch
-            if (!sessionMayContinue(ownerId)) return@launch
-            val local = getLocalFolders()
-            if (remote.folders.isEmpty() && local.isNotEmpty()) {
-                pushFoldersToCloud(local)
-                return@launch
+            syncMutex.withLock {
+                if (!sessionMayContinue(ownerId)) return@withLock
+                val remoteResult = fetchRemoteFolders()
+                val remoteError = remoteResult.exceptionOrNull()
+                if (remoteError is CancellationException) throw remoteError
+                val remote = remoteResult.getOrNull() ?: return@withLock
+                if (!sessionMayContinue(ownerId)) return@withLock
+                val local = getFolders()
+                if (remote.folders.isEmpty() && local.isNotEmpty()) {
+                    pushFoldersLocked(ownerId, allowRetry = true)
+                    return@withLock
+                }
+                if (remote.folders.isEmpty()) return@withLock
+                val mapped = remote.folders.map { dto ->
+                    ChatFolder(
+                        id = dto.id,
+                        name = dto.name,
+                        chatIds = dto.chatIds,
+                        sortOrder = dto.sortOrder,
+                    )
+                }.sortedBy { it.sortOrder }
+                val secretIds = secretChatIdSet()
+                val currentRules = getFolderRules()
+                val currentMeta = currentRuleSyncMeta()
+                val mergedRules = linkedMapOf<String, ChatFolderRule>()
+                val mergedMeta = linkedMapOf<String, ChatFolderRuleSyncEntry>()
+                var shouldPush = false
+                remote.folders.forEach { dto ->
+                    val remoteRule = stripSecretExclusions(
+                        ChatFolderRuleSyncPolicy.fromDto(dto.rule),
+                        secretIds,
+                    )
+                    val localRule = stripSecretExclusions(currentRules[dto.id], secretIds)
+                    val mergeResult = ChatFolderRuleSyncPolicy.mergeRule(
+                        localRule = localRule,
+                        localMeta = currentMeta[dto.id],
+                        remoteRule = remoteRule,
+                        remoteRuleUpdatedAt = dto.ruleUpdatedAt,
+                    )
+                    if (mergeResult.rule != null) {
+                        mergedRules[dto.id] = mergeResult.rule
+                    }
+                    mergedMeta[dto.id] = mergeResult.meta
+                    if (mergeResult.needsPush) {
+                        shouldPush = true
+                    }
+                }
+                setLocalFolders(mapped)
+                updateFolders(mapped)
+                if (mergedRules != currentRules) {
+                    setLocalFolderRules(mergedRules)
+                    updateFolderRules(mergedRules)
+                }
+                persistRuleSyncMeta(mergedMeta)
+                val selectedId = getSelectedFolderId()
+                val selectedStillExists = selectedId == null ||
+                    ChatFolderPolicy.isSystemFilter(selectedId) ||
+                    mapped.any { folder -> folder.id == selectedId }
+                updateSelectedFolderId(if (selectedStillExists) selectedId else null)
+                if (shouldPush) {
+                    pushFoldersLocked(ownerId, allowRetry = true)
+                }
             }
-            if (remote.folders.isEmpty()) return@launch
-            val mapped = remote.folders.map { dto ->
-                ChatFolder(
-                    id = dto.id,
-                    name = dto.name,
-                    chatIds = dto.chatIds,
-                    sortOrder = dto.sortOrder
-                )
-            }.sortedBy { it.sortOrder }
-            setLocalFolders(mapped)
-            updateFolders(mapped)
-            val prunedRules = ChatFolderRulePolicy.pruneToExistingFolders(getFolderRules(), mapped)
-            if (prunedRules != getFolderRules()) {
-                setLocalFolderRules(prunedRules)
-                updateFolderRules(prunedRules)
-            }
-            val selectedId = getSelectedFolderId()
-            val selectedStillExists = selectedId == null ||
-                ChatFolderPolicy.isSystemFilter(selectedId) ||
-                mapped.any { folder -> folder.id == selectedId }
-            updateSelectedFolderId(if (selectedStillExists) selectedId else null)
         }
     }
 
-    private fun pushFoldersToCloud(folders: List<ChatFolder>) {
+    private fun pushFoldersToCloud() {
         val ownerId = ownerUserId()
         if (!hasSession()) return
+        pendingPushOwner.set(ownerId)
+        if (!pushWorkerRunning.compareAndSet(false, true)) return
         scope.launch {
-            if (!sessionMayContinue(ownerId)) return@launch
-            val payload = folders.map { folder ->
-                ChatFolderDto(
-                    id = folder.id,
-                    name = folder.name,
-                    sortOrder = folder.sortOrder,
-                    chatIds = folder.chatIds
-                )
+            try {
+                while (true) {
+                    val nextOwner = pendingPushOwner.getAndSet(null) ?: break
+                    syncMutex.withLock {
+                        pushFoldersLocked(nextOwner, allowRetry = true)
+                    }
+                }
+            } finally {
+                pushWorkerRunning.set(false)
+                if (pendingPushOwner.get() != null) {
+                    pushFoldersToCloud()
+                }
             }
-            val result = pushRemoteFolders(payload)
-            val error = result.exceptionOrNull()
-            if (error is CancellationException) throw error
+        }
+    }
+
+    private suspend fun pushFoldersLocked(ownerId: String, allowRetry: Boolean) {
+        if (!hasSession() || !sessionMayContinue(ownerId)) return
+        val folders = getFolders()
+        val secretIds = secretChatIdSet()
+        val rules = sanitizeRules(getFolderRules(), folders, secretIds)
+        val metaSnapshot = ChatFolderRuleSyncPolicy.pruneMetaToExistingFolders(
+            currentRuleSyncMeta(),
+            folders,
+        )
+        val payload = folders.map { folder ->
+            val rule = rules[folder.id]
+            val entry = metaSnapshot[folder.id]
+            val ruleUpdatedAt = when {
+                entry != null -> entry.updatedAt
+                rule != null -> nowMs().coerceAtLeast(1L)
+                else -> 0L
+            }
+            val baseRuleUpdatedAt = if (entry?.hasBase == true) entry.baseUpdatedAt else null
+            ChatFolderDto(
+                id = folder.id,
+                name = folder.name,
+                sortOrder = folder.sortOrder,
+                chatIds = folder.chatIds,
+                rule = ChatFolderRuleSyncPolicy.toDto(rule),
+                ruleUpdatedAt = ruleUpdatedAt,
+                baseRuleUpdatedAt = baseRuleUpdatedAt,
+            )
+        }
+        val result = pushRemoteFolders(payload)
+        val error = result.exceptionOrNull()
+        if (error is CancellationException) throw error
+        val response = result.getOrNull() ?: return
+        if (!sessionMayContinue(ownerId)) return
+        if (response.folders.isEmpty() && payload.isNotEmpty()) return
+        val sentById = payload.associateBy(ChatFolderDto::id)
+        val currentFolders = getFolders()
+        val currentRules = sanitizeRules(getFolderRules(), currentFolders, secretIds)
+        val currentMeta = ChatFolderRuleSyncPolicy.pruneMetaToExistingFolders(
+            currentRuleSyncMeta(),
+            currentFolders,
+        )
+        val nextRules = currentRules.toMutableMap()
+        val nextMeta = currentMeta.toMutableMap()
+        var rulesChanged = false
+        var metaChanged = false
+        var needsRetry = false
+        response.folders.forEach { respDto ->
+            val sentDto = sentById[respDto.id] ?: return@forEach
+            if (currentFolders.none { it.id == respDto.id }) return@forEach
+            val remoteRule = stripSecretExclusions(
+                ChatFolderRuleSyncPolicy.fromDto(respDto.rule),
+                secretIds,
+            )
+            val remoteTs = respDto.ruleUpdatedAt.coerceAtLeast(0L)
+            val sentRule = ChatFolderRuleSyncPolicy.fromDto(sentDto.rule)
+            val isLegacyServerResponse = !respDto.ruleConflict &&
+                respDto.rule == null &&
+                remoteTs == 0L &&
+                (sentRule != null || sentDto.ruleUpdatedAt > 0L)
+            if (isLegacyServerResponse) return@forEach
+            val liveEntry = currentMeta[respDto.id]
+            val localEditedDuringFlight = liveEntry != null &&
+                (liveEntry.updatedAt != sentDto.ruleUpdatedAt ||
+                    stripSecretExclusions(currentRules[respDto.id], secretIds) != sentRule)
+            if (localEditedDuringFlight) {
+                val updatedEntry = liveEntry.copy(
+                    baseRule = remoteRule,
+                    baseUpdatedAt = remoteTs,
+                    hasBase = true,
+                    dirty = true,
+                )
+                if (nextMeta[respDto.id] != updatedEntry) {
+                    nextMeta[respDto.id] = updatedEntry
+                    metaChanged = true
+                }
+                if (pendingPushOwner.get() == null) {
+                    needsRetry = true
+                }
+                return@forEach
+            }
+            if (!respDto.ruleConflict) {
+                val syncedEntry = ChatFolderRuleSyncEntry(
+                    updatedAt = remoteTs,
+                    dirty = false,
+                    baseRule = remoteRule,
+                    baseUpdatedAt = remoteTs,
+                    hasBase = true,
+                )
+                if (remoteRule != currentRules[respDto.id]) {
+                    if (remoteRule == null) nextRules.remove(respDto.id) else nextRules[respDto.id] = remoteRule
+                    rulesChanged = true
+                }
+                if (nextMeta[respDto.id] != syncedEntry) {
+                    nextMeta[respDto.id] = syncedEntry
+                    metaChanged = true
+                }
+                return@forEach
+            }
+            val sentEntry = metaSnapshot[respDto.id] ?: ChatFolderRuleSyncEntry(
+                updatedAt = sentDto.ruleUpdatedAt,
+                dirty = true,
+                baseRule = null,
+                baseUpdatedAt = sentDto.baseRuleUpdatedAt ?: 0L,
+                hasBase = sentDto.baseRuleUpdatedAt != null,
+            )
+            val mergeResult = ChatFolderRuleSyncPolicy.mergeRule(
+                localRule = sentRule,
+                localMeta = sentEntry,
+                remoteRule = remoteRule,
+                remoteRuleUpdatedAt = remoteTs,
+            )
+            if (mergeResult.rule != currentRules[respDto.id]) {
+                if (mergeResult.rule == null) nextRules.remove(respDto.id) else nextRules[respDto.id] = mergeResult.rule
+                rulesChanged = true
+            }
+            if (nextMeta[respDto.id] != mergeResult.meta) {
+                nextMeta[respDto.id] = mergeResult.meta
+                metaChanged = true
+            }
+            if (mergeResult.needsPush) {
+                needsRetry = true
+            }
+        }
+        if (rulesChanged) {
+            setLocalFolderRules(nextRules)
+            updateFolderRules(nextRules)
+        }
+        if (metaChanged) {
+            persistRuleSyncMeta(nextMeta)
+        }
+        if (needsRetry && allowRetry) {
+            pushFoldersLocked(ownerId, allowRetry = false)
         }
     }
 
@@ -119,9 +304,8 @@ class ChatFolderController(
         updateUnreadPriorityEnabled(enabled)
     }
 
-    private fun persistFolders(folders: List<ChatFolder>) {
-        val secretIds = getSecretChatIds() +
-            getChats().filter { it.isSecret }.map { it.id }.toSet()
+    private fun persistFolders(folders: List<ChatFolder>, push: Boolean = true) {
+        val secretIds = secretChatIdSet()
         val sanitized = folders.map { folder ->
             folder.copy(chatIds = folder.chatIds.filterNot { it in secretIds })
         }
@@ -132,7 +316,9 @@ class ChatFolderController(
             ChatFolderPolicy.isSystemFilter(selectedId) ||
             sanitized.any { folder -> folder.id == selectedId }
         updateSelectedFolderId(if (selectedStillExists) selectedId else null)
-        pushFoldersToCloud(sanitized)
+        if (push) {
+            pushFoldersToCloud()
+        }
     }
 
     fun selectFolder(folderId: String?) {
@@ -160,8 +346,12 @@ class ChatFolderController(
 
     fun deleteFolder(folderId: String) {
         val next = ChatFolderPolicy.deleteFolder(getFolders(), folderId)
-        persistFolders(next)
-        persistFolderRules(ChatFolderRulePolicy.pruneToExistingFolders(getFolderRules(), next))
+        persistFolders(next, push = false)
+        persistFolderRules(
+            rules = ChatFolderRulePolicy.pruneToExistingFolders(getFolderRules(), next),
+            deletedFolderIds = setOf(folderId),
+            push = true,
+        )
     }
 
     /** 文件夹上下移（交换 sortOrder，本地+云端同步）。 */
@@ -195,7 +385,11 @@ class ChatFolderController(
 
     fun saveFolderRule(folderId: String, rule: ChatFolderRule): Boolean {
         if (getFolders().none { it.id == folderId }) return false
-        persistFolderRules(ChatFolderRulePolicy.withRule(getFolderRules(), folderId, rule))
+        val nextRules = ChatFolderRulePolicy.withRule(getFolderRules(), folderId, rule)
+        val currentRules = sanitizeRules(getFolderRules(), getFolders())
+        val sanitizedNext = sanitizeRules(nextRules, getFolders())
+        if (sanitizedNext == currentRules) return true
+        persistFolderRules(sanitizedNext, push = true)
         return true
     }
 
@@ -210,12 +404,7 @@ class ChatFolderController(
             secretChatIds = getSecretChatIds(),
             currentUserId = getCurrentUserId(),
         )
-        if (result.folders != getFolders()) {
-            persistFolders(result.folders)
-        }
-        if (result.rules != getFolderRules()) {
-            persistFolderRules(result.rules)
-        }
+        persistMembershipChange(result)
     }
 
     fun removeChatFromAllFolders(chatId: String) {
@@ -228,11 +417,17 @@ class ChatFolderController(
             secretChatIds = getSecretChatIds(),
             currentUserId = getCurrentUserId(),
         )
-        if (result.folders != getFolders()) {
-            persistFolders(result.folders)
+        persistMembershipChange(result)
+    }
+
+    private fun persistMembershipChange(result: FolderMembershipToggleResult) {
+        val foldersChanged = result.folders != getFolders()
+        val rulesChanged = result.rules != getFolderRules()
+        if (foldersChanged) {
+            persistFolders(result.folders, push = !rulesChanged)
         }
-        if (result.rules != getFolderRules()) {
-            persistFolderRules(result.rules)
+        if (rulesChanged) {
+            persistFolderRules(result.rules, push = true)
         }
     }
 
@@ -245,15 +440,77 @@ class ChatFolderController(
         return Chat(id = chatId)
     }
 
-    private fun persistFolderRules(rules: Map<String, ChatFolderRule>) {
-        val pruned = ChatFolderRulePolicy.pruneToExistingFolders(rules, getFolders())
-            .entries
-            .mapNotNull { (folderId, rule) ->
-                val normalized = ChatFolderRulePolicy.normalizeRule(rule)
-                if (normalized.isEmpty) null else folderId to normalized
+    private fun persistFolderRules(
+        rules: Map<String, ChatFolderRule>,
+        deletedFolderIds: Set<String> = emptySet(),
+        push: Boolean = false,
+    ) {
+        val folders = getFolders()
+        val secretIds = secretChatIdSet()
+        val previousRules = sanitizeRules(getFolderRules(), folders, secretIds)
+        val pruned = sanitizeRules(rules, folders, secretIds)
+        val changedFolderIds = (previousRules.keys + pruned.keys)
+            .filter { folderId -> folderId !in deletedFolderIds && previousRules[folderId] != pruned[folderId] }
+            .toSet()
+        val nextMeta = ChatFolderRuleSyncPolicy
+            .pruneMetaToExistingFolders(currentRuleSyncMeta(), folders)
+            .toMutableMap()
+        deletedFolderIds.forEach(nextMeta::remove)
+        if (changedFolderIds.isNotEmpty()) {
+            val clock = nowMs()
+            changedFolderIds.forEach { folderId ->
+                val previousEntry = nextMeta[folderId]
+                nextMeta[folderId] = ChatFolderRuleSyncEntry(
+                    updatedAt = ChatFolderRuleSyncPolicy.nextLocalTimestamp(previousEntry, clock),
+                    dirty = true,
+                    baseRule = previousEntry?.baseRule,
+                    baseUpdatedAt = previousEntry?.baseUpdatedAt ?: 0L,
+                    hasBase = previousEntry?.hasBase == true,
+                )
             }
-            .toMap()
+        }
         setLocalFolderRules(pruned)
         updateFolderRules(pruned)
+        persistRuleSyncMeta(nextMeta)
+        if (push) {
+            pushFoldersToCloud()
+        }
+    }
+
+    private fun secretChatIdSet(): Set<String> =
+        getSecretChatIds() + getChats().filter { it.isSecret }.map { it.id }.toSet()
+
+    private fun stripSecretExclusions(
+        rule: ChatFolderRule?,
+        secretIds: Set<String>,
+    ): ChatFolderRule? {
+        if (rule == null) return null
+        val cleaned = if (secretIds.isEmpty()) {
+            rule
+        } else {
+            rule.copy(excludedChatIds = rule.excludedChatIds.filterNot { it in secretIds }.toSet())
+        }
+        return ChatFolderRuleSyncPolicy.normalizeNullable(cleaned)
+    }
+
+    private fun sanitizeRules(
+        rules: Map<String, ChatFolderRule>,
+        folders: List<ChatFolder>,
+        secretIds: Set<String> = secretChatIdSet(),
+    ): Map<String, ChatFolderRule> =
+        ChatFolderRulePolicy.pruneToExistingFolders(rules, folders)
+            .entries
+            .mapNotNull { (folderId, rule) ->
+                val normalized = stripSecretExclusions(rule, secretIds)
+                if (normalized == null) null else folderId to normalized
+            }
+            .toMap()
+
+    private fun currentRuleSyncMeta(): Map<String, ChatFolderRuleSyncEntry> =
+        folderRuleSyncMeta.ifEmpty { getLocalFolderRuleSyncMeta() }
+
+    private fun persistRuleSyncMeta(meta: Map<String, ChatFolderRuleSyncEntry>) {
+        folderRuleSyncMeta = meta
+        setLocalFolderRuleSyncMeta(meta)
     }
 }

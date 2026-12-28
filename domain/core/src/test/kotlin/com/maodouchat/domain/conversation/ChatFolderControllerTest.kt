@@ -2,12 +2,14 @@ package com.maodouchat.domain.conversation
 
 import com.maodouchat.core.model.Chat
 import com.maodouchat.core.model.ChatFolderDto
+import com.maodouchat.core.model.ChatFolderRuleDto
 import com.maodouchat.core.model.ChatFoldersSyncResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,15 +31,19 @@ class ChatFolderControllerTest {
         var unreadPriorityEnabled: Boolean = true
         var localFolders: List<ChatFolder> = emptyList()
         var localFolderRules: Map<String, ChatFolderRule> = emptyMap()
+        var localRuleSyncMeta: Map<String, ChatFolderRuleSyncEntry> = emptyMap()
         var localUnreadPriority: Boolean = false
         var ownerId: String = "owner-1"
         var hasSession: Boolean = true
         var sessionMayContinue: Boolean = true
         var foldersEnabled: Boolean = true
+        var now: Long = 1_000L
         var remoteResult: Result<ChatFoldersSyncResponse> =
             Result.success(ChatFoldersSyncResponse())
         var fetchCalls: Int = 0
         var pushed: List<ChatFolderDto>? = null
+        val pushPayloads: MutableList<List<ChatFolderDto>> = mutableListOf()
+        var pushHandler: (suspend (List<ChatFolderDto>) -> Result<ChatFoldersSyncResponse>)? = null
         var pushCalls: Int = 0
     }
 
@@ -62,12 +68,16 @@ class ChatFolderControllerTest {
         pushRemoteFolders = { folders ->
             state.pushCalls++
             state.pushed = folders
-            Result.success(ChatFoldersSyncResponse())
+            state.pushPayloads += folders
+            state.pushHandler?.invoke(folders) ?: Result.success(ChatFoldersSyncResponse())
         },
         getFolderRules = { state.folderRules },
         updateFolderRules = { state.folderRules = it },
         getLocalFolderRules = { state.localFolderRules },
         setLocalFolderRules = { state.localFolderRules = it },
+        getLocalFolderRuleSyncMeta = { state.localRuleSyncMeta },
+        setLocalFolderRuleSyncMeta = { state.localRuleSyncMeta = it },
+        nowMs = { state.now },
     )
 
     private fun folder(id: String, name: String = id, order: Int = 0, chats: List<String> = emptyList()) =
@@ -350,6 +360,304 @@ class ChatFolderControllerTest {
 
         controller.deleteFolder("f3")
         assertFalse("f3" in state.folderRules)
+        assertFalse("f3" in state.localRuleSyncMeta)
         advanceUntilIdle()
     }
+
+    @Test
+    fun `saveFolderRule pushes rule to cloud and clears dirty flag with server timestamp`() = runTest(dispatcher) {
+        val rule = ChatFolderRule(includeGroups = true, unreadOnly = true, keyword = "core")
+        val state = State().apply {
+            folders = listOf(folder("f1", "Core"))
+            now = 500L
+            pushHandler = { payload ->
+                val dto = payload.single()
+                Result.success(
+                    ChatFoldersSyncResponse(
+                        folders = listOf(dto.copy(updatedAt = 900L, ruleUpdatedAt = 900L)),
+                        updatedAt = 900L,
+                    ),
+                )
+            }
+        }
+        val controller = buildController(state)
+        assertTrue(controller.saveFolderRule("f1", rule))
+        advanceUntilIdle()
+
+        assertEquals(1, state.pushCalls)
+        val sent = state.pushed!!.single()
+        assertEquals(ChatFolderRuleSyncPolicy.toDto(rule), sent.rule)
+        assertEquals(500L, sent.ruleUpdatedAt)
+        val meta = state.localRuleSyncMeta["f1"]!!
+        assertFalse(meta.dirty)
+        assertEquals(900L, meta.baseUpdatedAt)
+        assertEquals(rule, meta.baseRule)
+        assertTrue(meta.hasBase)
+    }
+
+    @Test
+    fun `offline saveFolderRule keeps dirty flag and syncs with remote on next loadFolders`() = runTest(dispatcher) {
+        val localRule = ChatFolderRule(includeGroups = true)
+        val remoteRule = ChatFolderRule(keyword = "alpha")
+        val state = State().apply {
+            localFolders = listOf(folder("f1", "Work"))
+            folders = listOf(folder("f1", "Work"))
+            localRuleSyncMeta = mapOf(
+                "f1" to ChatFolderRuleSyncEntry(
+                    updatedAt = 100L,
+                    dirty = false,
+                    baseRule = null,
+                    baseUpdatedAt = 100L,
+                    hasBase = true,
+                ),
+            )
+            now = 120L
+            pushHandler = { Result.failure(RuntimeException("offline")) }
+        }
+        val controller = buildController(state)
+        assertTrue(controller.saveFolderRule("f1", localRule))
+        advanceUntilIdle()
+        assertEquals(localRule, state.localFolderRules["f1"])
+        assertTrue(state.localRuleSyncMeta["f1"]!!.dirty)
+
+        state.remoteResult = remote(
+            ChatFolderDto(
+                id = "f1",
+                name = "Work",
+                sortOrder = 0,
+                rule = ChatFolderRuleSyncPolicy.toDto(remoteRule),
+                ruleUpdatedAt = 150L,
+            ),
+        )
+        state.pushHandler = { payload ->
+            val dto = payload.single()
+            Result.success(
+                ChatFoldersSyncResponse(
+                    folders = listOf(dto.copy(updatedAt = 200L, ruleUpdatedAt = 200L)),
+                    updatedAt = 200L,
+                ),
+            )
+        }
+        controller.loadFolders()
+        advanceUntilIdle()
+
+        val expectedMerged = ChatFolderRule(includeGroups = true, keyword = "alpha")
+        assertEquals(expectedMerged, state.folderRules["f1"])
+        assertEquals(expectedMerged, state.localFolderRules["f1"])
+        assertEquals(ChatFolderRuleSyncPolicy.toDto(expectedMerged), state.pushed!!.single().rule)
+        assertEquals(150L, state.pushed!!.single().baseRuleUpdatedAt)
+        assertFalse(state.localRuleSyncMeta["f1"]!!.dirty)
+        assertEquals(200L, state.localRuleSyncMeta["f1"]!!.baseUpdatedAt)
+    }
+
+    @Test
+    fun `loadFolders restores remote rule and applies remote clear tombstone`() = runTest(dispatcher) {
+        val remoteRule = ChatFolderRule(includeChannels = true, mutedFilter = FolderMutedFilter.EXCLUDE_MUTED)
+        val state = State().apply {
+            remoteResult = remote(
+                ChatFolderDto(
+                    id = "f1",
+                    name = "News",
+                    rule = ChatFolderRuleSyncPolicy.toDto(remoteRule),
+                    ruleUpdatedAt = 100L,
+                ),
+            )
+        }
+        val controller = buildController(state)
+        controller.loadFolders()
+        advanceUntilIdle()
+        assertEquals(remoteRule, state.folderRules["f1"])
+        assertEquals(remoteRule, state.localFolderRules["f1"])
+        assertEquals(100L, state.localRuleSyncMeta["f1"]?.baseUpdatedAt)
+
+        state.remoteResult = remote(
+            ChatFolderDto(id = "f1", name = "News", rule = null, ruleUpdatedAt = 200L),
+        )
+        controller.loadFolders()
+        advanceUntilIdle()
+        assertNull(state.folderRules["f1"])
+        assertNull(state.localFolderRules["f1"])
+        assertEquals(200L, state.localRuleSyncMeta["f1"]?.baseUpdatedAt)
+        assertFalse(state.localRuleSyncMeta["f1"]!!.dirty)
+    }
+
+    @Test
+    fun `put conflict triggers single three way merge retry`() = runTest(dispatcher) {
+        val state = State().apply {
+            folders = listOf(folder("f1", "Work"))
+            folderRules = mapOf("f1" to ChatFolderRule(includeGroups = true))
+            localFolderRules = stateRules("f1" to ChatFolderRule(includeGroups = true))
+            localRuleSyncMeta = mapOf(
+                "f1" to ChatFolderRuleSyncEntry(
+                    updatedAt = 100L,
+                    dirty = false,
+                    baseRule = ChatFolderRule(includeGroups = true),
+                    baseUpdatedAt = 100L,
+                    hasBase = true,
+                ),
+            )
+            now = 120L
+            pushHandler = { payload ->
+                val dto = payload.single()
+                if (dto.baseRuleUpdatedAt == 100L) {
+                    Result.success(
+                        ChatFoldersSyncResponse(
+                            folders = listOf(
+                                dto.copy(
+                                    rule = ChatFolderRuleDto(includeGroups = true, keyword = "ops"),
+                                    ruleUpdatedAt = 150L,
+                                    baseRuleUpdatedAt = null,
+                                    ruleConflict = true,
+                                ),
+                            ),
+                            updatedAt = 150L,
+                        ),
+                    )
+                } else {
+                    Result.success(
+                        ChatFoldersSyncResponse(
+                            folders = listOf(
+                                dto.copy(
+                                    updatedAt = 200L,
+                                    ruleUpdatedAt = 200L,
+                                    baseRuleUpdatedAt = null,
+                                    ruleConflict = false,
+                                ),
+                            ),
+                            updatedAt = 200L,
+                        ),
+                    )
+                }
+            }
+        }
+        val controller = buildController(state)
+        assertTrue(controller.saveFolderRule("f1", ChatFolderRule(includeGroups = true, unreadOnly = true)))
+        advanceUntilIdle()
+
+        assertEquals(2, state.pushCalls)
+        val merged = ChatFolderRule(includeGroups = true, unreadOnly = true, keyword = "ops")
+        assertEquals(merged, state.folderRules["f1"])
+        assertEquals(150L, state.pushPayloads[1].single().baseRuleUpdatedAt)
+        assertEquals(ChatFolderRuleSyncPolicy.toDto(merged), state.pushPayloads[1].single().rule)
+        assertFalse(state.localRuleSyncMeta["f1"]!!.dirty)
+        assertEquals(200L, state.localRuleSyncMeta["f1"]!!.baseUpdatedAt)
+    }
+
+    @Test
+    fun `accepted server normalization strips non member excluded chat ids without retry`() = runTest(dispatcher) {
+        val state = State().apply {
+            folders = listOf(folder("f1", "Work"))
+            now = 100L
+            pushHandler = { payload ->
+                val dto = payload.single()
+                Result.success(
+                    ChatFoldersSyncResponse(
+                        folders = listOf(
+                            dto.copy(
+                                rule = ChatFolderRuleDto(includeGroups = true, excludedChatIds = listOf("c1")),
+                                ruleUpdatedAt = 120L,
+                                ruleConflict = false,
+                            ),
+                        ),
+                        updatedAt = 120L,
+                    ),
+                )
+            }
+        }
+        val controller = buildController(state)
+        assertTrue(
+            controller.saveFolderRule(
+                "f1",
+                ChatFolderRule(includeGroups = true, excludedChatIds = setOf("c1", "left_chat")),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(1, state.pushCalls)
+        assertEquals(setOf("c1"), state.folderRules["f1"]?.excludedChatIds)
+        assertFalse(state.localRuleSyncMeta["f1"]!!.dirty)
+    }
+
+    @Test
+    fun `legacy server response without rule fields preserves local rule without retry`() = runTest(dispatcher) {
+        val rule = ChatFolderRule(includeDirect = true)
+        val state = State().apply {
+            folders = listOf(folder("f1", "Friends"))
+            pushHandler = { payload ->
+                val dto = payload.single()
+                Result.success(
+                    ChatFoldersSyncResponse(
+                        folders = listOf(ChatFolderDto(id = dto.id, name = dto.name, sortOrder = dto.sortOrder)),
+                        updatedAt = 500L,
+                    ),
+                )
+            }
+        }
+        val controller = buildController(state)
+        assertTrue(controller.saveFolderRule("f1", rule))
+        advanceUntilIdle()
+
+        assertEquals(1, state.pushCalls)
+        assertEquals(rule, state.folderRules["f1"])
+        assertTrue(state.localRuleSyncMeta["f1"]!!.dirty)
+    }
+
+    @Test
+    fun `toggleChatInFolder strips secret chats and sends single combined push`() = runTest(dispatcher) {
+        val state = State().apply {
+            folders = listOf(folder("f1", "Groups", chats = listOf("g1")))
+            folderRules = mapOf("f1" to ChatFolderRule(includeGroups = true, excludedChatIds = setOf("s1")))
+            localFolderRules = folderRules
+            secretChatIds = setOf("s1")
+            chats = listOf(Chat(id = "g1", isGroup = true, chatType = "GROUP"))
+        }
+        val controller = buildController(state)
+        controller.toggleChatInFolder("g1", "f1")
+        advanceUntilIdle()
+
+        assertEquals(1, state.pushCalls)
+        val sent = state.pushed!!.single()
+        assertTrue(sent.chatIds.isEmpty())
+        assertEquals(listOf("g1"), sent.rule?.excludedChatIds)
+    }
+
+    @Test
+    fun `in flight local rule edit is not overwritten by earlier put response`() = runTest(dispatcher) {
+        val firstPutGate = CompletableDeferred<Unit>()
+        val state = State().apply {
+            folders = listOf(folder("f1", "Work"))
+            now = 100L
+            pushHandler = { payload ->
+                val dto = payload.single()
+                if (pushCalls == 1) {
+                    firstPutGate.await()
+                }
+                Result.success(
+                    ChatFoldersSyncResponse(
+                        folders = listOf(dto.copy(updatedAt = 200L + pushCalls, ruleUpdatedAt = 200L + pushCalls)),
+                        updatedAt = 200L + pushCalls,
+                    ),
+                )
+            }
+        }
+        val controller = buildController(state)
+        controller.saveFolderRule("f1", ChatFolderRule(includeGroups = true))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1, state.pushCalls)
+
+        state.now = 110L
+        controller.saveFolderRule("f1", ChatFolderRule(includeGroups = true, unreadOnly = true))
+        firstPutGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(2, state.pushCalls)
+        val latest = ChatFolderRule(includeGroups = true, unreadOnly = true)
+        assertEquals(latest, state.folderRules["f1"])
+        assertEquals(ChatFolderRuleSyncPolicy.toDto(latest), state.pushPayloads[1].single().rule)
+        assertEquals(201L, state.pushPayloads[1].single().baseRuleUpdatedAt)
+        assertFalse(state.localRuleSyncMeta["f1"]!!.dirty)
+    }
+
+    private fun stateRules(vararg pairs: Pair<String, ChatFolderRule>): Map<String, ChatFolderRule> =
+        mapOf(*pairs)
 }

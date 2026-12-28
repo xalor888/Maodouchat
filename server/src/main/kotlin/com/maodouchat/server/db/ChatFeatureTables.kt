@@ -32,6 +32,8 @@ object ChatFolders : Table("chat_folders") {
     val name = varchar("name", 80)
     val sortOrder = integer("sort_order").default(0)
     val chatIdsJson = text("chat_ids_json").default("[]")
+    val ruleJson = text("rule_json").nullable()
+    val ruleUpdatedAt = long("rule_updated_at").default(0L)
     val updatedAt = long("updated_at").default(System.currentTimeMillis())
     override val primaryKey = PrimaryKey(userId, folderId)
 

@@ -41,7 +41,7 @@ class ChatTopicsMigrationTest {
             assertFalse(tableExists("chat_topics"))
             assertFalse(tableExists("chat_topic_messages"))
         }
-        assertEquals(listOf(24, 25, 26, 27), runDatabaseMigrations())
+        assertEquals(listOf(24, 25, 26, 27, 28), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 24 }.apply()
@@ -51,9 +51,9 @@ class ChatTopicsMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..27).toList(), runDatabaseMigrations())
-        assertEquals(27, expectedMigrationVersion())
-        assertEquals(27, appliedMigrationVersion())
+        assertEquals((1..28).toList(), runDatabaseMigrations())
+        assertEquals(28, expectedMigrationVersion())
+        assertEquals(28, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 

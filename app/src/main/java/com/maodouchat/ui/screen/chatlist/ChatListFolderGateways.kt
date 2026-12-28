@@ -42,4 +42,6 @@ internal fun createChatFolderController(
     getLocalFolderRules = { ChatFolderRulePreferences.getRules(application) },
     setLocalFolderRules = { rules -> ChatFolderRulePreferences.setRules(application, rules) },
     getCurrentUserId = { uiState.value.currentUserId.ifBlank { CurrentSession.ownerUserId() } },
+    getLocalFolderRuleSyncMeta = { ChatFolderRulePreferences.getSyncMeta(application) },
+    setLocalFolderRuleSyncMeta = { meta -> ChatFolderRulePreferences.setSyncMeta(application, meta) },
 )

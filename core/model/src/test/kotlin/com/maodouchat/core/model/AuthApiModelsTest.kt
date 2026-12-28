@@ -158,6 +158,49 @@ class AuthApiModelsTest {
         assertEquals(0, decoded.sortOrder)
         assertTrue(decoded.chatIds.isEmpty())
         assertEquals(0L, decoded.updatedAt)
+        assertNull(decoded.rule)
+        assertEquals(0L, decoded.ruleUpdatedAt)
+        assertNull(decoded.baseRuleUpdatedAt)
+        assertFalse(decoded.ruleConflict)
+    }
+
+    @Test
+    fun chatFolderDtoRuleRoundTripsAndDefaultsUnknownFields() {
+        val dto = ChatFolderDto(
+            id = "f1",
+            name = "Work",
+            sortOrder = 1,
+            chatIds = listOf("c1"),
+            updatedAt = 100L,
+            rule = ChatFolderRuleDto(
+                includeGroups = true,
+                includeChannels = true,
+                unreadOnly = true,
+                mutedFilter = "EXCLUDE_MUTED",
+                keyword = "alpha",
+                excludedChatIds = listOf("c2"),
+            ),
+            ruleUpdatedAt = 200L,
+            baseRuleUpdatedAt = 150L,
+            ruleConflict = true,
+        )
+        val encoded = json.encodeToString(dto)
+        assertEquals(dto, json.decodeFromString<ChatFolderDto>(encoded))
+
+        val tombstone = json.decodeFromString<ChatFolderDto>(
+            """{"id":"f1","name":"Work","ruleUpdatedAt":300,"baseRuleUpdatedAt":200}"""
+        )
+        assertNull(tombstone.rule)
+        assertEquals(300L, tombstone.ruleUpdatedAt)
+        assertEquals(200L, tombstone.baseRuleUpdatedAt)
+        assertFalse(tombstone.ruleConflict)
+
+        val ruleWithUnknown = json.decodeFromString<ChatFolderRuleDto>(
+            """{"includeDirect":true,"futureFlag":true}"""
+        )
+        assertTrue(ruleWithUnknown.includeDirect)
+        assertFalse(ruleWithUnknown.includeGroups)
+        assertEquals("ANY", ruleWithUnknown.mutedFilter)
     }
 
     @Test
