@@ -2,8 +2,10 @@ package com.maodouchat.server.messaging.retention
 
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
@@ -12,7 +14,6 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.notExists
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * Retention policy for durable device mailboxes. All periods are measured from
@@ -60,7 +61,7 @@ data class MailboxRetentionPurgeResult(
 class MailboxRetentionService(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    fun purgeBatch(
+    suspend fun purgeBatch(
         policy: MailboxRetentionPolicy = MailboxRetentionPolicy(),
         maxRows: Int = DEFAULT_BATCH_SIZE,
     ): MailboxRetentionPurgeResult {
@@ -69,7 +70,7 @@ class MailboxRetentionService(
         val acknowledgedCutoff = now - policy.acknowledgedRetentionMs
         val unacknowledgedCutoff = now - policy.unacknowledgedRetentionMs
         val retiredDeviceCutoff = now - policy.retiredDeviceRetentionMs
-        return transaction {
+        return serverTransaction {
             val candidates = MessagingV2Envelopes.selectAll()
                 .where {
                     // Clause 3 (retired-device) must exclude envelopes whose device row still
@@ -93,8 +94,30 @@ class MailboxRetentionService(
                 .limit(maxRows + 1)
                 .forUpdate()
                 .toList()
-            val selected = candidates.take(maxRows).mapNotNull { envelope ->
-                reasonFor(envelope, policy, now)?.let { reason -> envelope to reason }
+            val window = candidates.take(maxRows)
+            val retiredCheckUserIds = window
+                .filter {
+                    it[MessagingV2Envelopes.acknowledgedAt] == null &&
+                        it[MessagingV2Envelopes.serverTimestamp] <= retiredDeviceCutoff
+                }
+                .mapTo(linkedSetOf()) { it[MessagingV2Envelopes.recipientUserId] }
+            val activeDevices = if (retiredCheckUserIds.isEmpty()) {
+                emptySet()
+            } else {
+                SignalDevices.selectAll()
+                    .where { SignalDevices.userId inList retiredCheckUserIds }
+                    .mapTo(linkedSetOf()) { row ->
+                        row[SignalDevices.userId] to row[SignalDevices.deviceId]
+                    }
+            }
+            val selected = window.mapNotNull { envelope ->
+                reasonFor(
+                    envelope = envelope,
+                    activeDevices = activeDevices,
+                    acknowledgedCutoff = acknowledgedCutoff,
+                    unacknowledgedCutoff = unacknowledgedCutoff,
+                    retiredDeviceCutoff = retiredDeviceCutoff,
+                )?.let { reason -> envelope to reason }
             }
             var acknowledged = 0
             var unacknowledged = 0
@@ -119,7 +142,7 @@ class MailboxRetentionService(
     }
 
     /** Deletes every queued envelope for a device that has just been retired. */
-    fun purgeRetiredDevice(userId: String, deviceId: Int): Int = transaction {
+    suspend fun purgeRetiredDevice(userId: String, deviceId: Int): Int = serverTransaction {
         purgeRetiredDeviceInTx(userId, deviceId)
     }
 
@@ -131,22 +154,22 @@ class MailboxRetentionService(
 
     private fun reasonFor(
         envelope: org.jetbrains.exposed.sql.ResultRow,
-        policy: MailboxRetentionPolicy,
-        now: Long,
+        activeDevices: Set<Pair<String, Int>>,
+        acknowledgedCutoff: Long,
+        unacknowledgedCutoff: Long,
+        retiredDeviceCutoff: Long,
     ): MailboxRetentionReason? {
         val acknowledgedAt = envelope[MessagingV2Envelopes.acknowledgedAt]
-        if (acknowledgedAt != null && acknowledgedAt <= now - policy.acknowledgedRetentionMs) {
+        if (acknowledgedAt != null && acknowledgedAt <= acknowledgedCutoff) {
             return MailboxRetentionReason.ACKNOWLEDGED
         }
-        val userId = envelope[MessagingV2Envelopes.recipientUserId]
-        val deviceId = envelope[MessagingV2Envelopes.recipientDeviceId]
-        val activeDevice = SignalDevices.selectAll().where {
-            (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
-        }.firstOrNull() != null
-        if (!activeDevice && envelope[MessagingV2Envelopes.serverTimestamp] <= now - policy.retiredDeviceRetentionMs) {
+        if (acknowledgedAt != null) return null
+        val timestamp = envelope[MessagingV2Envelopes.serverTimestamp]
+        val deviceKey = envelope[MessagingV2Envelopes.recipientUserId] to envelope[MessagingV2Envelopes.recipientDeviceId]
+        if (deviceKey !in activeDevices && timestamp <= retiredDeviceCutoff) {
             return MailboxRetentionReason.DEVICE_RETIRED
         }
-        if (acknowledgedAt == null && envelope[MessagingV2Envelopes.serverTimestamp] <= now - policy.unacknowledgedRetentionMs) {
+        if (timestamp <= unacknowledgedCutoff) {
             return MailboxRetentionReason.UNACKNOWLEDGED
         }
         return null

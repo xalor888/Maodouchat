@@ -5,6 +5,7 @@ import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.SignalDevices
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import com.maodouchat.server.model.MessageResponse
 import com.maodouchat.server.repository.recordServiceMessageSyncEventsInTx
@@ -15,13 +16,12 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
-fun ServiceMessagePublisher.enqueueServiceMessage(
+suspend fun ServiceMessagePublisher.enqueueServiceMessage(
     message: MessageResponse,
     recipientUserIds: Set<String>,
-): SendMessageV2Result = transaction {
+): SendMessageV2Result = serverTransaction {
     enqueueServiceMessageInTransaction(message, recipientUserIds)
 }
 
@@ -52,18 +52,6 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
     recipientUserIds: Set<String>,
 ): SendMessageV2Result {
     require(message.senderId.startsWith("bot_")) { "service_sender_not_bot" }
-    val now = clock()
-    val chat = Chats.selectAll()
-        .where { Chats.id eq message.chatId }
-        .forUpdate()
-        .firstOrNull()
-        ?: throw MessagingV2ConversationNotFoundException()
-    val participantIds = ChatParticipants
-        .select(ChatParticipants.userId)
-        .where { ChatParticipants.chatId eq message.chatId }
-        .mapTo(linkedSetOf()) { it[ChatParticipants.userId] }
-    if (message.senderId !in participantIds) throw MessagingV2NotParticipantException()
-
     val serviceContent = json.encodeToString(
         ServiceMessagingV2Content(
             type = message.type,
@@ -71,24 +59,63 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
         ),
     )
     val requestDigest = digestService(message, serviceContent)
+    return enqueueServiceRecordInTx(
+        id = message.id,
+        conversationId = message.chatId,
+        senderUserId = message.senderId,
+        clientTimestamp = message.timestamp,
+        recordClass = MessagingV2RecordClass.MESSAGE,
+        serviceContent = serviceContent,
+        requestDigest = requestDigest,
+        recipientUserIds = recipientUserIds,
+        allowSystemSender = false,
+        recordSyncEvents = true,
+    )
+}
+
+internal fun ServiceMessagePublisher.enqueueServiceRecordInTx(
+    id: String,
+    conversationId: String,
+    senderUserId: String,
+    clientTimestamp: Long,
+    recordClass: String,
+    serviceContent: String,
+    requestDigest: String,
+    recipientUserIds: Set<String>,
+    allowSystemSender: Boolean,
+    recordSyncEvents: Boolean,
+): SendMessageV2Result {
+    val now = clock()
+    val chat = Chats.selectAll()
+        .where { Chats.id eq conversationId }
+        .forUpdate()
+        .firstOrNull()
+        ?: throw MessagingV2ConversationNotFoundException()
+    val participantIds = ChatParticipants
+        .select(ChatParticipants.userId)
+        .where { ChatParticipants.chatId eq conversationId }
+        .mapTo(linkedSetOf()) { it[ChatParticipants.userId] }
+    val isAllowedSystem = allowSystemSender && senderUserId == ServiceMessagePublisher.SYSTEM_SENDER_ID
+    if (!isAllowedSystem && senderUserId !in participantIds) throw MessagingV2NotParticipantException()
+
     val existing = MessagingV2Messages.selectAll()
-        .where { MessagingV2Messages.id eq message.id }
+        .where { MessagingV2Messages.id eq id }
         .forUpdate()
         .firstOrNull()
     if (existing != null) {
         if (
-            existing[MessagingV2Messages.senderUserId] != message.senderId ||
-            existing[MessagingV2Messages.conversationId] != message.chatId ||
+            existing[MessagingV2Messages.senderUserId] != senderUserId ||
+            existing[MessagingV2Messages.conversationId] != conversationId ||
             existing[MessagingV2Messages.kind] != ServiceMessagePublisher.KIND_SERVICE ||
             existing[MessagingV2Messages.requestDigest] != requestDigest
         ) {
             throw MessagingV2DuplicateMessageException()
         }
         val envelopeRows = MessagingV2Envelopes.selectAll()
-            .where { MessagingV2Envelopes.messageId eq message.id }
+            .where { MessagingV2Envelopes.messageId eq id }
             .toList()
         return SendMessageV2Result(
-            messageId = message.id,
+            messageId = id,
             serverTimestamp = existing[MessagingV2Messages.serverTimestamp],
             envelopeCount = envelopeRows.size,
             idempotentReplay = true,
@@ -99,7 +126,7 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
     }
 
     val eligibleRecipients = participantIds
-        .filterTo(linkedSetOf()) { it != message.senderId && it in recipientUserIds }
+        .filterTo(linkedSetOf()) { it != senderUserId && it in recipientUserIds }
     val targets = if (eligibleRecipients.isEmpty()) {
         emptyList()
     } else {
@@ -111,21 +138,21 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
         }
     }
     MessagingV2Messages.insert {
-        it[id] = message.id
-        it[conversationId] = message.chatId
-        it[senderUserId] = message.senderId
+        it[MessagingV2Messages.id] = id
+        it[MessagingV2Messages.conversationId] = conversationId
+        it[MessagingV2Messages.senderUserId] = senderUserId
         it[senderDeviceId] = ServiceMessagePublisher.SERVICE_DEVICE_ID
         it[kind] = ServiceMessagePublisher.KIND_SERVICE
-        it[recordClass] = MessagingV2RecordClass.MESSAGE
+        it[MessagingV2Messages.recordClass] = recordClass
         it[groupRevision] = chat[Chats.memberRevision].takeIf { chat[Chats.isGroup] }
-        it[clientTimestamp] = message.timestamp
+        it[MessagingV2Messages.clientTimestamp] = clientTimestamp
         it[serverTimestamp] = now
         it[MessagingV2Messages.requestDigest] = requestDigest
     }
     targets.forEach { target ->
         MessagingV2Envelopes.insert {
-            it[id] = UUID.randomUUID().toString()
-            it[messageId] = message.id
+            it[MessagingV2Envelopes.id] = UUID.randomUUID().toString()
+            it[messageId] = id
             it[recipientUserId] = target.userId
             it[recipientDeviceId] = target.deviceId
             it[ciphertextType] = ServiceMessagePublisher.CIPHERTEXT_SERVICE
@@ -135,21 +162,20 @@ internal fun ServiceMessagePublisher.enqueueServiceMessageInTransaction(
         }
     }
     val deliveredRecipientUserIds = targets.mapTo(linkedSetOf()) { it.userId }
-    val isGroupOrChannel = chat[Chats.isGroup] ||
-        chat[Chats.chatType] == ChatType.GROUP ||
-        chat[Chats.chatType] == ChatType.CHANNEL
-    // Phase 4 统一事件流：仅在首次新增可见服务消息（非 idempotentReplay）时同事务写入。
-    // 复用 recordServiceMessageSyncEventsInTx，传入已按拉黑/排除规则与投递资格过滤的
-    // deliveredRecipientUserIds（绝不使用全量 participantIds）；重放路径已在上方 early return。
-    recordServiceMessageSyncEventsInTx(
-        isGroup = isGroupOrChannel,
-        conversationId = message.chatId,
-        messageId = message.id,
-        recipientUserIds = deliveredRecipientUserIds,
-        nowMs = now,
-    )
+    if (recordSyncEvents) {
+        val isGroupOrChannel = chat[Chats.isGroup] ||
+            chat[Chats.chatType] == ChatType.GROUP ||
+            chat[Chats.chatType] == ChatType.CHANNEL
+        recordServiceMessageSyncEventsInTx(
+            isGroup = isGroupOrChannel,
+            conversationId = conversationId,
+            messageId = id,
+            recipientUserIds = deliveredRecipientUserIds,
+            nowMs = now,
+        )
+    }
     return SendMessageV2Result(
-        messageId = message.id,
+        messageId = id,
         serverTimestamp = now,
         envelopeCount = targets.size,
         idempotentReplay = false,

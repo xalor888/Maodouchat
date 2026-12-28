@@ -6,6 +6,7 @@ import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.SignalDevices
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -27,7 +28,7 @@ class MailboxRetentionServiceTest {
     }
 
     @Test
-    fun `purge batch applies acknowledged unacknowledged and retired device policies`() {
+    fun `purge batch applies acknowledged unacknowledged and retired device policies`() = runBlocking {
         setupDatabase()
         val now = 10_000L
         transaction {
@@ -54,7 +55,7 @@ class MailboxRetentionServiceTest {
     }
 
     @Test
-    fun `device retirement cleanup is immediate and idempotent`() {
+    fun `device retirement cleanup is immediate and idempotent`() = runBlocking {
         setupDatabase()
         transaction {
             insertEnvelope("device-one", 1, recipientDeviceId = 1)
@@ -70,7 +71,7 @@ class MailboxRetentionServiceTest {
     }
 
     @Test
-    fun `active device backlog does not starve acknowledged purge`() {
+    fun `active device backlog does not starve acknowledged purge`() = runBlocking {
         setupDatabase()
         val now = 10_000L
         transaction {

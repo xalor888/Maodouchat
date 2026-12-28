@@ -6,7 +6,8 @@ import com.maodouchat.server.db.EncryptedAttachments
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.Users
-import com.maodouchat.server.tx.withSerializationRetry
+import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.tx.withSerializationRetrySuspend
 import com.maodouchat.server.repository.AttachmentStatus
 import com.maodouchat.server.repository.ChatTopicRepository
 import com.maodouchat.server.repository.recordMessageSyncEventsInTx
@@ -15,30 +16,26 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
-import java.nio.ByteBuffer
-import java.security.MessageDigest
 import java.util.UUID
 
 /**
  * 消息准入子域。校验发送者状态、revision、覆盖集与幂等，并在单事务内写入
  * metadata + envelopes。设备快照/拉黑过滤委托 [ConversationDeviceSnapshotStore]。
  */
-// MessageDigest 非线程安全：ThreadLocal 每线程复用一个，取用前 reset 防脏状态。
-private val sha256ThreadLocal = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
-
 class MessageAdmissionPolicy(
     private val snapshotStore: ConversationDeviceSnapshotStore,
     private val clock: () -> Long = System::currentTimeMillis,
     private val chatTopics: ChatTopicRepository = ChatTopicRepository(),
 ) {
 
-    fun send(
+    suspend fun send(
         command: SendMessageV2Command,
         admitNewMessage: () -> Boolean = { true },
-    ): SendMessageV2Result = withSerializationRetry {
-        transaction {
+    ): SendMessageV2Result {
+        val requestDigest = digest(command)
+        return withSerializationRetrySuspend {
+            serverTransaction {
             val now = clock()
             // 全局锁序 Users → Chats → Participants → Messages。
             // 先锁发送者用户行再锁会话行，与上传会话创建（Users → Chats）保持一致，
@@ -85,7 +82,6 @@ class MessageAdmissionPolicy(
                 throw MessagingV2RevisionMismatchException(revision)
             }
 
-            val requestDigest = digest(command)
             val existing = MessagingV2Messages.selectAll()
                 .where { MessagingV2Messages.id eq command.id }
                 .forUpdate()
@@ -106,7 +102,7 @@ class MessageAdmissionPolicy(
                 } else {
                     null
                 }
-                return@transaction SendMessageV2Result(
+                return@serverTransaction SendMessageV2Result(
                     messageId = command.id,
                     serverTimestamp = existing[MessagingV2Messages.serverTimestamp],
                     envelopeCount = envelopeRows.size,
@@ -202,23 +198,21 @@ class MessageAdmissionPolicy(
                 }
             }
             if (command.attachmentIds.isNotEmpty()) {
-                val attachments = EncryptedAttachments.selectAll().where {
-                    (EncryptedAttachments.id inList command.attachmentIds) and
-                        (EncryptedAttachments.chatId eq command.conversationId) and
-                        (EncryptedAttachments.uploaderId eq command.senderUserId) and
-                        (EncryptedAttachments.messageId eq command.id)
-                }.forUpdate().toList()
-                if (attachments.size != command.attachmentIds.toSet().size || attachments.any {
-                        it[EncryptedAttachments.status] !in setOf(AttachmentStatus.UPLOADED.dbValue, AttachmentStatus.COMMITTED.dbValue)
+                val distinctAttachmentIds = command.attachmentIds.toSet()
+                val attachmentScope = (EncryptedAttachments.id inList command.attachmentIds) and
+                    (EncryptedAttachments.chatId eq command.conversationId) and
+                    (EncryptedAttachments.uploaderId eq command.senderUserId) and
+                    (EncryptedAttachments.messageId eq command.id)
+                val attachments = EncryptedAttachments.selectAll()
+                    .where { attachmentScope }
+                    .forUpdate()
+                    .toList()
+                if (attachments.size != distinctAttachmentIds.size || attachments.any {
+                        it[EncryptedAttachments.status] !in COMMITTABLE_ATTACHMENT_STATUSES
                     }) {
                     throw MessagingV2AttachmentNotReadyException()
                 }
-                EncryptedAttachments.update({
-                    (EncryptedAttachments.id inList command.attachmentIds) and
-                        (EncryptedAttachments.chatId eq command.conversationId) and
-                        (EncryptedAttachments.uploaderId eq command.senderUserId) and
-                        (EncryptedAttachments.messageId eq command.id)
-                }) {
+                EncryptedAttachments.update({ attachmentScope }) {
                     it[EncryptedAttachments.status] = AttachmentStatus.COMMITTED.dbValue
                     it[EncryptedAttachments.expiresAt] = null
                 }
@@ -230,7 +224,7 @@ class MessageAdmissionPolicy(
                     isGroup = isGroup,
                     conversationId = command.conversationId,
                     messageId = command.id,
-                    participantUserIds = participants.map { it[ChatParticipants.userId] },
+                    participantUserIds = participantIds,
                     nowMs = now,
                 )
             }
@@ -260,16 +254,11 @@ class MessageAdmissionPolicy(
                 topicId = requestedTopicId,
                 topicRecipientUserIds = if (requestedTopicId != null) participantIds.toSet() else emptySet(),
             )
+            }
         }
     }
 
-    private fun digest(command: SendMessageV2Command): String {
-        val digest = sha256ThreadLocal.get().apply { reset() }
-        fun add(value: String) {
-            val bytes = value.toByteArray(Charsets.UTF_8)
-            digest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(bytes.size).array())
-            digest.update(bytes)
-        }
+    private fun digest(command: SendMessageV2Command): String = digestLengthPrefixed { add ->
         add(command.conversationId)
         add(command.senderUserId)
         add(command.senderDeviceId.toString())
@@ -280,19 +269,19 @@ class MessageAdmissionPolicy(
             add(TOPIC_DIGEST_MARKER)
             add(command.topicId)
         }
-        command.attachmentIds.sorted().forEach(::add)
+        command.attachmentIds.sorted().forEach(add)
         command.envelopes.sortedWith(compareBy({ it.target.userId }, { it.target.deviceId })).forEach {
             add(it.target.userId)
             add(it.target.deviceId.toString())
             add(it.ciphertextType)
             add(it.ciphertext)
         }
-        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 
     private companion object {
         val USER_MUTATION_KINDS = setOf("DATA", "EVENT")
         val GROUP_CONTROL_KINDS = setOf("SENDER_KEY", "KEY_REQUEST")
+        val COMMITTABLE_ATTACHMENT_STATUSES = setOf(AttachmentStatus.UPLOADED.dbValue, AttachmentStatus.COMMITTED.dbValue)
         const val CHAT_TYPE_GROUP = "GROUP"
         const val CHAT_TYPE_CHANNEL = "CHANNEL"
         const val TOPIC_DIGEST_MARKER = "\u0000topicId"

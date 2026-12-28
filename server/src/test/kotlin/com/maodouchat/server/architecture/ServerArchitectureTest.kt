@@ -407,23 +407,22 @@ class ServerArchitectureTest {
          */
         val frozenMessagingDbRefs: Map<String, String> = mapOf(
             "ConversationDeviceSnapshotStore.kt" to "4",
-            "EnvelopeMailboxStore.kt" to "2",
-            "MailboxRetentionService.kt" to "2",
-            "MessageAdmissionPolicy.kt" to "6",
-            "MessageMetadataStore.kt" to "8",
-            "ServiceMessageEventPublish.kt" to "5",
-            "ServiceMessagePublish.kt" to "5",
+            "EnvelopeMailboxStore.kt" to "3",
+            "MailboxRetentionService.kt" to "3",
+            "MessageAdmissionPolicy.kt" to "7",
+            "MessageMetadataStore.kt" to "9",
+            "ServiceMessageEventPublish.kt" to "1",
+            "ServiceMessagePublish.kt" to "6",
         )
 
         /** G217b 冻结值：messaging/ 里每文件的 Exposed import 数。 */
         val frozenMessagingExposedImports: Map<String, String> = mapOf(
             "ConversationDeviceSnapshotStore.kt" to "4",
-            "EnvelopeMailboxStore.kt" to "9",
+            "EnvelopeMailboxStore.kt" to "8",
             "MailboxRetentionService.kt" to "11",
-            "MessageAdmissionPolicy.kt" to "7",
-            "MessageMetadataStore.kt" to "7",
-            "ServiceMessageEventPublish.kt" to "7",
-            "ServiceMessagePublish.kt" to "7",
+            "MessageAdmissionPolicy.kt" to "6",
+            "MessageMetadataStore.kt" to "6",
+            "ServiceMessagePublish.kt" to "6",
         )
     }
 }

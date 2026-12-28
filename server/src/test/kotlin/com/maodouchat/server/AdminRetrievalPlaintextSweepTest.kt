@@ -134,7 +134,7 @@ class AdminRetrievalPlaintextSweepTest {
     }
 
     /** 造一个带人类标记消息的群会话（标记真的进了发送命令）。 */
-    private fun seedHumanMessage(marker: String) {
+    private suspend fun seedHumanMessage(marker: String) {
         transaction {
             val existingUsers = Users.selectAll().map { it[Users.id] }.toSet()
             listOf("sweep_a", "sweep_b").filter { it !in existingUsers }.forEach { userId ->

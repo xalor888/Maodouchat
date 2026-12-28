@@ -39,12 +39,12 @@ class MessagingV2Repository(
     ): ConversationSnapshotV2Response =
         snapshotStore.conversationSnapshot(conversationId, requesterUserId, requesterDeviceId)
 
-    fun send(
+    suspend fun send(
         command: SendMessageV2Command,
         admitNewMessage: () -> Boolean = { true },
     ): SendMessageV2Result = admission.send(command, admitNewMessage)
 
-    fun enqueueServiceMessage(
+    suspend fun enqueueServiceMessage(
         message: MessageResponse,
         recipientUserIds: Set<String>,
     ): SendMessageV2Result = servicePublisher.enqueueServiceMessage(message, recipientUserIds)
@@ -54,7 +54,7 @@ class MessagingV2Repository(
         recipientUserIds: Set<String>,
     ): SendMessageV2Result = servicePublisher.enqueueServiceMessageInTransaction(message, recipientUserIds)
 
-    fun enqueueServiceEvent(
+    suspend fun enqueueServiceEvent(
         id: String,
         conversationId: String,
         senderUserId: String,
@@ -63,15 +63,21 @@ class MessagingV2Repository(
         recipientUserIds: Set<String>,
     ): SendMessageV2Result = servicePublisher.enqueueServiceEvent(id, conversationId, senderUserId, clientTimestamp, event, recipientUserIds)
 
-    fun pending(userId: String, deviceId: Int, limit: Int): PendingInboxV2Response =
+    suspend fun pending(userId: String, deviceId: Int, limit: Int): PendingInboxV2Response =
         mailboxStore.pending(userId, deviceId, limit)
 
-    fun acknowledge(userId: String, deviceId: Int, envelopeIds: Set<String>): Int =
+    suspend fun acknowledge(userId: String, deviceId: Int, envelopeIds: Set<String>): Int =
         mailboxStore.acknowledge(userId, deviceId, envelopeIds)
 
-    fun messageMetadata(messageId: String): MessagingV2MessageMetadata? =
+    suspend fun messageMetadata(messageId: String): MessagingV2MessageMetadata? =
         metadataStore.messageMetadata(messageId)
 
-    fun deleteMessageForModeration(messageId: String): MessagingV2ModerationDeleteResult? =
+    internal fun messageMetadataInTx(messageId: String): MessagingV2MessageMetadata? =
+        metadataStore.messageMetadataInTx(messageId)
+
+    suspend fun deleteMessageForModeration(messageId: String): MessagingV2ModerationDeleteResult? =
         metadataStore.deleteMessageForModeration(messageId)
+
+    internal fun deleteMessageForModerationInTx(messageId: String): MessagingV2ModerationDeleteResult? =
+        metadataStore.deleteMessageForModerationInTx(messageId)
 }

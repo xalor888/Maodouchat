@@ -2,6 +2,7 @@ package com.maodouchat.server.messaging.v2
 
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -9,14 +10,13 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** 设备邮箱子域。未 ACK 信封拉取与幂等 ACK。 */
 class EnvelopeMailboxStore(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    fun pending(userId: String, deviceId: Int, limit: Int): PendingInboxV2Response = transaction {
+    suspend fun pending(userId: String, deviceId: Int, limit: Int): PendingInboxV2Response = serverTransaction {
         val rows = (MessagingV2Envelopes innerJoin MessagingV2Messages)
             .selectAll()
             .where {
@@ -48,10 +48,10 @@ class EnvelopeMailboxStore(
         )
     }
 
-    fun acknowledge(userId: String, deviceId: Int, envelopeIds: Set<String>): Int {
+    suspend fun acknowledge(userId: String, deviceId: Int, envelopeIds: Set<String>): Int {
         if (envelopeIds.isEmpty()) return 0
         val now = clock()
-        return transaction {
+        return serverTransaction {
             val ownedIds = MessagingV2Envelopes
                 .select(MessagingV2Envelopes.id)
                 .where {
@@ -60,7 +60,7 @@ class EnvelopeMailboxStore(
                         (MessagingV2Envelopes.recipientDeviceId eq deviceId)
                 }
                 .mapTo(linkedSetOf()) { it[MessagingV2Envelopes.id] }
-            if (ownedIds.isEmpty()) return@transaction 0
+            if (ownedIds.isEmpty()) return@serverTransaction 0
             MessagingV2Envelopes.update({
                 (MessagingV2Envelopes.id inList ownedIds) and
                     (MessagingV2Envelopes.recipientUserId eq userId) and

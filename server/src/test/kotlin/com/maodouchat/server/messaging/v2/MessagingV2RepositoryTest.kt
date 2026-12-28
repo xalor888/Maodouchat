@@ -50,7 +50,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `group message is durable for offline devices and disappears only after ack`() {
+    fun `group message is durable for offline devices and disappears only after ack`() = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         val result = repository.send(groupCommand())
@@ -70,7 +70,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `send requires every current group device without checking online presence`() {
+    fun `send requires every current group device without checking online presence`() = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         val incomplete = groupCommand().copy(envelopes = groupCommand().envelopes.take(1))
@@ -80,7 +80,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `same encrypted request is idempotent but changed ciphertext conflicts`() {
+    fun `same encrypted request is idempotent but changed ciphertext conflicts`(): Unit = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         repository.send(groupCommand())
@@ -98,7 +98,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `idempotent replay bypasses new message admission limit`() {
+    fun `idempotent replay bypasses new message admission limit`(): Unit = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         var admissions = 0
@@ -114,7 +114,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `stale group revision is rejected before inserting envelopes`() {
+    fun `stale group revision is rejected before inserting envelopes`() = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
 
@@ -153,7 +153,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `group snapshot and send exclude members blocked by sender`() {
+    fun `group snapshot and send exclude members blocked by sender`() = runBlocking {
         seedGroup()
         transaction {
             BlockedUsers.insert {
@@ -163,7 +163,7 @@ class MessagingV2RepositoryTest {
         }
         val repository = MessagingV2Repository { 10_000L }
 
-        val snapshot = runBlocking { repository.conversationSnapshot("group-1", "alice", 1) }
+        val snapshot = repository.conversationSnapshot("group-1", "alice", 1)
         assertEquals(listOf("alice", "carol"), snapshot.deliverableParticipantUserIds)
         assertEquals(
             setOf(DeviceTarget("carol", 1)),
@@ -179,7 +179,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `group send ignores confirmed device without complete key bundle`() {
+    fun `group send ignores confirmed device without complete key bundle`() = runBlocking {
         seedGroup()
         transaction {
             SignalDevices.insert {
@@ -195,7 +195,7 @@ class MessagingV2RepositoryTest {
         }
         val repository = MessagingV2Repository { 10_000L }
 
-        val snapshot = runBlocking { repository.conversationSnapshot("group-1", "alice", 1) }
+        val snapshot = repository.conversationSnapshot("group-1", "alice", 1)
         assertFalse(snapshot.targets.any { it.userId == "carol" && it.deviceId == 2 })
 
         val result = repository.send(groupCommand())
@@ -205,7 +205,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `durable sender key request is accepted for groups and rejected for direct chats`() {
+    fun `durable sender key request is accepted for groups and rejected for direct chats`(): Unit = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         val request = groupCommand().copy(
@@ -227,7 +227,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `kicked member cannot send to the group anymore`() {
+    fun `kicked member cannot send to the group anymore`() = runBlocking {
         seedGroup()
         transaction {
             ChatParticipants.deleteWhere {
@@ -256,7 +256,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `message restricted account cannot submit user mutations`() {
+    fun `message restricted account cannot submit user mutations`(): Unit = runBlocking {
         seedGroup()
         transaction {
             Users.update({ Users.id eq "alice" }) {
@@ -270,7 +270,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `muted member may still send receipts but not user mutations`() {
+    fun `muted member may still send receipts but not user mutations`() = runBlocking {
         seedGroup()
         transaction {
             ChatParticipants.update({
@@ -290,7 +290,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `channel member cannot submit data but may submit encrypted events`() {
+    fun `channel member cannot submit data but may submit encrypted events`() = runBlocking {
         seedGroup()
         transaction {
             Chats.update({ Chats.id eq "group-1" }) { it[chatType] = "CHANNEL" }
@@ -311,7 +311,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `channel admin may submit data until demoted and muted admin is rejected`() {
+    fun `channel admin may submit data until demoted and muted admin is rejected`(): Unit = runBlocking {
         seedGroup()
         transaction {
             Chats.update({ Chats.id eq "group-1" }) { it[chatType] = "CHANNEL" }
@@ -362,7 +362,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `v2 send commits uploaded attachment atomically`() {
+    fun `v2 send commits uploaded attachment atomically`() = runBlocking {
         seedGroup()
         transaction {
             EncryptedAttachments.insert {
@@ -399,7 +399,7 @@ class MessagingV2RepositoryTest {
      * 而线上表现会是「消息在库里、信封没有」，收件人永远解不开。
      */
     @Test
-    fun `a failed attachment commit rolls back metadata and every envelope`() {
+    fun `a failed attachment commit rolls back metadata and every envelope`() = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
 
@@ -431,7 +431,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `moderation delete removes v2 transport metadata and attachment ownership`() {
+    fun `moderation delete removes v2 transport metadata and attachment ownership`() = runBlocking {
         seedGroup()
         transaction {
             EncryptedAttachments.insert {
@@ -477,7 +477,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `moderation delete removes bot service storage`() {
+    fun `moderation delete removes bot service storage`() = runBlocking {
         seedGroup()
         seedBotParticipant()
         val repository = MessagingV2Repository { 10_000L }
@@ -516,7 +516,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `message reports resolve only user visible v2 records`() {
+    fun `message reports resolve only user visible v2 records`() = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
         repository.send(groupCommand())
@@ -588,7 +588,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `bot service message is durable for every offline confirmed device`() {
+    fun `bot service message is durable for every offline confirmed device`() = runBlocking {
         seedGroup()
         seedBotParticipant()
         val repository = MessagingV2Repository { 10_000L }
@@ -613,7 +613,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `bot service mutation is durable for offline devices`() {
+    fun `bot service mutation is durable for offline devices`() = runBlocking {
         seedGroup()
         seedBotParticipant()
         val repository = MessagingV2Repository { 10_000L }
@@ -641,7 +641,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `bot service mutation rejects malformed event`() {
+    fun `bot service mutation rejects malformed event`(): Unit = runBlocking {
         seedGroup()
         seedBotParticipant()
 
@@ -661,7 +661,7 @@ class MessagingV2RepositoryTest {
     }
 
     @Test
-    fun `system delete is durable but other system mutations are rejected`() {
+    fun `system delete is durable but other system mutations are rejected`(): Unit = runBlocking {
         seedGroup()
         val repository = MessagingV2Repository { 10_000L }
 

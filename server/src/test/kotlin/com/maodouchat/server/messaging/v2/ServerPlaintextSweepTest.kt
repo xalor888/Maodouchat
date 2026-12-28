@@ -55,7 +55,7 @@ class ServerPlaintextSweepTest {
     }
 
     @Test
-    fun `human v2 payload stays inside its own envelope and leaves existing preview alone`() {
+    fun `human v2 payload stays inside its own envelope and leaves existing preview alone`() = runBlocking {
         seedGroup()
         // 这个标记真的进了发送命令，所以才值得追它到底落在哪。
         // 旧版本这里另取一个从未进入任何加密/发送路径的随机「明文哨兵」，

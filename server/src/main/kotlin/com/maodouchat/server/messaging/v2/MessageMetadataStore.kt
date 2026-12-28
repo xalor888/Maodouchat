@@ -8,37 +8,44 @@ import com.maodouchat.server.db.PinnedMessages
 import com.maodouchat.server.db.ServiceMessageReactions
 import com.maodouchat.server.db.ServiceMessages
 import com.maodouchat.server.db.StarMessages
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 消息元数据子域。单条元数据读取、审核删除与 cascade 清理。 */
 class MessageMetadataStore {
-    fun messageMetadata(messageId: String): MessagingV2MessageMetadata? = transaction {
+    suspend fun messageMetadata(messageId: String): MessagingV2MessageMetadata? = serverTransaction {
+        messageMetadataInTx(messageId)
+    }
+
+    internal fun messageMetadataInTx(messageId: String): MessagingV2MessageMetadata? =
         MessagingV2Messages.selectAll()
             .where { MessagingV2Messages.id eq messageId }
             .firstOrNull()
             ?.toMetadata()
+
+    suspend fun deleteMessageForModeration(messageId: String): MessagingV2ModerationDeleteResult? = serverTransaction {
+        deleteMessageForModerationInTx(messageId)
     }
 
-    fun deleteMessageForModeration(messageId: String): MessagingV2ModerationDeleteResult? = transaction {
+    internal fun deleteMessageForModerationInTx(messageId: String): MessagingV2ModerationDeleteResult? {
         val initial = MessagingV2Messages.selectAll()
             .where {
                 (MessagingV2Messages.id eq messageId) and
                     (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
             }
             .firstOrNull()
-            ?: return@transaction null
+            ?: return null
         val conversationId = initial[MessagingV2Messages.conversationId]
         Chats.select(Chats.id)
             .where { Chats.id eq conversationId }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction null
+            ?: return null
         val message = MessagingV2Messages.selectAll()
             .where {
                 (MessagingV2Messages.id eq messageId) and
@@ -47,7 +54,7 @@ class MessageMetadataStore {
             }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction null
+            ?: return null
         val attachmentIds = EncryptedAttachments.select(EncryptedAttachments.id)
             .where { EncryptedAttachments.messageId eq messageId }
             .forUpdate()
@@ -61,7 +68,7 @@ class MessageMetadataStore {
         ServiceMessages.deleteWhere { ServiceMessages.id eq messageId }
         MessagingV2Envelopes.deleteWhere { MessagingV2Envelopes.messageId eq messageId }
         MessagingV2Messages.deleteWhere { MessagingV2Messages.id eq messageId }
-        MessagingV2ModerationDeleteResult(
+        return MessagingV2ModerationDeleteResult(
             metadata = message.toMetadata(),
             deletedAttachmentIds = attachmentIds,
         )

@@ -115,13 +115,13 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                 "MESSAGE" -> {
                                     val messageId = pending.messageId ?: pending.targetId
                                     val repository = messagingV2Repository
-                                    val deleted = repository.deleteMessageForModeration(messageId)
+                                    val deleted = repository.deleteMessageForModerationInTx(messageId)
                                     if (deleted != null) {
                                         deletedModeration = deleted
                                         true
                                     } else {
                                         // 目标已不存在（重复处置）视作成功，避免审核入口卡死。
-                                        repository.messageMetadata(messageId) == null
+                                        repository.messageMetadataInTx(messageId) == null
                                     }
                                 }
                                 "POST" -> {

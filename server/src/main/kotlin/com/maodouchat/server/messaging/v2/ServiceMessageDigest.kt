@@ -7,22 +7,15 @@ import java.security.MessageDigest
 // MessageDigest 非线程安全：ThreadLocal 每线程复用一个，取用前 reset 防脏状态。
 internal val serviceDigestSha256ThreadLocal = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
 
-internal fun ServiceMessagePublisher.digestService(message: MessageResponse, content: String): String {
-    val digest = serviceDigestSha256ThreadLocal.get().apply { reset() }
-    listOf(
-        message.id,
-        message.chatId,
-        message.senderId,
-        message.type,
-        message.timestamp.toString(),
-        content,
-    ).forEach { value ->
-        val bytes = value.toByteArray(Charsets.UTF_8)
-        digest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(bytes.size).array())
-        digest.update(bytes)
+internal fun ServiceMessagePublisher.digestService(message: MessageResponse, content: String): String =
+    digestLengthPrefixed { add ->
+        add(message.id)
+        add(message.chatId)
+        add(message.senderId)
+        add(message.type)
+        add(message.timestamp.toString())
+        add(content)
     }
-    return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-}
 
 internal fun ServiceMessagePublisher.digestServiceEvent(
     id: String,
@@ -30,9 +23,18 @@ internal fun ServiceMessagePublisher.digestServiceEvent(
     senderUserId: String,
     clientTimestamp: Long,
     content: String,
-): String {
+): String =
+    digestLengthPrefixed { add ->
+        add(id)
+        add(conversationId)
+        add(senderUserId)
+        add(clientTimestamp.toString())
+        add(content)
+    }
+
+internal fun digestLengthPrefixed(build: ((String) -> Unit) -> Unit): String {
     val digest = serviceDigestSha256ThreadLocal.get().apply { reset() }
-    listOf(id, conversationId, senderUserId, clientTimestamp.toString(), content).forEach { value ->
+    build { value ->
         val bytes = value.toByteArray(Charsets.UTF_8)
         digest.update(ByteBuffer.allocate(Int.SIZE_BYTES).putInt(bytes.size).array())
         digest.update(bytes)
