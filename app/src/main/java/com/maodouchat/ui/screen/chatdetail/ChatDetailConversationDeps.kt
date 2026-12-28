@@ -17,6 +17,7 @@ import com.maodouchat.domain.conversation.ChatSettingToggleController
 import com.maodouchat.domain.messaging.AiOperationRecord
 import com.maodouchat.domain.messaging.ChatAiOperationsController
 import com.maodouchat.domain.messaging.ChatExportController
+import com.maodouchat.domain.messaging.ChatExportText
 import com.maodouchat.domain.messaging.ScheduledMessageController
 import com.maodouchat.scheduling.AndroidConversationScheduleBackend
 import com.maodouchat.security.BackgroundSessionGate
@@ -162,7 +163,14 @@ internal class ChatDetailConversationDeps(
     internal val chatExportController = ChatExportController(
         getRecentMessages = core.messageRepo::getRecentMessages,
         uiState = host._uiState,
-        textProvider = { key, args -> host.text(chatExportTextResId(key), *args) },
+        textProvider = { key, args ->
+            if (key == ChatExportText.EXPORT_DONE_COUNT) {
+                val count = (args.firstOrNull() as? Int) ?: 0
+                application.resources.getQuantityString(R.plurals.chat_export_done_count, count, count)
+            } else {
+                host.text(chatExportTextResId(key), *args)
+            }
+        },
         scope = host.viewModelScope,
         ioDispatcher = Dispatchers.IO,
         exportEnabled = { RuntimeFlags.isEnabled(application, RuntimeFlags.CHAT_EXPORT) },

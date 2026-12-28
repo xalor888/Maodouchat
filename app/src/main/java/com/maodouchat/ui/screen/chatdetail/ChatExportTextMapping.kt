@@ -12,7 +12,7 @@ internal fun chatExportTextResId(key: ChatExportText): Int = when (key) {
     ChatExportText.GROUP_NAME -> R.string.chat_group
     ChatExportText.EXPORT_SHARE_TITLE -> R.string.chat_export_share_title
     ChatExportText.EXPORT_DONE -> R.string.chat_export_done
-    ChatExportText.EXPORT_DONE_COUNT -> R.string.chat_export_done_count
+    ChatExportText.EXPORT_DONE_COUNT -> R.plurals.chat_export_done_count
     ChatExportText.EXPORT_CANCELLED -> R.string.chat_export_cancelled
     ChatExportText.EXPORT_FAILED -> R.string.chat_export_failed
 }

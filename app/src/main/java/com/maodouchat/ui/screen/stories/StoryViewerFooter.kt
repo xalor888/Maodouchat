@@ -50,11 +50,11 @@ internal fun StoryViewerFooter(
     isMine: Boolean,
     isBusy: Boolean,
     error: StoryValidationError?,
+    modifier: Modifier = Modifier,
     reportSubmitted: Boolean = false,
     onOpenViewers: () -> Unit,
     onClearError: () -> Unit,
     onReact: (String?) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

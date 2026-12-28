@@ -50,6 +50,7 @@ internal fun StoryViewerHeader(
     metaLabel: String,
     isPaused: Boolean,
     isBusy: Boolean,
+    modifier: Modifier = Modifier,
     isReporting: Boolean = false,
     showPrivacyMenu: Boolean,
     onTogglePause: () -> Unit,
@@ -61,7 +62,6 @@ internal fun StoryViewerHeader(
     onRequestDelete: () -> Unit,
     onRequestReport: () -> Unit = {},
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier

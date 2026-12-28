@@ -467,7 +467,10 @@
     </plurals>
     <string name="chat_export_share_title">Share chat history</string>
     <string name="chat_export_done">Chat history exported</string>
-    <string name="chat_export_done_count">Exported %1$d messages</string>
+    <plurals name="chat_export_done_count">
+        <item quantity="one">Exported %1$d message</item>
+        <item quantity="other">Exported %1$d messages</item>
+    </plurals>
     <string name="chat_export_cancelled">Export canceled</string>
     <string name="chat_export_menu">Export chat history</string>
     <string name="chat_export_dialog_title">Export chat history</string>

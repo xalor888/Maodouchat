@@ -453,7 +453,9 @@
     </plurals>
     <string name="chat_export_share_title">分享聊天记录</string>
     <string name="chat_export_done">聊天记录已导出</string>
-    <string name="chat_export_done_count">已导出 %1$d 条消息</string>
+    <plurals name="chat_export_done_count">
+        <item quantity="other">已导出 %1$d 条消息</item>
+    </plurals>
     <string name="chat_export_cancelled">已取消导出</string>
     <string name="chat_export_menu">导出聊天记录</string>
     <string name="chat_export_dialog_title">导出聊天记录</string>
