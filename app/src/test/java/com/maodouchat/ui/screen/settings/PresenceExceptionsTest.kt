@@ -292,14 +292,12 @@ class PresenceExceptionsTest {
         compose.setContent {
             MaterialTheme {
                 PrivacyDialog(
-                    showOnline = true,
                     onlineVisibility = "everyone",
                     showStatus = true,
                     searchable = true,
                     defaultPostVisibility = "PUBLIC",
                     visibilityOptions = listOf("PUBLIC" to "Public", "CONTACTS" to "Contacts", "PRIVATE" to "Private"),
                     isSaving = false,
-                    onShowOnlineChange = {},
                     onOnlineVisibilityChange = {},
                     onShowStatusChange = {},
                     onSearchableChange = {},

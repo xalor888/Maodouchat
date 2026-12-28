@@ -90,14 +90,12 @@ internal fun SettingsScreenDialogs(
 
     if (state.showPrivacyDialog) {
         PrivacyDialog(
-            showOnline = state.showOnline,
             onlineVisibility = state.onlineVisibility,
             showStatus = state.showStatus,
             searchable = state.searchable,
             defaultPostVisibility = state.defaultPostVisibility,
             visibilityOptions = viewModel.visibilityOptions,
             isSaving = state.isSavingPrivacy,
-            onShowOnlineChange = viewModel::onShowOnlineChange,
             onOnlineVisibilityChange = viewModel::onOnlineVisibilityChange,
             onShowStatusChange = viewModel::onShowStatusChange,
             onSearchableChange = viewModel::onSearchableChange,
