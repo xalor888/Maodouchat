@@ -199,7 +199,7 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .btn:active { transform: translateY(1px); }
-.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .nav-item:focus-visible {
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .nav-item:focus-visible, .chip:focus-visible, .subtab:focus-visible, .chip-toggle:focus-within {
   /* 焦点环必须是「实色 + 3px」：原 26% 透明的强调色叠在白卡片上几乎看不见，
      indigo 实色对白也只有 2.57:1（非文本 AA 要求 3:1）。用正文色作描边，
      浅色主题 #111827 对白 17.7:1、暗色主题 #f2f4f8 对深底 16.4:1，两套都过。 */
@@ -827,6 +827,65 @@ input[type="checkbox"] {
 .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .chip-count { font-family: var(--mono); font-size: .64rem; opacity: .7; }
 .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 var(--pad-card) 14px; }
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 .78rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip-toggle:hover { border-color: color-mix(in srgb, var(--border-strong) 70%, var(--text-3)); color: var(--text); }
+.chip-toggle input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.chip-toggle input[type="checkbox"]:focus-visible { outline: none; }
+.inline-error {
+  margin: 0 var(--pad-card) 12px;
+  padding: .55rem .78rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.gov-feedback {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--ok-soft);
+  color: var(--text);
+}
+.gov-feedback:focus { outline: 3px solid var(--text); outline-offset: 2px; }
+.gov-feedback-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: .8rem; line-height: 1.55; }
+.gov-feedback-copy strong { color: var(--ok); font-size: .82rem; }
+.gov-feedback-meta { color: var(--text-2); font-size: .72rem; word-break: break-word; }
+.gov-feedback-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
+.gov-state-stack { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.gov-audit-list { display: grid; gap: 10px; }
+.gov-audit-item {
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: .78rem;
+  line-height: 1.55;
+}
+.gov-audit-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.gov-audit-detail { color: var(--text-2); font-family: var(--mono); font-size: .72rem; word-break: break-word; white-space: pre-wrap; }
+.gov-link { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: .72rem; }
+.gov-link:hover { text-decoration: underline; }
+.gov-link:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 3px; }
 
 /* ─── 分页 ─────────────────────────────────────────────────────────── */
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px 0; flex-wrap: wrap; }
@@ -1049,6 +1108,16 @@ html[data-theme="light"] .code-block { background: #101828; }
 .modal-form-wrap { display: grid; gap: 12px; margin-top: 16px; }
 .modal-form-wrap .form-field { display: flex; flex-direction: column; gap: 5px; }
 .modal-form-wrap .label { font-size: .76rem; font-weight: 650; color: var(--text-2); }
+.modal-error {
+  margin-top: 12px;
+  padding: .58rem .78rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: .78rem;
+  line-height: 1.5;
+}
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 
 .drawer-overlay { justify-content: flex-end; padding: 0; }
@@ -1215,9 +1284,13 @@ html[data-theme="light"] .code-block { background: #101828; }
   .card-body { padding-bottom: 14px; }
   .search-field { min-width: 0; width: 100%; max-width: none; flex: 1 1 100%; }
   .filter-select { flex: 1; }
+  .chip-toggle { flex: 1 1 auto; }
   .toolbar { width: 100%; }
   .toolbar > .btn { flex: 1; }
   .filter-row { padding-bottom: 10px; }
+  .gov-feedback { flex-direction: column; }
+  .gov-feedback-actions { width: 100%; }
+  .gov-feedback-actions .btn { flex: 1; }
   .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   /* 卡片式行不需要桌面表格的 560px 最小宽度（上面 720px 块已设为 0）；

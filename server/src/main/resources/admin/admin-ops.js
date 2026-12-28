@@ -19,11 +19,39 @@
     annPage: 0,
     annQ: '',
     annStatus: '',
+    chPage: 0,
+    chQ: '',
+    chState: '',
+    chPublicOnly: false,
+    chSearchError: '',
+    chLastAudit: null,
+    chFocusFeedback: false,
     tagUsersTagId: '',
     tagUsersPage: 0,
     devicePage: 0,
     rateRange: '24h'
   };
+  var chAuditDrawerSeq = 0;
+  var CHANNEL_MAX_QUERY_CHARS = 64;
+  var CHANNEL_MAX_REASON_CHARS = 200;
+  var CHANNEL_PUBLIC_USERNAME_RE = /^[a-z0-9_]{3,64}$/;
+  var CHANNEL_STATE_FILTERS = [
+    { value: '', label: '全部状态' },
+    { value: 'PUBLIC', label: '公开' },
+    { value: 'HIDDEN', label: '已隐藏' },
+    { value: 'BANNED', label: '已封禁' },
+    { value: 'OWNER_SUSPENDED', label: '频道主停权' }
+  ];
+  var CHANNEL_STATE_META = {
+    PUBLIC: { label: '公开', tone: 'badge-green' },
+    HIDDEN: { label: '已隐藏', tone: 'badge-orange' },
+    BANNED: { label: '已封禁', tone: 'badge-red' }
+  };
+  var CHANNEL_STATE_OPTIONS = [
+    { value: 'PUBLIC', label: 'PUBLIC（恢复公开并清除当前治理原因）' },
+    { value: 'HIDDEN', label: 'HIDDEN（目录隐藏，直链仍可访问且 noindex）' },
+    { value: 'BANNED', label: 'BANNED（封禁目录、预览、联邦与加入）' }
+  ];
 
   var LEVELS = ['INFO', 'WARNING', 'MAINTENANCE', 'EMERGENCY'];
   var RISK = ['NONE', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -465,9 +493,471 @@
     return { html: html, bind: bind };
   }
 
+  function channelStateLabel(value) {
+    var meta = CHANNEL_STATE_META[value];
+    return meta ? meta.label : String(value || '未知');
+  }
+
+  function normalizeChannelQuery(raw) {
+    var trimmed = String(raw == null ? '' : raw).trim();
+    if (trimmed.length > CHANNEL_MAX_QUERY_CHARS) {
+      return { error: '搜索关键词最多 ' + CHANNEL_MAX_QUERY_CHARS + ' 个字符' };
+    }
+    if (/[\u0000-\u001F\u007F-\u009F]/.test(trimmed)) {
+      return { error: '搜索关键词不能包含控制字符' };
+    }
+    return { value: trimmed, error: '' };
+  }
+
+  function channelAuditMatchesId(detail, chatId) {
+    var needle = 'chatId=' + chatId;
+    var text = String(detail || '');
+    var idx = text.indexOf(needle);
+    while (idx >= 0) {
+      var nextChar = text.charAt(idx + needle.length);
+      var prevChar = idx === 0 ? '' : text.charAt(idx - 1);
+      if ((prevChar === '' || prevChar === ' ' || prevChar === ';') && (nextChar === '' || nextChar === ';')) {
+        return true;
+      }
+      idx = text.indexOf(needle, idx + needle.length);
+    }
+    return false;
+  }
+
+  function channelDisplayLabel(channel) {
+    if (!channel) return '';
+    if (channel.name) return channel.username ? (channel.name + ' (@' + channel.username + ')') : channel.name;
+    return channel.username ? ('@' + channel.username) : channel.id;
+  }
+
+  function channelPager(page, count, total) {
+    var offset = page * PAGE_SIZE;
+    var hasTotal = total != null && Number.isFinite(total);
+    var totalPages = hasTotal ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : null;
+    var disableNext = hasTotal ? (offset + count >= total) : (count < PAGE_SIZE);
+    var info = hasTotal
+      ? '共 <strong>' + fmtNumber(total) + '</strong> 个 · 第 <strong>' + (page + 1) + '</strong> / <strong>' + fmtNumber(totalPages) + '</strong> 页（本页 <strong>' + count + '</strong> 条）'
+      : '第 <strong>' + (page + 1) + '</strong> 页，本页 <strong>' + count + '</strong> 条';
+    return '<div class="pager"><span class="pager-info">' + info + '</span>' +
+      '<div class="pager-btns">' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-ch-page="prev"' + (page === 0 ? ' disabled' : '') + '>' + icon('arrow-left') + '上一页</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-ch-page="next"' + (disableNext ? ' disabled' : '') + '>下一页' + icon('arrow-right') + '</button>' +
+      '</div></div>';
+  }
+
+  function channelAuditFeedbackMarkup(lastAudit) {
+    if (!lastAudit) return '';
+    var reasonText = lastAudit.reason
+      ? ' · 备注：' + esc(lastAudit.reason)
+      : (lastAudit.clearedReason ? ' · 已清除当前治理原因' : '');
+    var actorText = lastAudit.updatedBy ? (' · 操作者 ' + esc(lastAudit.updatedBy)) : '';
+    return '<section class="gov-feedback" id="ch-gov-feedback" role="status" aria-live="polite" tabindex="-1">' +
+      '<div class="gov-feedback-copy">' +
+      '<strong>治理状态已更新并写入审计日志</strong>' +
+      '<div>' + esc(lastAudit.label || lastAudit.chatId) + '：' +
+      esc(channelStateLabel(lastAudit.before)) + ' → ' + esc(channelStateLabel(lastAudit.after)) + reasonText + '</div>' +
+      '<div class="gov-feedback-meta">频道 ID ' + esc(lastAudit.chatId) + ' · ' + esc(date(lastAudit.updatedAt)) + actorText + '</div>' +
+      '</div>' +
+      '<div class="gov-feedback-actions">' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="ch-gov-feedback-drawer">' + icon('audit') + '查看该频道审计</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="ch-gov-feedback-audit">前往操作审计</button>' +
+      '<button class="btn btn-ghost btn-icon btn-sm" type="button" id="ch-gov-feedback-close" aria-label="关闭反馈">' + icon('close') + '</button>' +
+      '</div></section>';
+  }
+
+  function openChannelAuditDrawer(ctx, channel) {
+    var seq = ++chAuditDrawerSeq;
+    var chatId = String(channel.id || '');
+    var label = channelDisplayLabel(channel);
+    var loadingHtml = '<div class="loading-state" style="min-height:140px" aria-busy="true"><div class="spinner"></div><span>加载审计记录…</span></div>';
+    if (A.openDrawer) {
+      A.openDrawer('治理审计 · ' + label, loadingHtml);
+    } else {
+      el('drawer-title').textContent = '治理审计 · ' + label;
+      el('drawer-body').innerHTML = loadingHtml;
+      el('drawer-overlay').classList.remove('hidden');
+    }
+
+    function load() {
+      var bodyEl = el('drawer-body');
+      if (!bodyEl) return;
+      bodyEl.innerHTML = loadingHtml;
+      api('/api/admin/audit-logs?action=CHANNEL_GOV_UPDATED&q=' + encodeURIComponent(chatId) + '&limit=20&offset=0')
+        .then(function (data) {
+          if (seq !== chAuditDrawerSeq) return;
+          var logs = asList(data).filter(function (row) {
+            return channelAuditMatchesId(row.detail, chatId);
+          });
+          var items = logs.map(function (row) {
+            var detail = String(row.detail || '');
+            var transitionMatch = detail.match(/before=([A-Z_]+);\s*after=([A-Z_]+)/);
+            var transitionBadge = transitionMatch
+              ? badge(channelStateLabel(transitionMatch[1]) + ' → ' + channelStateLabel(transitionMatch[2]), 'badge-purple')
+              : badge('CHANNEL_GOV_UPDATED', 'badge-purple');
+            return '<article class="gov-audit-item">' +
+              '<div class="gov-audit-item-head">' + transitionBadge + '<span class="cell-id">' + esc(date(row.createdAt)) + '</span></div>' +
+              '<div class="cell-sub" style="margin-bottom:4px">操作者：' + esc(row.actorId || '—') + '</div>' +
+              '<div class="gov-audit-detail">' + esc(detail || '—') + '</div>' +
+              '</article>';
+          }).join('');
+          var footer = ctx.openAudit
+            ? '<div class="btn-row" style="margin-top:14px"><button class="btn btn-ghost btn-sm" type="button" id="ch-audit-open-full">' + icon('audit') + '在操作审计页查看</button></div>'
+            : '';
+          bodyEl.innerHTML = '<div class="detail-section"><h4>CHANNEL_GOV_UPDATED 记录</h4>' +
+            (items ? '<div class="gov-audit-list">' + items + '</div>' : UI.empty('暂无治理审计记录', '状态变更后将自动出现在这里。', 'audit')) +
+            footer + '</div>';
+          var jumpBtn = bodyEl.querySelector('#ch-audit-open-full');
+          if (jumpBtn) {
+            jumpBtn.onclick = function () {
+              if (A.closeDrawer) A.closeDrawer();
+              ctx.openAudit({ action: 'CHANNEL_GOV_UPDATED', q: chatId });
+            };
+          }
+        })
+        .catch(function (err) {
+          if (seq !== chAuditDrawerSeq) return;
+          bodyEl.innerHTML = UI.errorBanner(err);
+          UI.bindRetry(bodyEl, load);
+        });
+    }
+
+    load();
+  }
+
+  /* 公开频道目录治理 */
+  async function channelGovernance(ctx) {
+    var offset = state.chPage * PAGE_SIZE;
+    var url = '/api/admin/channels?limit=' + PAGE_SIZE + '&offset=' + offset;
+    if (state.chQ) url += '&q=' + encodeURIComponent(state.chQ);
+    if (state.chState) url += '&state=' + encodeURIComponent(state.chState);
+    if (state.chPublicOnly) url += '&publicOnly=true';
+
+    var data;
+    try {
+      data = await api(url);
+    } catch (e) {
+      state.chFocusFeedback = false;
+      var errHtml = pageHead('频道治理', '管理公开频道目录可见性与封禁状态；所有变更会自动写入审计日志。',
+        '<button class="btn btn-ghost btn-sm" type="button" id="ch-gov-audit-link">' + icon('audit') + '全部治理审计</button>') +
+        (ctx.tabsHtml || '') +
+        UI.errorBanner(e);
+      return {
+        html: errHtml,
+        bind: function (root) {
+          UI.bindRetry(root, function () { ctx.refresh(); });
+          var auditLink = root.querySelector('#ch-gov-audit-link');
+          if (auditLink && ctx.openAudit) {
+            auditLink.onclick = function () { ctx.openAudit({ action: 'CHANNEL_GOV_UPDATED', q: '' }); };
+          }
+        }
+      };
+    }
+
+    var rows = Array.isArray(data && data.channels) ? data.channels : asList(data);
+    var total = data && data.total != null && Number.isFinite(Number(data.total)) ? Number(data.total) : null;
+    var byId = {};
+    rows.forEach(function (c) { byId[String(c.id)] = c; });
+
+    var body = rows.map(function (c) {
+      var id = String(c.id || '');
+      var vis = String(c.visibility || 'PUBLIC');
+      var visMeta = CHANNEL_STATE_META[vis] || { label: vis, tone: 'badge-neutral' };
+      var statusBadges = badge(visMeta.label, visMeta.tone);
+      if (c.ownerSuspended) statusBadges += badge('频道主停权', 'badge-red');
+      else if (c.effectivePublic) statusBadges += badge('目录可见', 'badge-blue');
+      else if (vis === 'PUBLIC' && !c.username) statusBadges += badge('仅内部', 'badge-neutral');
+      else if (vis === 'HIDDEN') statusBadges += badge('直链可访', 'badge-neutral');
+
+      var username = c.username ? String(c.username) : '';
+      var handleMarkup = username
+        ? (vis !== 'BANNED' && !c.ownerSuspended && CHANNEL_PUBLIC_USERNAME_RE.test(username)
+          ? '<a class="gov-link" href="/ch/' + encodeURIComponent(username) + '" target="_blank" rel="noopener noreferrer">@' + esc(username) + '</a>'
+          : '<span class="cell-id">@' + esc(username) + '</span>')
+        : badge('未设公开用户名', 'badge-neutral');
+
+      var desc = c.description ? '<div class="cell-sub cell-clip" title="' + esc(c.description) + '">' + esc(String(c.description).slice(0, 80)) + (String(c.description).length > 80 ? '…' : '') + '</div>' : '';
+      var isCorrupted = c.reason === 'CORRUPTED_GOVERNANCE_STATE';
+      var reasonHtml = c.reason
+        ? (isCorrupted
+          ? badge('治理记录损坏，请重新保存状态修复', 'badge-red')
+          : '<div class="cell-wrap">' + esc(c.reason) + '</div>')
+        : '<span class="muted">—</span>';
+      var metaParts = [];
+      if (c.updatedAt > 0) metaParts.push(date(c.updatedAt));
+      if (c.updatedBy) metaParts.push('操作者 ' + c.updatedBy);
+      var metaHtml = metaParts.length ? '<div class="cell-sub">' + esc(metaParts.join(' · ')) + '</div>' : '';
+
+      var actions = '<div class="btn-row">' +
+        '<button class="btn btn-primary btn-sm" type="button" data-ch-govern="' + esc(id) + '" aria-label="变更 ' + esc(channelDisplayLabel(c)) + ' 治理状态">' + icon('edit') + '变更状态</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-ch-audit="' + esc(id) + '" aria-label="查看 ' + esc(channelDisplayLabel(c)) + ' 治理审计">' + icon('audit') + '审计</button>' +
+        '</div>';
+
+      return '<tr><td><div class="cell-main">' + esc(c.name || '(未命名频道)') + '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px">' + handleMarkup + '<span class="cell-id">' + esc(id) + '</span></div>' +
+        desc + '</td>' +
+        '<td class="num">' + fmtNumber(c.subscriberCount) + '</td>' +
+        '<td><div class="gov-state-stack">' + statusBadges + '</div></td>' +
+        '<td>' + reasonHtml + metaHtml + '</td>' +
+        '<td class="cell-actions">' + actions + '</td></tr>';
+    }).join('');
+
+    var hasFilters = Boolean(state.chQ || state.chState || state.chPublicOnly);
+    if (!body) {
+      body = emptyRow(5, hasFilters ? '没有匹配的频道' : '暂无频道', hasFilters ? '可调整搜索关键词或清除筛选后重试。' : '', 'eye');
+    }
+
+    var chips = '<div class="chips" id="ch-gov-state-chips" role="group" aria-label="频道治理状态筛选">' + CHANNEL_STATE_FILTERS.map(function (s) {
+      var active = s.value === state.chState;
+      return '<button type="button" class="chip' + (active ? ' active' : '') + '" data-ch-state="' + esc(s.value) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + esc(s.label) + '</button>';
+    }).join('') + '</div>';
+
+    var searchErr = state.chSearchError
+      ? '<div class="inline-error" id="ch-gov-search-error" role="alert">' + esc(state.chSearchError) + '</div>'
+      : '';
+    var totalBadge = total != null ? '<span class="badge badge-blue">共 ' + esc(fmtNumber(total)) + ' 个</span>' : '';
+
+    var html = pageHead('频道治理', '管理公开频道目录可见性与封禁状态；所有变更会自动写入审计日志。',
+      '<button class="btn btn-ghost btn-sm" type="button" id="ch-gov-audit-link">' + icon('audit') + '全部治理审计</button>') +
+      (ctx.tabsHtml || '') +
+      channelAuditFeedbackMarkup(state.chLastAudit) +
+      '<section class="card"><div class="card-head"><div class="toolbar" role="search" aria-label="频道搜索与筛选">' +
+      '<label class="search-field">' + icon('search') +
+      '<input id="ch-gov-q" type="search" value="' + esc(state.chQ) + '" placeholder="搜索频道名称或 @用户名…" aria-label="搜索频道名称或用户名" maxlength="' + CHANNEL_MAX_QUERY_CHARS + '"/></label>' +
+      '<label class="chip-toggle"><input id="ch-gov-public-only" type="checkbox"' + (state.chPublicOnly ? ' checked' : '') + '/><span>仅公开用户名</span></label>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="ch-gov-search">搜索</button>' +
+      (hasFilters ? '<button class="btn btn-ghost btn-sm" type="button" id="ch-gov-reset">清除筛选</button>' : '') +
+      (totalBadge ? '<div class="toolbar-right">' + totalBadge + '</div>' : '') +
+      '</div></div>' +
+      searchErr +
+      '<div class="filter-row">' + chips + '</div>' +
+      '<div class="card-body flush">' + table(['频道', '订阅数', ['目录状态', 'th-status'], '治理原因 / 更新', ['操作', 'th-actions']], body) + '</div>' +
+      '<div class="card-body">' + channelPager(state.chPage, rows.length, total) + '</div></section>';
+
+    function bind(root) {
+      var qInput = root.querySelector('#ch-gov-q');
+      var searchBtn = root.querySelector('#ch-gov-search');
+      var resetBtn = root.querySelector('#ch-gov-reset');
+      var publicOnlyBox = root.querySelector('#ch-gov-public-only');
+      var auditLink = root.querySelector('#ch-gov-audit-link');
+      var feedbackEl = root.querySelector('#ch-gov-feedback');
+
+      if (state.chFocusFeedback) {
+        state.chFocusFeedback = false;
+        if (feedbackEl && typeof feedbackEl.focus === 'function') {
+          setTimeout(function () { feedbackEl.focus(); }, 0);
+        }
+      }
+
+      function showSearchError(msg) {
+        state.chSearchError = msg;
+        var errNode = root.querySelector('#ch-gov-search-error');
+        if (!errNode && qInput && qInput.closest) {
+          var head = qInput.closest('.card-head');
+          if (head && head.parentNode) {
+            errNode = document.createElement('div');
+            errNode.className = 'inline-error';
+            errNode.id = 'ch-gov-search-error';
+            errNode.setAttribute('role', 'alert');
+            head.parentNode.insertBefore(errNode, head.nextSibling);
+          }
+        }
+        if (errNode) errNode.textContent = msg;
+        if (qInput) {
+          qInput.setAttribute('aria-invalid', 'true');
+          qInput.focus();
+        }
+      }
+
+      function doSearch() {
+        var checked = normalizeChannelQuery(qInput ? qInput.value : '');
+        if (checked.error) {
+          showSearchError(checked.error);
+          return;
+        }
+        state.chSearchError = '';
+        state.chQ = checked.value;
+        state.chPage = 0;
+        ctx.refresh();
+      }
+
+      if (searchBtn) searchBtn.onclick = doSearch;
+      if (qInput) {
+        qInput.onkeydown = function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
+        };
+      }
+      if (resetBtn) {
+        resetBtn.onclick = function () {
+          state.chQ = '';
+          state.chState = '';
+          state.chPublicOnly = false;
+          state.chSearchError = '';
+          state.chPage = 0;
+          ctx.refresh();
+        };
+      }
+      if (publicOnlyBox) {
+        publicOnlyBox.onchange = function () {
+          state.chPublicOnly = !!publicOnlyBox.checked;
+          state.chSearchError = '';
+          state.chPage = 0;
+          ctx.refresh();
+        };
+      }
+      if (auditLink && ctx.openAudit) {
+        auditLink.onclick = function () { ctx.openAudit({ action: 'CHANNEL_GOV_UPDATED', q: '' }); };
+      }
+      var fbDrawer = root.querySelector('#ch-gov-feedback-drawer');
+      if (fbDrawer && state.chLastAudit) {
+        fbDrawer.onclick = function () {
+          openChannelAuditDrawer(ctx, {
+            id: state.chLastAudit.chatId,
+            name: state.chLastAudit.name,
+            username: state.chLastAudit.username
+          });
+        };
+      }
+      var fbAudit = root.querySelector('#ch-gov-feedback-audit');
+      if (fbAudit && state.chLastAudit && ctx.openAudit) {
+        fbAudit.onclick = function () {
+          ctx.openAudit({ action: 'CHANNEL_GOV_UPDATED', q: state.chLastAudit.chatId });
+        };
+      }
+      var fbClose = root.querySelector('#ch-gov-feedback-close');
+      if (fbClose) {
+        fbClose.onclick = function () {
+          state.chLastAudit = null;
+          if (feedbackEl && feedbackEl.parentNode) feedbackEl.parentNode.removeChild(feedbackEl);
+          if (qInput) qInput.focus();
+        };
+      }
+
+      root.querySelectorAll('[data-ch-state]').forEach(function (btn) {
+        btn.onclick = function () {
+          state.chState = btn.getAttribute('data-ch-state') || '';
+          state.chSearchError = '';
+          state.chPage = 0;
+          ctx.refresh();
+        };
+      });
+
+      var prevBtn = root.querySelector('[data-ch-page="prev"]');
+      var nextBtn = root.querySelector('[data-ch-page="next"]');
+      if (prevBtn) {
+        prevBtn.onclick = function () {
+          if (state.chPage > 0) { state.chSearchError = ''; state.chPage -= 1; ctx.refresh(); }
+        };
+      }
+      if (nextBtn) {
+        nextBtn.onclick = function () {
+          var hasTotal = total != null && Number.isFinite(total);
+          var canNext = hasTotal ? (offset + rows.length < total) : (rows.length === PAGE_SIZE);
+          if (canNext) { state.chSearchError = ''; state.chPage += 1; ctx.refresh(); }
+        };
+      }
+
+      root.querySelectorAll('[data-ch-audit]').forEach(function (btn) {
+        btn.onclick = function () {
+          var ch = byId[btn.getAttribute('data-ch-audit')];
+          if (ch) openChannelAuditDrawer(ctx, ch);
+        };
+      });
+
+      root.querySelectorAll('[data-ch-govern]').forEach(function (btn) {
+        btn.onclick = function () {
+          var ch = byId[btn.getAttribute('data-ch-govern')];
+          if (!ch) return;
+          var currentVis = String(ch.visibility || 'PUBLIC');
+          var currentReason = ch.reason && ch.reason !== 'CORRUPTED_GOVERNANCE_STATE' ? String(ch.reason) : '';
+          var label = channelDisplayLabel(ch);
+          showForm(
+            '变更频道治理状态',
+            label + '（ID：' + ch.id + '）\n当前状态：' + channelStateLabel(currentVis) + (ch.ownerSuspended ? '（频道主停权中，公开面已下线）' : ''),
+            [
+              { name: 'state', label: '目标状态', type: 'select', value: currentVis, options: CHANNEL_STATE_OPTIONS, required: true },
+              {
+                name: 'reason',
+                label: '治理原因 / 审计备注',
+                type: 'textarea',
+                value: currentReason,
+                maxLength: CHANNEL_MAX_REASON_CHARS,
+                placeholder: '填写隐藏、封禁或恢复备注（最多 200 字，可留空）',
+                hint: '恢复 PUBLIC 会清除当前存储的治理原因，但本次备注仍写入审计日志。'
+              }
+            ],
+            async function (values) {
+              var nextState = String(values.state || '').trim().toUpperCase();
+              if (!CHANNEL_STATE_META[nextState]) {
+                var invalidMsg = '治理状态仅支持 PUBLIC / HIDDEN / BANNED';
+                if (A.setModalError) A.setModalError(invalidMsg);
+                toast(invalidMsg, 'error');
+                return false;
+              }
+              var nextReason = String(values.reason || '').trim();
+              if (nextReason.length > CHANNEL_MAX_REASON_CHARS) {
+                var lenMsg = '治理原因最多 ' + CHANNEL_MAX_REASON_CHARS + ' 个字符';
+                if (A.setModalError) A.setModalError(lenMsg);
+                toast(lenMsg, 'error');
+                return false;
+              }
+              if (nextState === currentVis && ch.reason !== 'CORRUPTED_GOVERNANCE_STATE') {
+                if (nextState === 'PUBLIC' && !nextReason) {
+                  var pubNoop = '当前已是公开状态，请选择其他状态或填写审计备注';
+                  if (A.setModalError) A.setModalError(pubNoop);
+                  toast(pubNoop, 'error');
+                  return false;
+                }
+                if (nextState !== 'PUBLIC' && nextReason === currentReason) {
+                  var sameNoop = '治理状态与原因未发生变化';
+                  if (A.setModalError) A.setModalError(sameNoop);
+                  toast(sameNoop, 'error');
+                  return false;
+                }
+              }
+              var resp;
+              try {
+                resp = await api('/api/admin/channels/' + encodeURIComponent(ch.id) + '/governance', {
+                  method: 'PUT',
+                  body: JSON.stringify({ state: nextState, reason: nextReason || null })
+                });
+              } catch (err) {
+                if (err && err.code === 'CHANNEL_NOT_FOUND') {
+                  var notFound = new Error('频道不存在或已被解散，请关闭窗口后刷新列表');
+                  notFound.status = err.status;
+                  notFound.code = err.code;
+                  throw notFound;
+                }
+                throw err;
+              }
+              var updated = (resp && resp.channel) || {};
+              state.chLastAudit = {
+                chatId: String(updated.id || ch.id),
+                name: updated.name != null ? updated.name : ch.name,
+                username: updated.username != null ? updated.username : ch.username,
+                label: label,
+                before: currentVis,
+                after: String(updated.visibility || nextState),
+                reason: nextReason,
+                clearedReason: String(updated.visibility || nextState) === 'PUBLIC',
+                updatedAt: updated.updatedAt || Date.now(),
+                updatedBy: updated.updatedBy || (A.session && (A.session.email || A.session.userId)) || ''
+              };
+              state.chFocusFeedback = true;
+              toast('已更新「' + label + '」：' + channelStateLabel(currentVis) + ' → ' + channelStateLabel(state.chLastAudit.after));
+              ctx.refresh();
+            }
+          );
+        };
+      });
+    }
+
+    return { html: html, bind: bind };
+  }
+
   window.AdminOps = {
     pages: {
       announcements: announcements,
+      'channel-governance': channelGovernance,
       'user-tags': userTags,
       'rate-limit': rateLimit,
       'device-consistency': deviceConsistency

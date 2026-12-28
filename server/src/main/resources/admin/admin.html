@@ -7,8 +7,8 @@
 <meta name="color-scheme" content="light dark"/>
 <link rel="icon" href="/admin-assets/logo.png"/>
 <title>毛豆聊天管理后台</title>
-<script src="/admin-assets/admin-theme.js?v=30"></script>
-<link rel="stylesheet" href="/admin-assets/admin.css?v=30"/>
+<script src="/admin-assets/admin-theme.js?v=31"></script>
+<link rel="stylesheet" href="/admin-assets/admin.css?v=31"/>
 </head>
 <body>
 
@@ -194,7 +194,7 @@
   </div>
 </section>
 
-<div id="toast" class="toast hidden" role="status">
+<div id="toast" class="toast hidden" role="status" aria-live="polite">
   <span class="toast-icon"><svg class="icon"><use href="#i-check"/></svg></span>
   <span class="toast-text"></span>
 </div>
@@ -212,6 +212,7 @@
       <select class="modal-select" id="modal-select"></select>
     </div>
     <div class="modal-form-wrap hidden" id="modal-form-wrap"></div>
+    <div class="modal-error hidden" id="modal-error" role="alert" aria-live="assertive"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="modal-cancel" type="button">取消</button>
       <button class="btn btn-primary" id="modal-confirm" type="button">确认</button>
@@ -231,9 +232,9 @@
   </div>
 </div>
 
-<script src="/admin-assets/admin-core.js?v=30" defer></script>
-<script src="/admin-assets/admin.js?v=30" defer></script>
-<script src="/admin-assets/admin-ops.js?v=30" defer></script>
-<script src="/admin-assets/admin-branding.js?v=30" defer></script>
+<script src="/admin-assets/admin-core.js?v=31" defer></script>
+<script src="/admin-assets/admin.js?v=31" defer></script>
+<script src="/admin-assets/admin-ops.js?v=31" defer></script>
+<script src="/admin-assets/admin-branding.js?v=31" defer></script>
 </body>
 </html>

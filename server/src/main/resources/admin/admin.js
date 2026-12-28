@@ -38,7 +38,8 @@
       { id: 'user-tags', page: 'user-tags', label: '用户标签', icon: 'tag' }
     ]},
     { label: '群组', items: [
-      { id: 'chats', page: 'content', sub: 'chats', label: '群组管理', icon: 'group' }
+      { id: 'chats', page: 'content', sub: 'chats', label: '群组管理', icon: 'group' },
+      { id: 'channel-governance', page: 'content', sub: 'channels', label: '频道治理', icon: 'eye' }
     ]},
     { label: '内容审核', items: [
       { id: 'content', page: 'content', sub: 'posts', tab: 'content', label: '内容管理', icon: 'content' },
@@ -85,6 +86,7 @@
     'content/posts': { title: '动态管理', desc: '' },
     'content/comments': { title: '评论管理', desc: '' },
     'content/chats': { title: '群组管理', desc: '' },
+    'content/channels': { title: '频道治理', desc: '管理公开频道目录可见性与封禁状态。' },
     'content/messages': { title: '消息检索', desc: '加密正文不可读。' },
     'risk/events': { title: '风控事件', desc: '' },
     'risk/rules': { title: '风控规则', desc: '只扫动态与评论，不扫聊天密文。' },
@@ -673,6 +675,7 @@
     REPORT_ACTION_APPLIED: '执行举报处置',
     ADMIN_AUDIT_EXPORTED: '导出审计日志',
     ADMIN_CHAT_DISSOLVED: '解散群聊',
+    CHANNEL_GOV_UPDATED: '频道治理状态变更',
     RISK_EVENT_RESOLVED: '风控事件已处理',
     ADMIN_SETTINGS_UPDATED: '更新运行时设置',
     ADMIN_BROADCAST_SENT: '在线广播',
@@ -1220,6 +1223,7 @@
       { id: 'posts', label: '动态' },
       { id: 'comments', label: '评论' },
       { id: 'chats', label: '群聊' },
+      { id: 'channels', label: '频道治理' },
       { id: 'messages', label: '消息检索' }
     ];
     return '<div class="subtabs">' + defs.map(function (d) {
@@ -2119,6 +2123,7 @@
   function loadContent(seq) {
     if (activeSub === 'comments') return loadComments(seq);
     if (activeSub === 'chats') return loadChats(seq);
+    if (activeSub === 'channels') return loadOpsPage('channel-governance', seq);
     if (activeSub === 'messages') return loadMessages(seq);
     return loadPosts(seq);
   }
@@ -2167,7 +2172,19 @@
     if (!window.AdminOps || !window.AdminOps.pages || !window.AdminOps.pages[name]) {
       throw new Error('运维模块尚未加载，请刷新页面后重试');
     }
-    var result = await window.AdminOps.pages[name]({ seq: seq, refresh: render, navigate: navigate, stale: stale });
+    var result = await window.AdminOps.pages[name]({
+      seq: seq,
+      refresh: render,
+      navigate: navigate,
+      stale: stale,
+      tabsHtml: name === 'channel-governance' ? contentTabs() : '',
+      openAudit: function (opts) {
+        filters.audit = (opts && opts.action) || '';
+        searches.audit = (opts && opts.q) || '';
+        pages.audit = 0;
+        navigate('audit');
+      }
+    });
     if (!result || stale(seq)) return;
     var html = result.html;
     if (name === 'device-consistency') html = systemTabs() + html;

@@ -78,7 +78,7 @@
   function asList(data) {
     if (Array.isArray(data)) return data;
     if (!data || typeof data !== 'object') return [];
-    var keys = ['items', 'rows', 'users', 'reports', 'events', 'rules', 'posts', 'comments', 'chats', 'messages',
+    var keys = ['items', 'rows', 'users', 'reports', 'events', 'rules', 'posts', 'comments', 'chats', 'channels', 'messages',
       'announcements', 'logs', 'tokens', 'bots', 'tags', 'refreshSessions', 'signalDevices', 'pushTokens'];
     for (var i = 0; i < keys.length; i++) {
       if (Array.isArray(data[keys[i]])) return data[keys[i]];
@@ -94,6 +94,8 @@
     var t = el('toast');
     if (!t) return;
     t.className = 'toast' + (type ? ' toast-' + type : '');
+    t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    t.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
     var iconWrap = t.querySelector('.toast-icon');
     if (iconWrap) iconWrap.innerHTML = icon(type === 'error' ? 'alert' : 'check');
     t.querySelector('.toast-text').textContent = msg;
@@ -178,6 +180,76 @@
 
   /* 模态框 */
   var modalCallback = null;
+  var modalReturnFocus = null;
+  var drawerReturnFocus = null;
+
+  function captureFocus() {
+    var active = document.activeElement;
+    return active && typeof active.focus === 'function' ? active : null;
+  }
+
+  function restoreFocus(node) {
+    if (!node || !node.isConnected || typeof node.focus !== 'function') return;
+    try { node.focus(); } catch (e) { /* 元素不可聚焦时忽略 */ }
+  }
+
+  function setModalError(msg) {
+    var errEl = el('modal-error');
+    if (!errEl) return;
+    if (!msg) {
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+      return;
+    }
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+  }
+
+  function formatModalError(e) {
+    var msg = e && e.message ? e.message : '操作失败';
+    if (e && e.code && msg.indexOf(e.code) < 0) msg += '（' + e.code + '）';
+    return msg;
+  }
+
+  function focusablesIn(root) {
+    if (!root || !root.querySelectorAll) return [];
+    var selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    var list = [];
+    root.querySelectorAll(selector).forEach(function (node) {
+      if (node.closest && node.closest('.hidden')) return;
+      list.push(node);
+    });
+    return list;
+  }
+
+  function trapFocus(e, container) {
+    if (e.key !== 'Tab' || !container) return;
+    var items = focusablesIn(container);
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !container.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !container.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  function focusWhenModalOpen(getTarget) {
+    setTimeout(function () {
+      if (el('modal-overlay').classList.contains('hidden')) return;
+      var target = getTarget();
+      if (target && typeof target.focus === 'function') {
+        target.focus();
+        if (target.id === 'modal-input' && typeof target.select === 'function') target.select();
+      }
+    }, 80);
+  }
 
   function resetModalChrome() {
     var box = el('modal-box');
@@ -188,6 +260,7 @@
     formWrap.classList.add('hidden');
     formWrap.innerHTML = '';
     el('modal-input-hint').textContent = '';
+    setModalError('');
   }
 
   var ICON = {
@@ -203,6 +276,7 @@
   }
 
   function showConfirm(title, body, type, callback) {
+    if (el('modal-overlay').classList.contains('hidden')) modalReturnFocus = captureFocus();
     modalCallback = callback;
     el('modal-title').textContent = title;
     el('modal-body').textContent = body;
@@ -211,9 +285,13 @@
     el('modal-confirm').textContent = type === 'danger' ? '确认执行' : '确认';
     el('modal-confirm').className = 'btn ' + (type === 'danger' ? 'btn-danger' : 'btn-primary');
     el('modal-overlay').classList.remove('hidden');
+    focusWhenModalOpen(function () {
+      return type === 'danger' ? el('modal-cancel') : el('modal-confirm');
+    });
   }
 
   function showPrompt(title, body, defaultVal, placeholder, callback) {
+    if (el('modal-overlay').classList.contains('hidden')) modalReturnFocus = captureFocus();
     modalCallback = callback;
     el('modal-title').textContent = title;
     el('modal-body').textContent = body;
@@ -227,11 +305,12 @@
     el('modal-confirm').className = 'btn btn-primary';
     setModalIcon('info');
     el('modal-overlay').classList.remove('hidden');
-    setTimeout(function () { input.focus(); input.select(); }, 80);
+    focusWhenModalOpen(function () { return input; });
   }
 
   /** options: [{value, label}] */
   function showSelect(title, body, options, defaultValue, callback) {
+    if (el('modal-overlay').classList.contains('hidden')) modalReturnFocus = captureFocus();
     modalCallback = callback;
     el('modal-title').textContent = title;
     el('modal-body').textContent = body;
@@ -245,10 +324,12 @@
     el('modal-confirm').className = 'btn btn-primary';
     setModalIcon('warn');
     el('modal-overlay').classList.remove('hidden');
+    focusWhenModalOpen(function () { return el('modal-select'); });
   }
 
-  /** fields: [{name,label,type,value,placeholder,options,hint}] */
+  /** fields: [{name,label,type,value,placeholder,options,hint,maxLength,required}] */
   function showForm(title, body, fields, callback) {
+    if (el('modal-overlay').classList.contains('hidden')) modalReturnFocus = captureFocus();
     modalCallback = callback;
     el('modal-title').textContent = title;
     el('modal-body').textContent = body || '';
@@ -258,17 +339,19 @@
     wrap.classList.remove('hidden');
     wrap.innerHTML = (fields || []).map(function (f) {
       var id = 'modal-field-' + esc(f.name);
+      var maxLenAttr = f.maxLength != null ? ' maxlength="' + Number(f.maxLength) + '"' : '';
+      var reqAttr = f.required ? ' aria-required="true"' : '';
       var html = '<div class="form-field"><label class="label" for="' + id + '">' + esc(f.label || f.name) + '</label>';
       if (f.type === 'select') {
-        html += '<select class="modal-select" id="' + id + '" data-field="' + esc(f.name) + '">' +
+        html += '<select class="modal-select" id="' + id + '" data-field="' + esc(f.name) + '"' + reqAttr + '>' +
           (f.options || []).map(function (opt) {
             return '<option value="' + esc(opt.value) + '"' + (String(opt.value) === String(f.value) ? ' selected' : '') + '>' + esc(opt.label) + '</option>';
           }).join('') + '</select>';
       } else if (f.type === 'textarea') {
-        html += '<textarea id="' + id + '" data-field="' + esc(f.name) + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(f.value || '') + '</textarea>';
+        html += '<textarea id="' + id + '" data-field="' + esc(f.name) + '" placeholder="' + esc(f.placeholder || '') + '"' + maxLenAttr + reqAttr + '>' + esc(f.value || '') + '</textarea>';
       } else {
         html += '<input type="' + esc(f.type || 'text') + '" id="' + id + '" data-field="' + esc(f.name) +
-          '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '"/>';
+          '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '"' + maxLenAttr + reqAttr + '/>';
       }
       if (f.hint) html += '<div class="modal-input-hint">' + esc(f.hint) + '</div>';
       html += '</div>';
@@ -278,15 +361,18 @@
     el('modal-confirm').className = 'btn btn-primary';
     setModalIcon('info');
     el('modal-overlay').classList.remove('hidden');
-    setTimeout(function () {
-      var first = wrap.querySelector('input, textarea, select');
-      if (first) first.focus();
-    }, 80);
+    focusWhenModalOpen(function () {
+      return wrap.querySelector('input, textarea, select');
+    });
   }
 
   function closeModal() {
+    var target = modalReturnFocus;
+    modalReturnFocus = null;
     el('modal-overlay').classList.add('hidden');
+    setModalError('');
     modalCallback = null;
+    restoreFocus(target);
   }
 
   /* 模态框事件接线 */
@@ -296,6 +382,7 @@
     if (!modalCallback) { el('modal-overlay').classList.add('hidden'); return; }
     if (el('modal-confirm').disabled) return;
     el('modal-confirm').disabled = true;
+    setModalError('');
     var cb = modalCallback;
     try {
       var result;
@@ -317,8 +404,8 @@
       if (result === false) return;
     } catch (e) {
       el('modal-confirm').disabled = false;
-      var msg = e && e.message ? e.message : '操作失败';
-      if (e && e.code && msg.indexOf(e.code) < 0) msg += '（' + e.code + '）';
+      var msg = formatModalError(e);
+      setModalError(msg);
       toast(msg, 'error');
       return;
     }
@@ -329,7 +416,25 @@
   };
 
   /* 抽屉 */
-  function closeDrawer() { el('drawer-overlay').classList.add('hidden'); }
+  function openDrawer(title, bodyHtml) {
+    var overlay = el('drawer-overlay');
+    if (overlay.classList.contains('hidden')) drawerReturnFocus = captureFocus();
+    el('drawer-title').textContent = title || '详情';
+    el('drawer-body').innerHTML = bodyHtml || '';
+    overlay.classList.remove('hidden');
+    setTimeout(function () {
+      if (overlay.classList.contains('hidden')) return;
+      var closeBtn = el('drawer-close');
+      if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }, 40);
+  }
+
+  function closeDrawer() {
+    var target = drawerReturnFocus;
+    drawerReturnFocus = null;
+    el('drawer-overlay').classList.add('hidden');
+    restoreFocus(target);
+  }
   el('drawer-close').onclick = closeDrawer;
   el('drawer-overlay').onclick = function (e) { if (e.target === el('drawer-overlay')) closeDrawer(); };
 
@@ -339,6 +444,16 @@
   }
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      if (!el('modal-overlay').classList.contains('hidden')) {
+        trapFocus(e, el('modal-box'));
+        return;
+      }
+      if (!el('drawer-overlay').classList.contains('hidden')) {
+        trapFocus(e, el('drawer-box'));
+        return;
+      }
+    }
     if (e.key !== 'Escape') return;
     if (!el('modal-overlay').classList.contains('hidden')) { closeModal(); return; }
     if (!el('drawer-overlay').classList.contains('hidden')) { closeDrawer(); return; }
@@ -412,7 +527,9 @@
     showPrompt: showPrompt,
     showSelect: showSelect,
     showForm: showForm,
+    setModalError: setModalError,
     closeModal: closeModal,
+    openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     closeSidebar: closeSidebar,
     ui: {
