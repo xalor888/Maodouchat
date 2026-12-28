@@ -213,6 +213,8 @@ object MaodouDesign {
         val emphasis: Dp = 2.dp
         /** 1dp 常规卡片描边：AI 审批卡与欢迎建议卡共用。来源：ui/screen/ai 2 处 BorderStroke。 */
         val border: Dp = 1.dp
+        /** 1.5dp 定位高亮描边：话题通知落点消息的临时焦点框。 */
+        val focus: Dp = 1.5.dp
         /** 4dp 大型进度环描边：发现页与公开频道/资料页控制块加载环。 */
         val progressRing: Dp = 4.dp
     }

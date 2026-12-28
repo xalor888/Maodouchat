@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
@@ -258,7 +257,7 @@ private fun TopicMessageCard(
             .then(
                 if (isHighlighted) {
                     Modifier
-                        .border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary), cardShape)
+                        .border(BorderStroke(MaodouDesign.Stroke.focus, MaterialTheme.colorScheme.primary), cardShape)
                         .semantics { stateDescription = focusedMessageCd }
                 } else {
                     Modifier
