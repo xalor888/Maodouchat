@@ -250,7 +250,7 @@ class SignalingBehaviorTest {
         lastPurgeAt.set(System.currentTimeMillis())
         seedUsersAndDirectChat(db, "alice", "bob")
 
-        repeat(8) { round ->
+        repeat(64) { round ->
             val callId = "call-race-$round"
             val outcomes = listOf(
                 async(Dispatchers.IO) {
@@ -261,7 +261,10 @@ class SignalingBehaviorTest {
                 },
             ).awaitAll()
 
-            assertIs<SignalingStoreOutcome.Stored>(outcomes[1])
+            assertIs<SignalingStoreOutcome.Stored>(
+                outcomes[1],
+                "round=$round outcomes=$outcomes cursor=${repo.latestCursor(callId, "alice", "bob")}",
+            )
             assertEquals(Cursor(1, 2), repo.latestCursor(callId, "alice", "bob"))
         }
     }

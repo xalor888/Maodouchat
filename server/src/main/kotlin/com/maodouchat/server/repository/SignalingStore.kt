@@ -122,8 +122,24 @@ private fun SignalingRepository.admitInTx(
     }
     if (updated > 0) return true
 
-    val exists = SignalingWatermarks.selectAll().where { keyFilter }.count() > 0
-    if (exists) return false
+    val current = SignalingWatermarks
+        .select(SignalingWatermarks.maxEpoch, SignalingWatermarks.maxSequence)
+        .where { keyFilter }
+        .forUpdate()
+        .firstOrNull()
+    if (current != null) {
+        val currentEpoch = current[SignalingWatermarks.maxEpoch]
+        val currentSequence = current[SignalingWatermarks.maxSequence]
+        if (epoch < currentEpoch || (epoch == currentEpoch && sequence < currentSequence)) {
+            return false
+        }
+        SignalingWatermarks.update({ keyFilter }) {
+            it[maxEpoch] = epoch
+            it[maxSequence] = sequence
+            it[updatedAt] = now
+        }
+        return true
+    }
 
     SignalingWatermarks.insert {
         it[SignalingWatermarks.fromUserId] = fromUserId
