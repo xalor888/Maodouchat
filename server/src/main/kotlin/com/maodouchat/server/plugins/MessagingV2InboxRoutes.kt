@@ -17,7 +17,7 @@ internal fun Route.configureMessagingV2InboxRoutes(
 ) {
 
     get("/inbox") {
-        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
+        val binding = call.deviceSessionBinding(repository)
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -33,7 +33,7 @@ internal fun Route.configureMessagingV2InboxRoutes(
     }
 
     post("/inbox/ack") {
-        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
+        val binding = call.deviceSessionBinding(repository)
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,

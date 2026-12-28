@@ -142,7 +142,7 @@ class MessagingV2RepositoryTest {
             seedSignalBundle("alice", 2)
         }
 
-        val snapshot = MessagingV2Repository().conversationSnapshot("group-1", "alice", 1)
+        val snapshot = runBlocking { MessagingV2Repository().conversationSnapshot("group-1", "alice", 1) }
 
         assertEquals(7L, snapshot.memberRevision)
         assertEquals(listOf("alice", "bob", "carol"), snapshot.participantUserIds)
@@ -163,7 +163,7 @@ class MessagingV2RepositoryTest {
         }
         val repository = MessagingV2Repository { 10_000L }
 
-        val snapshot = repository.conversationSnapshot("group-1", "alice", 1)
+        val snapshot = runBlocking { repository.conversationSnapshot("group-1", "alice", 1) }
         assertEquals(listOf("alice", "carol"), snapshot.deliverableParticipantUserIds)
         assertEquals(
             setOf(DeviceTarget("carol", 1)),
@@ -195,7 +195,7 @@ class MessagingV2RepositoryTest {
         }
         val repository = MessagingV2Repository { 10_000L }
 
-        val snapshot = repository.conversationSnapshot("group-1", "alice", 1)
+        val snapshot = runBlocking { repository.conversationSnapshot("group-1", "alice", 1) }
         assertFalse(snapshot.targets.any { it.userId == "carol" && it.deviceId == 2 })
 
         val result = repository.send(groupCommand())

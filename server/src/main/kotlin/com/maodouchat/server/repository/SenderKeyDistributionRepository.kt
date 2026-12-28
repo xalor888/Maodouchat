@@ -2,15 +2,15 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.MessagingV2Envelopes
 import com.maodouchat.server.db.MessagingV2Messages
-import com.maodouchat.server.messaging.v2.ConversationDeviceSnapshotStore
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.SenderKeyDistributionStatusResponse
 import com.maodouchat.server.model.SenderKeyDistributionTargetResponse
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * Read-only Sender Key coverage projection.
@@ -21,21 +21,24 @@ import org.jetbrains.exposed.sql.transactions.transaction
  */
 class SenderKeyDistributionRepository {
 
-    /** 拉黑对端不参与覆盖判定；在 repository 的 transaction 内完成，route 层不碰 Exposed。 */
-    fun blockedPeerIds(userId: String, participantIds: List<String>): Set<String> = transaction {
-        ConversationDeviceSnapshotStore().blockedPeerIds(userId, participantIds)
+    /** 拉黑对端不参与覆盖判定；在 repository 的 `serverTransaction` 内完成，route 层不碰 Exposed。 */
+    suspend fun blockedPeerIds(userId: String, participantIds: List<String>): Set<String> {
+        if (userId.isBlank() || participantIds.none { it.isNotBlank() && it != userId }) return emptySet()
+        return serverTransaction {
+            ConversationVisibility.blockedPeerIdsInTx(userId, participantIds)
+        }
     }
 
-    fun getStatus(
+    suspend fun getStatus(
         chatId: String,
         senderId: String,
         epoch: Long? = null,
         expectedTargets: Set<Pair<String, Int>>? = null,
         senderDeviceId: Int? = null,
-    ): SenderKeyDistributionStatusResponse = transaction {
+    ): SenderKeyDistributionStatusResponse = serverTransaction {
         val effectiveEpoch = epoch ?: latestDurableEpoch(chatId, senderId, senderDeviceId)
         if (effectiveEpoch == null) {
-            return@transaction SenderKeyDistributionStatusResponse(chatId, 0, 0, 0, 0, 0, emptyList())
+            return@serverTransaction SenderKeyDistributionStatusResponse(chatId, 0, 0, 0, 0, 0, emptyList())
         }
 
         val durableTargets = durableSenderKeyTargets(chatId, senderId, effectiveEpoch, senderDeviceId)
@@ -76,12 +79,7 @@ class SenderKeyDistributionRepository {
     private fun latestDurableEpoch(chatId: String, senderId: String, senderDeviceId: Int?): Long? =
         MessagingV2Messages
             .selectAll()
-            .where {
-                val base = (MessagingV2Messages.conversationId eq chatId) and
-                    (MessagingV2Messages.senderUserId eq senderId) and
-                    (MessagingV2Messages.kind eq KIND_SENDER_KEY)
-                if (senderDeviceId != null) base and (MessagingV2Messages.senderDeviceId eq senderDeviceId) else base
-            }
+            .where { senderKeyMessageFilter(chatId, senderId, senderDeviceId) }
             .orderBy(MessagingV2Messages.serverTimestamp to SortOrder.DESC)
             .limit(1)
             .firstOrNull()
@@ -95,16 +93,24 @@ class SenderKeyDistributionRepository {
     ): Set<Pair<String, Int>> =
         (MessagingV2Envelopes innerJoin MessagingV2Messages)
             .selectAll()
-            .where {
-                val base = (MessagingV2Messages.conversationId eq chatId) and
-                    (MessagingV2Messages.senderUserId eq senderId) and
-                    (MessagingV2Messages.kind eq KIND_SENDER_KEY) and
-                    (MessagingV2Messages.groupRevision eq epoch)
-                if (senderDeviceId != null) base and (MessagingV2Messages.senderDeviceId eq senderDeviceId) else base
-            }
+            .where { senderKeyMessageFilter(chatId, senderId, senderDeviceId, epoch) }
             .mapTo(linkedSetOf()) {
                 it[MessagingV2Envelopes.recipientUserId] to it[MessagingV2Envelopes.recipientDeviceId]
             }
+
+    private fun senderKeyMessageFilter(
+        chatId: String,
+        senderId: String,
+        senderDeviceId: Int?,
+        epoch: Long? = null,
+    ): Op<Boolean> {
+        var filter: Op<Boolean> = (MessagingV2Messages.conversationId eq chatId) and
+            (MessagingV2Messages.senderUserId eq senderId) and
+            (MessagingV2Messages.kind eq KIND_SENDER_KEY)
+        if (epoch != null) filter = filter and (MessagingV2Messages.groupRevision eq epoch)
+        if (senderDeviceId != null) filter = filter and (MessagingV2Messages.senderDeviceId eq senderDeviceId)
+        return filter
+    }
 
     private companion object {
         const val KIND_SENDER_KEY = "SENDER_KEY"

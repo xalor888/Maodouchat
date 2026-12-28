@@ -11,8 +11,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * Phase 4 统一事件流同步路由簇（挂在 `/api/v2` 下）：
@@ -33,7 +31,7 @@ internal fun Route.configureUserSyncRoutes(
     userSyncRepository: UserSyncRepository,
 ) {
     get("/sync") {
-        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(messagingV2Repository) }
+        val binding = call.deviceSessionBinding(messagingV2Repository)
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
@@ -79,7 +77,7 @@ internal fun Route.configureUserSyncRoutes(
     }
 
     post("/sync/ack") {
-        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(messagingV2Repository) }
+        val binding = call.deviceSessionBinding(messagingV2Repository)
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,

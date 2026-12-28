@@ -29,10 +29,10 @@ class MessagingV2Repository(
     private val metadataStore = MessageMetadataStore()
     private val servicePublisher = ServiceMessagePublisher(clock)
 
-    fun resolveAuthenticatedDevice(userId: String, authSessionId: String): Int? =
+    suspend fun resolveAuthenticatedDevice(userId: String, authSessionId: String): Int? =
         snapshotStore.resolveAuthenticatedDevice(userId, authSessionId)
 
-    fun conversationSnapshot(
+    suspend fun conversationSnapshot(
         conversationId: String,
         requesterUserId: String,
         requesterDeviceId: Int,

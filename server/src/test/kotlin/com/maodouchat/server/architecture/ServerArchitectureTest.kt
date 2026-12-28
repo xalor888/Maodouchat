@@ -417,7 +417,7 @@ class ServerArchitectureTest {
 
         /** G217b 冻结值：messaging/ 里每文件的 Exposed import 数。 */
         val frozenMessagingExposedImports: Map<String, String> = mapOf(
-            "ConversationDeviceSnapshotStore.kt" to "7",
+            "ConversationDeviceSnapshotStore.kt" to "4",
             "EnvelopeMailboxStore.kt" to "9",
             "MailboxRetentionService.kt" to "11",
             "MessageAdmissionPolicy.kt" to "7",

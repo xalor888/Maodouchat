@@ -57,15 +57,16 @@ internal fun Route.configureGroupAdminAuditLogRoutes(
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("设备参数无效"))
                 return@get
             }
-            val currentDeviceId = requestedDeviceId ?: call.authDeviceId()
+            val currentDeviceId = requestedDeviceId ?: call.authDeviceId(signalKeyRepository)
             val participantIds = participantRepository.participantIds(chatId)
             val blockedPeerIds = senderKeyRepository.blockedPeerIds(userId, participantIds)
+            val deliverableParticipantIds = participantIds.filterNot {
+                it.startsWith("bot_") || it in blockedPeerIds
+            }
             val expectedTargets = signalKeyRepository
-                .getConfirmedDeviceTargets(participantIds)
+                .getConfirmedDeviceTargets(deliverableParticipantIds)
                 .filterNot { (targetUserId, deviceId) ->
-                    targetUserId.startsWith("bot_") ||
-                        targetUserId in blockedPeerIds ||
-                        (targetUserId == userId && currentDeviceId != null && deviceId == currentDeviceId)
+                    targetUserId == userId && currentDeviceId != null && deviceId == currentDeviceId
                 }
                 .toSet()
             val epoch = parseOptionalLong(call.request.queryParameters, "epoch")
@@ -82,12 +83,9 @@ internal fun Route.configureGroupAdminAuditLogRoutes(
     }
 }
 
-private val signalKeyRepoForAuthDevice = SignalKeyRepository()
-
-
 // 当前登录设备的 deviceId：principal 缺失时沿用 `!!` 语义（由 StatusPages 处理），
 // auth session 未绑定或 deviceId 越界时返回 null。
-private suspend fun ApplicationCall.authDeviceId(): Int? {
+private suspend fun ApplicationCall.authDeviceId(signalKeyRepository: SignalKeyRepository): Int? {
     val sessionId = optionalAuthSessionId() ?: return null
-    return signalKeyRepoForAuthDevice.getDeviceIdForAuthSession(sessionId)?.takeIf { it in 1..255 }
+    return signalKeyRepository.getDeviceIdForAuthSession(sessionId)?.takeIf { it in 1..255 }
 }

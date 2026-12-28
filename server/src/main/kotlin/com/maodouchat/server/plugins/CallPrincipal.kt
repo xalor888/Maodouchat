@@ -45,7 +45,7 @@ data class DeviceSessionBinding(
     val deviceId: Int,
 )
 
-fun ApplicationCall.deviceSessionBinding(
+suspend fun ApplicationCall.deviceSessionBinding(
     repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
 ): DeviceSessionBinding? {
     val principal = principal<JWTPrincipal>()!!

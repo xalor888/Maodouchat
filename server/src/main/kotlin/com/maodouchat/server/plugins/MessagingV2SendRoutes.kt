@@ -42,7 +42,7 @@ internal fun Route.configureMessagingV2SendRoutes(
 ) {
 
     post("/messages") {
-        val binding = withContext(Dispatchers.IO) { call.deviceSessionBinding(repository) }
+        val binding = call.deviceSessionBinding(repository)
         if (binding == null) {
             call.respond(
                 HttpStatusCode.Conflict,
