@@ -79,12 +79,12 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1799 tests / 0 failed**（415 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
+| server 全量 | **1819 tests / 0 failed**（420 + 36 suites） | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6554 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
-| `:core:test` | **1510 tests / 0 failed** | `./gradlew :core:test` |
-| `:domain:core:test` | **7111 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:app:testDebugUnitTest` | **6555 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:core:test` | **1511 tests / 0 failed** | `./gradlew :core:test` |
+| `:domain:core:test` | **7127 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
 | 字符串 parity | zh = en = **3533** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **619**、源码字面量 **234**、**非 `/api` 公开面 54 条**、bot 表驱动 **38 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |

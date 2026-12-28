@@ -5,6 +5,9 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| fd5b4c2b1 | **feat(folders)：规则跨设备同步与三路合并**——迁移 v28 在 `chat_folders` 增加 `rule_json`/`rule_updated_at`；复用 `GET/PUT /api/chat-folders` 的乐观基准校验、冲突标记与 `SECRET` 过滤；客户端账号隔离同步元数据、三路字段合并、墓碑/旧版服务端兼容与在飞写入合并；round 18 全量门禁：server **1664+155=1819 / 0**（420+36 suites），app **584 / 6555 / 0 / 1 skip**，core **178 / 1511 / 0**，domain **917 / 7127 / 0**，parity **3533**，路由 **619·234·54**，lint 零活跃。 |
+| 0fbcb7cdb | **refactor(server)：GroupProfile 事务簇**——群名/公告/人数上限/头像/头衔/群昵称 4 处阻塞事务改 `suspend` + `serverTransaction`，`BotChatProfileWriteSpec.apply` 适配 `suspend`；保持 Bot deliverable → `lockForAdmin` 锁序、审计/同步事件/错误语义，新增事务模式与 H2 行为测试；定向 41 例绿。 |
+| 3f5d9b59a | **refactor(stories)：StoryRepository 拆分**——1208 行拆为 168 行门面 + 模型/事务内支持/查询/图片/生命周期/互动/密友/清理 8 文件；保留全部公开 API、锁序、16 个 `serverTransaction` 与唯一 Mutex，新增事务模式守卫；定向 16 例绿。 |
 | 83e627e41 | **fix(app)：查看者截断文案复数化**——`story_viewers_truncated_hint` 改中英 plurals，`StoryViewersDialog` 用 `pluralStringResource`，消除活跃 lint `PluralsCandidate`；round 17 全量门禁：server **1644+155=1799 / 0**（415+36 suites），app **584 / 6554 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **916 / 7111 / 0**，parity **3533**，路由 **619·234·54**，lint 零活跃。 |
 | 0c8f2d075 | **refactor(app)：设置隐私与 AI 页面拆分**——`SettingsPrivacyCluster` 625→186、`SettingsAiPrivacy` 647→163；拆出模型/共享行/两个二级弹窗及 AI provider 表单/区块；去重 provider 读取与布局、清理死参数；新增 8 条测试，定向 35 例绿。 |
 | eab36c038 | **feat(stories)：查看者与表情回应**——迁移 v27 `story_reactions`；新增仅作者可读的 viewers 列表与 PUT/DELETE reaction（白名单 emoji、60/min、拉黑/过期/权限过滤、回应自动补 view）；Feed 仅作者见计数、观众见 `myReaction`；`STORIES_CHANGED` 仍仅 `authorId` 轻量刷新；删动态/过期/注销清理回应；客户端新增查看者弹窗与表情栏，domain/server/app 定向测试通过。 |
