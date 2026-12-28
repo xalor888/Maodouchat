@@ -42,7 +42,7 @@ internal data class BotChatProfileWriteSpec(
     val path: String,
     val command: String,
     val parse: (JsonObject) -> BotChatProfileParseResult,
-    val apply: (GroupProfileRepository, String, String, String) -> GroupMemberMutationResult,
+    val apply: suspend (GroupProfileRepository, String, String, String) -> GroupMemberMutationResult,
     val failureMessage: (GroupMemberMutationResult) -> String,
     val notifyReason: String,
     val responseField: String,

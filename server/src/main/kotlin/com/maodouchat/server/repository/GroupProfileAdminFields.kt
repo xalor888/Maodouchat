@@ -1,14 +1,14 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** 群资料管理字段：名称与公告（走 updateAdminField 公共路径）。 */
 
-fun GroupProfileRepository.updateName(
+suspend fun GroupProfileRepository.updateName(
     chatId: String,
     actorId: String,
     name: String,
@@ -22,7 +22,7 @@ fun GroupProfileRepository.updateName(
     it[Chats.groupName] = name
 }
 
-fun GroupProfileRepository.updateAnnouncement(
+suspend fun GroupProfileRepository.updateAnnouncement(
     chatId: String,
     actorId: String,
     announcement: String?,
@@ -36,7 +36,7 @@ fun GroupProfileRepository.updateAnnouncement(
     it[Chats.groupAnnouncement] = announcement
 }
 
-fun GroupProfileRepository.updateMemberLimit(
+suspend fun GroupProfileRepository.updateMemberLimit(
     chatId: String,
     actorId: String,
     memberLimit: Int,
@@ -50,18 +50,18 @@ fun GroupProfileRepository.updateMemberLimit(
     it[Chats.memberLimit] = memberLimit
 }
 
-internal fun GroupProfileRepository.updateAdminField(
+internal suspend fun GroupProfileRepository.updateAdminField(
     chatId: String,
     actorId: String,
     requireBotDeliverable: Boolean,
     auditAction: String,
     mutate: (UpdateBuilder<Int>) -> Unit,
-): GroupMemberMutationResult = transaction {
+): GroupMemberMutationResult = serverTransaction {
     if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(actorId, System.currentTimeMillis())) {
-        return@transaction GroupMemberMutationResult.FORBIDDEN
+        return@serverTransaction GroupMemberMutationResult.FORBIDDEN
     }
     val access = GroupMutationTransaction.lockForAdmin(chatId, actorId)
-    if (access is Denied) return@transaction access.result
+    if (access is Denied) return@serverTransaction access.result
     val chat = (access as Allowed).chat
     Chats.update({ Chats.id eq chatId }) { statement ->
         mutate(statement)

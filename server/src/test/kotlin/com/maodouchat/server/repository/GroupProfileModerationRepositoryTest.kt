@@ -55,7 +55,7 @@ class GroupProfileModerationRepositoryTest {
     }
 
     @Test
-    fun `profile mutation updates value revision and audit together`() {
+    fun `profile mutation updates value revision and audit together`() = runBlocking {
         setupDb()
 
         val result = GroupProfileRepository().updateName(CHAT_ID, "admin", "After")
@@ -72,7 +72,7 @@ class GroupProfileModerationRepositoryTest {
     }
 
     @Test
-    fun `forbidden profile mutation leaves all persisted state unchanged`() {
+    fun `forbidden profile mutation leaves all persisted state unchanged`() = runBlocking {
         setupDb()
 
         val result = GroupProfileRepository().updateName(CHAT_ID, "member-1", "Must not persist")
@@ -87,7 +87,7 @@ class GroupProfileModerationRepositoryTest {
     }
 
     @Test
-    fun `avatar mutation returns previous value and commits one revision`() {
+    fun `avatar mutation returns previous value and commits one revision`() = runBlocking {
         setupDb()
 
         val result = GroupProfileRepository().updateAvatar(
