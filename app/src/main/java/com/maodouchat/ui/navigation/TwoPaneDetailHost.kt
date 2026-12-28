@@ -77,6 +77,7 @@ internal fun TwoPaneDetailHost(
             arguments = listOf(
                 navArgument("chatId") { type = NavType.StringType },
                 navArgument("messageId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("topicId") { type = NavType.StringType; nullable = true; defaultValue = null },
             ),
         ) { entry ->
             val chatId = Uri.decode(entry.arguments?.getString("chatId") ?: "")

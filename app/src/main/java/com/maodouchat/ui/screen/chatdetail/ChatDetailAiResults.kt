@@ -63,6 +63,10 @@ fun ChatDetailViewModel.consumeNavigationTarget() {
         _uiState.update(searchSelectionStateController::consumeNavigation)
 }
 
+fun ChatDetailViewModel.consumeNavigationTopicTarget() {
+        _uiState.update(searchSelectionStateController::consumeNavigationTopic)
+}
+
 fun ChatDetailViewModel.acceptAiConsentAndContinue() {
         val app = getApplication<Application>()
         com.maodouchat.ai.AiPrivacyPreferences.setConsentAccepted(app, true)

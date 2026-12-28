@@ -27,15 +27,18 @@ fun NavGraphBuilder.chatDestinations(navController: NavHostController) {
         route = Routes.CHAT_DETAIL,
         arguments = listOf(
             navArgument("chatId") { type = NavType.StringType },
-            navArgument("messageId") { type = NavType.StringType; nullable = true; defaultValue = null }
+            navArgument("messageId") { type = NavType.StringType; nullable = true; defaultValue = null },
+            navArgument("topicId") { type = NavType.StringType; nullable = true; defaultValue = null },
         )
     ) { entry ->
         val chatIdArg = Uri.decode(entry.arguments?.getString("chatId") ?: "")
         val messageIdArg = entry.arguments?.getString("messageId")?.takeIf(String::isNotBlank)
+        val topicIdArg = entry.arguments?.getString("topicId")?.takeIf(String::isNotBlank)
         // 宽度分级接线：手机整屏、平板双栏（与主容器共用同一套宽屏外壳）。
         AdaptiveChatDetailDestination(
             chatId = chatIdArg,
             messageId = messageIdArg,
+            topicId = topicIdArg,
             navController = navController,
         )
     }

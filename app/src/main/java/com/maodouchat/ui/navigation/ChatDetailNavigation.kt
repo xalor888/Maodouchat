@@ -11,14 +11,22 @@ import com.maodouchat.navigation.Routes
  * 单聊转密聊时也会复用普通会话 VM。`popUpTo(inclusive = true)` 保证新 entry /
  * 新 SavedStateHandle / 新 ViewModelStore 作用域。
  */
-internal fun NavHostController.navigateToTwoPaneChat(chatId: String, messageId: String? = null) {
-    navigate(Routes.chatDetailTwoPane(chatId, messageId)) {
+internal fun NavHostController.navigateToTwoPaneChat(
+    chatId: String,
+    messageId: String? = null,
+    topicId: String? = null,
+) {
+    navigate(Routes.chatDetailTwoPane(chatId, messageId, topicId)) {
         popUpTo(Routes.CHAT_DETAIL_TWO_PANE) { inclusive = true }
     }
 }
 
-internal fun NavHostController.navigateToChatDetailReplacing(chatId: String, messageId: String? = null) {
-    navigate(Routes.chatDetail(chatId, messageId)) {
+internal fun NavHostController.navigateToChatDetailReplacing(
+    chatId: String,
+    messageId: String? = null,
+    topicId: String? = null,
+) {
+    navigate(Routes.chatDetail(chatId, messageId, topicId)) {
         popUpTo(Routes.CHAT_DETAIL) { inclusive = true }
     }
 }

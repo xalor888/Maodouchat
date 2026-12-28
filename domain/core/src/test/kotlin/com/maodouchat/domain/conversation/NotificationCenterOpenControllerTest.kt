@@ -167,6 +167,47 @@ class NotificationCenterOpenControllerTest {
     }
 
     @Test
+    fun messageRowCarriesTopicIdWithAndWithoutDeeplink() {
+        val rec = Recorder()
+        val noDeeplink = rec.controller().onOpenItem(
+            item("MESSAGE", extra = mapOf("chatId" to "c-1", "messageId" to "m-9", "topicId" to "t-2")),
+        )
+        assertEquals("chat_detail/c-1?messageId=m-9&topicId=t-2", (noDeeplink as NotificationCenterOpenOutcome.Navigate).route)
+
+        val withDeeplink = rec.controller().onOpenItem(
+            item(
+                "MESSAGE",
+                deeplink = "maodouchat:chat:c-9",
+                extra = mapOf("chatId" to "c-9", "messageId" to "m-9", "topicId" to "t-7"),
+            ),
+        )
+        assertEquals("chat_detail/c-9?messageId=m-9&topicId=t-7", (withDeeplink as NotificationCenterOpenOutcome.Navigate).route)
+
+        val topicOnly = rec.controller().onOpenItem(
+            item("MESSAGE", deeplink = "maodouchat:chat:c-9", extra = mapOf("chatId" to "c-9", "topicId" to "t-7")),
+        )
+        assertEquals("chat_detail/c-9?topicId=t-7", (topicOnly as NotificationCenterOpenOutcome.Navigate).route)
+    }
+
+    @Test
+    fun malformedOrBlankTopicIdIsDroppedWithoutBreakingChatOpen() {
+        val rec = Recorder()
+        val malformed = rec.controller().onOpenItem(
+            item(
+                "MESSAGE",
+                deeplink = "maodouchat:chat:c-9",
+                extra = mapOf("chatId" to "c-9", "messageId" to "m-9", "topicId" to "t-1/evil#frag"),
+            ),
+        )
+        assertEquals("chat_detail/c-9?messageId=m-9", (malformed as NotificationCenterOpenOutcome.Navigate).route)
+
+        val blank = rec.controller().onOpenItem(
+            item("MESSAGE", extra = mapOf("chatId" to "c-1", "topicId" to "   ")),
+        )
+        assertEquals("chat_detail/c-1", (blank as NotificationCenterOpenOutcome.Navigate).route)
+    }
+
+    @Test
     fun aiTasksDeeplinkClearsRemindersAndOpensTasks() {
         val rec = Recorder()
         val outcome = rec.controller().onOpenItem(item("AI_TASK", deeplink = "maodouchat:ai_tasks:c-7"))

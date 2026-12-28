@@ -461,4 +461,44 @@ class AppLinkRouterTest {
             assertIs<AppLinkParseResult.Rejected>(AppLinkRouter.parseDeepLink(raw), "Expected Rejected for $raw")
         }
     }
+
+    @Test
+    fun chatDetailTopicIdRouteParsingAndExtrasValidation() {
+        assertEquals("chat_detail/c1?topicId=t1", AppLinkDestination.ChatDetail("c1", topicId = "t1").toRoute())
+        assertEquals(
+            "chat_detail/c1?messageId=m1&topicId=t1",
+            AppLinkDestination.ChatDetail("c1", messageId = "m1", topicId = "t1").toRoute(),
+        )
+        assertEquals("chat_detail/c1", AppLinkDestination.ChatDetail("c1", topicId = "   ").toRoute())
+        assertEquals(
+            "chat_detail/c1?messageId=m1&topicId=t%2F1",
+            AppLinkDestination.ChatDetail("c1", messageId = "m1", topicId = "t/1").toRoute(),
+        )
+
+        val parsed = AppLinkRouter.parseDeepLink("maodouchat://chat/c1?messageId=m1&topicId=t1")
+        assertIs<AppLinkParseResult.Accepted>(parsed)
+        val dest = parsed.destination as AppLinkDestination.ChatDetail
+        assertEquals("c1", dest.chatId)
+        assertEquals("m1", dest.messageId)
+        assertEquals("t1", dest.topicId)
+
+        assertIs<AppLinkParseResult.Rejected>(
+            AppLinkRouter.parseDeepLink("maodouchat://chat/c1?topicId=bad%20topic"),
+        )
+
+        val fromExtras = AppLinkRouter.parseNotificationExtras(
+            mapOf("open_chat_id" to "c1", "open_message_id" to "m1", "open_topic_id" to "t9"),
+        ) as AppLinkDestination.ChatDetail
+        assertEquals("t9", fromExtras.topicId)
+        assertNull(
+            (AppLinkRouter.parseNotificationExtras(
+                mapOf("open_chat_id" to "c1", "open_topic_id" to "   "),
+            ) as AppLinkDestination.ChatDetail).topicId,
+        )
+        assertNull(
+            AppLinkRouter.parseNotificationExtras(
+                mapOf("open_chat_id" to "c1", "open_topic_id" to "t9/evil"),
+            ),
+        )
+    }
 }

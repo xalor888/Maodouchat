@@ -23,8 +23,12 @@ internal fun List<Message>.lastConfirmedTopicMessage(endIndex: Int = lastIndex):
 internal fun resolveTopicInitialScrollIndex(
     messages: List<Message>,
     firstUnreadMessageId: String?,
+    targetMessageId: String? = null,
 ): Int? {
     if (messages.isEmpty()) return null
+    targetMessageId?.trim()?.takeIf(String::isNotEmpty)?.let { targetId ->
+        messages.indexOfFirst { message -> message.id == targetId }.takeIf { index -> index >= 0 }?.let { return it }
+    }
     return firstUnreadMessageId?.let { targetId ->
         messages.indexOfFirst { message -> message.id == targetId }.takeIf { index -> index >= 0 }
     } ?: messages.lastIndex

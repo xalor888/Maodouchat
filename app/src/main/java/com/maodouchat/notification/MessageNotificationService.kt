@@ -11,6 +11,8 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import com.maodouchat.MainActivity
 import com.maodouchat.R
+import com.maodouchat.core.model.AppLinkRouter
+import com.maodouchat.core.model.sanitizeTopicIdStrict
 import com.maodouchat.domain.conversation.ContactCardMarkerPolicy
 import com.maodouchat.domain.conversation.MessageNotificationAvatarPolicy
 import com.maodouchat.domain.conversation.MessageNotificationContentPolicy
@@ -46,21 +48,18 @@ object MessageNotificationService {
         /** 群聊消息走独立渠道（独立铃声）。 */
         isGroup: Boolean = false,
         topicName: String? = null,
+        topicId: String? = null,
     ) {
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
         NotificationInfrastructure.ensureChannels(context)
         if (!NotificationInfrastructure.canPostNotifications(context)) return
-        val tapIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID, chatId)
-            // 与「稍后提醒」一致：点消息通知落到原消息并高亮，而不是只打开会话。
-            putExtra(NotificationIntents.EXTRA_OPEN_MESSAGE_ID, messageId)
-            // Unique data URI so two chatIds whose hashCode() collides still yield distinct
-            // PendingIntents (extras are NOT part of PendingIntent identity); without this,
-            // FLAG_UPDATE_CURRENT would overwrite one chat's tap target with the other's.
-            data = NotificationSlotPolicy.chatDataUri(chatId).toUri()
-        }
-        with(NotificationInfrastructure) { tapIntent.putNotificationOwner(expectedUserId) }
+        val tapIntent = messageTapIntent(
+            context = context,
+            chatId = chatId,
+            messageId = messageId,
+            expectedUserId = expectedUserId,
+            topicId = topicId,
+        )
         // notify 用真实 chatId 作 tag、id 固定 0：每个会话独立通知槽位；PendingIntent 的唯一性
         // 则由上方 tapIntent 的 data URI 保证（requestCode=chatId.hashCode() 仍可能因碰撞复用同一
         // PendingIntent，故不能以 hashCode 单独区分会话）。
@@ -192,19 +191,73 @@ object MessageNotificationService {
         // 同步到通知中心：App 锁开启时与系统通知同样脱敏，避免中心里仍显示发送者/预览
         runCatching {
             com.maodouchat.MaodouchatApp.emitNotificationCenterItem(
-                NotificationCenterItem(
-                    id = "msg_${chatId}_${messageId}",
-                    type = NotificationCenterType.MESSAGE,
-                    mergeKey = "msg_$chatId",
+                buildMessageCenterItem(
+                    chatId = chatId,
+                    messageId = messageId,
                     title = displayTitle,
                     subtitle = displaySubtitle,
                     preview = displayPreview,
-                    deeplink = "maodouchat:chat:$chatId",
-                    extra = mapOf("messageId" to messageId, "chatId" to chatId)
+                    hideDetails = hideDetails,
+                    topicId = topicId,
+                    topicName = topicName,
                 ),
                 expectedUserId = expectedUserId,
             )
         }
+    }
+
+    internal fun messageTapIntent(
+        context: Context,
+        chatId: String,
+        messageId: String,
+        expectedUserId: String,
+        topicId: String? = null,
+    ): Intent {
+        val cleanTopicId = topicId?.let(AppLinkRouter::sanitizeTopicIdStrict)
+        return Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID, chatId)
+            putExtra(NotificationIntents.EXTRA_OPEN_MESSAGE_ID, messageId)
+            if (cleanTopicId != null) {
+                putExtra(NotificationIntents.EXTRA_OPEN_TOPIC_ID, cleanTopicId)
+            }
+            data = NotificationSlotPolicy.chatDataUri(chatId).toUri()
+            with(NotificationInfrastructure) { putNotificationOwner(expectedUserId) }
+        }
+    }
+
+    internal fun buildMessageCenterItem(
+        chatId: String,
+        messageId: String,
+        title: String,
+        subtitle: String?,
+        preview: String,
+        hideDetails: Boolean,
+        topicId: String? = null,
+        topicName: String? = null,
+    ): NotificationCenterItem {
+        val cleanTopicId = topicId?.let(AppLinkRouter::sanitizeTopicIdStrict)
+        val cleanTopicTitle = if (hideDetails) null else topicName?.trim()?.takeIf(String::isNotBlank)
+        val centerExtra = buildMap {
+            put("messageId", messageId)
+            put("chatId", chatId)
+            if (cleanTopicId != null) {
+                put("topicId", cleanTopicId)
+            }
+            if (cleanTopicTitle != null) {
+                put("topicTitle", cleanTopicTitle)
+            }
+        }
+        return NotificationCenterItem(
+            id = "msg_${chatId}_${messageId}",
+            type = NotificationCenterType.MESSAGE,
+            mergeKey = "msg_$chatId",
+            title = title,
+            subtitle = subtitle,
+            preview = preview,
+            deeplink = "maodouchat:chat:$chatId",
+            extra = centerExtra,
+        )
     }
 
     /**

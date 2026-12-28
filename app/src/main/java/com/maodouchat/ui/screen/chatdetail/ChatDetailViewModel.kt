@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -35,6 +36,7 @@ class ChatDetailViewModel(
 
     internal val chatId: String = savedStateHandle.get<String>("chatId").orEmpty()
     private val navigationMessageId: String? = savedStateHandle.get<String>("messageId")?.takeIf(String::isNotBlank)
+    private val navigationTopicId: String? = savedStateHandle.get<String>("topicId")?.takeIf(String::isNotBlank)
     @Volatile internal var activeChatId: String = chatId
     // AI 能力端口（实现在 data 层，Route 只认端口）
     internal val aiConversationProfileSource get() = deps.aiConversationProfileSource
@@ -143,18 +145,32 @@ class ChatDetailViewModel(
                 currentUserId = currentUserId,
                 currentDeviceId = signalProtocol.getDeviceId(),
                 currentIdentityFingerprint = signalProtocol.getLocalIdentityFingerprint(),
-                navigationTargetMessageId = navigationMessageId
+                navigationTargetMessageId = navigationMessageId,
+                navigationTargetTopicId = navigationTopicId,
             )
         }
         // launchSingleTop reuses this VM; re-target highlight when search opens another message in same chat.
         viewModelScope.launch {
-            savedStateHandle.getStateFlow("messageId", navigationMessageId)
-                .collect { raw ->
-                    val next = raw?.takeIf(String::isNotBlank)
-                    if (next != null && next != _uiState.value.navigationTargetMessageId) {
-                        _uiState.update { it.copy(navigationTargetMessageId = next) }
+            var lastMessageId = navigationMessageId
+            var lastTopicId = navigationTopicId
+            combine(
+                savedStateHandle.getStateFlow("messageId", navigationMessageId),
+                savedStateHandle.getStateFlow("topicId", navigationTopicId),
+            ) { rawMessageId, rawTopicId ->
+                rawMessageId?.takeIf(String::isNotBlank) to rawTopicId?.takeIf(String::isNotBlank)
+            }.collect { (nextMessageId, nextTopicId) ->
+                if (nextMessageId == lastMessageId && nextTopicId == lastTopicId) return@collect
+                lastMessageId = nextMessageId
+                lastTopicId = nextTopicId
+                if (nextMessageId != null || nextTopicId != null) {
+                    _uiState.update { state ->
+                        state.copy(
+                            navigationTargetMessageId = nextMessageId ?: state.navigationTargetMessageId,
+                            navigationTargetTopicId = nextTopicId ?: state.navigationTargetTopicId,
+                        )
                     }
                 }
+            }
         }
         if (chatId.isBlank()) {
             _uiState.update {

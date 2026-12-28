@@ -84,6 +84,7 @@ internal fun ChatDetailContentPane(
         state.chat?.isSecret != true &&
         state.isSecretChat != true
     val isMutedInGroup = muteExpiry.muteTick.let { state.myMutedUntil > System.currentTimeMillis() }
+    val topicSyncStatus = androidx.compose.runtime.remember(effectiveChatId) { ChatTopicSyncStatus() }
     val topicState = rememberChatDetailTopicState(
         chatId = effectiveChatId,
         context = context,
@@ -92,6 +93,15 @@ internal fun ChatDetailContentPane(
         myMemberRole = state.myMemberRole,
         isMuted = isMutedInGroup,
         isContactBlocked = state.isContactBlocked,
+        syncStatus = topicSyncStatus,
+    )
+    ChatDetailTopicNavigationEffects(
+        effectiveChatId = effectiveChatId,
+        state = state,
+        topicState = topicState,
+        syncStatus = topicSyncStatus,
+        context = context,
+        onConsumeTopicTarget = { viewModel.consumeNavigationTopicTarget() },
     )
     val topicSummaries = androidx.compose.runtime.remember(
         topicState.data,
@@ -345,6 +355,11 @@ internal fun ChatDetailContentPane(
                 topicState.closeTopicView()
                 viewModel.jumpToMessage(messageId)
             },
+            focusMessageId = topicSyncStatus.focusMessageId,
+            focusTargetVersion = topicSyncStatus.focusTargetVersion,
+            focusMessageStillLoading = topicSyncStatus.focusMessageId != null &&
+                state.navigationTargetMessageId == topicSyncStatus.focusMessageId,
+            onFocusMessageConsumed = { messageId -> topicSyncStatus.clearFocusIfMatches(messageId) },
             onUnassignMessage = { messageId ->
                 topicState.assignMessage(messageId, null)
             },

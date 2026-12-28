@@ -12,6 +12,7 @@ object NotificationIntents {
     const val EXTRA_OPEN_CHAT_ID = "maodouchat_open_chat_id"
     /** 消息「稍后提醒」点击：打开聊天后高亮指定消息。 */
     const val EXTRA_OPEN_MESSAGE_ID = "maodouchat_open_message_id"
+    const val EXTRA_OPEN_TOPIC_ID = "maodouchat_open_topic_id"
     const val EXTRA_OPEN_AI_TASKS_CHAT_ID = "maodouchat_open_ai_tasks_chat_id"
     const val EXTRA_OPEN_POST_ID = "maodouchat_open_post_id"
     const val EXTRA_OPEN_MISSED_CALL = "maodouchat_open_missed_call"
@@ -28,6 +29,7 @@ object NotificationIntents {
     fun clearFrom(intent: Intent?) {
         intent?.removeExtra(EXTRA_OPEN_CHAT_ID)
         intent?.removeExtra(EXTRA_OPEN_MESSAGE_ID)
+        intent?.removeExtra(EXTRA_OPEN_TOPIC_ID)
         intent?.removeExtra(EXTRA_OPEN_AI_TASKS_CHAT_ID)
         intent?.removeExtra(EXTRA_OPEN_POST_ID)
         intent?.removeExtra(EXTRA_OPEN_MISSED_CALL)

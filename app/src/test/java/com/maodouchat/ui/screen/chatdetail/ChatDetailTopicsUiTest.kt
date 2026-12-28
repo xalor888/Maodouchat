@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasStateDescription
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.R
@@ -1042,6 +1043,9 @@ class ChatDetailTopicsUiTest {
         assertNull(resolveTopicInitialScrollIndex(emptyList(), "m1"))
         assertEquals(1, resolveTopicInitialScrollIndex(messages, "m2"))
         assertEquals(2, resolveTopicInitialScrollIndex(messages, "missing"))
+        assertEquals(0, resolveTopicInitialScrollIndex(messages, firstUnreadMessageId = "m2", targetMessageId = "m1"))
+        assertEquals(1, resolveTopicInitialScrollIndex(messages, firstUnreadMessageId = "m2", targetMessageId = "missing"))
+        assertEquals(2, resolveTopicInitialScrollIndex(messages, firstUnreadMessageId = "missing", targetMessageId = "missing"))
         assertTrue(shouldAutoScrollTopicList(previousCount = 2, currentCount = 3, isNearBottom = true))
         assertFalse(shouldAutoScrollTopicList(previousCount = 3, currentCount = 3, isNearBottom = true))
         assertFalse(shouldAutoScrollTopicList(previousCount = 2, currentCount = 3, isNearBottom = false))
@@ -1074,5 +1078,196 @@ class ChatDetailTopicsUiTest {
             R.string.chat_topic_send_hint,
             resolveTopicSendHintResId(isBlocked = false, isMuted = false, canSendInTopic = true, isTopicClosed = true),
         )
+    }
+
+    @Test
+    fun `topic navigation decision waits for load syncs once and falls back cleanly`() {
+        val cachedData = ChatTopicStoreData(topics = listOf(ChatTopic(id = "t1", title = "Design")))
+        val emptyData = ChatTopicStoreData()
+
+        assertEquals(
+            TopicNavigationDecision.None,
+            resolveTopicNavigationDecision(
+                targetTopicId = "   ",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.Wait,
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = false,
+                initialLoadFailed = false,
+                isSyncedGroup = false,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.Wait,
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = false,
+                topicData = cachedData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.OpenTopic("t1"),
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = cachedData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.FallbackToChat(TopicNavigationFallbackReason.MISSING),
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = false,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.RequestSync("t1"),
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = false,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.Wait,
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = true,
+                syncCompletedSinceRequest = false,
+                lastSyncSucceeded = null,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.FallbackToChat(TopicNavigationFallbackReason.SYNC_FAILED),
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = true,
+                syncCompletedSinceRequest = true,
+                lastSyncSucceeded = false,
+            ),
+        )
+        assertEquals(
+            TopicNavigationDecision.FallbackToChat(TopicNavigationFallbackReason.MISSING),
+            resolveTopicNavigationDecision(
+                targetTopicId = "t1",
+                chatLoaded = true,
+                initialLoadFailed = false,
+                isSyncedGroup = true,
+                currentUserId = "u1",
+                localLoaded = true,
+                topicData = emptyData,
+                isSyncing = false,
+                syncRequestedForTarget = true,
+                syncCompletedSinceRequest = true,
+                lastSyncSucceeded = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `topic view highlights focused notification message and consumes it after delay`() {
+        val topic = ChatTopic(id = "t1", title = "Design", iconEmoji = "🎨")
+        val messages = listOf(
+            Message(id = "m1", chatId = "g1", senderId = "u2", content = "Older", timestamp = 100L, status = MessageStatus.SENT),
+            Message(id = "m2", chatId = "g1", senderId = "u2", content = "Target from notif", timestamp = 200L, status = MessageStatus.SENT),
+        )
+        var consumedId: String? = null
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MaterialTheme {
+                ChatDetailTopicView(
+                    topic = topic,
+                    messages = messages,
+                    directAssignedMessageIds = setOf("m1", "m2"),
+                    currentUserId = "u1",
+                    resolveSenderName = { "Bob" },
+                    onClose = {},
+                    onEditTopic = {},
+                    onJumpToMessage = {},
+                    onUnassignMessage = {},
+                    focusMessageId = "m2",
+                    onFocusMessageConsumed = { consumedId = it },
+                )
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+
+        val focusedLabel = context.getString(R.string.chat_topic_focused_message_cd)
+        compose.onAllNodes(hasStateDescription(focusedLabel), useUnmergedTree = true).assertCountEquals(1)
+        assertNull(consumedId)
+
+        compose.mainClock.advanceTimeBy(TOPIC_FOCUS_HIGHLIGHT_MS + 100L)
+        compose.waitForIdle()
+
+        assertEquals("m2", consumedId)
+        compose.onAllNodes(hasStateDescription(focusedLabel), useUnmergedTree = true).assertCountEquals(0)
     }
 }

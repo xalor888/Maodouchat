@@ -27,6 +27,7 @@ import com.maodouchat.ui.layout.effectiveWidthClass
 internal fun AdaptiveChatDetailDestination(
     chatId: String,
     messageId: String?,
+    topicId: String? = null,
     navController: NavHostController,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -34,8 +35,8 @@ internal fun AdaptiveChatDetailDestination(
         if (widthClass.supportsTwoPane) {
             val detailNavController = rememberNavController()
             // 每次进入宽屏分支都把当前会话放进右栏，旋转/分级切换后不会空着。
-            LaunchedEffect(chatId, messageId) {
-                detailNavController.navigateToTwoPaneChat(chatId, messageId)
+            LaunchedEffect(chatId, messageId, topicId) {
+                detailNavController.navigateToTwoPaneChat(chatId, messageId, topicId)
             }
             AdaptiveShell(
                 widthClass = widthClass,

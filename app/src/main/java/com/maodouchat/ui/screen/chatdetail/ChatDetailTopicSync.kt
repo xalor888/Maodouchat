@@ -57,6 +57,7 @@ internal fun rememberChatDetailTopicState(
     myMemberRole: String? = null,
     isMuted: Boolean = false,
     isContactBlocked: Boolean = false,
+    syncStatus: ChatTopicSyncStatus = remember(chatId) { ChatTopicSyncStatus() },
 ): ChatDetailTopicState {
     val appContext = context.applicationContext
     val coroutineScope = rememberCoroutineScope()
@@ -103,13 +104,14 @@ internal fun rememberChatDetailTopicState(
             ChatTopicPreferences.load(appContext, chatId)
         }
         topicState.applyLoadedData(loaded, expectedVersion)
+        syncStatus.markLocalLoaded(chatId)
     }
     LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, isMuted) {
         if (isSyncedGroup) {
             topicState.invalidateServerPermissions()
         }
     }
-    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, isMuted, syncRequestTick) {
+    LaunchedEffect(chatId, isSyncedGroup, currentUserId, myMemberRole, isMuted, syncRequestTick, syncStatus.requestedSyncTick) {
         if (!isSyncedGroup || chatId.isBlank() || currentUserId.isBlank()) return@LaunchedEffect
         if (!BackgroundSessionGate.mayContinue(currentUserId)) return@LaunchedEffect
         val expectedVersion = topicState.mutationVersion
@@ -123,7 +125,9 @@ internal fun rememberChatDetailTopicState(
         if (CurrentSession.ownerUserId() != currentUserId) return@LaunchedEffect
         result.onSuccess { snapshot ->
             topicState.applySyncedSnapshot(snapshot, expectedVersion, currentUserId, expectedReadVersions)
+            syncStatus.markSyncCompleted(chatId, succeeded = true)
         }.onFailure { error ->
+            syncStatus.markSyncCompleted(chatId, succeeded = false)
             if (topicState.showTopicsSheet) {
                 topicState.actionError = mapChatTopicError(error)
             }

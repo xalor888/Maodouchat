@@ -56,12 +56,18 @@ internal fun ChatDetailTopicView(
     suppressAutoRead: Boolean = false,
     onMarkRead: ((messageId: String?, timestampMs: Long, clearSuppress: Boolean) -> Unit)? = null,
     onMarkUnread: (() -> Unit)? = null,
+    focusMessageId: String? = null,
+    focusTargetVersion: Int = 0,
+    focusMessageStillLoading: Boolean = false,
+    onFocusMessageConsumed: ((String) -> Unit)? = null,
 ) {
     val palette = LocalChatPalette.current
     val listState = rememberLazyListState()
     var input by rememberSaveable(topic.id) { mutableStateOf("") }
     var previousCount by remember(topic.id) { mutableIntStateOf(messages.size) }
     var didInitialScroll by remember(topic.id) { mutableStateOf(false) }
+    var highlightedMessageId by remember(topic.id) { mutableStateOf<String?>(null) }
+    val cleanFocusMessageId = focusMessageId?.trim()?.takeIf(String::isNotEmpty)
     val entryFirstUnreadId = entryUnreadInfo?.firstUnreadMessageId
     val entryUnreadCount = entryUnreadInfo?.unreadCount ?: 0
     val isNearBottom by remember(messages.size) {
@@ -83,9 +89,16 @@ internal fun ChatDetailTopicView(
     )
     val hasUnreadNow = liveUnreadCount > 0 || isMarkedUnread
 
-    LaunchedEffect(topic.id, messages.size, entryFirstUnreadId) {
+    LaunchedEffect(topic.id, messages.size, entryFirstUnreadId, cleanFocusMessageId, focusMessageStillLoading) {
+        val focusIndex = cleanFocusMessageId?.let { targetId ->
+            messages.indexOfFirst { message -> message.id == targetId }.takeIf { it >= 0 }
+        }
+        if (cleanFocusMessageId != null && focusIndex == null && focusMessageStillLoading) {
+            previousCount = messages.size
+            return@LaunchedEffect
+        }
         val targetIndex = if (!didInitialScroll) {
-            resolveTopicInitialScrollIndex(messages, entryFirstUnreadId)
+            resolveTopicInitialScrollIndex(messages, entryFirstUnreadId, cleanFocusMessageId)
         } else {
             null
         }
@@ -96,6 +109,28 @@ internal fun ChatDetailTopicView(
             listState.animateScrollToItem(messages.lastIndex)
         }
         previousCount = messages.size
+    }
+
+    LaunchedEffect(topic.id, cleanFocusMessageId, focusTargetVersion, messages, focusMessageStillLoading) {
+        val targetId = cleanFocusMessageId ?: return@LaunchedEffect
+        val focusIndex = messages.indexOfFirst { message -> message.id == targetId }
+        if (focusIndex < 0) {
+            if (!focusMessageStillLoading) {
+                onFocusMessageConsumed?.invoke(targetId)
+            }
+            return@LaunchedEffect
+        }
+        listState.scrollToItem(focusIndex)
+        didInitialScroll = true
+        highlightedMessageId = targetId
+        try {
+            delay(TOPIC_FOCUS_HIGHLIGHT_MS)
+        } finally {
+            if (highlightedMessageId == targetId) {
+                highlightedMessageId = null
+            }
+        }
+        onFocusMessageConsumed?.invoke(targetId)
     }
 
     LaunchedEffect(topic.id, messages, liveUnreadCount, isMarkedUnread, suppressAutoRead, onMarkRead) {
@@ -170,6 +205,7 @@ internal fun ChatDetailTopicView(
             onUnassignMessage = onUnassignMessage,
             onRetryMessage = onRetryMessage,
             onMarkRead = onMarkRead,
+            highlightedMessageId = highlightedMessageId,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -191,3 +227,5 @@ internal fun ChatDetailTopicView(
         }
     }
 }
+
+internal const val TOPIC_FOCUS_HIGHLIGHT_MS = 1_800L

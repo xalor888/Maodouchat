@@ -3,6 +3,8 @@ package com.maodouchat.messaging.v2
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
+import com.maodouchat.data.local.entity.toDomain
+import com.maodouchat.domain.conversation.ChatTopicNotificationContext
 import com.maodouchat.domain.conversation.ChatTopicNotificationPolicy
 import com.maodouchat.domain.conversation.ChatQuietHoursPolicy
 import com.maodouchat.domain.messaging.ArrivalPreview
@@ -49,11 +51,8 @@ class MessagingV2ArrivalNotifier(
         val sender = app.database.userDao().getUserById(message.senderId)
         val senderName = sender?.name?.takeIf(String::isNotBlank)
             ?: app.getString(R.string.app_name)
-        val topicTitle = if (chat.isGroup) {
-            ChatTopicNotificationPolicy.topicTitleForMessage(
-                message = message,
-                data = ChatTopicPreferences.load(app, message.chatId),
-            )
+        val topicContext = if (chat.isGroup) {
+            resolveTopicContext(message)
         } else {
             null
         }
@@ -69,8 +68,32 @@ class MessagingV2ArrivalNotifier(
             soundEnabled = NotificationPreferences.soundEnabled(app),
             expectedUserId = owner,
             isGroup = chat.isGroup,
-            topicName = topicTitle,
+            topicName = topicContext?.title,
+            topicId = topicContext?.topicId,
         )
+    }
+
+    private suspend fun resolveTopicContext(message: Message): ChatTopicNotificationContext? {
+        val topicData = ChatTopicPreferences.load(app, message.chatId)
+        val direct = ChatTopicNotificationPolicy.resolveForMessage(message, topicData)
+        if (direct != null) return direct
+        val initialParentId = message.parsedMeta().replyToId?.trim()?.takeIf(String::isNotEmpty) ?: return null
+        val ancestors = LinkedHashMap<String, Message>()
+        val visited = HashSet<String>().apply { add(message.id) }
+        var nextParentId: String? = initialParentId
+        var steps = 0
+        while (nextParentId != null && steps < MAX_REPLY_LOOKUP_DEPTH) {
+            if (!visited.add(nextParentId)) break
+            val parentEntity = app.database.messageDao().getMessageById(nextParentId) ?: break
+            if (parentEntity.chatId != message.chatId) break
+            val parentMessage = parentEntity.toDomain()
+            ancestors[parentMessage.id] = parentMessage
+            val resolved = ChatTopicNotificationPolicy.resolveForMessage(message, topicData, ancestors)
+            if (resolved != null) return resolved
+            nextParentId = parentMessage.parsedMeta().replyToId?.trim()?.takeIf(String::isNotEmpty)
+            steps++
+        }
+        return null
     }
 
     private fun preview(message: Message): String = when (val preview = ArrivalPreviewPolicy.preview(message)) {
@@ -84,5 +107,9 @@ class MessagingV2ArrivalNotifier(
         ArrivalPreview.File -> app.getString(R.string.message_preview_file)
         ArrivalPreview.Nudge -> app.getString(R.string.message_preview_nudge)
         ArrivalPreview.Encrypted -> app.getString(R.string.notification_encrypted_message)
+    }
+
+    companion object {
+        private const val MAX_REPLY_LOOKUP_DEPTH = 16
     }
 }

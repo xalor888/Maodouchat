@@ -17,12 +17,23 @@ sealed interface AppLinkDestination {
             error("ExternalUrl is not a Compose route; open via AppLinkOpener")
     }
 
-    data class ChatDetail(val chatId: String, val messageId: String? = null) : AppLinkDestination {
+    data class ChatDetail(
+        val chatId: String,
+        val messageId: String? = null,
+        val topicId: String? = null,
+    ) : AppLinkDestination {
         override val requiresAuth: Boolean = true
         override fun toRoute(): String {
             val base = "chat_detail/${AppLinkRouter.encodePathSegment(chatId)}"
-            return if (messageId.isNullOrBlank()) base
-            else "$base?messageId=${AppLinkRouter.encodePathSegment(messageId)}"
+            val query = buildList {
+                if (!messageId.isNullOrBlank()) {
+                    add("messageId=${AppLinkRouter.encodePathSegment(messageId)}")
+                }
+                if (!topicId.isNullOrBlank()) {
+                    add("topicId=${AppLinkRouter.encodePathSegment(topicId)}")
+                }
+            }
+            return if (query.isEmpty()) base else "$base?${query.joinToString("&")}"
         }
     }
 

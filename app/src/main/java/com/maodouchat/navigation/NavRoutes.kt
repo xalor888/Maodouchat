@@ -11,7 +11,7 @@ import android.net.Uri
 object Routes {
     const val LOGIN = "login"
     const val MAIN = "main"
-    const val CHAT_DETAIL = "chat_detail/{chatId}?messageId={messageId}"
+    const val CHAT_DETAIL = "chat_detail/{chatId}?messageId={messageId}&topicId={topicId}"
     const val GROUP_DETAIL = "group_detail/{chatId}"
     const val GROUP_EDIT = "group_detail/{chatId}/edit"
     /** 频道联邦关注（订阅者 / 我关注的）。 */
@@ -61,7 +61,7 @@ object Routes {
     const val GROUP_PK = "group_pk/{chatId}"
     // 平板双栏布局路由（列表左栏 / 聊天详情右栏）
     const val CHAT_DETAIL_LIST_PANE = "chat_detail_list_pane"
-    const val CHAT_DETAIL_TWO_PANE = "chat_detail_two_pane/{chatId}?messageId={messageId}"
+    const val CHAT_DETAIL_TWO_PANE = "chat_detail_two_pane/{chatId}?messageId={messageId}&topicId={topicId}"
 
     fun authorProfile(authorId: String) = "author/${Uri.encode(authorId)}"
     // 可带 comment 查询参数（通知跳转定位到具体评论）
@@ -74,14 +74,24 @@ object Routes {
     fun groupChain(chatId: String) = "group_chain/${Uri.encode(chatId)}"
     fun groupPk(chatId: String) = "group_pk/${Uri.encode(chatId)}"
     // 双栏「详情」路由 builder（嵌套 NavHost 内使用）
-    fun chatDetailTwoPane(chatId: String, messageId: String? = null): String {
-        val base = "chat_detail_two_pane/${Uri.encode(chatId)}"
-        return messageId?.takeIf(String::isNotBlank)?.let { "$base?messageId=${Uri.encode(it)}" } ?: base
-    }
+    fun chatDetailTwoPane(chatId: String, messageId: String? = null, topicId: String? = null): String =
+        buildChatDetailRoute("chat_detail_two_pane", chatId, messageId, topicId)
 
-    fun chatDetail(chatId: String, messageId: String? = null): String {
-        val base = "chat_detail/${Uri.encode(chatId)}"
-        return messageId?.takeIf(String::isNotBlank)?.let { "$base?messageId=${Uri.encode(it)}" } ?: base
+    fun chatDetail(chatId: String, messageId: String? = null, topicId: String? = null): String =
+        buildChatDetailRoute("chat_detail", chatId, messageId, topicId)
+
+    private fun buildChatDetailRoute(
+        prefix: String,
+        chatId: String,
+        messageId: String?,
+        topicId: String?,
+    ): String {
+        val base = "$prefix/${Uri.encode(chatId)}"
+        val query = buildList {
+            messageId?.takeIf(String::isNotBlank)?.let { add("messageId=${Uri.encode(it)}") }
+            topicId?.takeIf(String::isNotBlank)?.let { add("topicId=${Uri.encode(it)}") }
+        }
+        return if (query.isEmpty()) base else "$base?${query.joinToString("&")}"
     }
     fun botMiniApp(botId: String, name: String = "") =
         "bot_miniapp/${Uri.encode(botId)}?name=${Uri.encode(name)}"

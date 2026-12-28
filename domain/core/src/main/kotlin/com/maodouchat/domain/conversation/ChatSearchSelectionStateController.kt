@@ -44,4 +44,7 @@ class ChatSearchSelectionStateController {
 
     fun consumeNavigation(state: ChatDetailUiState): ChatDetailUiState =
         state.copy(navigationTargetMessageId = null)
+
+    fun consumeNavigationTopic(state: ChatDetailUiState): ChatDetailUiState =
+        state.copy(navigationTargetTopicId = null)
 }

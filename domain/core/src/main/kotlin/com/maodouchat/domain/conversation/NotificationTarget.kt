@@ -12,6 +12,7 @@ sealed interface NotificationTarget {
         override val ownerUserId: String,
         /** 消息「稍后提醒」点击 → 打开聊天后高亮原消息。 */
         val messageId: String? = null,
+        val topicId: String? = null,
     ) : NotificationTarget
     data class AiTasks(
         val chatId: String,

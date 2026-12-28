@@ -127,6 +127,7 @@ data class ChatDetailUiState(
     val isSemanticSearching: Boolean = false,
     val semanticSearchError: String? = null,
     val navigationTargetMessageId: String? = null,
+    val navigationTargetTopicId: String? = null,
     val aiEnabled: Boolean = false,
     val isUpdatingAiSetting: Boolean = false,
     val aiOperations: List<AiOperationUi> = emptyList(),

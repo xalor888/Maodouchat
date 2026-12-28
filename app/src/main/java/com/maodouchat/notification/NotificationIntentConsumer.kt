@@ -15,6 +15,7 @@ import com.maodouchat.core.model.sanitizeCallIdStrict
 import com.maodouchat.core.model.sanitizeChatIdStrict
 import com.maodouchat.core.model.sanitizeMessageIdStrict
 import com.maodouchat.core.model.sanitizePostIdStrict
+import com.maodouchat.core.model.sanitizeTopicIdStrict
 import com.maodouchat.core.model.sanitizeUserIdStrict
 import com.maodouchat.domain.conversation.NotificationIntentPolicy
 import com.maodouchat.login.OidcCallbackBus
@@ -104,6 +105,7 @@ class NotificationIntentConsumer(
                             sessionGeneration = sessionGen,
                             ownerUserId = ownerUserId,
                             messageId = dest.messageId,
+                            topicId = dest.topicId,
                         )
                         is AppLinkDestination.PostDetail -> NotificationTarget.Post(
                             id = dest.postId,
@@ -165,12 +167,14 @@ class NotificationIntentConsumer(
         val rawChatId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_CHAT_ID)?.takeIf(String::isNotBlank)
         // 消息「稍后提醒」点击 → 打开聊天后高亮原消息
         val rawMessageId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_MESSAGE_ID)?.takeIf(String::isNotBlank)
+        val rawTopicId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_TOPIC_ID)?.takeIf(String::isNotBlank)
         val rawAiTasksChatId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_AI_TASKS_CHAT_ID)?.takeIf(String::isNotBlank)
         val rawPostId = intent.getStringExtra(NotificationIntents.EXTRA_OPEN_POST_ID)?.takeIf(String::isNotBlank)
         // 通知/Widget 入口 ID 经 AppLinkRouter 严格清洗（含 /?# 直接拒收；
         // 合法 UUID/服务端 ID 不受影响）。messageId 非法时仅丢弃高亮、仍打开会话。
         val chatId = rawChatId?.let { AppLinkRouter.sanitizeChatIdStrict(it) }
         val messageId = rawMessageId?.let { AppLinkRouter.sanitizeMessageIdStrict(it) }
+        val topicId = rawTopicId?.let { AppLinkRouter.sanitizeTopicIdStrict(it) }
         val aiTasksChatId = rawAiTasksChatId?.let { AppLinkRouter.sanitizeChatIdStrict(it) }
         val postId = rawPostId?.let { AppLinkRouter.sanitizePostIdStrict(it) }
         val openIncomingCall = intent.getBooleanExtra(NotificationIntents.EXTRA_OPEN_INCOMING_CALL, false)
@@ -238,7 +242,15 @@ class NotificationIntentConsumer(
             }
             chatId != null -> {
                 MessageNotificationService.cancelMessage(appContext, chatId)
-                setTarget(NotificationTarget.Chat(chatId, sessionGen, notificationOwnerUserId.orEmpty(), messageId))
+                setTarget(
+                    NotificationTarget.Chat(
+                        id = chatId,
+                        sessionGeneration = sessionGen,
+                        ownerUserId = notificationOwnerUserId.orEmpty(),
+                        messageId = messageId,
+                        topicId = topicId,
+                    ),
+                )
             }
             postId != null -> {
                 SocialNotificationService.cancelPostInteraction(appContext, postId)

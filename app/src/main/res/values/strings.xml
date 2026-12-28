@@ -3606,6 +3606,9 @@
     <string name="chat_topic_jump_to_latest">回到最新</string>
     <string name="chat_topic_no_messages">暂无消息</string>
     <string name="chat_topic_marked_unread_label">已标未读</string>
+    <string name="chat_topic_notification_missing">该话题已不可用，已为你定位到会话</string>
+    <string name="chat_topic_notification_sync_failed">暂时无法打开该话题，已为你定位到会话</string>
+    <string name="chat_topic_focused_message_cd">通知定位的消息</string>
     <string name="story_my_story">我的动态</string>
     <string name="story_add_cd">发布新动态</string>
     <string name="story_open_cd">查看 %1$s 的动态</string>

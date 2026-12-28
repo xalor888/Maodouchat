@@ -4,6 +4,7 @@ import com.maodouchat.core.model.AppLinkDestination
 import com.maodouchat.core.model.AppLinkRouter
 import com.maodouchat.core.model.NotificationCenterItem
 import com.maodouchat.core.model.parseLegacyCenterDeeplink
+import com.maodouchat.core.model.sanitizeTopicIdStrict
 
 class NotificationCenterOpenController(
     /** 原判据：`TokenManager.getInstance(context).getToken().isNullOrBlank()`。 */
@@ -31,6 +32,7 @@ class NotificationCenterOpenController(
                 AppLinkDestination.ChatDetail(
                     chatId = chatId,
                     messageId = item.extra["messageId"]?.takeIf(String::isNotBlank),
+                    topicId = sanitizedExtraTopicId(item),
                 ).toRoute(),
             )
         }
@@ -68,7 +70,10 @@ class NotificationCenterOpenController(
                 clearMessageTray(dest.chatId)
                 val messageId = dest.messageId
                     ?: item.extra["messageId"]?.takeIf(String::isNotBlank)
-                NotificationCenterOpenOutcome.Navigate(dest.copy(messageId = messageId).toRoute())
+                val topicId = dest.topicId ?: sanitizedExtraTopicId(item)
+                NotificationCenterOpenOutcome.Navigate(
+                    dest.copy(messageId = messageId, topicId = topicId).toRoute(),
+                )
             }
             is AppLinkDestination.AiTasksChat -> {
                 clearAiTaskReminders(dest.chatId)
@@ -82,4 +87,9 @@ class NotificationCenterOpenController(
             else -> NotificationCenterOpenOutcome.None
         }
     }
+
+    private fun sanitizedExtraTopicId(item: NotificationCenterItem): String? =
+        item.extra["topicId"]
+            ?.takeIf(String::isNotBlank)
+            ?.let(AppLinkRouter::sanitizeTopicIdStrict)
 }

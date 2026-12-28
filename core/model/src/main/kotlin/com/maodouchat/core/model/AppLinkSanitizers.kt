@@ -24,10 +24,16 @@ fun AppLinkRouter.sanitizeHttpUrl(raw: String): String? {
 fun AppLinkRouter.parseNotificationExtras(extras: Map<String, String?>): AppLinkDestination? {
     val chatId = extras["open_chat_id"]?.takeIf { it.isNotBlank() }
     val messageId = extras["open_message_id"]?.takeIf { it.isNotBlank() }
+    val topicId = extras["open_topic_id"]?.takeIf { it.isNotBlank() }
     if (chatId != null) {
         val cleanChat = sanitizeChatIdStrict(chatId) ?: return null
         val cleanMsg = messageId?.let { sanitizeMessageIdStrict(it) ?: return null }
-        return AppLinkDestination.ChatDetail(chatId = cleanChat, messageId = cleanMsg)
+        val cleanTopic = topicId?.let { sanitizeTopicIdStrict(it) ?: return null }
+        return AppLinkDestination.ChatDetail(
+            chatId = cleanChat,
+            messageId = cleanMsg,
+            topicId = cleanTopic,
+        )
     }
     extras["open_ai_tasks_chat_id"]?.takeIf { it.isNotBlank() }?.let {
         return AppLinkDestination.AiTasksChat(chatId = sanitizeChatIdStrict(it) ?: return null)
@@ -88,6 +94,8 @@ fun AppLinkRouter.sanitizeChatId(raw: String): String? = sanitizeOpaqueId(raw)
 
 fun AppLinkRouter.sanitizeMessageId(raw: String): String? = sanitizeOpaqueId(raw)
 
+fun AppLinkRouter.sanitizeTopicId(raw: String): String? = sanitizeOpaqueId(raw)
+
 fun AppLinkRouter.sanitizePostId(raw: String): String? = sanitizeOpaqueId(raw)
 
 fun AppLinkRouter.sanitizeInviteCode(raw: String): String? {
@@ -134,6 +142,9 @@ fun AppLinkRouter.sanitizeChatIdStrict(raw: String): String? =
     sanitizeOpaqueIdStrict(raw)
 
 fun AppLinkRouter.sanitizeMessageIdStrict(raw: String): String? =
+    sanitizeOpaqueIdStrict(raw)
+
+fun AppLinkRouter.sanitizeTopicIdStrict(raw: String): String? =
     sanitizeOpaqueIdStrict(raw)
 
 fun AppLinkRouter.sanitizePostIdStrict(raw: String): String? =

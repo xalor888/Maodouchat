@@ -21,7 +21,10 @@ fun AppLinkRouter.parseMaodouScheme(afterScheme: String): AppLinkParseResult {
             val messageId = parseQueryParam(query, "messageId")?.let {
                 sanitizeMessageId(it) ?: return AppLinkParseResult.Rejected("bad_message")
             }
-            AppLinkParseResult.Accepted(AppLinkDestination.ChatDetail(chatId, messageId))
+            val topicId = parseQueryParam(query, "topicId")?.let {
+                sanitizeTopicId(it) ?: return AppLinkParseResult.Rejected("bad_topic")
+            }
+            AppLinkParseResult.Accepted(AppLinkDestination.ChatDetail(chatId, messageId, topicId))
         }
         "post" -> {
             val postId = sanitizeSingleSegment(segments, ::sanitizePostId)

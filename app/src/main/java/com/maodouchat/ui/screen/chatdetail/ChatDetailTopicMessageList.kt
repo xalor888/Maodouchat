@@ -1,7 +1,9 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +43,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
@@ -72,6 +76,7 @@ internal fun ChatDetailTopicMessageList(
     onRetryMessage: ((String) -> Unit)?,
     onMarkRead: ((messageId: String?, timestampMs: Long, clearSuppress: Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    highlightedMessageId: String? = null,
 ) {
     val palette = LocalChatPalette.current
     if (messages.isEmpty()) {
@@ -132,6 +137,7 @@ internal fun ChatDetailTopicMessageList(
                         preview = preview,
                         status = message.status,
                         isInheritedReply = isReply && !isDirect,
+                        isHighlighted = highlightedMessageId == message.id,
                         canUnassign = isDirect && canUnassignMessage(message),
                         canRetry = isOwnFailed && onRetryMessage != null && canSendInTopic,
                         onClick = { onJumpToMessage(message.id) },
@@ -228,6 +234,7 @@ private fun TopicMessageCard(
     preview: String,
     status: MessageStatus = MessageStatus.SENT,
     isInheritedReply: Boolean,
+    isHighlighted: Boolean = false,
     canUnassign: Boolean,
     canRetry: Boolean = false,
     onClick: () -> Unit,
@@ -235,12 +242,28 @@ private fun TopicMessageCard(
     onRetry: () -> Unit = {},
 ) {
     val palette = LocalChatPalette.current
+    val focusedMessageCd = stringResource(R.string.chat_topic_focused_message_cd)
+    val cardShape = RoundedCornerShape(MaodouDesign.Radius.control)
+    val cardBackground = if (isHighlighted) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        palette.chatBubbleReceived
+    }
     Row(
         verticalAlignment = Alignment.Top,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(MaodouDesign.Radius.control))
-            .background(palette.chatBubbleReceived)
+            .clip(cardShape)
+            .background(cardBackground)
+            .then(
+                if (isHighlighted) {
+                    Modifier
+                        .border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary), cardShape)
+                        .semantics { stateDescription = focusedMessageCd }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = MaodouDesign.Spacing.md, vertical = MaodouDesign.Spacing.sm),
     ) {
