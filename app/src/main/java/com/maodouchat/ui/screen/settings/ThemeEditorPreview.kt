@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +31,7 @@ import com.maodouchat.R
 import com.maodouchat.core.model.ThemeFamily
 import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.ui.theme.resolveThemePaint
+import com.maodouchat.util.CustomThemeStore
 
 internal const val THEME_EDITOR_PREVIEW_CARD_TAG = "theme_editor_preview_card"
 internal const val THEME_EDITOR_PREVIEW_INCOMING_TAG = "theme_editor_preview_incoming"
@@ -67,61 +70,35 @@ internal data class ThemePreviewColors(
 internal fun resolveThemePreviewColors(
     savedColors: Map<String, Int>,
     draft: Map<String, Color> = emptyMap(),
-    variant: String = "light",
+    variant: String = ThemeVariant.LIGHT.id,
     family: ThemeFamily = ThemeFamily.MAODOU,
 ): ThemePreviewColors {
-    val dark = variant == "dark"
-    val basePaint = resolveThemePaint(family, dark)
-
-    fun effective(slot: String): Color? = draft[slot] ?: savedColors[slot]?.let(::Color)
-
-    val accent = effective("accent") ?: basePaint.colorScheme.primary
-    val windowBackground = effective("window_background") ?: basePaint.colorScheme.background
-    val chatBackground = effective("chat_background") ?: basePaint.chatPalette.chatBackground
-    val incomingBubble = effective("chat_inBubble") ?: basePaint.chatPalette.chatBubbleReceived
-    val primaryTextOverride = effective("text_primary")
-    val incomingTextOverride = effective("chat_inText")
-    // applyOverrides 中 chat_inText 会同时覆盖 palette.textPrimary 与 scheme.onSurface
-    val primaryText = incomingTextOverride ?: primaryTextOverride ?: basePaint.chatPalette.textPrimary
-    val incomingText = primaryText
-    val incomingBubbleBorder = incomingTextOverride?.copy(alpha = 0.25f)
-        ?: basePaint.chatPalette.chatBubbleReceivedBorder
-    // applyOverrides 不会修改 textHint 与 systemMessageText
-    val incomingTime = basePaint.chatPalette.textHint
-    val outgoingBubble = effective("chat_outBubble")
-        ?: basePaint.sentBubbleSpec?.color
-        ?: accent
-    val outgoingTextOverride = effective("chat_outText")
-    val outgoingText = outgoingTextOverride
-        ?: basePaint.sentBubbleSpec?.content
-        ?: Color.White
-    val outgoingTime = if (outgoingTextOverride != null) {
-        outgoingText.copy(alpha = 0.7f)
-    } else {
-        basePaint.sentBubbleSpec?.contentSecondary ?: outgoingText.copy(alpha = 0.7f)
+    val resolvedVariant = ThemeVariant.fromId(variant)
+    val basePaint = resolveThemePaint(family, resolvedVariant.isDark)
+    val effectiveColors = LinkedHashMap<String, Int>(savedColors.size + draft.size).apply {
+        putAll(savedColors)
+        draft.forEach { (slot, color) -> put(slot, color.toArgb()) }
     }
-    val systemMessageBackground = effective("system_message")?.copy(alpha = 0.6f)
-        ?: basePaint.chatPalette.systemMessageBackground
-    val systemMessageText = basePaint.chatPalette.systemMessageText
-    val inputBackground = effective("input_background") ?: basePaint.chatPalette.chatInputBackground
-    val unreadBadge = effective("unread_badge") ?: basePaint.chatPalette.unreadRed
+    val applied = CustomThemeStore.applyOverrides(basePaint, effectiveColors)
+    val outgoingText = applied.sentBubbleSpec?.content ?: Color.White
+    val outgoingTime = applied.sentBubbleSpec?.contentSecondary ?: outgoingText.copy(alpha = 0.7f)
 
     return ThemePreviewColors(
-        accent = accent,
-        windowBackground = windowBackground,
-        chatBackground = chatBackground,
-        incomingBubble = incomingBubble,
-        incomingBubbleBorder = incomingBubbleBorder,
-        incomingText = incomingText,
-        incomingTime = incomingTime,
-        outgoingBubble = outgoingBubble,
+        accent = applied.colorScheme.primary,
+        windowBackground = applied.colorScheme.background,
+        chatBackground = applied.chatPalette.chatBackground,
+        incomingBubble = applied.chatPalette.chatBubbleReceived,
+        incomingBubbleBorder = applied.chatPalette.chatBubbleReceivedBorder,
+        incomingText = applied.chatPalette.textPrimary,
+        incomingTime = applied.chatPalette.textHint,
+        outgoingBubble = applied.sentBubbleSpec?.color ?: applied.colorScheme.primary,
         outgoingText = outgoingText,
         outgoingTime = outgoingTime,
-        primaryText = primaryText,
-        systemMessageBackground = systemMessageBackground,
-        systemMessageText = systemMessageText,
-        inputBackground = inputBackground,
-        unreadBadge = unreadBadge,
+        primaryText = applied.chatPalette.textPrimary,
+        systemMessageBackground = applied.chatPalette.systemMessageBackground,
+        systemMessageText = applied.chatPalette.systemMessageText,
+        inputBackground = applied.chatPalette.chatInputBackground,
+        unreadBadge = applied.chatPalette.unreadRed,
     )
 }
 
@@ -132,9 +109,7 @@ internal fun ThemeEditorChatPreviewCard(
     variant: String,
     modifier: Modifier = Modifier,
 ) {
-    val variantLabel = stringResource(
-        if (variant == "dark") R.string.theme_variant_dark else R.string.theme_variant_light
-    )
+    val variantLabel = stringResource(ThemeVariant.fromId(variant).labelRes)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -210,88 +185,43 @@ internal fun ThemeEditorChatPreviewCard(
             }
 
             // 对方气泡
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+            PreviewChatBubble(
                 horizontalArrangement = Arrangement.Start,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(
-                        topStart = MaodouDesign.Radius.bubbleTail,
-                        topEnd = MaodouDesign.Radius.card,
-                        bottomEnd = MaodouDesign.Radius.card,
-                        bottomStart = MaodouDesign.Radius.card,
-                    ),
-                    color = colors.incomingBubble,
-                    border = BorderStroke(
-                        MaodouDesign.Stroke.hairline,
-                        colors.incomingBubbleBorder,
-                    ),
-                    modifier = Modifier
-                        .widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)
-                        .testTag(THEME_EDITOR_PREVIEW_INCOMING_TAG),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = MaodouDesign.Spacing.compact,
-                            vertical = MaodouDesign.Spacing.tight,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.theme_editor_preview_msg_incoming),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.incomingText,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "09:41",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.incomingTime,
-                            modifier = Modifier.align(Alignment.End),
-                        )
-                    }
-                }
-            }
+                shape = RoundedCornerShape(
+                    topStart = MaodouDesign.Radius.bubbleTail,
+                    topEnd = MaodouDesign.Radius.card,
+                    bottomEnd = MaodouDesign.Radius.card,
+                    bottomStart = MaodouDesign.Radius.card,
+                ),
+                bubbleColor = colors.incomingBubble,
+                border = BorderStroke(
+                    MaodouDesign.Stroke.hairline,
+                    colors.incomingBubbleBorder,
+                ),
+                message = stringResource(R.string.theme_editor_preview_msg_incoming),
+                messageColor = colors.incomingText,
+                timestamp = "09:41",
+                timestampColor = colors.incomingTime,
+                tag = THEME_EDITOR_PREVIEW_INCOMING_TAG,
+            )
 
             // 自己气泡
-            Row(
-                modifier = Modifier.fillMaxWidth(),
+            PreviewChatBubble(
                 horizontalArrangement = Arrangement.End,
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(
-                        topStart = MaodouDesign.Radius.card,
-                        topEnd = MaodouDesign.Radius.bubbleTail,
-                        bottomEnd = MaodouDesign.Radius.card,
-                        bottomStart = MaodouDesign.Radius.card,
-                    ),
-                    color = colors.outgoingBubble,
-                    modifier = Modifier
-                        .widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)
-                        .testTag(THEME_EDITOR_PREVIEW_OUTGOING_TAG),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = MaodouDesign.Spacing.compact,
-                            vertical = MaodouDesign.Spacing.tight,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.theme_editor_preview_msg_outgoing),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.outgoingText,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "09:42",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.outgoingTime,
-                            modifier = Modifier.align(Alignment.End),
-                        )
-                    }
-                }
-            }
+                shape = RoundedCornerShape(
+                    topStart = MaodouDesign.Radius.card,
+                    topEnd = MaodouDesign.Radius.bubbleTail,
+                    bottomEnd = MaodouDesign.Radius.card,
+                    bottomStart = MaodouDesign.Radius.card,
+                ),
+                bubbleColor = colors.outgoingBubble,
+                border = null,
+                message = stringResource(R.string.theme_editor_preview_msg_outgoing),
+                messageColor = colors.outgoingText,
+                timestamp = "09:42",
+                timestampColor = colors.outgoingTime,
+                tag = THEME_EDITOR_PREVIEW_OUTGOING_TAG,
+            )
 
             // 迷你输入条：展示 input_background 与 accent
             Row(
@@ -324,6 +254,54 @@ internal fun ThemeEditorChatPreviewCard(
                         .size(MaodouDesign.Size.iconMedium)
                         .clip(CircleShape)
                         .background(colors.accent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewChatBubble(
+    horizontalArrangement: Arrangement.Horizontal,
+    shape: Shape,
+    bubbleColor: Color,
+    border: BorderStroke?,
+    message: String,
+    messageColor: Color,
+    timestamp: String,
+    timestampColor: Color,
+    tag: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = horizontalArrangement,
+    ) {
+        Surface(
+            shape = shape,
+            color = bubbleColor,
+            border = border,
+            modifier = Modifier
+                .widthIn(max = MaodouDesign.Size.themeBubbleMaxWidth)
+                .testTag(tag),
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = MaodouDesign.Spacing.compact,
+                    vertical = MaodouDesign.Spacing.tight,
+                ),
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = messageColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = timestamp,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = timestampColor,
+                    modifier = Modifier.align(Alignment.End),
                 )
             }
         }

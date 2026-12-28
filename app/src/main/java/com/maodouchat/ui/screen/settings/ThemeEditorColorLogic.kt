@@ -1,7 +1,11 @@
 package com.maodouchat.ui.screen.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import com.maodouchat.R
 import com.maodouchat.domain.messaging.ThemeFileColorPolicy
+import com.maodouchat.domain.messaging.ThemeSlotKind
+import com.maodouchat.domain.messaging.themeSlotKind
 
 /**
  * 槽位 → 主题绘制参数的映射（G160 从 `defaultSlotColor` 抽出）。
@@ -39,3 +43,18 @@ internal fun parseThemeFile(text: String): Map<String, Color> =
 
 internal fun parseHexColor(raw: String): Color? =
     ThemeFileColorPolicy.parseHexArgb(raw)?.let { Color(it) }
+
+@StringRes
+internal fun themeSlotLabelRes(slot: String): Int = when (themeSlotKind(slot)) {
+    ThemeSlotKind.ACCENT -> R.string.theme_slot_accent
+    ThemeSlotKind.CHAT_BACKGROUND -> R.string.theme_slot_chat_background
+    ThemeSlotKind.CHAT_IN_BUBBLE -> R.string.theme_slot_in_bubble
+    ThemeSlotKind.CHAT_IN_TEXT -> R.string.theme_slot_in_text
+    ThemeSlotKind.CHAT_OUT_BUBBLE -> R.string.theme_slot_out_bubble
+    ThemeSlotKind.CHAT_OUT_TEXT -> R.string.theme_slot_out_text
+    ThemeSlotKind.TEXT_PRIMARY -> R.string.theme_slot_text_primary
+    ThemeSlotKind.INPUT_BACKGROUND -> R.string.theme_slot_input_background
+    ThemeSlotKind.UNREAD_BADGE -> R.string.theme_slot_unread_badge
+    ThemeSlotKind.SYSTEM_MESSAGE -> R.string.theme_slot_system_message
+    ThemeSlotKind.WINDOW_BACKGROUND -> R.string.theme_slot_window_background
+}

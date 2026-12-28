@@ -210,6 +210,14 @@ class ThemeEditorPreviewTest {
     }
 
     @Test
+    fun `unknown variant normalizes to light defaults`() {
+        val light = resolveThemePreviewColors(emptyMap(), variant = "light")
+        val unknown = resolveThemePreviewColors(emptyMap(), variant = "sepia")
+
+        assertEquals(light, unknown)
+    }
+
+    @Test
     fun `preview card renders sample bubbles and reacts to variant switch`() {
         var variant by mutableStateOf("light")
         var draft by mutableStateOf<Map<String, Color>>(emptyMap())

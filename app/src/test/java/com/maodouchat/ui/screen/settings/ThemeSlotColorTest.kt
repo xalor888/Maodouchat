@@ -2,6 +2,8 @@ package com.maodouchat.ui.screen.settings
 
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import com.maodouchat.R
+import com.maodouchat.domain.messaging.ThemeFileColorPolicy
 import com.maodouchat.theme.ChatPalette
 import com.maodouchat.theme.SentBubbleSpec
 import com.maodouchat.theme.ThemePaint
@@ -125,5 +127,27 @@ class ThemeSlotColorTest {
             "chat_outText", "text_primary", "input_background", "unread_badge",
             "system_message", "whatever",
         ).forEach { slotDefaultColor(withoutSpec, it) }
+    }
+
+    @Test
+    fun `themeSlotLabelRes covers every declared slot and falls back cleanly`() {
+        val expected = mapOf(
+            "accent" to R.string.theme_slot_accent,
+            "chat_background" to R.string.theme_slot_chat_background,
+            "chat_inBubble" to R.string.theme_slot_in_bubble,
+            "chat_inText" to R.string.theme_slot_in_text,
+            "chat_outBubble" to R.string.theme_slot_out_bubble,
+            "chat_outText" to R.string.theme_slot_out_text,
+            "text_primary" to R.string.theme_slot_text_primary,
+            "window_background" to R.string.theme_slot_window_background,
+            "input_background" to R.string.theme_slot_input_background,
+            "unread_badge" to R.string.theme_slot_unread_badge,
+            "system_message" to R.string.theme_slot_system_message,
+        )
+        assertEquals(ThemeFileColorPolicy.SLOTS.toSet(), expected.keys)
+        expected.forEach { (slot, labelRes) ->
+            assertEquals("槽位 $slot 标签映射错误", labelRes, themeSlotLabelRes(slot))
+        }
+        assertEquals(R.string.theme_slot_window_background, themeSlotLabelRes("unknown_slot"))
     }
 }

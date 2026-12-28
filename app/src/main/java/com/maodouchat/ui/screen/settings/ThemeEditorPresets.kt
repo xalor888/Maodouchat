@@ -61,6 +61,9 @@ internal val LIGHT_QUICK_PRESETS = listOf(
     )
 )
 
+internal fun quickPresetsForVariant(variant: ThemeVariant): List<ThemeQuickPreset> =
+    if (variant.isDark) DARK_QUICK_PRESETS else LIGHT_QUICK_PRESETS
+
 internal val DARK_QUICK_PRESETS = listOf(
     ThemeQuickPreset(
         R.string.theme_preset_tg_night,

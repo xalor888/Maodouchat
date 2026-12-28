@@ -109,46 +109,54 @@ object CustomThemeStore {
         variant: String,
         paint: ThemePaint
     ): ThemePaint {
-        if (!hasOverrides(ctx, variant)) return paint
+        return applyOverrides(paint, getAllColors(ctx, variant))
+    }
+
+    internal fun applyOverrides(
+        paint: ThemePaint,
+        overrides: Map<String, Int>,
+    ): ThemePaint {
+        if (overrides.isEmpty()) return paint
         var scheme = paint.colorScheme
         var palette = paint.chatPalette
         var sentSpec = paint.sentBubbleSpec
 
-        getColor(ctx, variant, "accent")?.let {
+        fun colorOf(slot: String): Color? = overrides[slot]?.let(::Color)
+
+        colorOf("accent")?.let {
             scheme = scheme.copy(primary = it, onPrimary = Color.White)
         }
-        getColor(ctx, variant, "window_background")?.let {
+        colorOf("window_background")?.let {
             scheme = scheme.copy(background = it, surface = it)
         }
-        getColor(ctx, variant, "text_primary")?.let {
+        colorOf("text_primary")?.let {
             scheme = scheme.copy(onBackground = it, onSurface = it)
             palette = palette.copy(textPrimary = it)
         }
-        getColor(ctx, variant, "chat_background")?.let {
+        colorOf("chat_background")?.let {
             palette = palette.copy(chatBackground = it)
         }
-        getColor(ctx, variant, "chat_inBubble")?.let {
+        colorOf("chat_inBubble")?.let {
             palette = palette.copy(chatBubbleReceived = it)
         }
-        getColor(ctx, variant, "chat_inText")?.let {
-            // 接收气泡正文用 textPrimary 渲染；边框同步派生保持层次
+        colorOf("chat_inText")?.let {
             palette = palette.copy(
                 textPrimary = it,
                 chatBubbleReceivedBorder = it.copy(alpha = 0.25f)
             )
             scheme = scheme.copy(onSurface = it)
         }
-        getColor(ctx, variant, "input_background")?.let {
+        colorOf("input_background")?.let {
             palette = palette.copy(chatInputBackground = it)
         }
-        getColor(ctx, variant, "unread_badge")?.let {
+        colorOf("unread_badge")?.let {
             palette = palette.copy(unreadRed = it)
         }
-        getColor(ctx, variant, "system_message")?.let {
+        colorOf("system_message")?.let {
             palette = palette.copy(systemMessageBackground = it.copy(alpha = 0.6f))
         }
-        val outBubble = getColor(ctx, variant, "chat_outBubble")
-        val outText = getColor(ctx, variant, "chat_outText")
+        val outBubble = colorOf("chat_outBubble")
+        val outText = colorOf("chat_outText")
         if (outBubble != null || outText != null) {
             val base = sentSpec ?: SentBubbleSpec(
                 color = scheme.primary,
