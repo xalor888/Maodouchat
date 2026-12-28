@@ -7,6 +7,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.math.BigInteger
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.net.http.HttpTimeoutException
@@ -807,5 +808,121 @@ class OidcProviderClientTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `config validates bounds and models redact sensitive fields`() {
+        assertFailsWith<IllegalArgumentException> { defaultConfig().copy(cacheTtlMs = -1L) }
+        assertFailsWith<IllegalArgumentException> { defaultConfig().copy(timeoutMs = 0L) }
+        assertFailsWith<IllegalArgumentException> { defaultConfig().copy(maxResponseBytes = 0) }
+        assertFailsWith<IllegalArgumentException> { defaultConfig().copy(clockSkewMs = -1L) }
+        assertFailsWith<IllegalArgumentException> { defaultConfig().copy(jwksForceRefreshCooldownMs = -1L) }
+
+        val configText = defaultConfig().toString()
+        assertFalse(configText.contains(clientSecret))
+        assertTrue(configText.contains("[REDACTED]"))
+
+        val exchangeText = OidcTokenExchangeResult.Success(
+            idToken = "secret-id-token",
+            accessToken = "secret-access-token",
+            tokenType = "Bearer",
+            expiresIn = 60L,
+        ).toString()
+        assertFalse(exchangeText.contains("secret-id-token"))
+        assertFalse(exchangeText.contains("secret-access-token"))
+        assertTrue(exchangeText.contains("[REDACTED]"))
+    }
+
+    @Test
+    fun `client maps transport exceptions safely and preserves thread interrupt flag`() {
+        val tooLargeClient = OidcProviderClient(
+            config = defaultConfig(maxResponseBytes = 512),
+            http = FakeTransport(onGet = { throw OidcResponseTooLargeException(512) }),
+        )
+        val tooLargeErr = assertIs<OidcProviderResult.Failure>(tooLargeClient.discover()).error
+        assertEquals(512, assertIs<OidcProviderError.ResponseTooLarge>(tooLargeErr).maxBytes)
+
+        val invalidUrlClient = OidcProviderClient(
+            config = defaultConfig(),
+            http = FakeTransport(onGet = { throw IllegalArgumentException("secret-internal-host") }),
+        )
+        val urlErr = assertIs<OidcProviderError.InvalidUrl>(
+            assertIs<OidcProviderResult.Failure>(invalidUrlClient.discover()).error,
+        )
+        assertEquals("Rejected URL.", urlErr.reason)
+
+        val ioClient = OidcProviderClient(
+            config = defaultConfig(),
+            http = FakeTransport(onGet = { throw IOException("connection reset") }),
+        )
+        val ioErr = assertIs<OidcProviderError.NetworkError>(
+            assertIs<OidcProviderResult.Failure>(ioClient.discover()).error,
+        )
+        assertTrue(ioErr.message.contains("IOException"))
+
+        val genericClient = OidcProviderClient(
+            config = defaultConfig(),
+            http = FakeTransport(onGet = { throw IllegalStateException("boom") }),
+        )
+        val genericErr = assertIs<OidcProviderError.NetworkError>(
+            assertIs<OidcProviderResult.Failure>(genericClient.discover()).error,
+        )
+        assertTrue(genericErr.message.contains("IllegalStateException"))
+
+        val interruptedClient = OidcProviderClient(
+            config = defaultConfig(),
+            http = FakeTransport(onGet = { throw InterruptedException("stopped") }),
+        )
+        try {
+            val interruptedErr = assertIs<OidcProviderError.NetworkError>(
+                assertIs<OidcProviderResult.Failure>(interruptedClient.discover()).error,
+            )
+            assertEquals("OIDC request interrupted.", interruptedErr.message)
+            assertTrue(Thread.currentThread().isInterrupted)
+        } finally {
+            Thread.interrupted()
+        }
+    }
+
+    @Test
+    fun `fetchJwks bypasses cooldown on clock rewind and skips invalid jwks cache entry`() {
+        var now = baseNowMs
+        val (rsaPub, _) = generateRsaKeyPair()
+        val currentJwks = AtomicReference(jwksDoc(rsaJwk("rsa-1", rsaPub)))
+        val jwksHits = AtomicInteger(0)
+        val transport = FakeTransport(
+            onGet = { url ->
+                when (url) {
+                    "$issuer/.well-known/openid-configuration" -> jsonResponse(200, discoveryJson())
+                    jwksUri -> {
+                        jwksHits.incrementAndGet()
+                        jsonResponse(200, currentJwks.get())
+                    }
+                    else -> error("Unexpected GET: $url")
+                }
+            },
+        )
+        val client = OidcProviderClient(
+            defaultConfig(jwksForceRefreshCooldownMs = 30_000L),
+            transport,
+            clockMs = { now },
+        )
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks())
+        assertEquals(1, jwksHits.get())
+
+        now -= 1_000L
+        assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks(force = true))
+        assertEquals(2, jwksHits.get())
+
+        // Advancing past cooldown and returning malformed JWKS must fail without replacing valid cache.
+        now += 30_000L
+        currentJwks.set("""{"not_keys":[]}""")
+        val failedRefresh = assertIs<OidcProviderResult.Failure>(client.fetchJwks(force = true))
+        assertIs<OidcProviderError.InvalidResponse>(failedRefresh.error)
+        assertEquals(3, jwksHits.get())
+        assertEquals(
+            jwksDoc(rsaJwk("rsa-1", rsaPub)),
+            assertIs<OidcProviderResult.Ok<String>>(client.fetchJwks(force = false)).value,
+        )
     }
 }

@@ -75,6 +75,7 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
             "OIDC_REDIRECT_URI",
             "OIDC_SCOPES",
             "OIDC_ALLOW_REGISTRATION",
+            "OIDC_AUTO_LINK_VERIFIED_EMAIL",
         )
         val previous = keys.associateWith { System.getProperty(it) }
         try {
@@ -100,6 +101,7 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
         "OIDC_REDIRECT_URI" to "https://app.example.com/api/auth/oidc/callback",
         "OIDC_SCOPES" to "openid email profile",
         "OIDC_ALLOW_REGISTRATION" to "false",
+        "OIDC_AUTO_LINK_VERIFIED_EMAIL" to "false",
     )
 
     private fun Application.oidcIsolatedModule(
@@ -155,6 +157,8 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
         passwordHash: String = "\$2a\$12\$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUV1234567890",
         suspendedUntil: Long = 0L,
         deletedAt: Long? = null,
+        totpEnabled: Boolean = false,
+        totpSecret: String? = null,
     ) {
         transaction {
             Users.insert {
@@ -164,6 +168,8 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
                 it[Users.passwordHash] = passwordHash
                 it[Users.suspendedUntil] = suspendedUntil
                 it[Users.deletedAt] = deletedAt
+                it[Users.totpEnabled] = totpEnabled
+                it[Users.totpSecret] = totpSecret
             }
         }
     }
@@ -623,6 +629,131 @@ class OidcCallbackRoutesTest : ServerAuthzMatrixSupport() {
         // redirectTo 自带同名参数必须被剔除，避免客户端取首个拿到攻击者值。
         assertEquals("/?oidc_code=abc", buildOidcCallbackRedirectUrl("/?oidc_code=attacker", "abc"))
         assertEquals("/chats?tab=all&oidc_code=abc", buildOidcCallbackRedirectUrl("/chats?oidc_code=attacker&tab=all", "abc"))
+    }
+
+    @Test
+    fun `callback auto-links verified email only when explicitly enabled`() {
+        val repo = OidcAuthRepository(OidcSecretCipher(TEST_JWT_SECRET))
+        val props = enabledOidcProps() + ("OIDC_AUTO_LINK_VERIFIED_EMAIL" to "true")
+        withOidcProps(props) {
+            testApplication {
+                application { oidcIsolatedModule(repo) }
+                startApplication()
+
+                seedUser("u-auto", "alice@example.com")
+                val (state, _, _) = seedLoginState(repo)
+
+                val resp = client.config { followRedirects = false }.get(
+                    "/api/auth/oidc/callback?code=auth-code&state=$state",
+                )
+                assertEquals(HttpStatusCode.Found, resp.status, resp.bodyAsText())
+                assertNotNull(parseQueryParams(assertNotNull(resp.headers[HttpHeaders.Location]))["oidc_code"])
+                assertEquals("u-auto", repo.findIdentity("oidc", "oidc-sub-1")?.userId)
+            }
+        }
+    }
+
+    @Test
+    fun `callback registers new account when enabled without merging existing email`() {
+        val repo = OidcAuthRepository(OidcSecretCipher(TEST_JWT_SECRET))
+        val props = enabledOidcProps() + ("OIDC_ALLOW_REGISTRATION" to "true")
+        withOidcProps(props) {
+            testApplication {
+                application {
+                    oidcIsolatedModule(
+                        repo,
+                        verifyToken = { _, _ ->
+                            OidcIdTokenVerificationResult.Ok(
+                                OidcVerifiedIdentity(
+                                    subject = "oidc-sub-new",
+                                    email = "newuser@example.com",
+                                    emailVerified = true,
+                                    name = "New User",
+                                ),
+                            )
+                        },
+                    )
+                }
+                startApplication()
+
+                val (state1, _, _) = seedLoginState(repo)
+                val createdResp = client.config { followRedirects = false }.get(
+                    "/api/auth/oidc/callback?code=auth-code-1&state=$state1",
+                )
+                assertEquals(HttpStatusCode.Found, createdResp.status, createdResp.bodyAsText())
+                val createdIdentity = assertNotNull(repo.findIdentity("oidc", "oidc-sub-new"))
+                assertEquals("newuser@example.com", createdIdentity.email)
+            }
+        }
+
+        val repo2 = OidcAuthRepository(OidcSecretCipher(TEST_JWT_SECRET))
+        withOidcProps(props) {
+            testApplication {
+                application { oidcIsolatedModule(repo2) }
+                startApplication()
+
+                seedUser("u-existing", "alice@example.com")
+                val (state2, _, _) = seedLoginState(repo2)
+                val conflictResp = client.config { followRedirects = false }.get(
+                    "/api/auth/oidc/callback?code=auth-code-2&state=$state2",
+                )
+                assertEquals(HttpStatusCode.Forbidden, conflictResp.status, conflictResp.bodyAsText())
+                assertEquals("OIDC_ACCOUNT_NOT_LINKED", bodyJson(conflictResp.bodyAsText()).string("code"))
+                assertNull(repo2.findIdentity("oidc", "oidc-sub-1"))
+            }
+        }
+    }
+
+    @Test
+    fun `exchange blocks totp-enabled user and unlink rejects invalid provider bodies`() {
+        val repo = OidcAuthRepository(OidcSecretCipher(TEST_JWT_SECRET))
+        withOidcProps(enabledOidcProps()) {
+            testApplication {
+                application { oidcIsolatedModule(repo) }
+                startApplication()
+
+                seedUser(
+                    id = "u-totp",
+                    email = "totp@example.com",
+                    totpEnabled = true,
+                    totpSecret = "JBSWY3DPEHPK3PXP",
+                )
+                val totpCode = oidcGenerateState()
+                repo.createExchangeCode(oidcSha256Hex(totpCode), "u-totp")
+                val totpResp = client.post("/api/auth/oidc/exchange") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"code":"$totpCode"}""")
+                }
+                assertEquals(HttpStatusCode.Forbidden, totpResp.status, totpResp.bodyAsText())
+                assertEquals("OIDC_TOTP_REQUIRED", bodyJson(totpResp.bodyAsText()).string("code"))
+
+                seedUser(id = "u-unlink", email = "unlink@example.com")
+                val okCode = oidcGenerateState()
+                repo.createExchangeCode(oidcSha256Hex(okCode), "u-unlink")
+                val token = assertNotNull(
+                    bodyJson(
+                        client.post("/api/auth/oidc/exchange") {
+                            contentType(ContentType.Application.Json)
+                            setBody("""{"code":"$okCode"}""")
+                        }.bodyAsText(),
+                    ).string("token"),
+                )
+                val badBodies = listOf(
+                    "{not-json",
+                    """{"provider":123}""",
+                    """{"provider":"   "}""",
+                    """{"provider":"${"p".repeat(65)}"}""",
+                )
+                for (body in badBodies) {
+                    val resp = client.post("/api/auth/oidc/unlink") {
+                        bearerAuth(token)
+                        contentType(ContentType.Application.Json)
+                        setBody(body)
+                    }
+                    assertEquals(HttpStatusCode.BadRequest, resp.status, "Expected 400 for body=$body")
+                }
+            }
+        }
     }
 
     companion object {

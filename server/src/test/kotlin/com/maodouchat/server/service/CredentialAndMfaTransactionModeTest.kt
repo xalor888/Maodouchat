@@ -11,7 +11,7 @@ import kotlin.test.fail
  * 守卫 B02 凭证与 MFA 服务簇的事务模式：
  * 6 个服务文件共 12 个入口必须全部是 `suspend fun` 且内部使用 11 处 `serverTransaction {`，
  * 阻塞版 `transaction {` 归零；注册引导互斥使用 `Mutex.withLock` 而非 `synchronized`；
- * `UserRepositoryCredentials.kt` 7 个委托与 `OidcRoutes.kt` 调用点同步保持无冗余包装的挂起形态。
+ * `UserRepositoryCredentials.kt` 7 个委托与 `OidcCallbackRoutes.kt` / `OidcSessionRoutes.kt` 调用点同步保持无冗余包装的挂起形态。
  */
 class CredentialAndMfaTransactionModeTest {
 
@@ -107,14 +107,23 @@ class CredentialAndMfaTransactionModeTest {
         }
         assertEquals(emptyList(), missingSuspend, "UserRepositoryCredentials.kt 缺少 suspend fun：$missingSuspend")
 
-        val oidc = locate("src/main/kotlin/com/maodouchat/server/plugins/auth/OidcRoutes.kt").readText()
-        assertFalse(
-            Regex("""withContext\(Dispatchers\.IO\)\s*\{\s*CredentialService\(\)\.register\(""").containsMatchIn(oidc),
-            "OidcRoutes.kt 不应再为已挂起的 CredentialService.register 套 withContext(Dispatchers.IO)",
+        val oidcCallback = locate("src/main/kotlin/com/maodouchat/server/plugins/auth/OidcCallbackRoutes.kt").readText()
+        assertTrue(
+            oidcCallback.contains("CredentialService().register("),
+            "OidcCallbackRoutes.kt 应包含 CredentialService().register( 调用点",
         )
         assertFalse(
-            Regex("""withContext\(Dispatchers\.IO\)\s*\{\s*MfaService\(\)\.isTotpEnabled\(""").containsMatchIn(oidc),
-            "OidcRoutes.kt 不应再为已挂起的 MfaService.isTotpEnabled 套 withContext(Dispatchers.IO)",
+            Regex("""withContext\(Dispatchers\.IO\)\s*\{\s*CredentialService\(\)\.register\(""").containsMatchIn(oidcCallback),
+            "OidcCallbackRoutes.kt 不应再为已挂起的 CredentialService.register 套 withContext(Dispatchers.IO)",
+        )
+        val oidcSession = locate("src/main/kotlin/com/maodouchat/server/plugins/auth/OidcSessionRoutes.kt").readText()
+        assertTrue(
+            oidcSession.contains("MfaService().isTotpEnabled("),
+            "OidcSessionRoutes.kt 应包含 MfaService().isTotpEnabled( 调用点",
+        )
+        assertFalse(
+            Regex("""withContext\(Dispatchers\.IO\)\s*\{\s*MfaService\(\)\.isTotpEnabled\(""").containsMatchIn(oidcSession),
+            "OidcSessionRoutes.kt 不应再为已挂起的 MfaService.isTotpEnabled 套 withContext(Dispatchers.IO)",
         )
     }
 
