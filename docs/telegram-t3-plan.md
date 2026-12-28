@@ -33,7 +33,7 @@
 | 10 | 表情回应（消息级 reaction） | 已实现 | S（验收） | 设备验收 | 无 | P2 |
 | 11 | 消息撤回时限提示 | 已实现 | S（验收） | 设备验收；撤回窗口本身另需对照 | 无 | P2 |
 | 12 | 付费 / Stars | 未实现，无支付/钱包/订阅模型 | L | 支付合规、DB、协议 | 产品决策 + 支付渠道 | P2 |
-| 13 | 频道 / 广播 | 频道设置、公开查找、统计页、多发布者 UI 已实现；服务端 V2 消息与附件上传已统一允许 OWNER/ADMIN 发布、普通订阅者只读；频道署名偏好已完成 per-user/per-channel 跨设备同步（迁移 v29 + 用户事件 + 离线队列）。统计聚合与公开目录治理仍未闭环 | M | 协议、频道治理、设备验收 | 无 | P1 |
+| 13 | 频道 / 广播 | 频道设置、公开查找、统计页、多发布者 UI 已实现；服务端 V2 消息与附件上传已统一允许 OWNER/ADMIN 发布、普通订阅者只读；频道署名偏好已完成 per-user/per-channel 跨设备同步（迁移 v29 + 用户事件 + 离线队列）；频道统计已完成服务端聚合（只读传输元数据、阅读与评论计数，客户端样本截断时补齐全量）。公开目录治理仍未闭环 | M | 频道治理、设备验收 | 无 | P1 |
 | 14 | 贴纸商店 / 贴纸包管理 | 已实现客户端商店：`StickerStorePolicy` + `StickerPackStoreContent`（内置/商店两标签、搜索/筛选/已下载徽标/缓存概况/清缓存/补全/移除）；服务端仍为静态 manifest | M | 服务端元数据、资产审核 | 商店产品定义 | P2 |
 | 15 | Telegram Passport | 未实现，无 KYC/证件模型 | L | 合规、隐私、外部 KYC | 产品决策 | P2 |
 | 16 | 故事（Stories） | 文字与图片故事端到端已实现：服务端表/API/迁移 v23/v26/v27、图片存储与实时隐私鉴权、查看者列表与表情回应、跨设备同步、隐私与密友名单、过期/孤儿/注销清理、实时刷新及本地离线缓存；视频/语音故事、举报与审核未实现 | L（媒体剩余） | 媒体生命周期、内容治理 | 产品决策 | P2 |
@@ -390,7 +390,7 @@
 
 ### 13. 频道 / 广播
 
-**2026-12-28 校正**：已新增频道设置（公开 `@username` 与讨论群）、公开频道查找（`ChannelDiscoveryPolicy` + `PublicChannelLookupDialog`）、频道统计页（`ChannelStatisticsPolicy` + `ChannelStatisticsRepository`）和多发布者设置/签名展示（`ChannelPublisherPolicy` + `ChannelPublishersSection`）。服务端 V2 `DATA` 消息与频道附件上传现已统一放行 `OWNER`/`ADMIN`，普通成员仍被拒绝；发布者自定义签名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + `CHANNEL_PUBLISHER_SETTINGS` 用户事件 + 离线优先队列），频道统计聚合与公开目录治理仍主要停留在客户端/本地数据层。
+**2026-12-28 校正**：已新增频道设置（公开 `@username` 与讨论群）、公开频道查找（`ChannelDiscoveryPolicy` + `PublicChannelLookupDialog`）、频道统计页（`ChannelStatisticsPolicy` + `ChannelStatisticsRepository`）和多发布者设置/签名展示（`ChannelPublisherPolicy` + `ChannelPublishersSection`）。服务端 V2 `DATA` 消息与频道附件上传现已统一放行 `OWNER`/`ADMIN`，普通成员仍被拒绝；发布者自定义签名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + `CHANNEL_PUBLISHER_SETTINGS` 用户事件 + 离线优先队列）；频道统计已新增服务端聚合 API（只读传输元数据、阅读与评论计数，客户端在本地样本截断时补齐全量并复用帖子计数），公开目录治理仍主要停留在客户端/本地数据层。
 
 **原基线观察（以下旧结论由上方 2026-12-28 校正覆盖）**：
 

@@ -46,7 +46,7 @@
 | B4 native 单二进制 | 需 GraalVM native-image 与反射配置 | 本机未安装，不阻塞当前业务重构 |
 | B6 WASM 插件执行链 | 先决定沙箱只服务受信服务端插件，还是扩展客户端声明式边界 | 不能放宽现有 `PluginManifest` 禁止可执行内容的原则 |
 | C1 公网 HTTPS IdP 的 OIDC token 交换 | 客户端 SSRF 防线要求公网可解析地址 | 需要外部可达 IdP，不用内网绕过 |
-| 频道统计聚合与公开目录治理 | 频道署名偏好已完成 per-user/per-channel 服务端持久化、乐观版本校验与跨设备同步（迁移 v29 + 用户事件 + 离线队列）；统计聚合与公开目录治理仍未闭环 | 数据表、权限校验与公开目录协议 |
+| 频道公开目录治理 | 频道署名偏好已完成 per-user/per-channel 服务端持久化、乐观版本校验与跨设备同步（迁移 v29 + 用户事件 + 离线队列）；频道统计已完成服务端聚合（只读传输元数据/阅读/评论计数，客户端样本截断时补齐全量）；公开目录治理仍未闭环 | 公开目录协议与治理策略 |
 | 性能、真机、故障注入与迁移基线 | 现有 JVM/模拟器门禁已绿，但缺稳定真机帧率、长时线与磁盘故障基线 | 验证与性能工程 |
 
 ## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
@@ -68,7 +68,7 @@ git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1832 / app 6563 / core 1514 / domain:core 7134 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3533 / 自包含产物 4 行 PASS / 路由不变量 621·236·54。
+- **全量门禁数字**：server 1836 / app 6569 / core 1515 / domain:core 7134 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3533 / 自包含产物 4 行 PASS / 路由不变量 622·237·54。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做
