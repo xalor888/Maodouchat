@@ -41,23 +41,36 @@ class StoriesMigrationTest {
         verifyExistingV25Upgrade(postgresMode = true)
     }
 
+    @Test
+    fun `an existing v26 database gains story_reactions table and indexes from v27`() {
+        verifyExistingV26Upgrade(postgresMode = false)
+    }
+
+    @Test
+    fun `v27 migration SQL is idempotent in PostgreSQL compatibility mode`() {
+        verifyExistingV26Upgrade(postgresMode = true)
+    }
+
     private fun verifyExistingV22Upgrade(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
         val upToV22 = DatabaseMigrations.all.takeWhile { it.version <= 22 }
         assertEquals((1..22).toList(), MigrationRunner(upToV22).run())
         transaction {
+            TransactionManager.current().exec("DROP TABLE IF EXISTS story_reactions")
             TransactionManager.current().exec("DROP TABLE IF EXISTS story_views")
             TransactionManager.current().exec("DROP TABLE IF EXISTS story_close_friends")
             TransactionManager.current().exec("DROP TABLE IF EXISTS stories")
             assertFalse(tableExists("stories"))
             assertFalse(tableExists("story_views"))
+            assertFalse(tableExists("story_reactions"))
             assertFalse(tableExists("story_close_friends"))
         }
-        assertEquals(listOf(23, 24, 25, 26), runDatabaseMigrations())
+        assertEquals(listOf(23, 24, 25, 26, 27), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 23 }.apply()
             DatabaseMigrations.all.first { it.version == 26 }.apply()
+            DatabaseMigrations.all.first { it.version == 27 }.apply()
             verifySchema()
         }
     }
@@ -67,6 +80,7 @@ class StoriesMigrationTest {
         val upToV25 = DatabaseMigrations.all.takeWhile { it.version <= 25 }
         assertEquals((1..25).toList(), MigrationRunner(upToV25).run())
         transaction {
+            TransactionManager.current().exec("DROP TABLE IF EXISTS story_reactions")
             TransactionManager.current().exec("DROP INDEX IF EXISTS uidx_stories_media_filename")
             TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_type")
             TransactionManager.current().exec("ALTER TABLE stories DROP COLUMN IF EXISTS media_url")
@@ -81,10 +95,11 @@ class StoriesMigrationTest {
             )
             assertFalse("media_url" in columnNames("stories"))
         }
-        assertEquals(listOf(26), runDatabaseMigrations())
+        assertEquals(listOf(26, 27), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 26 }.apply()
+            DatabaseMigrations.all.first { it.version == 27 }.apply()
             verifySchema()
             TransactionManager.current().exec(
                 """
@@ -117,11 +132,46 @@ class StoriesMigrationTest {
         }
     }
 
+    private fun verifyExistingV26Upgrade(postgresMode: Boolean) {
+        connectDatabase(postgresMode = postgresMode)
+        val upToV26 = DatabaseMigrations.all.takeWhile { it.version <= 26 }
+        assertEquals((1..26).toList(), MigrationRunner(upToV26).run())
+        transaction {
+            TransactionManager.current().exec("DROP TABLE IF EXISTS story_reactions")
+            TransactionManager.current().exec(
+                """
+                INSERT INTO stories (id, author_id, text, caption, background_preset_id, privacy, created_at, expires_at)
+                VALUES ('keep_1', 'u1', 'Keep story', '', 'ocean', 'CONTACTS', 100, 999999)
+                """.trimIndent(),
+            )
+            assertFalse(tableExists("story_reactions"))
+        }
+        assertEquals(listOf(27), runDatabaseMigrations())
+        assertEquals(emptyList(), runDatabaseMigrations())
+        transaction {
+            DatabaseMigrations.all.first { it.version == 27 }.apply()
+            verifySchema()
+            TransactionManager.current().exec(
+                """
+                INSERT INTO story_reactions (story_id, viewer_id, emoji, reacted_at)
+                VALUES ('keep_1', 'u2', '🔥', 200)
+                """.trimIndent(),
+            )
+            val kept = TransactionManager.current().exec(
+                "SELECT COUNT(*) FROM story_reactions WHERE story_id = 'keep_1' AND viewer_id = 'u2'",
+            ) { rs ->
+                rs.next()
+                rs.getInt(1)
+            }
+            assertEquals(1, kept)
+        }
+    }
+
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..26).toList(), runDatabaseMigrations())
-        assertEquals(26, expectedMigrationVersion())
-        assertEquals(26, appliedMigrationVersion())
+        assertEquals((1..27).toList(), runDatabaseMigrations())
+        assertEquals(27, expectedMigrationVersion())
+        assertEquals(27, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 
@@ -170,6 +220,22 @@ class StoriesMigrationTest {
         assertEquals(
             listOf("viewer_id", "viewed_at"),
             indexColumns("story_views", "idx_story_views_viewer_viewed"),
+        )
+
+        assertTrue(tableExists("story_reactions"))
+        assertEquals(
+            listOf("story_id", "viewer_id", "emoji", "reacted_at"),
+            columnNames("story_reactions"),
+        )
+        assertTrue(indexExists("story_reactions", "idx_story_reactions_story_reacted"))
+        assertEquals(
+            listOf("story_id", "reacted_at", "viewer_id"),
+            indexColumns("story_reactions", "idx_story_reactions_story_reacted"),
+        )
+        assertTrue(indexExists("story_reactions", "idx_story_reactions_viewer_reacted"))
+        assertEquals(
+            listOf("viewer_id", "reacted_at"),
+            indexColumns("story_reactions", "idx_story_reactions_viewer_reacted"),
         )
 
         assertTrue(tableExists("story_close_friends"))

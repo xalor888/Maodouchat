@@ -2,7 +2,9 @@ package com.maodouchat.data.repository
 
 import com.maodouchat.core.model.UserDto
 import com.maodouchat.domain.conversation.Story
+import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
+import com.maodouchat.domain.conversation.StoryViewersSnapshot
 import com.maodouchat.network.api.HttpStoryApiClient
 import com.maodouchat.network.api.StoryApi
 import com.maodouchat.network.api.StoryFeedSnapshot
@@ -60,6 +62,23 @@ internal class StoryNetworkRepository(
         token: String? = null,
         storyId: String,
     ): Result<Boolean> = api.markViewed(token ?: currentAccessToken(), storyId)
+
+    suspend fun listStoryViewers(
+        token: String? = null,
+        storyId: String,
+        limit: Int = StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
+    ): Result<StoryViewersSnapshot> = api.listStoryViewers(token ?: currentAccessToken(), storyId, limit)
+
+    suspend fun setReaction(
+        token: String? = null,
+        storyId: String,
+        emoji: String,
+    ): Result<String?> = api.setReaction(token ?: currentAccessToken(), storyId, emoji)
+
+    suspend fun removeReaction(
+        token: String? = null,
+        storyId: String,
+    ): Result<String?> = api.removeReaction(token ?: currentAccessToken(), storyId)
 
     suspend fun getCloseFriends(token: String? = null): Result<List<String>> =
         api.getCloseFriends(token ?: currentAccessToken())

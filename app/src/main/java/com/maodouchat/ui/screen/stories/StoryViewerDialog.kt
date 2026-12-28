@@ -1,7 +1,9 @@
 package com.maodouchat.ui.screen.stories
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +29,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -55,6 +59,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +98,7 @@ internal fun StoryViewerDialog(
     isPaused: Boolean,
     error: StoryValidationError? = null,
     isBusy: Boolean = false,
+    isViewersOpen: Boolean = false,
     onClearError: () -> Unit = {},
     onTogglePause: () -> Unit,
     onPrevious: () -> Unit,
@@ -99,6 +106,8 @@ internal fun StoryViewerDialog(
     onMarkViewed: (String) -> Unit,
     onAddStory: () -> Unit,
     onManageCloseFriends: () -> Unit = {},
+    onOpenViewers: () -> Unit = {},
+    onReact: (String?) -> Unit = {},
     onChangePrivacy: (StoryPrivacy) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -120,8 +129,8 @@ internal fun StoryViewerDialog(
         onMarkViewed(story.id)
     }
 
-    LaunchedEffect(story.id, isPaused, showPrivacyMenu, showDeleteConfirm, isImageLoading, enableAutoAdvance) {
-        if (!enableAutoAdvance || isPaused || showPrivacyMenu || showDeleteConfirm || isImageLoading) return@LaunchedEffect
+    LaunchedEffect(story.id, isPaused, showPrivacyMenu, showDeleteConfirm, isViewersOpen, isImageLoading, enableAutoAdvance) {
+        if (!enableAutoAdvance || isPaused || showPrivacyMenu || showDeleteConfirm || isViewersOpen || isImageLoading) return@LaunchedEffect
         while (elapsedMs < StoryPolicy.AUTO_ADVANCE_DURATION_MS) {
             delay(STORY_TICK_MS)
             elapsedMs += STORY_TICK_MS
@@ -511,6 +520,121 @@ internal fun StoryViewerDialog(
                         )
                     }
                     Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+                }
+                if (ring.isMine) {
+                    val displayViewCount = (story.viewCount ?: 0).coerceAtLeast(0)
+                    val displayReactionCount = (story.reactionCount ?: 0).coerceAtLeast(0)
+                    val pillLabel = buildString {
+                        append(
+                            pluralStringResource(
+                                R.plurals.story_view_count,
+                                displayViewCount,
+                                displayViewCount,
+                            ),
+                        )
+                        if (displayReactionCount > 0) {
+                            append(" · ")
+                            append(
+                                pluralStringResource(
+                                    R.plurals.story_viewers_summary_reactions,
+                                    displayReactionCount,
+                                    displayReactionCount,
+                                ),
+                            )
+                        }
+                    }
+                    val openViewersCd = stringResource(R.string.story_viewers_open_cd)
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.45f),
+                        modifier = Modifier
+                            .testTag("storyViewerListButton")
+                            .semantics { contentDescription = openViewersCd }
+                            .clickable(
+                                enabled = !isBusy,
+                                role = Role.Button,
+                                onClick = onOpenViewers,
+                            ),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = MaodouDesign.Spacing.md,
+                                vertical = MaodouDesign.Spacing.sm,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Visibility,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(MaodouDesign.Story.swatchCheckIcon),
+                            )
+                            Spacer(modifier = Modifier.width(MaodouDesign.Spacing.xs))
+                            Text(
+                                text = pillLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
+                } else {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.45f),
+                        modifier = Modifier.testTag("storyReactionBar"),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(
+                                    horizontal = MaodouDesign.Spacing.sm,
+                                    vertical = MaodouDesign.Spacing.xs,
+                                ),
+                        ) {
+                            StoryPolicy.QUICK_REACTIONS.forEach { emoji ->
+                                val isSelected = story.myReaction == emoji
+                                val actionCd = stringResource(
+                                    if (isSelected) R.string.story_unreact_cd else R.string.story_react_cd,
+                                    emoji,
+                                )
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(MaodouDesign.Story.viewerButtonSize)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) Color.White.copy(alpha = 0.30f) else Color.Transparent,
+                                        )
+                                        .border(
+                                            width = MaodouDesign.Stroke.bubbleBorder,
+                                            color = if (isSelected) Color.White.copy(alpha = 0.85f) else Color.Transparent,
+                                            shape = CircleShape,
+                                        )
+                                        .semantics {
+                                            contentDescription = actionCd
+                                            selected = isSelected
+                                        }
+                                        .clickable(
+                                            enabled = !isBusy,
+                                            role = Role.Button,
+                                            onClick = {
+                                                onClearError()
+                                                onReact(if (isSelected) null else emoji)
+                                            },
+                                        ),
+                                ) {
+                                    Text(
+                                        text = emoji,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(MaodouDesign.Spacing.sm))
                 }
                 Text(
                     text = stringResource(R.string.story_synced_hint),

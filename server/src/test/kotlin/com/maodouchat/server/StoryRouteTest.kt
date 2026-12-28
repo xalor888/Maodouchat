@@ -4,6 +4,7 @@ import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.db.Friendships
 import com.maodouchat.server.db.Stories
 import com.maodouchat.server.db.StoryCloseFriends
+import com.maodouchat.server.db.StoryReactions
 import com.maodouchat.server.db.StoryViews
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.model.WsMessage
@@ -284,6 +285,7 @@ class StoryRouteTest {
         transaction {
             assertTrue(Stories.selectAll().where { Stories.authorId eq alice.id }.empty())
             assertTrue(StoryViews.selectAll().where { StoryViews.viewerId eq alice.id }.empty())
+            assertTrue(StoryReactions.selectAll().where { StoryReactions.viewerId eq alice.id }.empty())
             assertTrue(StoryCloseFriends.selectAll().where { StoryCloseFriends.ownerId eq alice.id }.empty())
         }
     }
@@ -717,6 +719,279 @@ class StoryRouteTest {
             FileStorageService.deleteStoryImagesForUser(closeFriend.id)
             FileStorageService.deleteStoryImagesForUser(stranger.id)
         }
+    }
+
+    @Test
+    fun `supports viewer list, emoji reactions, withdraw, cross-device sync, block filtering, expiry purge, deletion, and rate limits`() = testApplication {
+        application { moduleUnderTest() }
+        val alice = client.register("Alice", "story_react_alice@example.com")
+        val bob = client.register("Bob", "story_react_bob@example.com")
+        val carol = client.register("Carol", "story_react_carol@example.com")
+        val dave = client.register("Dave", "story_react_dave@example.com")
+        addFriendship(alice.id, bob.id)
+        addFriendship(alice.id, carol.id)
+
+        val createResp = client.post("/api/stories") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"secret-story-text","privacy":"CONTACTS","ttlHours":24}""")
+        }
+        assertEquals(HttpStatusCode.Created, createResp.status, createResp.bodyAsText())
+        val storyId = json.parseToJsonElement(createResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+
+        val nonAuthorViewers = client.get("/api/stories/$storyId/viewers") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+        }
+        assertEquals(HttpStatusCode.Forbidden, nonAuthorViewers.status)
+        assertTrue(nonAuthorViewers.bodyAsText().contains("STORY_FORBIDDEN"))
+
+        val selfReact = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"❤️"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, selfReact.status)
+        assertTrue(selfReact.bodyAsText().contains("STORY_FORBIDDEN"))
+
+        val invalidEmoji = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"NOT_ALLOWED"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, invalidEmoji.status)
+        assertTrue(invalidEmoji.bodyAsText().contains("STORY_INVALID_REACTION"))
+
+        val strangerReact = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${dave.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"🔥"}""")
+        }
+        assertEquals(HttpStatusCode.NotFound, strangerReact.status)
+        assertTrue(strangerReact.bodyAsText().contains("STORY_NOT_FOUND"))
+
+        val bobView = client.post("/api/stories/$storyId/view") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+        }
+        assertEquals(HttpStatusCode.OK, bobView.status)
+
+        val wsClient = createClient { install(WebSockets) }
+        wsClient.webSocket(
+            request = {
+                url("/ws")
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            },
+        ) {
+            val bobReact = this@testApplication.client.put("/api/stories/$storyId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"🔥"}""")
+            }
+            assertEquals(HttpStatusCode.OK, bobReact.status, bobReact.bodyAsText())
+            assertEquals("🔥", json.parseToJsonElement(bobReact.bodyAsText()).jsonObject["myReaction"]!!.jsonPrimitive.content)
+
+            val signal = withTimeout(10_000L) {
+                while (true) {
+                    val frame = incoming.receive()
+                    if (frame !is Frame.Text) continue
+                    val outer = json.decodeFromString<WsMessage>(frame.readText())
+                    if (outer.type != "STORIES_CHANGED") continue
+                    return@withTimeout json.parseToJsonElement(outer.payload).jsonObject
+                }
+                error("unreachable")
+            }
+            assertEquals(setOf("authorId"), signal.keys)
+            assertEquals(alice.id, signal["authorId"]!!.jsonPrimitive.content)
+            assertFalse(signal.toString().contains("🔥"))
+            assertFalse(signal.toString().contains(bob.id))
+            assertFalse(signal.toString().contains("secret-story-text"))
+        }
+
+        val carolReact = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${carol.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"❤️"}""")
+        }
+        assertEquals(HttpStatusCode.OK, carolReact.status, carolReact.bodyAsText())
+
+        val bobChange = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"❤️"}""")
+        }
+        assertEquals(HttpStatusCode.OK, bobChange.status)
+
+        val bobFeed = client.getStoryFeed(bob.token).storyById(storyId)
+        assertEquals("❤️", bobFeed["myReaction"]!!.jsonPrimitive.content)
+        assertNull(bobFeed["reactionCount"])
+        assertNull(bobFeed["viewCount"])
+
+        val aliceFeed = client.getStoryFeed(alice.token).storyById(storyId)
+        assertEquals(2, aliceFeed["viewCount"]!!.jsonPrimitive.int)
+        assertEquals(2, aliceFeed["reactionCount"]!!.jsonPrimitive.int)
+        assertNull(aliceFeed["myReaction"])
+
+        val truncatedViewersResp = client.get("/api/stories/$storyId/viewers?limit=1") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+        }
+        assertEquals(HttpStatusCode.OK, truncatedViewersResp.status, truncatedViewersResp.bodyAsText())
+        val truncatedViewers = json.parseToJsonElement(truncatedViewersResp.bodyAsText()).jsonObject
+        assertEquals(2, truncatedViewers["viewCount"]!!.jsonPrimitive.int)
+        assertEquals(2, truncatedViewers["reactionCount"]!!.jsonPrimitive.int)
+        assertEquals(true, truncatedViewers["hasMore"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals(1, truncatedViewers["viewers"]!!.jsonArray.size)
+        val summaryEntry = truncatedViewers["reactionCounts"]!!.jsonArray.single().jsonObject
+        assertEquals("❤️", summaryEntry["emoji"]!!.jsonPrimitive.content)
+        assertEquals(2, summaryEntry["count"]!!.jsonPrimitive.int)
+
+        val bobWithdraw = client.delete("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+        }
+        assertEquals(HttpStatusCode.OK, bobWithdraw.status, bobWithdraw.bodyAsText())
+        assertNull(json.parseToJsonElement(bobWithdraw.bodyAsText()).jsonObject["myReaction"])
+        assertNull(client.getStoryFeed(bob.token).storyById(storyId)["myReaction"])
+        val afterWithdraw = client.getStoryFeed(alice.token).storyById(storyId)
+        assertEquals(2, afterWithdraw["viewCount"]!!.jsonPrimitive.int)
+        assertEquals(1, afterWithdraw["reactionCount"]!!.jsonPrimitive.int)
+
+        val blockResp = client.post("/api/users/block/${carol.id}") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+        }
+        assertEquals(HttpStatusCode.OK, blockResp.status)
+        val afterBlockFeed = client.getStoryFeed(alice.token).storyById(storyId)
+        assertEquals(1, afterBlockFeed["viewCount"]!!.jsonPrimitive.int)
+        assertEquals(0, afterBlockFeed["reactionCount"]!!.jsonPrimitive.int)
+        val afterBlockViewers = json.parseToJsonElement(
+            client.get("/api/stories/$storyId/viewers") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }.bodyAsText(),
+        ).jsonObject
+        assertEquals(listOf(bob.id), afterBlockViewers["viewers"]!!.jsonArray.map { it.jsonObject["userId"]!!.jsonPrimitive.content })
+        assertEquals(
+            HttpStatusCode.NotFound,
+            client.put("/api/stories/$storyId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${carol.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"👍"}""")
+            }.status,
+        )
+        assertEquals(
+            HttpStatusCode.NotFound,
+            client.delete("/api/stories/$storyId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${carol.token}")
+            }.status,
+        )
+
+        val bobReactAgain = client.put("/api/stories/$storyId/reaction") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"emoji":"👍"}""")
+        }
+        assertEquals(HttpStatusCode.OK, bobReactAgain.status)
+        val deleteStoryResp = client.delete("/api/stories/$storyId") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+        }
+        assertEquals(HttpStatusCode.OK, deleteStoryResp.status)
+        transaction {
+            assertTrue(StoryReactions.selectAll().where { StoryReactions.storyId eq storyId }.empty())
+        }
+
+        val expCreate = client.post("/api/stories") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"expiring-react","privacy":"CONTACTS","ttlHours":24}""")
+        }
+        assertEquals(HttpStatusCode.Created, expCreate.status)
+        val expStoryId = json.parseToJsonElement(expCreate.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+        assertEquals(
+            HttpStatusCode.OK,
+            client.put("/api/stories/$expStoryId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"😂"}""")
+            }.status,
+        )
+        transaction {
+            Stories.update({ Stories.id eq expStoryId }) {
+                it[expiresAt] = System.currentTimeMillis() - 5_000L
+            }
+        }
+        assertEquals(
+            HttpStatusCode.NotFound,
+            client.get("/api/stories/$expStoryId/viewers") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            }.status,
+        )
+        assertEquals(
+            HttpStatusCode.NotFound,
+            client.put("/api/stories/$expStoryId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"😮"}""")
+            }.status,
+        )
+        assertEquals(1, StoryRepository().purgeExpiredStories())
+        transaction {
+            assertTrue(StoryReactions.selectAll().where { StoryReactions.storyId eq expStoryId }.empty())
+        }
+
+        val acctCreate = client.post("/api/stories") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"acct-react","privacy":"CONTACTS","ttlHours":24}""")
+        }
+        assertEquals(HttpStatusCode.Created, acctCreate.status)
+        val acctStoryId = json.parseToJsonElement(acctCreate.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+        assertEquals(
+            HttpStatusCode.OK,
+            client.put("/api/stories/$acctStoryId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"❤️"}""")
+            }.status,
+        )
+        val bobOwnStory = client.post("/api/stories") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"bob-own","privacy":"CONTACTS","ttlHours":24}""")
+        }
+        val bobStoryId = json.parseToJsonElement(bobOwnStory.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+        assertEquals(
+            HttpStatusCode.OK,
+            client.put("/api/stories/$bobStoryId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"🔥"}""")
+            }.status,
+        )
+        val deleteAlice = client.delete("/api/users/me") {
+            header(HttpHeaders.Authorization, "Bearer ${alice.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"password":"password123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, deleteAlice.status, deleteAlice.bodyAsText())
+        transaction {
+            assertTrue(StoryReactions.selectAll().where { StoryReactions.storyId eq acctStoryId }.empty())
+            assertTrue(StoryReactions.selectAll().where { StoryReactions.viewerId eq alice.id }.empty())
+        }
+
+        val rateStoryResp = client.post("/api/stories") {
+            header(HttpHeaders.Authorization, "Bearer ${bob.token}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"text":"rate-target","privacy":"EVERYONE","ttlHours":24}""")
+        }
+        val rateStoryId = json.parseToJsonElement(rateStoryResp.bodyAsText()).jsonObject["id"]!!.jsonPrimitive.content
+        var sawRateLimited = false
+        repeat(65) {
+            val resp = client.put("/api/stories/$rateStoryId/reaction") {
+                header(HttpHeaders.Authorization, "Bearer ${dave.token}")
+                contentType(ContentType.Application.Json)
+                setBody("""{"emoji":"👍"}""")
+            }
+            if (resp.status == HttpStatusCode.TooManyRequests && resp.bodyAsText().contains("RATE_LIMITED")) {
+                sawRateLimited = true
+            }
+        }
+        assertTrue(sawRateLimited)
     }
 
     private fun samplePngBase64(width: Int, height: Int): String {

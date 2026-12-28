@@ -655,5 +655,31 @@ internal object DatabaseMigrations {
                 )
             }
         },
+        object : DatabaseMigration {
+            override val version = 27
+            override val description = "Add story_reactions table for Story emoji reactions and cross-device sync"
+
+            override fun apply() {
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS story_reactions (
+                        story_id VARCHAR(64) NOT NULL,
+                        viewer_id VARCHAR(50) NOT NULL,
+                        emoji VARCHAR(16) NOT NULL,
+                        reacted_at BIGINT NOT NULL,
+                        CONSTRAINT pk_story_reactions PRIMARY KEY (story_id, viewer_id)
+                    )
+                    """.trimIndent()
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_story_reactions_story_reacted " +
+                        "ON story_reactions (story_id, reacted_at, viewer_id)"
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_story_reactions_viewer_reacted " +
+                        "ON story_reactions (viewer_id, reacted_at)"
+                )
+            }
+        },
     )
 }

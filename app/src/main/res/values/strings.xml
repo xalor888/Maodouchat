@@ -3690,6 +3690,17 @@
     <plurals name="story_view_count">
         <item quantity="other">%1$d 人已看</item>
     </plurals>
+    <string name="story_viewers_title">查看者</string>
+    <string name="story_viewers_open_cd">查看谁看过这条动态</string>
+    <string name="story_viewers_empty">暂时还没有人看过</string>
+    <string name="story_viewers_retry">重试</string>
+    <plurals name="story_viewers_summary_reactions">
+        <item quantity="other">%1$d 个回应</item>
+    </plurals>
+    <string name="story_viewers_truncated_hint">仅显示最近 %1$d 位查看者</string>
+    <string name="story_react_cd">用 %1$s 回应</string>
+    <string name="story_unreact_cd">撤回 %1$s 回应</string>
+    <string name="story_error_invalid_reaction">不支持的表情回应</string>
     <string name="channel_publishers_section_title">发布者与署名</string>
     <string name="channel_publishers_card_title">管理员与发布权限</string>
     <string name="channel_publishers_summary_owner_and_admins">频道主和管理员均可发帖</string>

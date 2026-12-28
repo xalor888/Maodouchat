@@ -3751,6 +3751,18 @@
         <item quantity="one">%1$d view</item>
         <item quantity="other">%1$d views</item>
     </plurals>
+    <string name="story_viewers_title">Viewers</string>
+    <string name="story_viewers_open_cd">View who saw this story</string>
+    <string name="story_viewers_empty">No views yet</string>
+    <string name="story_viewers_retry">Retry</string>
+    <plurals name="story_viewers_summary_reactions">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <string name="story_viewers_truncated_hint">Showing the %1$d most recent viewers</string>
+    <string name="story_react_cd">React with %1$s</string>
+    <string name="story_unreact_cd">Remove %1$s reaction</string>
+    <string name="story_error_invalid_reaction">Unsupported reaction emoji</string>
     <string name="channel_publishers_section_title">Publishers &amp; signatures</string>
     <string name="channel_publishers_card_title">Admins &amp; publishing</string>
     <string name="channel_publishers_summary_owner_and_admins">Owners and admins can post</string>

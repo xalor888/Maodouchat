@@ -48,10 +48,35 @@ data class Story(
     val imageUrl: String? = null,
     val mediaWidth: Int? = null,
     val mediaHeight: Int? = null,
+    val reactionCount: Int? = null,
+    val myReaction: String? = null,
 ) {
     val hasImage: Boolean
         get() = !imageUrl.isNullOrBlank()
 }
+
+data class StoryViewer(
+    val userId: String,
+    val name: String,
+    val avatar: String? = null,
+    val viewedAtMs: Long,
+    val reaction: String? = null,
+    val reactedAtMs: Long? = null,
+)
+
+data class StoryReactionSummary(
+    val emoji: String,
+    val count: Int,
+)
+
+data class StoryViewersSnapshot(
+    val storyId: String,
+    val viewCount: Int,
+    val reactionCount: Int,
+    val reactionCounts: List<StoryReactionSummary> = emptyList(),
+    val viewers: List<StoryViewer> = emptyList(),
+    val hasMore: Boolean = false,
+)
 
 data class StoryStoreData(
     val stories: List<Story> = emptyList(),
@@ -81,6 +106,7 @@ enum class StoryValidationError {
     INVALID_IMAGE,
     IMAGE_CONFLICT,
     IMAGE_QUOTA_EXCEEDED,
+    INVALID_REACTION,
     NOT_FOUND,
     FORBIDDEN,
     RATE_LIMITED,

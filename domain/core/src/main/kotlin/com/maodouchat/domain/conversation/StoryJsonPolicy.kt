@@ -24,6 +24,13 @@ object StoryJsonPolicy {
             if (story.viewCount != null && story.viewCount >= 0) {
                 item.put("viewCount", story.viewCount)
             }
+            if (story.reactionCount != null && story.reactionCount >= 0) {
+                item.put("reactionCount", story.reactionCount)
+            }
+            val normalizedReaction = StoryPolicy.normalizeReaction(story.myReaction)
+            if (normalizedReaction != null) {
+                item.put("myReaction", normalizedReaction)
+            }
             if (!story.imageUrl.isNullOrBlank()) {
                 item.put("mediaType", (story.mediaType ?: StoryMediaType.IMAGE).name)
                 item.put("imageUrl", story.imageUrl)
@@ -94,6 +101,16 @@ object StoryJsonPolicy {
                     } else {
                         null
                     }
+                    val reactionCount = if (item.has("reactionCount") && !item.isNull("reactionCount")) {
+                        item.optInt("reactionCount", -1).takeIf { it >= 0 }
+                    } else {
+                        null
+                    }
+                    val myReaction = if (item.has("myReaction") && !item.isNull("myReaction")) {
+                        StoryPolicy.normalizeReaction(item.optString("myReaction", ""))
+                    } else {
+                        null
+                    }
                     add(
                         Story(
                             id = id,
@@ -114,6 +131,8 @@ object StoryJsonPolicy {
                             imageUrl = imageUrl,
                             mediaWidth = if (hasValidDimensions) rawWidth else null,
                             mediaHeight = if (hasValidDimensions) rawHeight else null,
+                            reactionCount = reactionCount,
+                            myReaction = myReaction,
                         ),
                     )
                 }

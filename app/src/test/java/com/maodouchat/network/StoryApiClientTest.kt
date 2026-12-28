@@ -242,4 +242,109 @@ class StoryApiClientTest {
         assertTrue(client.deleteStoryImage("tok", "../evil.jpg").isFailure)
         assertTrue(seenRequests.all { it.header("Authorization") == "Bearer tok" })
     }
+
+    @Test
+    fun `lists viewers, sets and removes reactions, and validates reaction error codes`() = runTest {
+        val seenRequests = mutableListOf<Request>()
+        val client = HttpStoryApiClient(
+            baseUrl = { "https://api.example.com/" },
+            execute = { req ->
+                seenRequests += req
+                when {
+                    req.method == "GET" && req.url.encodedPath == "/api/stories/s1/viewers" -> Result.success(
+                        """
+                        {
+                          "storyId": "s1",
+                          "viewCount": 2,
+                          "reactionCount": 1,
+                          "reactionCounts": [
+                            {"emoji": "❤️", "count": 1},
+                            {"emoji": "BAD", "count": 3}
+                          ],
+                          "viewers": [
+                            {
+                              "userId": "u2",
+                              "name": "Bob",
+                              "viewedAtMs": 500,
+                              "reaction": "❤️",
+                              "reactedAtMs": 600
+                            },
+                            {
+                              "userId": "u3",
+                              "name": "Carol",
+                              "viewedAtMs": 400,
+                              "reaction": "UNKNOWN"
+                            }
+                          ],
+                          "hasMore": true
+                        }
+                        """.trimIndent(),
+                    )
+                    req.method == "PUT" && req.url.encodedPath == "/api/stories/s1/reaction" -> Result.success(
+                        """{"ok":true,"storyId":"s1","myReaction":"🔥"}""",
+                    )
+                    req.method == "DELETE" && req.url.encodedPath == "/api/stories/s1/reaction" -> Result.success(
+                        """{"ok":true,"storyId":"s1","myReaction":null}""",
+                    )
+                    req.method == "GET" && req.url.encodedPath == "/api/stories" -> Result.success(
+                        """
+                        {
+                          "stories": [
+                            {
+                              "id": "s1",
+                              "authorId": "u2",
+                              "authorName": "Bob",
+                              "text": "Hi",
+                              "privacy": "CONTACTS",
+                              "createdAtMs": 100,
+                              "expiresAtMs": 900,
+                              "myReaction": "❤️"
+                            },
+                            {
+                              "id": "s2",
+                              "authorId": "u1",
+                              "authorName": "Alice",
+                              "text": "Mine",
+                              "privacy": "CONTACTS",
+                              "createdAtMs": 101,
+                              "expiresAtMs": 900,
+                              "viewCount": 3,
+                              "reactionCount": 2,
+                              "myReaction": "INVALID"
+                            }
+                          ],
+                          "viewedStoryIds": ["s1"],
+                          "serverTimeMs": 200
+                        }
+                        """.trimIndent(),
+                    )
+                    else -> Result.failure(IllegalStateException("unexpected ${req.method} ${req.url}"))
+                }
+            },
+        )
+
+        val feed = client.listStories("tok").getOrThrow().data.stories
+        assertEquals("❤️", feed[0].myReaction)
+        assertNull(feed[0].reactionCount)
+        assertEquals(2, feed[1].reactionCount)
+        assertNull(feed[1].myReaction)
+
+        val viewers = client.listStoryViewers("tok", "s1", limit = 25).getOrThrow()
+        assertEquals(2, viewers.viewCount)
+        assertEquals(1, viewers.reactionCount)
+        assertTrue(viewers.hasMore)
+        assertEquals(1, viewers.reactionCounts.size)
+        assertEquals("❤️", viewers.reactionCounts.single().emoji)
+        assertEquals("❤️", viewers.viewers[0].reaction)
+        assertNull(viewers.viewers[1].reaction)
+        assertTrue(seenRequests.any { it.url.queryParameter("limit") == "25" })
+
+        assertEquals("🔥", client.setReaction("tok", "s1", "🔥").getOrThrow())
+        assertTrue(client.setReaction("tok", "s1", "bad").isFailure)
+        assertNull(client.removeReaction("tok", "s1").getOrThrow())
+        assertEquals(
+            StoryValidationError.INVALID_REACTION,
+            mapStoryError(ApiException(ApiFailureKind.HTTP, statusCode = 400, serverCode = "STORY_INVALID_REACTION")),
+        )
+    }
 }

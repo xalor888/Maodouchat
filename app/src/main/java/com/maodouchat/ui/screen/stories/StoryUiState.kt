@@ -28,6 +28,7 @@ import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
 import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.domain.conversation.StoryViewersSnapshot
 import com.maodouchat.network.api.StoryFeedSnapshot
 import com.maodouchat.network.api.mapStoryError
 import com.maodouchat.security.BackgroundSessionGate
@@ -66,6 +67,12 @@ internal class StoryStripController(
     var isLoadingCloseFriends by mutableStateOf(false)
     var isSavingCloseFriends by mutableStateOf(false)
     var closeFriendsError by mutableStateOf<StoryValidationError?>(null)
+    var showViewersDialog by mutableStateOf(false)
+    var viewersStoryId by mutableStateOf<String?>(null)
+    var viewersSnapshot by mutableStateOf<StoryViewersSnapshot?>(null)
+    var isLoadingViewers by mutableStateOf(false)
+    var viewersError by mutableStateOf<StoryValidationError?>(null)
+    var viewersRefreshTick by mutableIntStateOf(0)
     var mutationVersion by mutableIntStateOf(0)
         private set
 
@@ -94,6 +101,14 @@ internal class StoryStripController(
         data = normalized
         persist(normalized, currentTime)
         reconcileOpenViewer(normalized, viewerId)
+        val openViewersId = viewersStoryId
+        if (showViewersDialog && openViewersId != null) {
+            if (normalized.stories.any { it.id == openViewersId }) {
+                viewersRefreshTick += 1
+            } else {
+                closeViewersDialog()
+            }
+        }
         return true
     }
 
@@ -138,6 +153,36 @@ internal class StoryStripController(
         isMutating = false
         persist(updated, currentTime)
         removeStoryFromViewer(storyId, updated.viewedStoryIds)
+        if (viewersStoryId == storyId) {
+            closeViewersDialog()
+        }
+    }
+
+    fun applyServerReaction(storyId: String, myReaction: String?) {
+        val currentTime = effectiveNowMs()
+        val normalizedReaction = StoryPolicy.normalizeReaction(myReaction)
+        val existing = data.stories.firstOrNull { it.id == storyId } ?: return
+        val updatedStory = existing.copy(myReaction = normalizedReaction)
+        val viewed = if (normalizedReaction != null || storyId in data.viewedStoryIds) true else null
+        val updated = StoryPolicy.upsertStory(data, updatedStory, viewed = viewed, nowMs = currentTime)
+        mutationVersion += 1
+        data = updated
+        viewerError = null
+        isMutating = false
+        persist(updated, currentTime)
+        viewerRings = viewerRings.map { ring ->
+            if (ring.stories.none { it.id == storyId }) {
+                ring
+            } else {
+                ring.copy(
+                    stories = ring.stories.map { if (it.id == storyId) updatedStory else it },
+                    hasUnseen = ring.stories.any { item ->
+                        val nextId = item.id
+                        nextId !in updated.viewedStoryIds
+                    },
+                )
+            }
+        }
     }
 
     fun visibleRings(
@@ -192,6 +237,7 @@ internal class StoryStripController(
         viewerRings = emptyList()
         isViewerPaused = false
         viewerError = null
+        closeViewersDialog()
     }
 
     fun togglePause() {
@@ -209,6 +255,7 @@ internal class StoryStripController(
         activeStoryIndex = step.storyIndex
         isViewerPaused = false
         viewerError = null
+        closeViewersDialog()
     }
 
     fun previousStory() {
@@ -218,6 +265,7 @@ internal class StoryStripController(
         activeStoryIndex = step.storyIndex
         isViewerPaused = false
         viewerError = null
+        closeViewersDialog()
     }
 
     fun markViewed(storyId: String): Boolean {
@@ -258,6 +306,46 @@ internal class StoryStripController(
         if (isSavingCloseFriends) return
         showCloseFriendsDialog = false
         closeFriendsError = null
+    }
+
+    fun openViewersDialog(storyId: String) {
+        if (storyId.isBlank()) return
+        if (viewersStoryId != storyId) {
+            viewersSnapshot = null
+        }
+        viewersStoryId = storyId
+        viewersError = null
+        isLoadingViewers = true
+        showViewersDialog = true
+        isViewerPaused = true
+    }
+
+    fun refreshViewers() {
+        if (!showViewersDialog || viewersStoryId.isNullOrBlank()) return
+        viewersError = null
+        isLoadingViewers = true
+        viewersRefreshTick += 1
+    }
+
+    fun closeViewersDialog() {
+        showViewersDialog = false
+        viewersStoryId = null
+        viewersSnapshot = null
+        isLoadingViewers = false
+        viewersError = null
+    }
+
+    fun applyLoadedViewers(storyId: String, snapshot: StoryViewersSnapshot) {
+        if (!showViewersDialog || viewersStoryId != storyId) return
+        viewersSnapshot = snapshot
+        isLoadingViewers = false
+        viewersError = null
+    }
+
+    fun applyViewersError(storyId: String, error: StoryValidationError) {
+        if (!showViewersDialog || viewersStoryId != storyId) return
+        isLoadingViewers = false
+        viewersError = error
     }
 
     fun publish(
@@ -504,6 +592,7 @@ internal fun storyErrorMessage(error: StoryValidationError): String = when (erro
     StoryValidationError.INVALID_IMAGE -> stringResource(R.string.story_error_invalid_image)
     StoryValidationError.IMAGE_CONFLICT -> stringResource(R.string.story_error_image_conflict)
     StoryValidationError.IMAGE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_image_quota_exceeded)
+    StoryValidationError.INVALID_REACTION -> stringResource(R.string.story_error_invalid_reaction)
     StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
     StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
     StoryValidationError.RATE_LIMITED -> stringResource(R.string.story_error_rate_limited)

@@ -4,9 +4,11 @@ import com.maodouchat.server.model.CreateStoryRequest
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.model.StoryCloseFriendsResponse
 import com.maodouchat.server.model.StoryDeleteResponse
+import com.maodouchat.server.model.StoryReactionAckResponse
 import com.maodouchat.server.model.StoryViewAckResponse
 import com.maodouchat.server.model.UpdateStoryCloseFriendsRequest
 import com.maodouchat.server.model.UpdateStoryPrivacyRequest
+import com.maodouchat.server.model.UpdateStoryReactionRequest
 import com.maodouchat.server.model.UploadStoryImageRequest
 import com.maodouchat.server.model.UploadStoryImageResponse
 import com.maodouchat.server.repository.StoryCloseFriendsReplaceResult
@@ -15,9 +17,11 @@ import com.maodouchat.server.repository.StoryDeleteResult
 import com.maodouchat.server.repository.StoryError
 import com.maodouchat.server.repository.StoryImageAccessResult
 import com.maodouchat.server.repository.StoryImageUploadResult
+import com.maodouchat.server.repository.StoryReactionResult
 import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.StoryUpdatePrivacyResult
 import com.maodouchat.server.repository.StoryViewResult
+import com.maodouchat.server.repository.StoryViewersResult
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.isOwnedStoryImageFilename
@@ -39,6 +43,7 @@ import io.ktor.server.routing.put
 private const val STORY_CREATE_LIMIT_PER_MIN = 20
 private const val STORY_MUTATE_LIMIT_PER_MIN = 30
 private const val STORY_VIEW_LIMIT_PER_MIN = 120
+private const val STORY_REACTION_LIMIT_PER_MIN = 60
 private const val STORY_CLOSE_FRIENDS_LIMIT_PER_MIN = 30
 private const val STORY_IMAGE_UPLOAD_LIMIT_PER_MIN = 10
 private val storyImageFilenameAllowlistRegex = Regex("^[A-Za-z0-9_.-]+$")
@@ -50,6 +55,7 @@ internal fun Route.configureStoryRoutes(
     viewRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     closeFriendsRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
     imageUploadRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
+    reactionRateLimiter: BoundedRateLimiter = BoundedRateLimiter(),
 ) {
     authenticate("auth-jwt") {
         get("/api/stories") {
@@ -256,6 +262,84 @@ internal fun Route.configureStoryRoutes(
             }
         }
 
+        get("/api/stories/{id}/viewers") {
+            val userId = call.requireUserId()
+            val storyId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@get
+            val limit = call.request.queryParameters["limit"]?.toIntOrNull()
+                ?: StoryRepository.MAX_VIEWERS_LIST_LIMIT
+            when (val result = storyRepo.listStoryViewers(storyId, userId, limit = limit)) {
+                is StoryViewersResult.Loaded -> call.respond(result.response)
+                is StoryViewersResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
+        put("/api/stories/{id}/reaction") {
+            if (call.rejectIfMaintenance()) return@put
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@put
+            if (!reactionRateLimiter.acquire("story-react:$userId", maxPerMinute = STORY_REACTION_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@put
+            }
+            val storyId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@put
+            val req = call.receiveJsonOr400<UpdateStoryReactionRequest>(message = "表情回应无效") ?: return@put
+            when (val result = storyRepo.setReaction(storyId, userId, req.emoji)) {
+                is StoryReactionResult.Updated -> {
+                    if (result.changed) {
+                        broadcastStoriesChangedToUsers(
+                            authorId = result.authorId,
+                            recipientUserIds = setOf(userId, result.authorId),
+                            actorId = userId,
+                        )
+                    }
+                    call.respond(
+                        StoryReactionAckResponse(
+                            ok = true,
+                            storyId = result.storyId,
+                            myReaction = result.myReaction,
+                        ),
+                    )
+                }
+                is StoryReactionResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
+        delete("/api/stories/{id}/reaction") {
+            if (call.rejectIfMaintenance()) return@delete
+            val userId = call.requireUserId()
+            if (call.rejectIfSuspended(userRepo, userId)) return@delete
+            if (!reactionRateLimiter.acquire("story-react:$userId", maxPerMinute = STORY_REACTION_LIMIT_PER_MIN)) {
+                call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    ErrorResponse("操作太频繁，请稍后再试", code = "RATE_LIMITED"),
+                )
+                return@delete
+            }
+            val storyId = call.requirePathParamOr400("id", "缺少动态 ID") ?: return@delete
+            when (val result = storyRepo.removeReaction(storyId, userId)) {
+                is StoryReactionResult.Updated -> {
+                    if (result.changed) {
+                        broadcastStoriesChangedToUsers(
+                            authorId = result.authorId,
+                            recipientUserIds = setOf(userId, result.authorId),
+                            actorId = userId,
+                        )
+                    }
+                    call.respond(
+                        StoryReactionAckResponse(
+                            ok = true,
+                            storyId = result.storyId,
+                            myReaction = null,
+                        ),
+                    )
+                }
+                is StoryReactionResult.Failed -> call.respondStoryError(result.error)
+            }
+        }
+
         get("/api/stories/close-friends") {
             val userId = call.requireUserId()
             call.respond(StoryCloseFriendsResponse(friendIds = storyRepo.getCloseFriends(userId)))
@@ -321,6 +405,10 @@ private suspend fun ApplicationCall.respondStoryError(error: StoryError) {
         StoryError.ImageQuotaExceeded -> respond(
             HttpStatusCode.Conflict,
             ErrorResponse("未发布的动态图片数量已达上限", code = "STORY_IMAGE_QUOTA_EXCEEDED"),
+        )
+        StoryError.InvalidReaction -> respond(
+            HttpStatusCode.BadRequest,
+            ErrorResponse("不支持的表情回应", code = "STORY_INVALID_REACTION"),
         )
         StoryError.LimitReached -> respond(
             HttpStatusCode.Conflict,

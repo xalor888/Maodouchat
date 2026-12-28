@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryRing
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.mapStoryError
+import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
@@ -112,6 +114,23 @@ internal fun StoryStripHost(
 
     val activeRing = controller.currentRing
     val activeStory = controller.currentStory
+    val viewersStoryId = controller.viewersStoryId
+    LaunchedEffect(controller.showViewersDialog, viewersStoryId, controller.viewersRefreshTick, currentUserId) {
+        if (!controller.showViewersDialog || viewersStoryId.isNullOrBlank()) return@LaunchedEffect
+        if (!BackgroundSessionGate.mayContinue(currentUserId)) return@LaunchedEffect
+        val targetStoryId = viewersStoryId
+        if (controller.viewersSnapshot == null) {
+            controller.isLoadingViewers = true
+        }
+        val result = repository.listStoryViewers(storyId = targetStoryId)
+        if (CurrentSession.ownerUserId() != currentUserId) return@LaunchedEffect
+        result.onSuccess { snapshot ->
+            controller.applyLoadedViewers(targetStoryId, snapshot)
+        }.onFailure { failure ->
+            controller.applyViewersError(targetStoryId, mapStoryError(failure))
+        }
+    }
+
     if (controller.isViewerOpen && activeRing != null && activeStory != null) {
         StoryViewerDialog(
             ring = activeRing,
@@ -120,6 +139,7 @@ internal fun StoryStripHost(
             isPaused = controller.isViewerPaused,
             error = controller.viewerError,
             isBusy = controller.isMutating,
+            isViewersOpen = controller.showViewersDialog,
             onClearError = controller::clearViewerError,
             onTogglePause = controller::togglePause,
             onPrevious = controller::previousStory,
@@ -137,6 +157,32 @@ internal fun StoryStripHost(
                 controller.openComposer()
             },
             onManageCloseFriends = openCloseFriends,
+            onOpenViewers = {
+                controller.openViewersDialog(activeStory.id)
+            },
+            onReact = { emoji ->
+                if (controller.isMutating) return@StoryViewerDialog
+                val targetStoryId = activeStory.id
+                if (emoji == activeStory.myReaction) return@StoryViewerDialog
+                controller.isMutating = true
+                controller.viewerError = null
+                scope.launch {
+                    val result = if (emoji == null) {
+                        repository.removeReaction(storyId = targetStoryId)
+                    } else {
+                        repository.setReaction(storyId = targetStoryId, emoji = emoji)
+                    }
+                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
+                    controller.isMutating = false
+                    result.onSuccess { serverReaction ->
+                        controller.applyServerReaction(targetStoryId, serverReaction)
+                    }.onFailure { failure ->
+                        if (controller.currentStory?.id == targetStoryId) {
+                            controller.viewerError = mapStoryError(failure)
+                        }
+                    }
+                }
+            },
             onChangePrivacy = { privacy ->
                 if (controller.isMutating) return@StoryViewerDialog
                 controller.isMutating = true
@@ -170,6 +216,17 @@ internal fun StoryStripHost(
                 }
             },
             onDismiss = controller::closeViewer,
+            nowMsProvider = controller::effectiveNowMs,
+        )
+    }
+
+    if (controller.showViewersDialog) {
+        StoryViewersDialog(
+            snapshot = controller.viewersSnapshot,
+            isLoading = controller.isLoadingViewers,
+            error = controller.viewersError,
+            onRetry = controller::refreshViewers,
+            onDismiss = controller::closeViewersDialog,
             nowMsProvider = controller::effectiveNowMs,
         )
     }

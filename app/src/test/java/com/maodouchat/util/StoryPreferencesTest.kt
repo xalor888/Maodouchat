@@ -135,4 +135,19 @@ class StoryPreferencesTest {
         assertEquals(imageStory, loaded)
         assertTrue(loaded.hasImage)
     }
+
+    @Test
+    fun `persists and restores story reaction fields per account`() {
+        activeUserId = "u1"
+        val mine = sampleStory("s_mine", "u1").copy(viewCount = 4, reactionCount = 2)
+        val other = sampleStory("s_other", "u2").copy(myReaction = "🔥")
+        StoryPreferences.save(
+            context,
+            StoryStoreData(stories = listOf(mine, other), viewedStoryIds = setOf("s_other")),
+            nowMs = baseTime,
+        )
+        val loaded = StoryPreferences.load(context, nowMs = baseTime).stories.associateBy { it.id }
+        assertEquals(2, loaded.getValue("s_mine").reactionCount)
+        assertEquals("🔥", loaded.getValue("s_other").myReaction)
+    }
 }

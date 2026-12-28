@@ -16,6 +16,8 @@ data class StoryItemResponse(
     val expiresAtMs: Long,
     val viewed: Boolean,
     val viewCount: Int? = null,
+    val reactionCount: Int? = null,
+    val myReaction: String? = null,
     val mediaType: String? = null,
     val imageUrl: String? = null,
     val mediaWidth: Int? = null,
@@ -71,6 +73,44 @@ data class StoryViewAckResponse(
     val ok: Boolean,
     val storyId: String,
     val viewed: Boolean,
+)
+
+@Serializable
+data class UpdateStoryReactionRequest(
+    val emoji: String = "",
+)
+
+@Serializable
+data class StoryReactionAckResponse(
+    val ok: Boolean,
+    val storyId: String,
+    val myReaction: String? = null,
+)
+
+@Serializable
+data class StoryViewerResponse(
+    val userId: String,
+    val name: String,
+    val avatar: String? = null,
+    val viewedAtMs: Long,
+    val reaction: String? = null,
+    val reactedAtMs: Long? = null,
+)
+
+@Serializable
+data class StoryReactionSummaryResponse(
+    val emoji: String,
+    val count: Int,
+)
+
+@Serializable
+data class StoryViewersResponse(
+    val storyId: String,
+    val viewCount: Int,
+    val reactionCount: Int,
+    val reactionCounts: List<StoryReactionSummaryResponse> = emptyList(),
+    val viewers: List<StoryViewerResponse> = emptyList(),
+    val hasMore: Boolean = false,
 )
 
 @Serializable

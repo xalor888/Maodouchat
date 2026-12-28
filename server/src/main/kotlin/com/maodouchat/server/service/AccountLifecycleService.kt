@@ -137,8 +137,10 @@ class AccountLifecycleService {
                 .map { it[Stories.id] }
             if (authoredStoryIds.isNotEmpty()) {
                 StoryViews.deleteWhere { StoryViews.storyId inList authoredStoryIds }
+                StoryReactions.deleteWhere { StoryReactions.storyId inList authoredStoryIds }
             }
             StoryViews.deleteWhere { StoryViews.viewerId eq userId }
+            StoryReactions.deleteWhere { StoryReactions.viewerId eq userId }
             Stories.deleteWhere { Stories.authorId eq userId }
             StoryCloseFriends.deleteWhere {
                 (StoryCloseFriends.ownerId eq userId) or (StoryCloseFriends.friendId eq userId)

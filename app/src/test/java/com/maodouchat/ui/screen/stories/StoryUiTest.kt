@@ -2,6 +2,9 @@ package com.maodouchat.ui.screen.stories
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -23,6 +26,9 @@ import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
 import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.domain.conversation.StoryReactionSummary
+import com.maodouchat.domain.conversation.StoryViewer
+import com.maodouchat.domain.conversation.StoryViewersSnapshot
 import com.maodouchat.core.model.UserDto
 import com.maodouchat.network.api.StoryFeedSnapshot
 import org.junit.Assert.assertEquals
@@ -437,5 +443,144 @@ class StoryUiTest {
         compose.onNodeWithText("Carol").performClick()
         compose.onNodeWithText(context.getString(R.string.story_close_friends_save)).performClick()
         assertEquals(setOf("u2"), savedIds)
+    }
+
+    @Test
+    fun `viewer shows author viewers button, viewer reaction bar toggle, and viewers dialog states`() {
+        val reactions = mutableListOf<String?>()
+        val otherStory = Story(
+            id = "s_bob",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Hello",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + 2L * StoryPolicy.HOUR_MS,
+            myReaction = "❤️",
+        )
+        val otherRing = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(otherStory),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        var openedViewers = false
+        val mineStory = otherStory.copy(id = "s_mine", authorId = "me", viewCount = 2, reactionCount = 1, myReaction = null)
+        val mineRing = otherRing.copy(authorId = "me", authorName = "Alice", isMine = true, stories = listOf(mineStory))
+        var showMine by mutableStateOf(false)
+
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = if (showMine) mineRing else otherRing,
+                    story = if (showMine) mineStory else otherStory,
+                    storyIndex = 0,
+                    isPaused = false,
+                    onTogglePause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onMarkViewed = {},
+                    onAddStory = {},
+                    onOpenViewers = { openedViewers = true },
+                    onReact = { reactions += it },
+                    onChangePrivacy = {},
+                    onDelete = {},
+                    onDismiss = {},
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+
+        compose.onNodeWithTag("storyReactionBar").assertExists()
+        compose.onNodeWithTag("storyViewerListButton").assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.story_unreact_cd, "❤️")).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.story_react_cd, "🔥")).performClick()
+        assertEquals(listOf<String?>(null, "🔥"), reactions)
+
+        compose.runOnIdle { showMine = true }
+        compose.onNodeWithTag("storyReactionBar").assertDoesNotExist()
+        compose.onNodeWithTag("storyViewerListButton").performClick()
+        assertTrue(openedViewers)
+    }
+
+    @Test
+    fun `viewers dialog renders summary, viewer rows, truncation, and controller refreshes open dialog`() {
+        val now = baseTime
+        val controller = StoryStripController(nowMs = { now }, trustServerVisibility = true)
+        val mine = Story(
+            id = "s_me",
+            authorId = "me",
+            authorName = "Alice",
+            text = "My live",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = now - 2_000L,
+            expiresAtMs = now + StoryPolicy.DEFAULT_TTL_MS,
+            viewCount = 1,
+            reactionCount = 1,
+        )
+        val other = mine.copy(id = "s_bob", authorId = "bob", authorName = "Bob", viewCount = null, reactionCount = null)
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(stories = listOf(mine, other)), serverTimeMs = now),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        controller.applyServerReaction("s_bob", "🔥")
+        assertEquals("🔥", controller.data.stories.first { it.id == "s_bob" }.myReaction)
+
+        controller.openRing(0, viewerId = "me")
+        controller.openViewersDialog("s_me")
+        assertTrue(controller.isViewerPaused)
+        val initialTick = controller.viewersRefreshTick
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(stories = listOf(mine.copy(viewCount = 2))), serverTimeMs = now),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertEquals(initialTick + 1, controller.viewersRefreshTick)
+
+        val snapshot = StoryViewersSnapshot(
+            storyId = "s_me",
+            viewCount = 2,
+            reactionCount = 1,
+            reactionCounts = listOf(StoryReactionSummary("❤️", 1)),
+            viewers = listOf(
+                StoryViewer("u2", "Bob", viewedAtMs = now - 60_000L, reaction = "❤️", reactedAtMs = now - 30_000L),
+                StoryViewer("u3", "Carol", viewedAtMs = now - 120_000L),
+            ),
+            hasMore = true,
+        )
+        controller.applyLoadedViewers("s_me", snapshot)
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(), serverTimeMs = now),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertFalse(controller.showViewersDialog)
+
+        var retried = false
+        compose.setContent {
+            MaterialTheme {
+                StoryViewersDialog(
+                    snapshot = snapshot,
+                    isLoading = false,
+                    error = null,
+                    onRetry = { retried = true },
+                    onDismiss = {},
+                    nowMsProvider = { now },
+                )
+            }
+        }
+        compose.onNodeWithTag("storyViewersList").assertExists()
+        compose.onNodeWithText("❤️ 1").assertExists()
+        compose.onNodeWithText("Bob").assertExists()
+        compose.onNodeWithText("Carol").assertExists()
+        compose.onNodeWithText(
+            context.getString(R.string.story_viewers_truncated_hint, StoryPolicy.MAX_VIEWERS_LIST_LIMIT),
+        ).assertExists()
+        assertFalse(retried)
     }
 }

@@ -36,6 +36,19 @@ object StoryViews : Table("story_views") {
     }
 }
 
+object StoryReactions : Table("story_reactions") {
+    val storyId = varchar("story_id", 64)
+    val viewerId = varchar("viewer_id", 50)
+    val emoji = varchar("emoji", 16)
+    val reactedAt = long("reacted_at")
+    override val primaryKey = PrimaryKey(storyId, viewerId, name = "pk_story_reactions")
+
+    init {
+        index("idx_story_reactions_story_reacted", false, storyId, reactedAt, viewerId)
+        index("idx_story_reactions_viewer_reacted", false, viewerId, reactedAt)
+    }
+}
+
 object StoryCloseFriends : Table("story_close_friends") {
     val ownerId = varchar("owner_id", 50)
     val friendId = varchar("friend_id", 50)

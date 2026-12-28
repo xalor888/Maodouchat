@@ -2,11 +2,15 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Stories
 import com.maodouchat.server.db.StoryCloseFriends
+import com.maodouchat.server.db.StoryReactions
 import com.maodouchat.server.db.StoryViews
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.StoriesFeedResponse
 import com.maodouchat.server.model.StoryItemResponse
+import com.maodouchat.server.model.StoryReactionSummaryResponse
+import com.maodouchat.server.model.StoryViewerResponse
+import com.maodouchat.server.model.StoryViewersResponse
 import com.maodouchat.server.service.FileStorageService
 import com.maodouchat.server.service.SavedStoryImage
 import com.maodouchat.server.service.SocialGraphService
@@ -33,7 +37,6 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.batchInsert
-import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -56,6 +59,7 @@ sealed interface StoryError {
     data object InvalidImage : StoryError
     data object ImageConflict : StoryError
     data object ImageQuotaExceeded : StoryError
+    data object InvalidReaction : StoryError
     data object LimitReached : StoryError
     data object NotFound : StoryError
     data object Forbidden : StoryError
@@ -109,6 +113,22 @@ sealed interface StoryViewResult {
     ) : StoryViewResult
 
     data class Failed(val error: StoryError) : StoryViewResult
+}
+
+sealed interface StoryViewersResult {
+    data class Loaded(val response: StoryViewersResponse) : StoryViewersResult
+    data class Failed(val error: StoryError) : StoryViewersResult
+}
+
+sealed interface StoryReactionResult {
+    data class Updated(
+        val storyId: String,
+        val authorId: String,
+        val myReaction: String?,
+        val changed: Boolean,
+    ) : StoryReactionResult
+
+    data class Failed(val error: StoryError) : StoryReactionResult
 }
 
 sealed interface StoryCloseFriendsReplaceResult {
@@ -215,14 +235,24 @@ class StoryRepository(
         val ownStoryIds = keptRows
             .filter { it[Stories.authorId] == viewerId }
             .map { it[Stories.id] }
-        val viewCountsByStoryId = if (ownStoryIds.isEmpty()) {
+        val (viewCountsByStoryId, reactionCountsByStoryId) = loadOwnStoryEngagementCountsInTx(
+            ownerId = viewerId,
+            ownStoryIds = ownStoryIds,
+            blockedIds = blockedIds,
+        )
+        val otherStoryIds = keptRows
+            .filter { it[Stories.authorId] != viewerId }
+            .map { it[Stories.id] }
+        val myReactionsByStoryId = if (otherStoryIds.isEmpty()) {
             emptyMap()
         } else {
-            val viewCountExpr = StoryViews.viewerId.count()
-            StoryViews.select(StoryViews.storyId, viewCountExpr)
-                .where { (StoryViews.storyId inList ownStoryIds) and (StoryViews.viewerId neq viewerId) }
-                .groupBy(StoryViews.storyId)
-                .associate { row -> row[StoryViews.storyId] to row[viewCountExpr].toInt() }
+            StoryReactions.select(StoryReactions.storyId, StoryReactions.emoji)
+                .where { (StoryReactions.viewerId eq viewerId) and (StoryReactions.storyId inList otherStoryIds) }
+                .mapNotNull { row ->
+                    val emoji = normalizeReaction(row[StoryReactions.emoji]) ?: return@mapNotNull null
+                    row[StoryReactions.storyId] to emoji
+                }
+                .toMap()
         }
 
         val orderedStories = keptRows
@@ -237,6 +267,8 @@ class StoryRepository(
                     authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
                     viewed = storyId in viewedIds,
                     viewCount = if (isMine) viewCountsByStoryId[storyId] ?: 0 else null,
+                    reactionCount = if (isMine) reactionCountsByStoryId[storyId] ?: 0 else null,
+                    myReaction = if (isMine) null else myReactionsByStoryId[storyId],
                 )
             }
 
@@ -448,6 +480,8 @@ class StoryRepository(
                         expiresAtMs = expiresAtMs,
                         viewed = false,
                         viewCount = 0,
+                        reactionCount = 0,
+                        myReaction = null,
                         mediaType = if (imageMetadata != null) MEDIA_TYPE_IMAGE else null,
                         imageUrl = imageMetadata?.imageUrl,
                         mediaWidth = imageMetadata?.width,
@@ -509,15 +543,19 @@ class StoryRepository(
                 .where { (StoryViews.storyId eq storyId) and (StoryViews.viewerId eq actorId) }
                 .limit(1)
                 .any()
-            val viewCount = StoryViews.select(StoryViews.viewerId)
-                .where { (StoryViews.storyId eq storyId) and (StoryViews.viewerId neq actorId) }
-                .count()
-                .toInt()
+            val blockedIds = SocialGraphService.blockedEitherWayUserIds(authorId)
+            val (viewCountsByStoryId, reactionCountsByStoryId) = loadOwnStoryEngagementCountsInTx(
+                ownerId = authorId,
+                ownStoryIds = listOf(storyId),
+                blockedIds = blockedIds,
+            )
             val response = row.toStoryItemResponse(
                 authorName = authorRow[Users.name].ifBlank { authorId },
                 authorAvatar = authorRow[Users.avatar]?.takeIf { it.isNotBlank() },
                 viewed = viewed,
-                viewCount = viewCount,
+                viewCount = viewCountsByStoryId[storyId] ?: 0,
+                reactionCount = reactionCountsByStoryId[storyId] ?: 0,
+                myReaction = null,
                 privacyOverride = normalizedPrivacy,
             )
             val nextCloseFriends = if (normalizedPrivacy == PRIVACY_CLOSE_FRIENDS) {
@@ -565,6 +603,7 @@ class StoryRepository(
                 null
             }
             StoryViews.deleteWhere { StoryViews.storyId eq storyId }
+            StoryReactions.deleteWhere { StoryReactions.storyId eq storyId }
             Stories.deleteWhere { Stories.id eq storyId }
             StoryDeleteResult.Deleted(
                 storyId = storyId,
@@ -620,6 +659,223 @@ class StoryRepository(
                 newlyViewed = false,
             )
         }
+    }
+
+    suspend fun listStoryViewers(
+        storyId: String,
+        actorId: String,
+        limit: Int = MAX_VIEWERS_LIST_LIMIT,
+        nowMs: Long = clock(),
+    ): StoryViewersResult = serverTransaction {
+        val safeLimit = limit.coerceIn(1, MAX_VIEWERS_LIST_LIMIT)
+        val storyRow = Stories.select(Stories.id, Stories.authorId)
+            .where { (Stories.id eq storyId) and (Stories.expiresAt greater nowMs) }
+            .firstOrNull()
+            ?: return@serverTransaction StoryViewersResult.Failed(StoryError.NotFound)
+        val authorId = storyRow[Stories.authorId]
+        val authorActive = Users.select(Users.id)
+            .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+            .limit(1)
+            .any()
+        if (!authorActive) return@serverTransaction StoryViewersResult.Failed(StoryError.NotFound)
+        if (authorId != actorId) return@serverTransaction StoryViewersResult.Failed(StoryError.Forbidden)
+
+        val blockedIds = SocialGraphService.blockedEitherWayUserIds(actorId)
+        val viewTimesByUserId = StoryViews.select(StoryViews.viewerId, StoryViews.viewedAt)
+            .where { (StoryViews.storyId eq storyId) and (StoryViews.viewerId neq actorId) }
+            .mapNotNull { row ->
+                val viewerId = row[StoryViews.viewerId]
+                if (viewerId in blockedIds) return@mapNotNull null
+                viewerId to row[StoryViews.viewedAt]
+            }
+            .toMap()
+        val reactionsByUserId = StoryReactions.select(
+            StoryReactions.viewerId,
+            StoryReactions.emoji,
+            StoryReactions.reactedAt,
+        )
+            .where { (StoryReactions.storyId eq storyId) and (StoryReactions.viewerId neq actorId) }
+            .mapNotNull { row ->
+                val viewerId = row[StoryReactions.viewerId]
+                if (viewerId in blockedIds) return@mapNotNull null
+                val emoji = normalizeReaction(row[StoryReactions.emoji]) ?: return@mapNotNull null
+                viewerId to (emoji to row[StoryReactions.reactedAt])
+            }
+            .toMap()
+
+        val candidateIds = (viewTimesByUserId.keys + reactionsByUserId.keys).distinct()
+        if (candidateIds.isEmpty()) {
+            return@serverTransaction StoryViewersResult.Loaded(
+                StoryViewersResponse(
+                    storyId = storyId,
+                    viewCount = 0,
+                    reactionCount = 0,
+                ),
+            )
+        }
+        val activeUsersById = Users.select(Users.id, Users.name, Users.avatar)
+            .where { (Users.id inList candidateIds) and Users.deletedAt.isNull() }
+            .associateBy { it[Users.id] }
+        if (activeUsersById.isEmpty()) {
+            return@serverTransaction StoryViewersResult.Loaded(
+                StoryViewersResponse(
+                    storyId = storyId,
+                    viewCount = 0,
+                    reactionCount = 0,
+                ),
+            )
+        }
+
+        val entries = activeUsersById.map { (userId, userRow) ->
+            val reactionEntry = reactionsByUserId[userId]
+            val viewedAtMs = viewTimesByUserId[userId] ?: reactionEntry?.second ?: 0L
+            StoryViewerResponse(
+                userId = userId,
+                name = userRow[Users.name].ifBlank { userId },
+                avatar = userRow[Users.avatar]?.takeIf { it.isNotBlank() },
+                viewedAtMs = viewedAtMs,
+                reaction = reactionEntry?.first,
+                reactedAtMs = reactionEntry?.second,
+            )
+        }.sortedWith(
+            compareByDescending<StoryViewerResponse> { maxOf(it.viewedAtMs, it.reactedAtMs ?: 0L) }
+                .thenBy { it.userId },
+        )
+        val reactionSummaryMap = LinkedHashMap<String, Int>()
+        for (viewer in entries) {
+            val emoji = viewer.reaction ?: continue
+            reactionSummaryMap[emoji] = (reactionSummaryMap[emoji] ?: 0) + 1
+        }
+        val reactionCounts = reactionSummaryMap.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Int>> { it.value }
+                    .thenBy { ALLOWED_REACTION_ORDER[it.key] ?: Int.MAX_VALUE },
+            )
+            .map { (emoji, count) -> StoryReactionSummaryResponse(emoji = emoji, count = count) }
+
+        StoryViewersResult.Loaded(
+            StoryViewersResponse(
+                storyId = storyId,
+                viewCount = entries.size,
+                reactionCount = reactionSummaryMap.values.sum(),
+                reactionCounts = reactionCounts,
+                viewers = entries.take(safeLimit),
+                hasMore = entries.size > safeLimit,
+            ),
+        )
+    }
+
+    suspend fun setReaction(
+        storyId: String,
+        actorId: String,
+        emoji: String,
+        nowMs: Long = clock(),
+    ): StoryReactionResult {
+        val normalizedEmoji = normalizeReaction(emoji)
+            ?: return StoryReactionResult.Failed(StoryError.InvalidReaction)
+        return try {
+            setReactionOnce(storyId, actorId, normalizedEmoji, nowMs)
+        } catch (conflict: ExposedSQLException) {
+            if (!isUniqueViolation(conflict)) throw conflict
+            setReactionOnce(storyId, actorId, normalizedEmoji, nowMs)
+        }
+    }
+
+    private suspend fun setReactionOnce(
+        storyId: String,
+        actorId: String,
+        normalizedEmoji: String,
+        nowMs: Long,
+    ): StoryReactionResult = serverTransaction {
+        val row = Stories.selectAll()
+            .where { (Stories.id eq storyId) and (Stories.expiresAt greater nowMs) }
+            .forUpdate()
+            .firstOrNull()
+            ?: return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        val authorId = row[Stories.authorId]
+        val authorActive = Users.select(Users.id)
+            .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+            .limit(1)
+            .any()
+        if (!authorActive) return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        if (authorId == actorId) return@serverTransaction StoryReactionResult.Failed(StoryError.Forbidden)
+        if (!isViewerAllowedForStoryRowInTx(row, actorId)) {
+            return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        }
+
+        val hasView = StoryViews.select(StoryViews.viewerId)
+            .where { (StoryViews.storyId eq storyId) and (StoryViews.viewerId eq actorId) }
+            .limit(1)
+            .any()
+        if (!hasView) {
+            StoryViews.insert {
+                it[StoryViews.storyId] = storyId
+                it[StoryViews.viewerId] = actorId
+                it[StoryViews.viewedAt] = nowMs
+            }
+        }
+
+        val existingReaction = StoryReactions.select(StoryReactions.emoji)
+            .where { (StoryReactions.storyId eq storyId) and (StoryReactions.viewerId eq actorId) }
+            .firstOrNull()
+        val reactionChanged = when {
+            existingReaction == null -> {
+                StoryReactions.insert {
+                    it[StoryReactions.storyId] = storyId
+                    it[StoryReactions.viewerId] = actorId
+                    it[StoryReactions.emoji] = normalizedEmoji
+                    it[StoryReactions.reactedAt] = nowMs
+                }
+                true
+            }
+            existingReaction[StoryReactions.emoji] != normalizedEmoji -> {
+                StoryReactions.update({
+                    (StoryReactions.storyId eq storyId) and (StoryReactions.viewerId eq actorId)
+                }) {
+                    it[StoryReactions.emoji] = normalizedEmoji
+                    it[StoryReactions.reactedAt] = nowMs
+                }
+                true
+            }
+            else -> false
+        }
+        StoryReactionResult.Updated(
+            storyId = storyId,
+            authorId = authorId,
+            myReaction = normalizedEmoji,
+            changed = reactionChanged || !hasView,
+        )
+    }
+
+    suspend fun removeReaction(
+        storyId: String,
+        actorId: String,
+        nowMs: Long = clock(),
+    ): StoryReactionResult = serverTransaction {
+        val row = Stories.selectAll()
+            .where { (Stories.id eq storyId) and (Stories.expiresAt greater nowMs) }
+            .forUpdate()
+            .firstOrNull()
+            ?: return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        val authorId = row[Stories.authorId]
+        val authorActive = Users.select(Users.id)
+            .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+            .limit(1)
+            .any()
+        if (!authorActive) return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        if (authorId == actorId) return@serverTransaction StoryReactionResult.Failed(StoryError.Forbidden)
+        if (!isViewerAllowedForStoryRowInTx(row, actorId)) {
+            return@serverTransaction StoryReactionResult.Failed(StoryError.NotFound)
+        }
+        val deleted = StoryReactions.deleteWhere {
+            (StoryReactions.storyId eq storyId) and (StoryReactions.viewerId eq actorId)
+        }
+        StoryReactionResult.Updated(
+            storyId = storyId,
+            authorId = authorId,
+            myReaction = null,
+            changed = deleted > 0,
+        )
     }
 
     suspend fun getCloseFriends(ownerId: String): List<String> = serverTransaction {
@@ -697,6 +953,7 @@ class StoryRepository(
             var deleted = 0
             expiredRows.map { it.first }.chunked(PURGE_BATCH_SIZE).forEach { batch ->
                 StoryViews.deleteWhere { StoryViews.storyId inList batch }
+                StoryReactions.deleteWhere { StoryReactions.storyId inList batch }
                 deleted += Stories.deleteWhere { Stories.id inList batch }
             }
             deleted
@@ -741,6 +998,8 @@ class StoryRepository(
         authorAvatar: String?,
         viewed: Boolean,
         viewCount: Int?,
+        reactionCount: Int?,
+        myReaction: String?,
         privacyOverride: String? = null,
     ): StoryItemResponse {
         val imageUrl = this[Stories.mediaUrl]?.takeIf { it.isNotBlank() }
@@ -760,11 +1019,61 @@ class StoryRepository(
             expiresAtMs = this[Stories.expiresAt],
             viewed = viewed,
             viewCount = viewCount,
+            reactionCount = reactionCount,
+            myReaction = myReaction,
             mediaType = if (imageUrl != null) this[Stories.mediaType] ?: MEDIA_TYPE_IMAGE else null,
             imageUrl = imageUrl,
             mediaWidth = if (validDims) width else null,
             mediaHeight = if (validDims) height else null,
         )
+    }
+
+    private fun loadOwnStoryEngagementCountsInTx(
+        ownerId: String,
+        ownStoryIds: List<String>,
+        blockedIds: Set<String>,
+    ): Pair<Map<String, Int>, Map<String, Int>> {
+        if (ownStoryIds.isEmpty()) return emptyMap<String, Int>() to emptyMap()
+        val viewPairs = StoryViews.select(StoryViews.storyId, StoryViews.viewerId)
+            .where { (StoryViews.storyId inList ownStoryIds) and (StoryViews.viewerId neq ownerId) }
+            .mapNotNull { row ->
+                val viewerId = row[StoryViews.viewerId]
+                if (viewerId in blockedIds) return@mapNotNull null
+                row[StoryViews.storyId] to viewerId
+            }
+        val reactionPairs = StoryReactions.select(
+            StoryReactions.storyId,
+            StoryReactions.viewerId,
+            StoryReactions.emoji,
+        )
+            .where { (StoryReactions.storyId inList ownStoryIds) and (StoryReactions.viewerId neq ownerId) }
+            .mapNotNull { row ->
+                val viewerId = row[StoryReactions.viewerId]
+                if (viewerId in blockedIds) return@mapNotNull null
+                if (normalizeReaction(row[StoryReactions.emoji]) == null) return@mapNotNull null
+                row[StoryReactions.storyId] to viewerId
+            }
+        val candidateIds = (viewPairs.map { it.second } + reactionPairs.map { it.second }).distinct()
+        if (candidateIds.isEmpty()) return emptyMap<String, Int>() to emptyMap()
+        val activeViewerIds = Users.select(Users.id)
+            .where { (Users.id inList candidateIds) and Users.deletedAt.isNull() }
+            .mapTo(hashSetOf()) { it[Users.id] }
+        if (activeViewerIds.isEmpty()) return emptyMap<String, Int>() to emptyMap()
+
+        val viewersByStoryId = HashMap<String, HashSet<String>>()
+        for ((storyId, viewerId) in viewPairs) {
+            if (viewerId !in activeViewerIds) continue
+            viewersByStoryId.getOrPut(storyId) { hashSetOf() } += viewerId
+        }
+        val reactorsByStoryId = HashMap<String, HashSet<String>>()
+        for ((storyId, viewerId) in reactionPairs) {
+            if (viewerId !in activeViewerIds) continue
+            reactorsByStoryId.getOrPut(storyId) { hashSetOf() } += viewerId
+            viewersByStoryId.getOrPut(storyId) { hashSetOf() } += viewerId
+        }
+        val viewCounts = viewersByStoryId.mapValues { it.value.size }
+        val reactionCounts = reactorsByStoryId.mapValues { it.value.size }
+        return viewCounts to reactionCounts
     }
 
     private fun validateViewableStoryInTx(
@@ -783,10 +1092,18 @@ class StoryRepository(
             .any()
         if (!authorActive) return null
         if (authorId == viewerId) return authorId
+        return if (isViewerAllowedForStoryRowInTx(row, viewerId)) authorId else null
+    }
+
+    private fun isViewerAllowedForStoryRowInTx(
+        row: ResultRow,
+        viewerId: String,
+    ): Boolean {
+        val authorId = row[Stories.authorId]
         val blockedIds = SocialGraphService.blockedEitherWayUserIds(viewerId)
-        if (authorId in blockedIds) return null
+        if (authorId in blockedIds) return false
         val privacy = row[Stories.privacy]
-        val visible = when (privacy) {
+        return when (privacy) {
             PRIVACY_EVERYONE -> true
             PRIVACY_CONTACTS -> authorId in SocialGraphService.contactIds(viewerId)
             PRIVACY_CLOSE_FRIENDS -> StoryCloseFriends.select(StoryCloseFriends.friendId)
@@ -796,7 +1113,6 @@ class StoryRepository(
             PRIVACY_ONLY_ME -> false
             else -> false
         }
-        return if (visible) authorId else null
     }
 
     private fun loadCloseFriendIdsInTx(ownerId: String): Set<String> =
@@ -832,6 +1148,8 @@ class StoryRepository(
         const val MAX_STORIES_PER_AUTHOR = 20
         const val MAX_TOTAL_FEED_STORIES = 200
         const val MAX_CLOSE_FRIENDS = 500
+        const val MAX_REACTION_LENGTH = 16
+        const val MAX_VIEWERS_LIST_LIMIT = 100
         const val MAX_UNCLAIMED_STORY_IMAGES_PER_USER = 5
         const val STORY_IMAGE_ORPHAN_GRACE_MS = 60L * 60L * 1_000L
         const val MEDIA_TYPE_IMAGE = "IMAGE"
@@ -851,6 +1169,10 @@ class StoryRepository(
         val ALLOWED_PRIVACIES: Set<String> = setOf(
             PRIVACY_EVERYONE, PRIVACY_CONTACTS, PRIVACY_CLOSE_FRIENDS, PRIVACY_ONLY_ME,
         )
+        val ALLOWED_REACTIONS: List<String> = listOf("❤️", "👍", "😂", "😮", "😢", "🔥")
+        private val ALLOWED_REACTION_SET: Set<String> = ALLOWED_REACTIONS.toSet()
+        private val ALLOWED_REACTION_ORDER: Map<String, Int> =
+            ALLOWED_REACTIONS.withIndex().associate { (index, emoji) -> emoji to index }
 
         private val HORIZONTAL_SPACES = Regex("[ \\t\\r]+")
         private val EXCESS_NEWLINES = Regex("\\n{3,}")
@@ -870,6 +1192,12 @@ class StoryRepository(
         fun normalizePrivacy(raw: String?): String? {
             val normalized = raw?.trim()?.uppercase().orEmpty()
             return normalized.takeIf { it in ALLOWED_PRIVACIES }
+        }
+
+        fun normalizeReaction(raw: String?): String? {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty() || trimmed.length > MAX_REACTION_LENGTH) return null
+            return trimmed.takeIf { it in ALLOWED_REACTION_SET }
         }
 
         fun normalizeBackgroundPreset(raw: String?): String {

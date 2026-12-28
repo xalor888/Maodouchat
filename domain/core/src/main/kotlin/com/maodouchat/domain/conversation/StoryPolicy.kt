@@ -14,9 +14,13 @@ object StoryPolicy {
     const val MAX_STORIES_PER_AUTHOR = 20
     const val MAX_TOTAL_STORIES = 200
     const val MAX_VIEWED_IDS = 500
+    const val MAX_REACTION_LENGTH = 16
+    const val MAX_VIEWERS_LIST_LIMIT = 100
     const val AUTO_ADVANCE_DURATION_MS = 5_000L
 
     val TTL_HOUR_PRESETS: List<Int> = listOf(6, 12, 24, 48)
+    val QUICK_REACTIONS: List<String> = listOf("❤️", "👍", "😂", "😮", "😢", "🔥")
+    private val QUICK_REACTION_SET: Set<String> = QUICK_REACTIONS.toSet()
 
     private val HORIZONTAL_SPACES = Regex("[ \\t\\r]+")
     private val EXCESS_NEWLINES = Regex("\\n{3,}")
@@ -39,6 +43,12 @@ object StoryPolicy {
         if (trimmed.any { it.isWhitespace() || it.code < 0x20 }) return null
         val lower = trimmed.lowercase()
         return trimmed.takeIf { lower.startsWith("https://") || lower.startsWith("http://") }
+    }
+
+    fun normalizeReaction(raw: String?): String? {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty() || trimmed.length > MAX_REACTION_LENGTH) return null
+        return trimmed.takeIf { it in QUICK_REACTION_SET }
     }
 
     fun isExpired(story: Story, nowMs: Long): Boolean = story.expiresAtMs <= nowMs
@@ -95,6 +105,8 @@ object StoryPolicy {
                 imageUrl = cleanImageUrl,
                 mediaWidth = if (hasValidDimensions) story.mediaWidth else null,
                 mediaHeight = if (hasValidDimensions) story.mediaHeight else null,
+                reactionCount = story.reactionCount?.coerceAtLeast(0),
+                myReaction = normalizeReaction(story.myReaction),
             )
             perAuthorCount[cleanAuthorId] = authorCount + 1
             if (keptById.size >= MAX_TOTAL_STORIES) break
@@ -135,6 +147,18 @@ object StoryPolicy {
             StoryPrivacy.CLOSE_FRIENDS -> story.authorId in closeFriendIds
             StoryPrivacy.ONLY_ME -> false
         }
+    }
+
+    fun canReact(
+        story: Story,
+        actorId: String,
+        nowMs: Long,
+        contactIds: Set<String> = emptySet(),
+        closeFriendIds: Set<String> = emptySet(),
+    ): Boolean {
+        val cleanActor = actorId.trim()
+        if (cleanActor.isEmpty() || story.authorId == cleanActor) return false
+        return canView(story, cleanActor, nowMs, contactIds, closeFriendIds)
     }
 
     fun publishStory(
@@ -265,6 +289,42 @@ object StoryPolicy {
             cleanData.copy(viewedStoryIds = cleanData.viewedStoryIds + storyId),
             nowMs = nowMs,
         )
+    }
+
+    fun updateMyReaction(
+        data: StoryStoreData,
+        storyId: String,
+        actorId: String,
+        reaction: String?,
+        nowMs: Long,
+    ): StoryMutationResult {
+        val cleanData = normalizeData(data, nowMs)
+        val target = cleanData.stories.firstOrNull { it.id == storyId }
+            ?: return StoryMutationResult(cleanData, error = StoryValidationError.NOT_FOUND)
+        val cleanActor = actorId.trim()
+        if (cleanActor.isEmpty() || target.authorId == cleanActor) {
+            return StoryMutationResult(cleanData, error = StoryValidationError.FORBIDDEN)
+        }
+        val normalizedReaction = if (reaction == null) {
+            null
+        } else {
+            normalizeReaction(reaction)
+                ?: return StoryMutationResult(cleanData, error = StoryValidationError.INVALID_REACTION)
+        }
+        val updatedStory = target.copy(myReaction = normalizedReaction)
+        val updatedViewed = if (normalizedReaction != null) {
+            cleanData.viewedStoryIds + storyId
+        } else {
+            cleanData.viewedStoryIds
+        }
+        val updatedData = normalizeData(
+            cleanData.copy(
+                stories = cleanData.stories.map { if (it.id == storyId) updatedStory else it },
+                viewedStoryIds = updatedViewed,
+            ),
+            nowMs = nowMs,
+        )
+        return StoryMutationResult(data = updatedData, story = updatedStory)
     }
 
     fun upsertStory(

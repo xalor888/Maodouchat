@@ -6,8 +6,11 @@ import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryMediaType
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
+import com.maodouchat.domain.conversation.StoryReactionSummary
 import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
+import com.maodouchat.domain.conversation.StoryViewer
+import com.maodouchat.domain.conversation.StoryViewersSnapshot
 import com.maodouchat.network.ApiConfig
 import com.maodouchat.network.ApiService
 import kotlinx.coroutines.CancellationException
@@ -36,6 +39,8 @@ internal data class StoryItemDto(
     val expiresAtMs: Long = 0L,
     val viewed: Boolean = false,
     val viewCount: Int? = null,
+    val reactionCount: Int? = null,
+    val myReaction: String? = null,
     val mediaType: String? = null,
     val imageUrl: String? = null,
     val mediaWidth: Int? = null,
@@ -100,6 +105,44 @@ internal data class StoryViewAckDto(
 )
 
 @Serializable
+internal data class UpdateStoryReactionBody(
+    val emoji: String,
+)
+
+@Serializable
+internal data class StoryReactionAckDto(
+    val ok: Boolean = false,
+    val storyId: String = "",
+    val myReaction: String? = null,
+)
+
+@Serializable
+internal data class StoryViewerDto(
+    val userId: String = "",
+    val name: String = "",
+    val avatar: String? = null,
+    val viewedAtMs: Long = 0L,
+    val reaction: String? = null,
+    val reactedAtMs: Long? = null,
+)
+
+@Serializable
+internal data class StoryReactionSummaryDto(
+    val emoji: String = "",
+    val count: Int = 0,
+)
+
+@Serializable
+internal data class StoryViewersDto(
+    val storyId: String = "",
+    val viewCount: Int = 0,
+    val reactionCount: Int = 0,
+    val reactionCounts: List<StoryReactionSummaryDto> = emptyList(),
+    val viewers: List<StoryViewerDto> = emptyList(),
+    val hasMore: Boolean = false,
+)
+
+@Serializable
 internal data class StoryDeleteDto(
     val ok: Boolean = false,
     val storyId: String = "",
@@ -131,6 +174,13 @@ interface StoryApi {
     ): Result<Story>
     suspend fun deleteStory(token: String, storyId: String): Result<Boolean>
     suspend fun markViewed(token: String, storyId: String): Result<Boolean>
+    suspend fun listStoryViewers(
+        token: String,
+        storyId: String,
+        limit: Int = StoryPolicy.MAX_VIEWERS_LIST_LIMIT,
+    ): Result<StoryViewersSnapshot>
+    suspend fun setReaction(token: String, storyId: String, emoji: String): Result<String?>
+    suspend fun removeReaction(token: String, storyId: String): Result<String?>
     suspend fun getCloseFriends(token: String): Result<List<String>>
     suspend fun replaceCloseFriends(token: String, friendIds: List<String>): Result<List<String>>
 }
@@ -146,6 +196,7 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
         "STORY_INVALID_IMAGE" -> StoryValidationError.INVALID_IMAGE
         "STORY_IMAGE_CONFLICT" -> StoryValidationError.IMAGE_CONFLICT
         "STORY_IMAGE_QUOTA_EXCEEDED" -> StoryValidationError.IMAGE_QUOTA_EXCEEDED
+        "STORY_INVALID_REACTION" -> StoryValidationError.INVALID_REACTION
         "STORY_LIMIT_REACHED" -> StoryValidationError.LIMIT_REACHED
         "STORY_NOT_FOUND" -> StoryValidationError.NOT_FOUND
         "STORY_FORBIDDEN" -> StoryValidationError.FORBIDDEN
@@ -303,6 +354,59 @@ internal class HttpStoryApiClient(
         dto.ok && dto.viewed
     }
 
+    override suspend fun listStoryViewers(
+        token: String,
+        storyId: String,
+        limit: Int,
+    ): Result<StoryViewersSnapshot> = runRequest { base ->
+        val encodedId = encodeSegment(storyId)
+        val safeLimit = limit.coerceIn(1, StoryPolicy.MAX_VIEWERS_LIST_LIMIT)
+        val req = Request.Builder()
+            .url("$base/api/stories/$encodedId/viewers?limit=$safeLimit")
+            .header("Authorization", "Bearer $token")
+            .get()
+            .build()
+        val body = execute(req).getOrThrow()
+        val dto = storyJson.decodeFromString<StoryViewersDto>(body)
+        dto.toDomain(fallbackStoryId = storyId.trim())
+    }
+
+    override suspend fun setReaction(
+        token: String,
+        storyId: String,
+        emoji: String,
+    ): Result<String?> = runRequest { base ->
+        val normalized = StoryPolicy.normalizeReaction(emoji)
+            ?: throw IllegalArgumentException("invalid story reaction")
+        val encodedId = encodeSegment(storyId)
+        val payload = storyJson.encodeToString(UpdateStoryReactionBody(emoji = normalized))
+        val req = Request.Builder()
+            .url("$base/api/stories/$encodedId/reaction")
+            .header("Authorization", "Bearer $token")
+            .put(payload.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        val body = execute(req).getOrThrow()
+        val dto = storyJson.decodeFromString<StoryReactionAckDto>(body)
+        if (!dto.ok) throw SerializationException("invalid story reaction response")
+        StoryPolicy.normalizeReaction(dto.myReaction)
+    }
+
+    override suspend fun removeReaction(
+        token: String,
+        storyId: String,
+    ): Result<String?> = runRequest { base ->
+        val encodedId = encodeSegment(storyId)
+        val req = Request.Builder()
+            .url("$base/api/stories/$encodedId/reaction")
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        val body = execute(req).getOrThrow()
+        val dto = storyJson.decodeFromString<StoryReactionAckDto>(body)
+        if (!dto.ok) throw SerializationException("invalid story reaction response")
+        StoryPolicy.normalizeReaction(dto.myReaction)
+    }
+
     override suspend fun getCloseFriends(token: String): Result<List<String>> = runRequest { base ->
         val req = Request.Builder()
             .url("$base/api/stories/close-friends")
@@ -382,6 +486,36 @@ internal class HttpStoryApiClient(
             imageUrl = normalizedImageUrl,
             mediaWidth = if (hasValidDimensions) mediaWidth else null,
             mediaHeight = if (hasValidDimensions) mediaHeight else null,
+            reactionCount = reactionCount?.takeIf { it >= 0 },
+            myReaction = StoryPolicy.normalizeReaction(myReaction),
+        )
+    }
+
+    private fun StoryViewersDto.toDomain(fallbackStoryId: String): StoryViewersSnapshot {
+        val cleanViewers = viewers.mapNotNull { item ->
+            val cleanUserId = item.userId.trim()
+            if (cleanUserId.isEmpty()) return@mapNotNull null
+            StoryViewer(
+                userId = cleanUserId,
+                name = item.name.trim().ifEmpty { cleanUserId },
+                avatar = item.avatar?.trim()?.takeIf { it.isNotEmpty() },
+                viewedAtMs = item.viewedAtMs.coerceAtLeast(0L),
+                reaction = StoryPolicy.normalizeReaction(item.reaction),
+                reactedAtMs = item.reactedAtMs?.takeIf { it > 0L },
+            )
+        }
+        val cleanSummaries = reactionCounts.mapNotNull { item ->
+            val emoji = StoryPolicy.normalizeReaction(item.emoji) ?: return@mapNotNull null
+            if (item.count <= 0) return@mapNotNull null
+            StoryReactionSummary(emoji = emoji, count = item.count)
+        }
+        return StoryViewersSnapshot(
+            storyId = storyId.trim().ifEmpty { fallbackStoryId },
+            viewCount = viewCount.coerceAtLeast(0),
+            reactionCount = reactionCount.coerceAtLeast(0),
+            reactionCounts = cleanSummaries,
+            viewers = cleanViewers,
+            hasMore = hasMore,
         )
     }
 

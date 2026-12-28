@@ -389,4 +389,66 @@ class StoryPolicyTest {
         assertNull(decodedInvalid.stories.single().mediaWidth)
         assertNull(decodedInvalid.stories.single().mediaHeight)
     }
+
+    @Test
+    fun `validates emoji reactions, disallows self reaction, and roundtrips reaction fields`() {
+        val story = Story(
+            id = "s_react",
+            authorId = "alice",
+            authorName = "Alice",
+            text = "Hello",
+            privacy = StoryPrivacy.CONTACTS,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+        )
+        val data = StoryStoreData(stories = listOf(story))
+
+        assertEquals("❤️", StoryPolicy.normalizeReaction(" ❤️ "))
+        assertNull(StoryPolicy.normalizeReaction("not-an-emoji"))
+        assertNull(StoryPolicy.normalizeReaction("🚀"))
+        assertFalse(StoryPolicy.canReact(story, "alice", baseTime, contactIds = setOf("alice")))
+        assertFalse(StoryPolicy.canReact(story, "bob", baseTime))
+        assertTrue(StoryPolicy.canReact(story, "bob", baseTime, contactIds = setOf("alice")))
+        assertFalse(StoryPolicy.canReact(story, "bob", story.expiresAtMs, contactIds = setOf("alice")))
+
+        assertEquals(
+            StoryValidationError.FORBIDDEN,
+            StoryPolicy.updateMyReaction(data, "s_react", "alice", "❤️", baseTime).error,
+        )
+        assertEquals(
+            StoryValidationError.INVALID_REACTION,
+            StoryPolicy.updateMyReaction(data, "s_react", "bob", "bad", baseTime).error,
+        )
+        assertEquals(
+            StoryValidationError.NOT_FOUND,
+            StoryPolicy.updateMyReaction(data, "missing", "bob", "🔥", baseTime).error,
+        )
+
+        val reacted = StoryPolicy.updateMyReaction(data, "s_react", "bob", "🔥", baseTime)
+        assertTrue(reacted.isSuccess)
+        assertEquals("🔥", reacted.story?.myReaction)
+        assertTrue("s_react" in reacted.data.viewedStoryIds)
+
+        val encoded = StoryJsonPolicy.encode(
+            reacted.data.copy(
+                stories = listOf(reacted.data.stories.single().copy(reactionCount = 4)),
+            ),
+            nowMs = baseTime,
+        )
+        val decoded = StoryJsonPolicy.decode(encoded, nowMs = baseTime).stories.single()
+        assertEquals("🔥", decoded.myReaction)
+        assertEquals(4, decoded.reactionCount)
+
+        val cleared = StoryPolicy.updateMyReaction(reacted.data, "s_react", "bob", null, baseTime)
+        assertTrue(cleared.isSuccess)
+        assertNull(cleared.story?.myReaction)
+        assertTrue("s_react" in cleared.data.viewedStoryIds)
+
+        val legacyDecoded = StoryJsonPolicy.decode(
+            """{"stories":[{"id":"s_old","authorId":"alice","text":"hi","myReaction":"BAD","reactionCount":-2,"createdAtMs":10,"expiresAtMs":9999}]}""",
+            nowMs = 50L,
+        ).stories.single()
+        assertNull(legacyDecoded.myReaction)
+        assertNull(legacyDecoded.reactionCount)
+    }
 }
