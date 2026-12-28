@@ -2,11 +2,14 @@ package com.maodouchat.channel
 
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
-import com.maodouchat.core.model.ChannelStatisticsRemoteDto
+import com.maodouchat.core.model.ChannelStatisticsDto
+import com.maodouchat.core.model.ChannelStatsDailyPointDto
+import com.maodouchat.core.model.ChannelStatsTopPostDto
 import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.data.repository.ChannelStatisticsRepository
+import com.maodouchat.data.repository.ChannelStatisticsSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -20,6 +23,9 @@ import java.time.ZoneOffset
 class ChannelStatisticsRepositoryTest {
 
     private val nowMs = Instant.parse("2026-12-27T12:00:00Z").toEpochMilli()
+    private val legacyServerError = Result.failure<ChannelStatisticsDto>(
+        ApiException(kind = ApiFailureKind.HTTP, statusCode = 404, serverMessage = "Not Found"),
+    )
 
     private fun post(id: String, offsetSec: Long = 0L) = Message(
         id = id,
@@ -49,6 +55,7 @@ class ChannelStatisticsRepositoryTest {
                 assertEquals(listOf("m1", "m2"), ids)
                 mapOf("m1" to 4, "m2" to 1)
             },
+            fetchServerStats = { _, _, _ -> legacyServerError },
             fetchViewCount = { _, _, id ->
                 Result.success(ChannelViewCountDto(ok = true, count = if (id == "m1") 80L else 20L))
             },
@@ -58,12 +65,119 @@ class ChannelStatisticsRepositoryTest {
         )
 
         val result = repo.load("ch-1", subscriberCount = 100).getOrThrow()
+        assertEquals(ChannelStatisticsSource.LOCAL_FALLBACK, result.source)
         assertEquals(2, result.snapshot.totalPosts)
         assertEquals(5, result.snapshot.totalReplies)
         assertEquals(100L, result.snapshot.totalViews)
         assertEquals(50L, result.snapshot.averageViewsPerPost)
         assertEquals(0, result.viewsLoadFailedCount)
         assertEquals(true, result.discussionBound)
+    }
+
+    @Test
+    fun `prefers server authoritative stats without per-message view or discussion calls`() = runBlocking {
+        var viewCalls = 0
+        var bindingCalls = 0
+        var capturedTimezone: String? = null
+        val localPost = post("m1", 10)
+        val repo = ChannelStatisticsRepository(
+            resolveToken = { "tok" },
+            loadMessages = { _, _ -> listOf(localPost) },
+            loadReplyCounts = { _, _ -> mapOf("m1" to 2) },
+            fetchServerStats = { _, _, tz ->
+                capturedTimezone = tz
+                Result.success(
+                    ChannelStatisticsDto(
+                        channelId = "ch-1",
+                        generatedAt = nowMs,
+                        timezone = tz,
+                        subscriberCount = 200,
+                        adminCount = 4,
+                        discussionBound = true,
+                        totalPosts = 25,
+                        postsLast7Days = 6,
+                        postsPrevious7Days = 3,
+                        postsLast30Days = 18,
+                        postTrendPercent = 100,
+                        averagePostsPerDay7d = 6.0 / 7.0,
+                        dailyActivity14d = listOf(ChannelStatsDailyPointDto("2026-12-27", "12/27", 2)),
+                        totalViews = 500L,
+                        viewCountPosts = 25,
+                        averageViewsPerPost = 20L,
+                        maxViews = 90L,
+                        reachPercent = 10.0,
+                        topPosts = listOf(
+                            ChannelStatsTopPostDto("remote-only", nowMs - 20_000L, 90L),
+                            ChannelStatsTopPostDto("m1", nowMs - 10_000L, 45L),
+                        ),
+                    ),
+                )
+            },
+            fetchViewCount = { _, _, _ ->
+                viewCalls++
+                Result.success(ChannelViewCountDto(ok = true, count = 1L))
+            },
+            loadDiscussionBound = { _, _ ->
+                bindingCalls++
+                false
+            },
+            nowProvider = { nowMs },
+            zoneIdProvider = { ZoneOffset.UTC },
+        )
+
+        val result = repo.load("ch-1", subscriberCount = 12).getOrThrow()
+        assertEquals("Z", capturedTimezone)
+        assertEquals(0, viewCalls)
+        assertEquals(0, bindingCalls)
+        assertEquals(ChannelStatisticsSource.SERVER_AUTHORITATIVE, result.source)
+        assertEquals(200, result.subscriberCount)
+        assertEquals(4, result.adminCount)
+        assertEquals(true, result.discussionBound)
+        assertEquals(0, result.viewsLoadFailedCount)
+        assertEquals(25, result.snapshot.totalPosts)
+        assertEquals(500L, result.snapshot.totalViews)
+        assertEquals(25, result.snapshot.fetchedViewCountPosts)
+        assertEquals(25, result.snapshot.viewCandidatePosts)
+        assertEquals("remote-only", result.snapshot.topPosts[0].messageId)
+        assertEquals("Content m1", result.snapshot.topPosts[1].preview)
+        assertEquals(2, result.snapshot.topPosts[1].replyCount)
+    }
+
+    @Test
+    fun `skips legacy per-message fallback on forbidden or missing channel errors`() = runBlocking {
+        val blockingErrors = listOf(
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = 403, serverCode = "CHANNEL_NOT_MEMBER"),
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = 401),
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = 429, serverCode = "RATE_LIMITED"),
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = 400, serverCode = "NOT_A_CHANNEL"),
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = 404, serverCode = "CHANNEL_NOT_FOUND"),
+        )
+        for (error in blockingErrors) {
+            var viewCalls = 0
+            var bindingCalls = 0
+            val repo = ChannelStatisticsRepository(
+                resolveToken = { "tok" },
+                loadMessages = { _, _ -> listOf(post("m1")) },
+                loadReplyCounts = { _, _ -> emptyMap() },
+                fetchServerStats = { _, _, _ -> Result.failure(error) },
+                fetchViewCount = { _, _, _ ->
+                    viewCalls++
+                    Result.success(ChannelViewCountDto(ok = true, count = 1L))
+                },
+                loadDiscussionBound = { _, _ ->
+                    bindingCalls++
+                    true
+                },
+                nowProvider = { nowMs },
+                zoneIdProvider = { ZoneOffset.UTC },
+            )
+            val result = repo.load("ch-1", subscriberCount = 10).getOrThrow()
+            assertEquals(0, viewCalls)
+            assertEquals(0, bindingCalls)
+            assertEquals(ChannelStatisticsSource.LOCAL_FALLBACK, result.source)
+            assertEquals(1, result.viewsLoadFailedCount)
+            assertNull(result.discussionBound)
+        }
     }
 
     @Test
@@ -74,6 +188,7 @@ class ChannelStatisticsRepositoryTest {
             resolveToken = { "tok" },
             loadMessages = { _, _ -> messages },
             loadReplyCounts = { _, _ -> emptyMap() },
+            fetchServerStats = { _, _, _ -> legacyServerError },
             fetchViewCount = { _, _, id ->
                 requested += id
                 Result.failure(
@@ -126,93 +241,6 @@ class ChannelStatisticsRepositoryTest {
     }
 
     @Test
-    fun `server aggregate fills truncated totals and reuses per-post view and comment counts`() = runBlocking {
-        var viewCalls = 0
-        val messages = listOf(post("m1", 10), post("m2", 20), post("m3", 30))
-        val repo = ChannelStatisticsRepository(
-            resolveToken = { "tok" },
-            fetchRemoteStatistics = { _, _ ->
-                Result.success(
-                    ChannelStatisticsRemoteDto(
-                        channelId = "ch-1",
-                        totalPosts = 900,
-                        postsLast7Days = 12,
-                        postsPrevious7Days = 8,
-                        postsLast30Days = 40,
-                        totalViews = 5000L,
-                        postsWithViews = 100,
-                        averageViewsPerPost = 50L,
-                        maxViews = 300L,
-                        totalComments = 77,
-                        subscriberCount = 200,
-                        viewCountsByMessageId = mapOf("m1" to 80L, "m2" to 20L),
-                        commentCountsByMessageId = mapOf("m1" to 4, "m2" to 1),
-                    ),
-                )
-            },
-            loadMessages = { _, _ -> messages },
-            loadReplyCounts = { _, _ -> mapOf("m1" to 1) },
-            fetchViewCount = { _, _, _ ->
-                viewCalls++
-                error("server-provided view counts should not be fetched again")
-            },
-            loadDiscussionBound = { _, _ -> true },
-            nowProvider = { nowMs },
-            zoneIdProvider = { ZoneOffset.UTC },
-        )
-
-        val result = repo.load("ch-1", subscriberCount = 100, sampleLimit = 2, maxViewFetches = 2).getOrThrow()
-        val snapshot = result.snapshot
-        assertTrue(result.serverAggregateApplied)
-        assertEquals(0, viewCalls)
-        assertEquals(900, snapshot.totalPosts)
-        assertEquals(12, snapshot.postsLast7Days)
-        assertEquals(8, snapshot.postsPrevious7Days)
-        assertEquals(40, snapshot.postsLast30Days)
-        assertEquals(5000L, snapshot.totalViews)
-        assertEquals(100, snapshot.fetchedViewCountPosts)
-        assertEquals(50L, snapshot.averageViewsPerPost)
-        assertEquals(300L, snapshot.maxViews)
-        assertEquals(77, snapshot.totalReplies)
-        assertEquals(50.0, snapshot.reachPercent!!, 0.001)
-        assertNull(snapshot.engagementRatePercent)
-        assertEquals(80L, snapshot.topPosts.first { it.messageId == "m1" }.viewCount)
-        assertEquals(4, snapshot.topPosts.first { it.messageId == "m1" }.replyCount)
-    }
-
-    @Test
-    fun `server view counts skip only the posts already covered`() = runBlocking {
-        val requested = mutableListOf<String>()
-        val repo = ChannelStatisticsRepository(
-            resolveToken = { "tok" },
-            fetchRemoteStatistics = { _, _ ->
-                Result.success(
-                    ChannelStatisticsRemoteDto(
-                        channelId = "ch-1",
-                        totalPosts = 2,
-                        viewCountsByMessageId = mapOf("m1" to 80L),
-                    ),
-                )
-            },
-            loadMessages = { _, _ -> listOf(post("m1", 10), post("m2", 20)) },
-            loadReplyCounts = { _, _ -> emptyMap() },
-            fetchViewCount = { _, _, id ->
-                requested += id
-                Result.success(ChannelViewCountDto(ok = true, count = 20L))
-            },
-            loadDiscussionBound = { _, _ -> null },
-            nowProvider = { nowMs },
-            zoneIdProvider = { ZoneOffset.UTC },
-        )
-
-        val result = repo.load("ch-1", subscriberCount = 10).getOrThrow()
-        assertEquals(listOf("m2"), requested)
-        assertFalse(result.serverAggregateApplied)
-        assertEquals(2, result.snapshot.totalPosts)
-        assertEquals(100L, result.snapshot.totalViews)
-    }
-
-    @Test
     fun `rethrows coroutine cancellation during view fetch`() {
         var threwCancellation = false
         runBlocking {
@@ -220,7 +248,29 @@ class ChannelStatisticsRepositoryTest {
                 resolveToken = { "tok" },
                 loadMessages = { _, _ -> listOf(post("m1")) },
                 loadReplyCounts = { _, _ -> emptyMap() },
+                fetchServerStats = { _, _, _ -> legacyServerError },
                 fetchViewCount = { _, _, _ -> throw CancellationException("cancelled") },
+                nowProvider = { nowMs },
+                zoneIdProvider = { ZoneOffset.UTC },
+            )
+            try {
+                repo.load("ch-1", subscriberCount = 10)
+            } catch (_: CancellationException) {
+                threwCancellation = true
+            }
+        }
+        assertTrue(threwCancellation)
+    }
+
+    @Test
+    fun `rethrows coroutine cancellation during server stats fetch`() {
+        var threwCancellation = false
+        runBlocking {
+            val repo = ChannelStatisticsRepository(
+                resolveToken = { "tok" },
+                loadMessages = { _, _ -> listOf(post("m1")) },
+                loadReplyCounts = { _, _ -> emptyMap() },
+                fetchServerStats = { _, _, _ -> throw CancellationException("cancelled") },
                 nowProvider = { nowMs },
                 zoneIdProvider = { ZoneOffset.UTC },
             )

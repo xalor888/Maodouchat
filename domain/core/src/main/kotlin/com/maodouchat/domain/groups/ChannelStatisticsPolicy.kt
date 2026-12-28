@@ -1,5 +1,6 @@
 package com.maodouchat.domain.groups
 
+import com.maodouchat.core.model.ChannelStatisticsDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
@@ -184,16 +185,7 @@ object ChannelStatisticsPolicy {
         val start14d = nowEpochMs - FOURTEEN_DAYS_MS
         val start30d = nowEpochMs - THIRTY_DAYS_MS
 
-        val resolvedReplies = if (replyCountByMessageId.isNotEmpty()) {
-            posts.associate { post -> post.id to (replyCountByMessageId[post.id] ?: 0).coerceAtLeast(0) }
-        } else {
-            val counts = mutableMapOf<String, Int>()
-            posts.forEach { post ->
-                val rootId = post.parsedMeta().replyToId?.takeIf(String::isNotBlank) ?: return@forEach
-                counts[rootId] = (counts[rootId] ?: 0) + 1
-            }
-            posts.associate { post -> post.id to (counts[post.id] ?: 0) }
-        }
+        val resolvedReplies = resolveReplyCounts(posts, replyCountByMessageId)
 
         val postsLast7Days = posts.count { it.timestamp in start7d..nowEpochMs }
         val postsPrevious7Days = posts.count { it.timestamp >= start14d && it.timestamp < start7d }
@@ -342,5 +334,116 @@ object ChannelStatisticsPolicy {
             engagementRatePercent = engagementRatePercent,
             topPosts = topPosts,
         )
+    }
+
+    fun mergeWithServer(
+        localSnapshot: ChannelStatisticsSnapshot,
+        server: ChannelStatisticsDto,
+        localMessages: List<Message>,
+        localReplyCounts: Map<String, Int> = emptyMap(),
+    ): ChannelStatisticsSnapshot {
+        val eligibleLocalPosts = localMessages
+            .distinctBy { it.id }
+            .filter(::isEligiblePost)
+        val localPostsById = eligibleLocalPosts.associateBy { it.id }
+        val resolvedLocalReplies = resolveReplyCounts(eligibleLocalPosts, localReplyCounts)
+
+        val localReactionsByDate = localSnapshot.dailyActivity14d.associate { it.date to it.reactionCount }
+        val parsedServerActivity = server.dailyActivity14d.mapNotNull { point ->
+            val parsedDate = runCatching { LocalDate.parse(point.date) }.getOrNull() ?: return@mapNotNull null
+            ChannelDailyActivityPoint(
+                date = parsedDate,
+                label = point.label.ifBlank { parsedDate.format(dayLabelFormatter) },
+                postCount = point.postCount.coerceAtLeast(0),
+                reactionCount = localReactionsByDate[parsedDate] ?: 0,
+            )
+        }
+        val dailyActivity = if (
+            server.dailyActivity14d.isNotEmpty() &&
+            parsedServerActivity.size == server.dailyActivity14d.size
+        ) {
+            parsedServerActivity
+        } else {
+            localSnapshot.dailyActivity14d
+        }
+
+        val totalPosts = server.totalPosts.coerceAtLeast(0)
+        val viewCountPosts = server.viewCountPosts.coerceAtLeast(0)
+        val totalViews = server.totalViews.coerceAtLeast(0L)
+        val averageViewsPerPost = server.averageViewsPerPost?.coerceAtLeast(0L)
+        val maxViews = server.maxViews?.coerceAtLeast(0L)
+        val reachPercent = server.reachPercent?.takeIf { it.isFinite() && it >= 0.0 }
+        val averagePostsPerDay7d = server.averagePostsPerDay7d.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+
+        val engagementRatePercent = if (
+            !localSnapshot.sampleTruncated &&
+            localSnapshot.totalPosts == totalPosts &&
+            totalViews > 0L
+        ) {
+            ((localSnapshot.totalReactions + localSnapshot.totalReplies).toDouble() / totalViews.toDouble()) * 100.0
+        } else {
+            null
+        }
+
+        val topPosts = if (totalPosts == 0) {
+            emptyList()
+        } else {
+            server.topPosts
+                .asSequence()
+                .filter { it.messageId.isNotBlank() }
+                .distinctBy { it.messageId }
+                .sortedWith(
+                    compareByDescending<com.maodouchat.core.model.ChannelStatsTopPostDto> { it.viewCount.coerceAtLeast(0L) }
+                        .thenByDescending { it.timestamp }
+                        .thenByDescending { it.messageId },
+                )
+                .take(MAX_TOP_POSTS)
+                .map { serverPost ->
+                    val local = localPostsById[serverPost.messageId]
+                    ChannelTopPostStat(
+                        messageId = serverPost.messageId,
+                        preview = if (local != null) formatPreview(local) else "",
+                        type = local?.type ?: MessageType.TEXT,
+                        timestamp = serverPost.timestamp,
+                        viewCount = serverPost.viewCount.coerceAtLeast(0L),
+                        reactionCount = local?.reactions?.size ?: 0,
+                        replyCount = resolvedLocalReplies[serverPost.messageId] ?: 0,
+                    )
+                }
+                .toList()
+        }
+
+        return localSnapshot.copy(
+            totalPosts = totalPosts,
+            sampleTruncated = false,
+            postsLast7Days = server.postsLast7Days.coerceAtLeast(0),
+            postsPrevious7Days = server.postsPrevious7Days.coerceAtLeast(0),
+            postsLast30Days = server.postsLast30Days.coerceAtLeast(0),
+            postTrendPercent = server.postTrendPercent,
+            averagePostsPerDay7d = averagePostsPerDay7d,
+            dailyActivity14d = dailyActivity,
+            fetchedViewCountPosts = viewCountPosts,
+            viewCandidatePosts = viewCountPosts,
+            totalViews = totalViews,
+            averageViewsPerPost = averageViewsPerPost,
+            maxViews = maxViews,
+            reachPercent = reachPercent,
+            engagementRatePercent = engagementRatePercent,
+            topPosts = topPosts,
+        )
+    }
+
+    private fun resolveReplyCounts(
+        posts: List<Message>,
+        replyCountByMessageId: Map<String, Int>,
+    ): Map<String, Int> = if (replyCountByMessageId.isNotEmpty()) {
+        posts.associate { post -> post.id to (replyCountByMessageId[post.id] ?: 0).coerceAtLeast(0) }
+    } else {
+        val counts = mutableMapOf<String, Int>()
+        posts.forEach { post ->
+            val rootId = post.parsedMeta().replyToId?.takeIf(String::isNotBlank) ?: return@forEach
+            counts[rootId] = (counts[rootId] ?: 0) + 1
+        }
+        posts.associate { post -> post.id to (counts[post.id] ?: 0) }
     }
 }

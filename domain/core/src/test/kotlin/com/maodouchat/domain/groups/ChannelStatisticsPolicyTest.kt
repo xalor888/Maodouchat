@@ -1,5 +1,8 @@
 package com.maodouchat.domain.groups
 
+import com.maodouchat.core.model.ChannelStatisticsDto
+import com.maodouchat.core.model.ChannelStatsDailyPointDto
+import com.maodouchat.core.model.ChannelStatsTopPostDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageReaction
@@ -282,5 +285,125 @@ class ChannelStatisticsPolicyTest {
         assertEquals(ChannelStatisticsPolicy.MAX_TOP_EMOJIS, snap.topEmojis.size)
         assertEquals("🔥", snap.topEmojis.first().emoji)
         assertEquals(2, snap.topEmojis.first().count)
+    }
+
+    @Test
+    fun `mergeWithServer applies authoritative metrics and enriches local E2EE insights`() {
+        val localMessages = listOf(
+            msg(
+                id = "p1",
+                content = "  Server   headline  ",
+                type = MessageType.TEXT,
+                timestamp = nowMs - dayMs,
+                reactions = listOf(MessageReaction("u1", "🔥"), MessageReaction("u2", "👍")),
+            ),
+        )
+        val localSnapshot = ChannelStatisticsPolicy.compute(
+            messages = localMessages,
+            replyCountByMessageId = mapOf("p1" to 3),
+            subscriberCount = 10,
+            nowEpochMs = nowMs,
+            sampleLimit = 1,
+            zoneId = utc,
+        )
+        val server = ChannelStatisticsDto(
+            channelId = "ch-1",
+            generatedAt = nowMs,
+            timezone = "UTC",
+            subscriberCount = 200,
+            adminCount = 3,
+            discussionBound = true,
+            totalPosts = 40,
+            postsLast7Days = 8,
+            postsPrevious7Days = 4,
+            postsLast30Days = 25,
+            postTrendPercent = 100,
+            averagePostsPerDay7d = 8.0 / 7.0,
+            dailyActivity14d = listOf(
+                ChannelStatsDailyPointDto(date = "2026-12-26", label = "12/26", postCount = 5),
+                ChannelStatsDailyPointDto(date = "2026-12-27", label = "12/27", postCount = 3),
+            ),
+            totalViews = 1_600L,
+            viewCountPosts = 40,
+            averageViewsPerPost = 40L,
+            maxViews = 180L,
+            reachPercent = 20.0,
+            topPosts = listOf(
+                ChannelStatsTopPostDto(messageId = "p-remote", timestamp = nowMs - 2 * dayMs, viewCount = 180L),
+                ChannelStatsTopPostDto(messageId = "p1", timestamp = nowMs - dayMs, viewCount = 90L),
+            ),
+        )
+
+        val merged = ChannelStatisticsPolicy.mergeWithServer(
+            localSnapshot = localSnapshot,
+            server = server,
+            localMessages = localMessages,
+            localReplyCounts = mapOf("p1" to 3),
+        )
+
+        assertEquals(40, merged.totalPosts)
+        assertFalse(merged.sampleTruncated)
+        assertEquals(8, merged.postsLast7Days)
+        assertEquals(4, merged.postsPrevious7Days)
+        assertEquals(25, merged.postsLast30Days)
+        assertEquals(100, merged.postTrendPercent)
+        assertEquals(40, merged.fetchedViewCountPosts)
+        assertEquals(40, merged.viewCandidatePosts)
+        assertEquals(1_600L, merged.totalViews)
+        assertEquals(40L, merged.averageViewsPerPost)
+        assertEquals(180L, merged.maxViews)
+        assertEquals(20.0, merged.reachPercent)
+        assertNull(merged.engagementRatePercent)
+        assertEquals(2, merged.totalReactions)
+        assertEquals(3, merged.totalReplies)
+        assertEquals(listOf(5, 3), merged.dailyActivity14d.map { it.postCount })
+        assertEquals(listOf(2, 0), merged.dailyActivity14d.map { it.reactionCount })
+        assertEquals("p-remote", merged.topPosts[0].messageId)
+        assertEquals("", merged.topPosts[0].preview)
+        assertEquals(0, merged.topPosts[0].reactionCount)
+        assertEquals("p1", merged.topPosts[1].messageId)
+        assertEquals("Server headline", merged.topPosts[1].preview)
+        assertEquals(2, merged.topPosts[1].reactionCount)
+        assertEquals(3, merged.topPosts[1].replyCount)
+    }
+
+    @Test
+    fun `mergeWithServer computes engagement rate only when local history matches server post count`() {
+        val localMessages = listOf(
+            msg(
+                id = "p1",
+                timestamp = nowMs - dayMs,
+                reactions = listOf(MessageReaction("u1", "👍"), MessageReaction("u2", "🔥")),
+            ),
+        )
+        val localSnapshot = ChannelStatisticsPolicy.compute(
+            messages = localMessages,
+            replyCountByMessageId = mapOf("p1" to 3),
+            subscriberCount = 50,
+            nowEpochMs = nowMs,
+            sampleLimit = 500,
+            zoneId = utc,
+        )
+        val server = ChannelStatisticsDto(
+            channelId = "ch-1",
+            totalPosts = 1,
+            viewCountPosts = 1,
+            totalViews = 50L,
+            averageViewsPerPost = 50L,
+            maxViews = 50L,
+            reachPercent = 100.0,
+            dailyActivity14d = listOf(
+                ChannelStatsDailyPointDto(date = "2026-12-26", label = "12/26", postCount = 1),
+            ),
+            topPosts = listOf(ChannelStatsTopPostDto("p1", nowMs - dayMs, 50L)),
+        )
+
+        val merged = ChannelStatisticsPolicy.mergeWithServer(
+            localSnapshot = localSnapshot,
+            server = server,
+            localMessages = localMessages,
+            localReplyCounts = mapOf("p1" to 3),
+        )
+        assertEquals(10.0, merged.engagementRatePercent)
     }
 }

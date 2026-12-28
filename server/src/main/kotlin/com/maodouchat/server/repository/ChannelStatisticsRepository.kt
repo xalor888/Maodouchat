@@ -1,177 +1,301 @@
 package com.maodouchat.server.repository
 
+import com.maodouchat.server.db.ChannelDiscussionLinks
 import com.maodouchat.server.db.ChannelMessageViews
-import com.maodouchat.server.db.ChannelPostComments
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.MessagingV2Messages
+import com.maodouchat.server.db.ServiceMessages
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.messaging.v2.MessagingV2RecordClass
-import com.maodouchat.server.model.ChannelStatisticsResponse
 import com.maodouchat.server.model.ChatType
-import org.jetbrains.exposed.sql.SortOrder
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
+import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
-import org.jetbrains.exposed.sql.select
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
-sealed interface ChannelStatisticsGetResult {
-    data class Ok(val statistics: ChannelStatisticsResponse) : ChannelStatisticsGetResult
-    data object ChannelNotFound : ChannelStatisticsGetResult
-    data object NotMember : ChannelStatisticsGetResult
-    data object NotAChannel : ChannelStatisticsGetResult
+@Serializable
+data class ChannelStatsDailyPointResponse(
+    val date: String,
+    val label: String,
+    val postCount: Int,
+)
+
+@Serializable
+data class ChannelStatsTopPostResponse(
+    val messageId: String,
+    val timestamp: Long,
+    val viewCount: Long,
+)
+
+@Serializable
+data class ChannelStatisticsResponse(
+    val channelId: String,
+    val generatedAt: Long,
+    val timezone: String,
+    val subscriberCount: Int,
+    val adminCount: Int,
+    val discussionBound: Boolean,
+    val totalPosts: Int,
+    val postsLast7Days: Int,
+    val postsPrevious7Days: Int,
+    val postsLast30Days: Int,
+    val postTrendPercent: Int?,
+    val averagePostsPerDay7d: Double,
+    val dailyActivity14d: List<ChannelStatsDailyPointResponse>,
+    val totalViews: Long,
+    val viewCountPosts: Int,
+    val averageViewsPerPost: Long?,
+    val maxViews: Long?,
+    val reachPercent: Double?,
+    val topPosts: List<ChannelStatsTopPostResponse>,
+)
+
+sealed interface ChannelStatisticsResult {
+    data class Ok(val stats: ChannelStatisticsResponse) : ChannelStatisticsResult
+    data object ChannelNotFound : ChannelStatisticsResult
+    data object NotMember : ChannelStatisticsResult
+    data object NotAChannel : ChannelStatisticsResult
 }
 
-/** Aggregates channel transport metadata without reading or exposing message plaintext. */
 class ChannelStatisticsRepository {
 
-    suspend fun get(
-        chatId: String,
+    suspend fun getStats(
+        channelId: String,
         userId: String,
-        nowMs: Long = System.currentTimeMillis(),
-        latestPostLimit: Int = DEFAULT_LATEST_POST_LIMIT,
-    ): ChannelStatisticsGetResult = serverTransaction {
+        zoneId: ZoneId = ZoneId.of("UTC"),
+        nowEpochMs: Long = System.currentTimeMillis(),
+    ): ChannelStatisticsResult = serverTransaction {
         val chat = Chats.select(Chats.id, Chats.chatType)
-            .where { Chats.id eq chatId }
+            .where { Chats.id eq channelId }
             .limit(1)
             .firstOrNull()
-            ?: return@serverTransaction ChannelStatisticsGetResult.ChannelNotFound
+            ?: return@serverTransaction ChannelStatisticsResult.ChannelNotFound
+
         val isMember = ChatParticipants.select(ChatParticipants.userId)
-            .where { (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq userId) }
+            .where {
+                (ChatParticipants.chatId eq channelId) and
+                    (ChatParticipants.userId eq userId)
+            }
             .limit(1)
             .any()
-        if (!isMember) return@serverTransaction ChannelStatisticsGetResult.NotMember
+        if (!isMember) {
+            return@serverTransaction ChannelStatisticsResult.NotMember
+        }
         if (chat[Chats.chatType] != ChatType.CHANNEL) {
-            return@serverTransaction ChannelStatisticsGetResult.NotAChannel
+            return@serverTransaction ChannelStatisticsResult.NotAChannel
         }
 
-        val now = nowMs.coerceAtLeast(0L)
-        val start7d = now - SEVEN_DAYS_MS
-        val start14d = now - FOURTEEN_DAYS_MS
-        val start30d = now - THIRTY_DAYS_MS
-        val totalPosts = countPosts(chatId, fromMs = null, toMs = null)
-        val postsLast7Days = countPosts(chatId, fromMs = start7d, toMs = null)
-        val postsPrevious7Days = countPosts(chatId, fromMs = start14d, toMs = start7d)
-        val postsLast30Days = countPosts(chatId, fromMs = start30d, toMs = null)
+        val participantRoles = ChatParticipants.select(ChatParticipants.role)
+            .where { ChatParticipants.chatId eq channelId }
+            .map { it[ChatParticipants.role] }
+        val subscriberCount = participantRoles.size
+        val adminCount = participantRoles.count { it in ADMIN_ROLES }
+        val discussionBound = ChannelDiscussionLinks.select(ChannelDiscussionLinks.channelId)
+            .where { ChannelDiscussionLinks.channelId eq channelId }
+            .limit(1)
+            .any()
 
-        val allViewCounts = ChannelMessageViews
-            .select(ChannelMessageViews.messageId, ChannelMessageViews.messageId.count())
-            .where { ChannelMessageViews.chatId eq chatId }
-            .groupBy(ChannelMessageViews.messageId)
-            .associate { row ->
-                row[ChannelMessageViews.messageId] to row[ChannelMessageViews.messageId.count()]
-            }
-        val totalViews = allViewCounts.values.sum()
-        val postsWithViews = allViewCounts.size
-        val averageViewsPerPost = if (postsWithViews > 0) totalViews / postsWithViews else null
-        val maxViews = allViewCounts.values.maxOrNull()
-
-        val totalComments = ChannelPostComments
-            .select(ChannelPostComments.id)
-            .where {
-                (ChannelPostComments.channelId eq chatId) and
-                    ChannelPostComments.deletedAt.isNull()
-            }
-            .count()
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
-        val subscriberCount = ChatParticipants
-            .select(ChatParticipants.userId)
-            .where { ChatParticipants.chatId eq chatId }
-            .count()
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
-
-        val limit = latestPostLimit.coerceIn(1, MAX_LATEST_POST_LIMIT)
-        val latestPostIds = MessagingV2Messages
-            .select(MessagingV2Messages.id)
-            .where { postCondition(chatId) }
-            .orderBy(MessagingV2Messages.serverTimestamp to SortOrder.DESC)
-            .limit(limit)
-            .map { it[MessagingV2Messages.id] }
-
-        val viewCountsByMessageId = if (latestPostIds.isEmpty()) {
+        val postTimestamps = loadEligiblePostTimestampsInTx(channelId)
+        val viewCountsByMessage = if (postTimestamps.isEmpty()) {
             emptyMap()
         } else {
-            ChannelMessageViews
-                .select(ChannelMessageViews.messageId, ChannelMessageViews.messageId.count())
-                .where {
-                    (ChannelMessageViews.chatId eq chatId) and
-                        (ChannelMessageViews.messageId inList latestPostIds)
-                }
-                .groupBy(ChannelMessageViews.messageId)
-                .associate { row ->
-                    row[ChannelMessageViews.messageId] to row[ChannelMessageViews.messageId.count()]
-                }
-        }
-        val commentCountsByMessageId = if (latestPostIds.isEmpty()) {
-            emptyMap()
-        } else {
-            ChannelPostComments
-                .select(ChannelPostComments.postId, ChannelPostComments.postId.count())
-                .where {
-                    (ChannelPostComments.channelId eq chatId) and
-                        (ChannelPostComments.postId inList latestPostIds) and
-                        ChannelPostComments.deletedAt.isNull()
-                }
-                .groupBy(ChannelPostComments.postId)
-                .associate { row ->
-                    row[ChannelPostComments.postId] to
-                        row[ChannelPostComments.postId.count()].coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-                }
+            loadViewCountsInTx(channelId, postTimestamps.keys)
         }
 
-        ChannelStatisticsGetResult.Ok(
-            ChannelStatisticsResponse(
-                channelId = chatId,
-                totalPosts = totalPosts,
-                postsLast7Days = postsLast7Days,
-                postsPrevious7Days = postsPrevious7Days,
-                postsLast30Days = postsLast30Days,
-                totalViews = totalViews,
-                postsWithViews = postsWithViews,
-                averageViewsPerPost = averageViewsPerPost,
-                maxViews = maxViews,
-                totalComments = totalComments,
+        ChannelStatisticsResult.Ok(
+            aggregate(
+                channelId = channelId,
+                postTimestamps = postTimestamps,
+                viewCountsByMessage = viewCountsByMessage,
                 subscriberCount = subscriberCount,
-                viewCountsByMessageId = viewCountsByMessageId,
-                commentCountsByMessageId = commentCountsByMessageId,
-                generatedAtMs = now,
+                adminCount = adminCount,
+                discussionBound = discussionBound,
+                zoneId = zoneId,
+                nowEpochMs = nowEpochMs,
             ),
         )
     }
 
-    private fun countPosts(chatId: String, fromMs: Long?, toMs: Long?): Int {
-        val query = MessagingV2Messages
-            .select(MessagingV2Messages.id)
-            .where {
-                var condition = postCondition(chatId)
-                if (fromMs != null) {
-                    condition = condition and (MessagingV2Messages.serverTimestamp greaterEq fromMs)
+    private fun loadEligiblePostTimestampsInTx(channelId: String): Map<String, Long> {
+        val excludedServiceIds = HashSet<String>()
+        val activeServiceTimestamps = LinkedHashMap<String, Long>()
+        ServiceMessages.select(
+            ServiceMessages.id,
+            ServiceMessages.type,
+            ServiceMessages.timestamp,
+            ServiceMessages.deletedAt,
+        )
+            .where { ServiceMessages.chatId eq channelId }
+            .forEach { row ->
+                val serviceId = row[ServiceMessages.id]
+                val normalizedType = row[ServiceMessages.type].trim().uppercase(Locale.ROOT)
+                val isDeleted = row[ServiceMessages.deletedAt] != null
+                if (isDeleted || normalizedType in EXCLUDED_SERVICE_TYPES) {
+                    excludedServiceIds += serviceId
+                } else if (serviceId.isNotBlank()) {
+                    activeServiceTimestamps[serviceId] = row[ServiceMessages.timestamp]
                 }
-                if (toMs != null) {
-                    condition = condition and (MessagingV2Messages.serverTimestamp less toMs)
-                }
-                condition
             }
-        return query.count().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+        val postTimestamps = LinkedHashMap<String, Long>()
+        MessagingV2Messages.select(
+            MessagingV2Messages.id,
+            MessagingV2Messages.serverTimestamp,
+        )
+            .where {
+                (MessagingV2Messages.conversationId eq channelId) and
+                    (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
+            }
+            .forEach { row ->
+                val messageId = row[MessagingV2Messages.id]
+                if (messageId.isNotBlank() && messageId !in excludedServiceIds) {
+                    postTimestamps[messageId] = row[MessagingV2Messages.serverTimestamp]
+                }
+            }
+
+        for ((serviceId, serviceTimestamp) in activeServiceTimestamps) {
+            if (serviceId !in postTimestamps) {
+                postTimestamps[serviceId] = serviceTimestamp
+            }
+        }
+        return postTimestamps
     }
 
-    private fun postCondition(chatId: String) =
-        (MessagingV2Messages.conversationId eq chatId) and
-            (MessagingV2Messages.kind eq KIND_DATA) and
-            (MessagingV2Messages.recordClass eq MessagingV2RecordClass.MESSAGE)
+    private fun loadViewCountsInTx(
+        channelId: String,
+        eligiblePostIds: Set<String>,
+    ): Map<String, Long> {
+        val viewCountExpr = ChannelMessageViews.viewerId.count()
+        val counts = HashMap<String, Long>()
+        ChannelMessageViews.select(ChannelMessageViews.messageId, viewCountExpr)
+            .where { ChannelMessageViews.chatId eq channelId }
+            .groupBy(ChannelMessageViews.messageId)
+            .forEach { row ->
+                val messageId = row[ChannelMessageViews.messageId]
+                if (messageId in eligiblePostIds) {
+                    counts[messageId] = row[viewCountExpr]
+                }
+            }
+        return counts
+    }
 
-    private companion object {
-        const val KIND_DATA = "DATA"
-        const val DEFAULT_LATEST_POST_LIMIT = 20
-        const val MAX_LATEST_POST_LIMIT = 50
-        const val MS_PER_DAY = 86_400_000L
-        const val SEVEN_DAYS_MS = 7L * MS_PER_DAY
-        const val FOURTEEN_DAYS_MS = 14L * MS_PER_DAY
-        const val THIRTY_DAYS_MS = 30L * MS_PER_DAY
+    private fun aggregate(
+        channelId: String,
+        postTimestamps: Map<String, Long>,
+        viewCountsByMessage: Map<String, Long>,
+        subscriberCount: Int,
+        adminCount: Int,
+        discussionBound: Boolean,
+        zoneId: ZoneId,
+        nowEpochMs: Long,
+    ): ChannelStatisticsResponse {
+        val start7d = nowEpochMs - SEVEN_DAYS_MS
+        val start14d = nowEpochMs - FOURTEEN_DAYS_MS
+        val start30d = nowEpochMs - THIRTY_DAYS_MS
+
+        val today = Instant.ofEpochMilli(nowEpochMs).atZone(zoneId).toLocalDate()
+        val windowStartDate = today.minusDays((ACTIVITY_WINDOW_DAYS - 1).toLong())
+        val dailyCounts = HashMap<LocalDate, Int>()
+
+        var postsLast7Days = 0
+        var postsPrevious7Days = 0
+        var postsLast30Days = 0
+        var totalViews = 0L
+        var maxViews: Long? = null
+
+        val rankedPosts = ArrayList<ChannelStatsTopPostResponse>(postTimestamps.size)
+        for ((messageId, timestamp) in postTimestamps) {
+            if (timestamp in start7d..nowEpochMs) postsLast7Days++
+            if (timestamp >= start14d && timestamp < start7d) postsPrevious7Days++
+            if (timestamp in start30d..nowEpochMs) postsLast30Days++
+
+            val postDate = Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
+            if (!postDate.isBefore(windowStartDate) && !postDate.isAfter(today)) {
+                dailyCounts[postDate] = (dailyCounts[postDate] ?: 0) + 1
+            }
+
+            val views = (viewCountsByMessage[messageId] ?: 0L).coerceAtLeast(0L)
+            totalViews += views
+            if (maxViews == null || views > maxViews) {
+                maxViews = views
+            }
+            rankedPosts += ChannelStatsTopPostResponse(
+                messageId = messageId,
+                timestamp = timestamp,
+                viewCount = views,
+            )
+        }
+
+        val totalPosts = postTimestamps.size
+        val postTrendPercent = if (postsPrevious7Days > 0) {
+            (((postsLast7Days - postsPrevious7Days).toDouble() / postsPrevious7Days.toDouble()) * 100.0).roundToInt()
+        } else {
+            null
+        }
+        val averageViewsPerPost = if (totalPosts > 0) {
+            (totalViews.toDouble() / totalPosts.toDouble()).roundToLong()
+        } else {
+            null
+        }
+        val reachPercent = if (averageViewsPerPost != null && subscriberCount > 0) {
+            (averageViewsPerPost.toDouble() / subscriberCount.toDouble()) * 100.0
+        } else {
+            null
+        }
+        val dailyActivity14d = (0 until ACTIVITY_WINDOW_DAYS).map { offset ->
+            val date = windowStartDate.plusDays(offset.toLong())
+            ChannelStatsDailyPointResponse(
+                date = date.toString(),
+                label = date.format(dayLabelFormatter),
+                postCount = dailyCounts[date] ?: 0,
+            )
+        }
+        val topPosts = rankedPosts
+            .sortedWith(
+                compareByDescending<ChannelStatsTopPostResponse> { it.viewCount }
+                    .thenByDescending { it.timestamp }
+                    .thenByDescending { it.messageId },
+            )
+            .take(MAX_TOP_POSTS)
+
+        return ChannelStatisticsResponse(
+            channelId = channelId,
+            generatedAt = nowEpochMs,
+            timezone = zoneId.id,
+            subscriberCount = subscriberCount,
+            adminCount = adminCount,
+            discussionBound = discussionBound,
+            totalPosts = totalPosts,
+            postsLast7Days = postsLast7Days,
+            postsPrevious7Days = postsPrevious7Days,
+            postsLast30Days = postsLast30Days,
+            postTrendPercent = postTrendPercent,
+            averagePostsPerDay7d = postsLast7Days.toDouble() / 7.0,
+            dailyActivity14d = dailyActivity14d,
+            totalViews = totalViews,
+            viewCountPosts = totalPosts,
+            averageViewsPerPost = averageViewsPerPost,
+            maxViews = maxViews,
+            reachPercent = reachPercent,
+            topPosts = topPosts,
+        )
+    }
+
+    companion object {
+        const val ACTIVITY_WINDOW_DAYS = 14
+        const val MAX_TOP_POSTS = 5
+        private const val MS_PER_DAY = 86_400_000L
+        private const val SEVEN_DAYS_MS = 7L * MS_PER_DAY
+        private const val FOURTEEN_DAYS_MS = 14L * MS_PER_DAY
+        private const val THIRTY_DAYS_MS = 30L * MS_PER_DAY
+        private val EXCLUDED_SERVICE_TYPES = setOf("SYSTEM", "SK_DIST", "REVOKED")
+        private val dayLabelFormatter = DateTimeFormatter.ofPattern("MM/dd", Locale.US)
     }
 }

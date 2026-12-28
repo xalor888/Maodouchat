@@ -16,6 +16,7 @@ import com.maodouchat.core.model.MessageMeta
 import com.maodouchat.core.model.MessageReaction
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.data.repository.ChannelStatisticsLoadResult
+import com.maodouchat.data.repository.ChannelStatisticsSource
 import com.maodouchat.domain.groups.ChannelStatisticsPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -212,5 +213,39 @@ class ChannelStatsScreenTest {
             )
         }
         compose.onNodeWithText(context.getString(R.string.channel_stats_views_unavailable)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `renders server authoritative subscriber and admin counts when loaded`() {
+        val snapshot = ChannelStatisticsPolicy.compute(
+            messages = emptyList(),
+            subscriberCount = 1200,
+            nowEpochMs = nowMs,
+            zoneId = ZoneOffset.UTC,
+        )
+        val result = ChannelStatisticsLoadResult(
+            snapshot = snapshot,
+            discussionBound = true,
+            source = ChannelStatisticsSource.SERVER_AUTHORITATIVE,
+            subscriberCount = 1200,
+            adminCount = 4,
+        )
+        compose.setContent {
+            ChannelStatsContent(
+                channelName = "Broadcast",
+                username = "broadcast",
+                subscriberCount = result.subscriberCount ?: 10,
+                adminCount = result.adminCount ?: 1,
+                isChannel = true,
+                isLoading = false,
+                loadFailed = false,
+                loadResult = result,
+                onRetry = {},
+                onOpenMessage = {},
+            )
+        }
+        compose.onNodeWithText(
+            context.getString(R.string.channel_stats_roles_summary, "1.2K", "4"),
+        ).assertIsDisplayed()
     }
 }

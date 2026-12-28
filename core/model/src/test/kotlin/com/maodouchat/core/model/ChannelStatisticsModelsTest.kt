@@ -3,38 +3,59 @@ package com.maodouchat.core.model
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 class ChannelStatisticsModelsTest {
 
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
-    fun `remote channel statistics round trip maps and ignores unknown fields`() {
-        val dto = ChannelStatisticsRemoteDto(
+    fun `round-trips full server statistics payload`() {
+        val dto = ChannelStatisticsDto(
             channelId = "ch_1",
-            totalPosts = 42,
-            postsLast7Days = 7,
-            postsPrevious7Days = 5,
-            postsLast30Days = 30,
+            generatedAt = 1_766_836_800_000L,
+            timezone = "Asia/Shanghai",
+            subscriberCount = 120,
+            adminCount = 3,
+            discussionBound = true,
+            totalPosts = 25,
+            postsLast7Days = 6,
+            postsPrevious7Days = 4,
+            postsLast30Days = 18,
+            postTrendPercent = 50,
+            averagePostsPerDay7d = 6.0 / 7.0,
+            dailyActivity14d = listOf(
+                ChannelStatsDailyPointDto(date = "2026-12-27", label = "12/27", postCount = 2),
+            ),
             totalViews = 900L,
-            postsWithViews = 18,
-            averageViewsPerPost = 50L,
+            viewCountPosts = 25,
+            averageViewsPerPost = 36L,
             maxViews = 120L,
-            totalComments = 14,
-            subscriberCount = 200,
-            viewCountsByMessageId = mapOf("m1" to 80L, "m2" to 20L),
-            commentCountsByMessageId = mapOf("m1" to 3, "m2" to 1),
-            generatedAtMs = 1234L,
-        )
-
-        val encoded = json.encodeToString(ChannelStatisticsRemoteDto.serializer(), dto)
-        assertEquals(dto, json.decodeFromString(ChannelStatisticsRemoteDto.serializer(), encoded))
-        assertEquals(
-            dto,
-            json.decodeFromString(
-                ChannelStatisticsRemoteDto.serializer(),
-                encoded.dropLast(1) + ""","extra":"ignored"}""",
+            reachPercent = 30.0,
+            topPosts = listOf(
+                ChannelStatsTopPostDto(messageId = "m_1", timestamp = 1_766_800_000_000L, viewCount = 120L),
             ),
         )
+        val encoded = json.encodeToString(ChannelStatisticsDto.serializer(), dto)
+        assertEquals(dto, json.decodeFromString(ChannelStatisticsDto.serializer(), encoded))
+    }
+
+    @Test
+    fun `defaults safely for sparse payloads and ignores unknown fields`() {
+        val decoded = json.decodeFromString(
+            ChannelStatisticsDto.serializer(),
+            """{"channelId":"ch_2","totalPosts":4,"extraField":"ignored"}""",
+        )
+        assertEquals("ch_2", decoded.channelId)
+        assertEquals("UTC", decoded.timezone)
+        assertEquals(4, decoded.totalPosts)
+        assertFalse(decoded.discussionBound)
+        assertNull(decoded.postTrendPercent)
+        assertNull(decoded.averageViewsPerPost)
+        assertNull(decoded.maxViews)
+        assertNull(decoded.reachPercent)
+        assertEquals(emptyList(), decoded.dailyActivity14d)
+        assertEquals(emptyList(), decoded.topPosts)
     }
 }

@@ -1,24 +1,32 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.core.model.ApiException
-import com.maodouchat.core.model.ChannelStatisticsRemoteDto
+import com.maodouchat.core.model.ChannelStatisticsDto
 import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.groups.ChannelStatisticsPolicy
 import com.maodouchat.domain.groups.ChannelStatisticsSnapshot
+import com.maodouchat.network.api.HttpChannelStatisticsApiClient
 import kotlinx.coroutines.CancellationException
 import java.time.ZoneId
+
+enum class ChannelStatisticsSource {
+    SERVER_AUTHORITATIVE,
+    LOCAL_FALLBACK,
+}
 
 data class ChannelStatisticsLoadResult(
     val snapshot: ChannelStatisticsSnapshot,
     val viewsLoadFailedCount: Int = 0,
     val discussionBound: Boolean? = null,
-    val serverAggregateApplied: Boolean = false,
+    val source: ChannelStatisticsSource = ChannelStatisticsSource.LOCAL_FALLBACK,
+    val subscriberCount: Int? = null,
+    val adminCount: Int? = null,
+    val localInsightsTruncated: Boolean = false,
 )
 
 internal class ChannelStatisticsRepository(
     private val resolveToken: () -> String? = { currentAccessToken().takeIf(String::isNotBlank) },
-    private val fetchRemoteStatistics: (suspend (token: String, chatId: String) -> Result<ChannelStatisticsRemoteDto>)? = null,
     private val loadMessages: suspend (chatId: String, limit: Int) -> List<Message> = { chatId, limit ->
         AppRepositories.messages.getRecentMessages(chatId, limit)
     },
@@ -29,6 +37,10 @@ internal class ChannelStatisticsRepository(
                 acc.putAll(AppRepositories.messages.getReplyCounts(chatId, chunk))
                 acc
             }
+        },
+    private val fetchServerStats: suspend (token: String, chatId: String, timezone: String) -> Result<ChannelStatisticsDto> =
+        { token, chatId, timezone ->
+            HttpChannelStatisticsApiClient().getStats(token = token, channelId = chatId, timezone = timezone)
         },
     private val fetchViewCount: suspend (token: String, chatId: String, messageId: String) -> Result<ChannelViewCountDto> =
         { token, chatId, messageId ->
@@ -56,7 +68,7 @@ internal class ChannelStatisticsRepository(
             val messages = loadMessages(chatId, sampleLimit)
             val eligiblePosts = messages.filter(ChannelStatisticsPolicy::isEligiblePost)
             val eligibleIds = eligiblePosts.map { it.id }.distinct()
-            val localReplyCounts = if (eligibleIds.isEmpty()) {
+            val replyCounts = if (eligibleIds.isEmpty()) {
                 emptyMap()
             } else {
                 try {
@@ -68,32 +80,60 @@ internal class ChannelStatisticsRepository(
                 }
             }
 
-            val token = resolveToken()?.takeIf(String::isNotBlank)
-            val remoteStatistics = if (token != null && fetchRemoteStatistics != null) {
-                try {
-                    fetchRemoteStatistics.invoke(token, chatId).getOrNull()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
-                }
-            } else {
-                null
-            }
-            val replyCounts = if (remoteStatistics != null) {
-                localReplyCounts + remoteStatistics.commentCountsByMessageId
-            } else {
-                localReplyCounts
-            }
-
             val viewCandidates = ChannelStatisticsPolicy.selectMessagesForViewLookup(
                 messages = eligiblePosts,
                 maxCount = maxViewFetches,
-            ).filter { message -> message.id !in remoteStatistics?.viewCountsByMessageId.orEmpty() }
-            val viewCounts = remoteStatistics?.viewCountsByMessageId.orEmpty().toMutableMap()
+            )
+            val token = resolveToken()?.takeIf(String::isNotBlank)
+            val nowEpochMs = nowProvider()
+            val zoneId = zoneIdProvider()
+
+            var skipLegacyRemoteFallback = false
+            if (token != null) {
+                val serverResult = try {
+                    fetchServerStats(token, chatId, zoneId.id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+                val serverDto = serverResult.getOrNull()
+                if (serverDto != null) {
+                    val localSnapshot = ChannelStatisticsPolicy.compute(
+                        messages = messages,
+                        viewCounts = emptyMap(),
+                        replyCountByMessageId = replyCounts,
+                        subscriberCount = subscriberCount,
+                        nowEpochMs = nowEpochMs,
+                        sampleLimit = sampleLimit,
+                        zoneId = zoneId,
+                        viewCandidatePosts = serverDto.viewCountPosts,
+                    )
+                    val mergedSnapshot = ChannelStatisticsPolicy.mergeWithServer(
+                        localSnapshot = localSnapshot,
+                        server = serverDto,
+                        localMessages = messages,
+                        localReplyCounts = replyCounts,
+                    )
+                    return Result.success(
+                        ChannelStatisticsLoadResult(
+                            snapshot = mergedSnapshot,
+                            viewsLoadFailedCount = 0,
+                            discussionBound = serverDto.discussionBound,
+                            source = ChannelStatisticsSource.SERVER_AUTHORITATIVE,
+                            subscriberCount = serverDto.subscriberCount,
+                            adminCount = serverDto.adminCount,
+                            localInsightsTruncated = localSnapshot.sampleTruncated,
+                        ),
+                    )
+                }
+                skipLegacyRemoteFallback = shouldSkipLegacyFallback(serverResult.exceptionOrNull())
+            }
+
+            val viewCounts = mutableMapOf<String, Long>()
             var viewsFailedCount = 0
 
-            if (token != null && viewCandidates.isNotEmpty()) {
+            if (token != null && !skipLegacyRemoteFallback && viewCandidates.isNotEmpty()) {
                 var abortRemaining = false
                 for (message in viewCandidates) {
                     if (abortRemaining) {
@@ -122,11 +162,11 @@ internal class ChannelStatisticsRepository(
                         }
                     }
                 }
-            } else if (token == null && viewCandidates.isNotEmpty()) {
+            } else if ((token == null || skipLegacyRemoteFallback) && viewCandidates.isNotEmpty()) {
                 viewsFailedCount = viewCandidates.size
             }
 
-            val discussionBound = if (token != null) {
+            val discussionBound = if (token != null && !skipLegacyRemoteFallback) {
                 try {
                     loadDiscussionBound(token, chatId)
                 } catch (cancelled: CancellationException) {
@@ -138,50 +178,23 @@ internal class ChannelStatisticsRepository(
                 null
             }
 
-            val computedSnapshot = ChannelStatisticsPolicy.compute(
+            val snapshot = ChannelStatisticsPolicy.compute(
                 messages = messages,
                 viewCounts = viewCounts,
                 replyCountByMessageId = replyCounts,
                 subscriberCount = subscriberCount,
-                nowEpochMs = nowProvider(),
+                nowEpochMs = nowEpochMs,
                 sampleLimit = sampleLimit,
-                zoneId = zoneIdProvider(),
-                viewCandidatePosts = maxOf(viewCandidates.size, remoteStatistics?.viewCountsByMessageId?.size ?: 0),
+                zoneId = zoneId,
+                viewCandidatePosts = viewCandidates.size,
             )
-            val serverAggregateApplied = remoteStatistics != null && computedSnapshot.sampleTruncated
-            val snapshot = if (serverAggregateApplied) {
-                val totalViews = remoteStatistics.totalViews.coerceAtLeast(0L)
-                val averageViewsPerPost = remoteStatistics.averageViewsPerPost ?: if (remoteStatistics.postsWithViews > 0) {
-                    totalViews / remoteStatistics.postsWithViews
-                } else {
-                    null
-                }
-                computedSnapshot.copy(
-                    totalPosts = remoteStatistics.totalPosts.coerceAtLeast(0),
-                    postsLast7Days = remoteStatistics.postsLast7Days.coerceAtLeast(0),
-                    postsPrevious7Days = remoteStatistics.postsPrevious7Days.coerceAtLeast(0),
-                    postsLast30Days = remoteStatistics.postsLast30Days.coerceAtLeast(0),
-                    totalViews = totalViews,
-                    fetchedViewCountPosts = remoteStatistics.postsWithViews.coerceAtLeast(0),
-                    averageViewsPerPost = averageViewsPerPost,
-                    maxViews = remoteStatistics.maxViews,
-                    totalReplies = remoteStatistics.totalComments.coerceAtLeast(0),
-                    reachPercent = if (averageViewsPerPost != null && subscriberCount > 0) {
-                        averageViewsPerPost.toDouble() / subscriberCount.toDouble() * 100.0
-                    } else {
-                        computedSnapshot.reachPercent
-                    },
-                    engagementRatePercent = null,
-                )
-            } else {
-                computedSnapshot
-            }
             Result.success(
                 ChannelStatisticsLoadResult(
                     snapshot = snapshot,
                     viewsLoadFailedCount = viewsFailedCount,
                     discussionBound = discussionBound,
-                    serverAggregateApplied = serverAggregateApplied,
+                    source = ChannelStatisticsSource.LOCAL_FALLBACK,
+                    localInsightsTruncated = snapshot.sampleTruncated,
                 ),
             )
         } catch (cancelled: CancellationException) {
@@ -189,6 +202,16 @@ internal class ChannelStatisticsRepository(
         } catch (error: Exception) {
             Result.failure(error)
         }
+    }
+
+    private fun shouldSkipLegacyFallback(error: Throwable?): Boolean {
+        val apiError = error as? ApiException ?: return false
+        val status = apiError.statusCode
+        val code = apiError.serverCode
+        if (status == 401 || status == 403 || status == 429) return true
+        if (status == 400 && code == "NOT_A_CHANNEL") return true
+        if (status == 404 && code == "CHANNEL_NOT_FOUND") return true
+        return false
     }
 
     private companion object {

@@ -1,10 +1,11 @@
 package com.maodouchat.network.api
 
-import com.maodouchat.core.model.ChannelStatisticsRemoteDto
-import kotlinx.coroutines.test.runTest
+import com.maodouchat.core.model.ChannelStatisticsDto
+import com.maodouchat.core.model.ChannelStatsDailyPointDto
+import com.maodouchat.core.model.ChannelStatsTopPostDto
+import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,49 +13,93 @@ import org.junit.Test
 class ChannelStatisticsApiClientTest {
 
     @Test
-    fun `getStatistics builds encoded request and parses aggregate`() = runTest {
+    fun `getStats requests channel stats endpoint with encoded timezone and bearer token`() = runBlocking {
         var captured: Request? = null
         val client = HttpChannelStatisticsApiClient(
             baseUrl = { "https://api.example.com/" },
             execute = { request ->
                 captured = request
                 Result.success(
-                    """{"channelId":"ch/1","totalPosts":5,"postsLast7Days":2,"totalViews":40,"viewCountsByMessageId":{"m1":12},"commentCountsByMessageId":{"m1":3},"extra":"ignored"}""",
+                    """
+                    {
+                      "channelId": "ch_1",
+                      "generatedAt": 1766836800000,
+                      "timezone": "Asia/Shanghai",
+                      "subscriberCount": 12,
+                      "adminCount": 2,
+                      "discussionBound": true,
+                      "totalPosts": 5,
+                      "postsLast7Days": 3,
+                      "postsPrevious7Days": 2,
+                      "postsLast30Days": 5,
+                      "postTrendPercent": 50,
+                      "averagePostsPerDay7d": 0.42857142857142855,
+                      "dailyActivity14d": [{"date":"2026-12-27","label":"12/27","postCount":2}],
+                      "totalViews": 100,
+                      "viewCountPosts": 5,
+                      "averageViewsPerPost": 20,
+                      "maxViews": 60,
+                      "reachPercent": 166.6,
+                      "topPosts": [{"messageId":"m1","timestamp":1766830000000,"viewCount":60}]
+                    }
+                    """.trimIndent(),
                 )
             },
         )
 
-        val result = client.getStatistics("tok-1", "ch/1").getOrThrow()
-        val request = captured ?: error("request not captured")
-        assertEquals("GET", request.method)
-        assertEquals("Bearer tok-1", request.header("Authorization"))
-        assertEquals("https://api.example.com/api/channels/ch%2F1/statistics", request.url.toString())
-        assertEquals("ch/1", result.channelId)
-        assertEquals(5, result.totalPosts)
-        assertEquals(40L, result.totalViews)
-        assertEquals(mapOf("m1" to 12L), result.viewCountsByMessageId)
-        assertEquals(mapOf("m1" to 3), result.commentCountsByMessageId)
+        val dto = client.getStats("tok_1", "ch_1", "Asia/Shanghai").getOrThrow()
+        assertEquals("GET", captured?.method)
+        assertEquals("Bearer tok_1", captured?.header("Authorization"))
+        assertEquals(
+            "https://api.example.com/api/channels/ch_1/stats?timezone=Asia%2FShanghai",
+            captured?.url.toString(),
+        )
+        assertEquals(
+            ChannelStatisticsDto(
+                channelId = "ch_1",
+                generatedAt = 1_766_836_800_000L,
+                timezone = "Asia/Shanghai",
+                subscriberCount = 12,
+                adminCount = 2,
+                discussionBound = true,
+                totalPosts = 5,
+                postsLast7Days = 3,
+                postsPrevious7Days = 2,
+                postsLast30Days = 5,
+                postTrendPercent = 50,
+                averagePostsPerDay7d = 3.0 / 7.0,
+                dailyActivity14d = listOf(ChannelStatsDailyPointDto("2026-12-27", "12/27", 2)),
+                totalViews = 100L,
+                viewCountPosts = 5,
+                averageViewsPerPost = 20L,
+                maxViews = 60L,
+                reachPercent = 166.6,
+                topPosts = listOf(ChannelStatsTopPostDto("m1", 1_766_830_000_000L, 60L)),
+            ),
+            dto,
+        )
     }
 
     @Test
-    fun `parse clamps negative aggregate fields and rejects blank channel ids`() = runTest {
-        val parsed = parseChannelStatistics(
-            """{"channelId":"","totalPosts":-2,"postsLast7Days":-1,"totalViews":-5,"averageViewsPerPost":-3,"maxViews":-4,"viewCountsByMessageId":{"m1":-8,"":2},"commentCountsByMessageId":{"m1":-2}}""",
-            fallbackChannelId = "ch_1",
+    fun `getStats rejects blank channel id and parse rejects invalid payloads`() = runBlocking {
+        val client = HttpChannelStatisticsApiClient(
+            baseUrl = { "https://api.example.com" },
+            execute = { Result.success("{}") },
         )
-        assertNotNull(parsed)
-        assertEquals("ch_1", parsed!!.channelId)
-        assertEquals(0, parsed.totalPosts)
-        assertEquals(0L, parsed.totalViews)
-        assertNull(parsed.averageViewsPerPost)
-        assertNull(parsed.maxViews)
-        assertEquals(mapOf("m1" to 0L), parsed.viewCountsByMessageId)
-        assertEquals(mapOf("m1" to 0), parsed.commentCountsByMessageId)
-        assertTrue(clientBlankChannelFails())
+        assertTrue(client.getStats("tok", "   ").isFailure)
+        assertNull(parseChannelStatistics("""{"channelId":"ch_1","totalPosts":-1}""", "ch_1"))
+        assertNull(parseChannelStatistics("""{"channelId":"ch_1","totalViews":-5}""", "ch_1"))
+        assertNull(
+            parseChannelStatistics(
+                """{"channelId":"ch_1","dailyActivity14d":[{"date":"bad-date","label":"x","postCount":1}]}""",
+                "ch_1",
+            ),
+        )
+        assertNull(
+            parseChannelStatistics(
+                """{"channelId":"ch_1","topPosts":[{"messageId":" ","timestamp":1,"viewCount":1}]}""",
+                "ch_1",
+            ),
+        )
     }
-
-    private suspend fun clientBlankChannelFails(): Boolean =
-        HttpChannelStatisticsApiClient(baseUrl = { "https://api.example.com" }, execute = {
-            Result.success("{}")
-        }).getStatistics("tok", "   ").isFailure
 }

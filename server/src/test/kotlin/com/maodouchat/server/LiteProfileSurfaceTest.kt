@@ -107,7 +107,7 @@ class LiteProfileSurfaceTest {
             )
             assertEquals(
                 HttpStatusCode.Unauthorized,
-                client.code("/api/channels/ch_x/statistics"),
+                client.code("/api/channels/ch_x/stats"),
                 "lite profile must register channel statistics routes",
             )
             assertEquals(

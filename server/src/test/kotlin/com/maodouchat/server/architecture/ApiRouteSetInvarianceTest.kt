@@ -224,7 +224,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/channels/{chatId}/discussion-group",
             "GET /api/channels/{chatId}/messages/{messageId}/views",
             "GET /api/channels/{chatId}/publisher-settings",
-            "GET /api/channels/{chatId}/statistics",
+            "GET /api/channels/{chatId}/stats",
             "GET /api/chat-folders",
             "GET /api/chats",
             "GET /api/chats/{chatId}/audit",
