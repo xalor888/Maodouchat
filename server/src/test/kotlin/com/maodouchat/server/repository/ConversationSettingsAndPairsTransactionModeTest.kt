@@ -172,6 +172,7 @@ class ConversationSettingsAndPairsTransactionModeTest {
         val commandService = locate("src/main/kotlin/com/maodouchat/server/service/ConversationCommandService.kt").readText()
         listOf(
             """suspend\s+fun\s+create\(""",
+            """suspend\s+fun\s+leave\(""",
             """suspend\s+fun\s+getOrCreateDirect\(""",
             """suspend\s+fun\s+updateSettings\(""",
             """suspend\s+fun\s+setDisappearingMessages\(""",
@@ -195,6 +196,35 @@ class ConversationSettingsAndPairsTransactionModeTest {
                 "$relative must not open blocking transactions",
             )
         }
+    }
+
+    @Test
+    fun `conversation lifecycle leave uses suspend serverTransaction and keeps lock order`() {
+        val lifecycle = locate("src/main/kotlin/com/maodouchat/server/repository/ConversationLifecycleRepository.kt").readText()
+        assertTrue(
+            Regex("""suspend\s+fun\s+leave\(""").containsMatchIn(lifecycle),
+            "ConversationLifecycleRepository.leave must be suspend",
+        )
+        assertEquals(
+            0,
+            BLOCKING_TRANSACTION.findAll(lifecycle).count(),
+            "ConversationLifecycleRepository must not open blocking transactions",
+        )
+        assertEquals(
+            1,
+            SUSPENDED_IO_TRANSACTION.findAll(lifecycle).count(),
+            "ConversationLifecycleRepository must contain one serverTransaction",
+        )
+        assertFalse(
+            RETURN_AT_TRANSACTION.containsMatchIn(lifecycle),
+            "ConversationLifecycleRepository must not contain return@transaction",
+        )
+        assertOrder(
+            lifecycle,
+            "Chats.selectAll().where { Chats.id eq chatId }.forUpdate()",
+            "ChatParticipants.selectAll()",
+            "ConversationStateDeletion.deleteConversation(chatId)",
+        )
     }
 
     private fun assertOrder(source: String, vararg tokens: String) {

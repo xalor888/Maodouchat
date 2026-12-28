@@ -32,7 +32,7 @@ class ConversationCommandService(
     ): CreateConversationOutcome = creationService.create(actorId, command, maxGroupMembers, maxChannelMembers)
 
     /** 退出会话（普通成员退群、所有者解散频道、双人会话退出）。 */
-    fun leave(
+    suspend fun leave(
         chatId: String,
         userId: String,
         requireBotDeliverable: Boolean = false

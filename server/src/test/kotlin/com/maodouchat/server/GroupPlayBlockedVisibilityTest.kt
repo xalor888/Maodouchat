@@ -372,7 +372,7 @@ class GroupPlayBlockedVisibilityTest {
 
         assertEquals(
             LeaveConversationResult.LEFT,
-            ConversationLifecycleRepository().leave("g1", "u2").result
+            runBlocking { ConversationLifecycleRepository().leave("g1", "u2").result },
         )
         transaction {
             assertTrue(
@@ -417,7 +417,7 @@ class GroupPlayBlockedVisibilityTest {
 
         assertEquals(
             LeaveConversationResult.LEFT,
-            ConversationLifecycleRepository().leave("g1", "u3").result
+            runBlocking { ConversationLifecycleRepository().leave("g1", "u3").result },
         )
         assertNull(runBlocking { GroupCheckinRepository.closePk("pk_1", "u3") })
     }

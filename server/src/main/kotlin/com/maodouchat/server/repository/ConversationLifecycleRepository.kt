@@ -5,32 +5,32 @@ import com.maodouchat.server.db.ChatUserSettings
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.DirectChatPairs
 import com.maodouchat.server.db.SecretChatPairs
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.ChatType
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** Owns participant departure and whole-conversation teardown. */
 class ConversationLifecycleRepository {
-    fun leave(
+    suspend fun leave(
         chatId: String,
         userId: String,
         requireBotDeliverable: Boolean = false,
-    ): LeaveConversationOutcome = transaction {
+    ): LeaveConversationOutcome = serverTransaction {
         if (requireBotDeliverable && !BotRepository.isBotDeliverableInTx(userId, System.currentTimeMillis())) {
-            return@transaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
+            return@serverTransaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
         }
         val chat = Chats.selectAll().where { Chats.id eq chatId }.forUpdate().firstOrNull()
-            ?: return@transaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
+            ?: return@serverTransaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
         val participants = ChatParticipants.selectAll()
             .where { ChatParticipants.chatId eq chatId }
             .toList()
         val current = participants.firstOrNull { it[ChatParticipants.userId] == userId }
-            ?: return@transaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
+            ?: return@serverTransaction LeaveConversationOutcome(LeaveConversationResult.NOT_PARTICIPANT)
         val wasGroup = chat[Chats.isGroup]
         val recipientsBefore = if (wasGroup) {
             participants.map { it[ChatParticipants.userId] }
@@ -53,7 +53,7 @@ class ConversationLifecycleRepository {
                 (ChatUserSettings.chatId eq chatId) and (ChatUserSettings.userId eq userId)
             }
             val attachments = ConversationStateDeletion.deleteConversation(chatId)
-            return@transaction LeaveConversationOutcome(
+            return@serverTransaction LeaveConversationOutcome(
                 result = LeaveConversationResult.LEFT,
                 wasGroup = true,
                 recipientsBefore = recipientsBefore,
@@ -64,7 +64,7 @@ class ConversationLifecycleRepository {
             )
         }
         if (wasGroup && current[ChatParticipants.role] == ROLE_OWNER && participants.size > 1) {
-            return@transaction LeaveConversationOutcome(
+            return@serverTransaction LeaveConversationOutcome(
                 result = LeaveConversationResult.OWNER_TRANSFER_REQUIRED,
                 wasGroup = true,
                 recipientsBefore = recipientsBefore,
@@ -82,7 +82,7 @@ class ConversationLifecycleRepository {
         val remaining = ChatParticipants.selectAll().where { ChatParticipants.chatId eq chatId }.count()
         if (remaining == 0L || (!wasGroup && remaining == 1L)) {
             val attachments = ConversationStateDeletion.deleteConversation(chatId)
-            return@transaction LeaveConversationOutcome(
+            return@serverTransaction LeaveConversationOutcome(
                 result = LeaveConversationResult.LEFT,
                 wasGroup = wasGroup,
                 recipientsBefore = recipientsBefore,

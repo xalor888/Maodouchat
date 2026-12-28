@@ -81,7 +81,7 @@ class ConversationLifecycleRepositoryTest {
     }
 
     @Test
-    fun `channel deletion preserves revision broadcast snapshot after row deletion`() {
+    fun `channel deletion preserves revision broadcast snapshot after row deletion`() = runBlocking {
         setupDb()
         val channel = ConversationCreationRepository().create(
             participantIds = listOf("owner", "member"),
@@ -97,11 +97,11 @@ class ConversationLifecycleRepositoryTest {
         assertTrue(outcome.conversationDeleted)
         assertEquals(2, outcome.memberRevisionAfter)
         assertEquals(setOf("owner", "member"), outcome.recipientsBefore.toSet())
-        assertNull(runBlocking { ConversationQueryRepository().getById(channel.id) })
+        assertNull(ConversationQueryRepository().getById(channel.id))
     }
 
     @Test
-    fun `member leave deletes only that members durable mailbox`() {
+    fun `member leave deletes only that members durable mailbox`() = runBlocking {
         setupDb()
         val group = ConversationCreationRepository().create(
             participantIds = listOf("owner", "member"),
