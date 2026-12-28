@@ -36,7 +36,7 @@
 
 ## D. 真实剩余项与前置条件（2026-12-28 校正）
 
-已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/多发布者 UI、频道 `OWNER`/`ADMIN` 发布权限（V2 + 附件）、频道署名偏好跨设备同步（迁移 v29 + 用户事件 + 离线队列）、规则文件夹动态规则跨设备同步（迁移 v28 + 三路合并）、文字/图片/语音 Stories 与互动跨设备闭环（迁移 v23/v26/v27/v30 + API + 同步/隐私/过期/清理/查看者/表情）、群聊 Topics 元数据、话题内直发与未读/已读闭环（迁移 v24/v25 + API + 角色/禁言/实时同步 + V2 原子归属 + 通知标题/点击定位），以及 Matrix 真 homeserver E2E。
+已收敛、不要重复立项的项目：B1 联邦双向闭环与频道关注入口、B5 水印非对称签名、B7 频道评论、B9 editedAt、Inline Query、Mini App 最小容器、OIDC 浏览器回跳、频道公开用户名/讨论群/统计/公开目录与匿名网页/多发布者 UI、频道 `OWNER`/`ADMIN` 发布权限（V2 + 附件）、频道署名偏好跨设备同步（迁移 v29 + 用户事件 + 离线队列）、规则文件夹动态规则跨设备同步（迁移 v28 + 三路合并）、文字/图片/语音/视频 Stories 与互动跨设备闭环（迁移 v23/v26/v27/v30 + API + 同步/隐私/过期/清理/查看者/表情）、群聊 Topics 元数据、话题内直发与未读/已读闭环（迁移 v24/v25 + API + 角色/禁言/实时同步 + V2 原子归属 + 通知标题/点击定位），以及 Matrix 真 homeserver E2E。
 
 | 剩余项 | 前置条件 | 性质 |
 |---|---|---|
@@ -46,7 +46,7 @@
 | B4 native 单二进制 | 需 GraalVM native-image 与反射配置 | 本机未安装，不阻塞当前业务重构 |
 | B6 WASM 插件执行链 | 先决定沙箱只服务受信服务端插件，还是扩展客户端声明式边界 | 不能放宽现有 `PluginManifest` 禁止可执行内容的原则 |
 | C1 公网 HTTPS IdP 的 OIDC token 交换 | 客户端 SSRF 防线要求公网可解析地址 | 需要外部可达 IdP，不用内网绕过 |
-| 频道公开目录治理 | 频道署名偏好已完成 per-user/per-channel 服务端持久化、乐观版本校验与跨设备同步（迁移 v29 + 用户事件 + 离线队列）；频道统计已完成服务端权威聚合（`/api/channels/{chatId}/stats`，按时区聚合订阅/管理员/讨论群/发帖/活跃/阅读/Top 5，只读传输元数据且不读密文/评论；客户端服务端优先、错误码驱动本地降级）；公开目录治理仍未闭环 | 公开目录协议与治理策略 |
+| 频道公开目录治理 | **已闭环**：目录 API、PUBLIC/HIDDEN/BANNED 治理、停权/封禁/注销联动、`/ch/{username}` 与 `/channels` 匿名轻量 HTML、缓存/ETag/CSP/限流均已落地；频道统计继续由服务端权威聚合；剩余演进可并入 B2 跨实例内容投递 | 跨实例公开内容投递策略（不属于目录治理） |
 | 性能、真机、故障注入与迁移基线 | 现有 JVM/模拟器门禁已绿，但缺稳定真机帧率、长时线与磁盘故障基线 | 验证与性能工程 |
 
 ## E. 接手前的三条硬规则（来自 `docs/rescue-final-report.md` §7）
@@ -61,14 +61,14 @@
 
 ```bash
 python3 scripts/check-doc-consistency.py     # 四份验收文档指标一致 + 关键章节齐备 → 全部通过
-python3 scripts/check-string-parity.py       # zh=3554 en=3554 → parity OK
+python3 scripts/check-string-parity.py       # zh=3569 en=3569 → parity OK
 bash scripts/verify-fast.sh                  # 11 项结构性不变量 → 通过 11 项，失败 0 项
 git merge-base --is-ancestor origin/Maodouchat_Matrix HEAD; echo $?   # → 0（分支已真实合并）
 git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1902 / app 6662 / core 1517 / domain:core 7148 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3554 / 自包含产物 4 行 PASS / 路由不变量 625·240·54。
+- **全量门禁数字**：server 1924 / app 6707 / core 1517 / domain:core 7149 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3569 / 自包含产物 4 行 PASS / 路由不变量 631·244·57。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做

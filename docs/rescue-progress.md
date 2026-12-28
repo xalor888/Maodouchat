@@ -5,6 +5,12 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 4d1c67cae | **fix(test)：PushKeepAlive 静态 mock 顺序依赖**——拆分 `TokenManager` mock 构造与静态打桩，消除全量运行时的 MockK 异常；round 22 全量门禁：server **1766+158=1924 / 0**（444+37 suites），app **606 / 6707 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **919 / 7149 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3569**，路由 **631·244·57**，lint 零活跃。 |
+| f7dbf1816 | **refactor(app)：ThemeEditorScreen 拆分**——524→269 行门面，拆出状态/IO/组件/色值与预设；草稿按变体隔离、SAF 读写离主线程并使用单次批量落盘，修复自定义槽位触控目标低于 48dp。 |
+| 71608d03f | **refactor(app)：MaodouchatApp 拆分**——602→360 行，抽出启动步骤协调器、后台维护/信号密钥/过期清理与图片加载工厂；会话代次改原子计数，导航一次性请求流收敛为 CAS 槽位。 |
+| be772ded9 | **feat(stories)：第二十二轮视频动态端到端**——复用媒体列零迁移；MP4 流式上传、8MB/30s/4K 与轨校验、私有鉴权读取/配额/清理；客户端选片、首帧预览、账号隔离缓存、`VideoView` 播放器、静音/重试/自动切页与失败回滚。 |
+| 9cfe33f93 | **feat(channel)：第二十二轮公开频道目录治理与匿名网页预览**——目录 API、PUBLIC/HIDDEN/BANNED、停权/封禁/注销联动、`/ch/{username}` 与 `/channels` 无脚本轻量 HTML（CSP/ETag/缓存/限流），并补齐隐私与公开面快照门禁。 |
+| e1826ec5c | **refactor(server)：第二十二轮 UserSync 与剩余阻塞事务簇轻量化**——拆分同步事件写入/可见性，批量写事件、批量解析 mention 与查询；通知偏好、限流统计、报表、近邻、开发者/AI 审计和 JobLease 迁为协程事务并去重复/回查。 |
 | d7c5b3e04 | **refactor(app)：PluginManifest 校验与解析簇拆分**——591→180 行门面，拆出体积/深度/禁止键守卫、确定性 canonical 编码与解析器；禁止键与 `kind` 归一化固定 `Locale.ROOT`，封堵区域设置绕过；round 21 全量门禁：server **1747+155=1902 / 0**（439+36 suites），app **598 / 6662 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **919 / 7148 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3554**，路由 **625·240·54**，lint 零活跃。 |
 | e3849f01e | **refactor(app)：频道发布者 UI 轻量化**——`ChannelPublishersSection` 616→104 行，拆出卡片/弹窗/共享状态，复用频道设置卡片与 live-region 反馈；`ChannelPublisherSyncPolicy` 合并并发重复拉取并保留 409/403/404 语义。 |
 | 529c7fb62 | **refactor(app)：StoryApiClient 与媒体网络拆分**——734→165 行门面，拆出模型/映射/传输/共享有界流式下载器与语音媒体客户端；统一 Bearer 与错误映射，清理取消时临时文件。 |
