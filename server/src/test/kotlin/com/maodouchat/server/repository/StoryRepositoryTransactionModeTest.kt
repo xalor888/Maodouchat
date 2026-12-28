@@ -28,6 +28,9 @@ class StoryRepositoryTransactionModeTest {
                     """suspend\s+fun\s+createStory\(""",
                     """suspend\s+fun\s+updatePrivacy\(""",
                     """suspend\s+fun\s+deleteStory\(""",
+                    """suspend\s+fun\s+getStoryAuthorId\(""",
+                    """internal\s+fun\s+deleteStoryForModerationInTx\(""",
+                    """internal\s+suspend\s+fun\s+cleanupDeletedStoryMedia\(""",
                     """suspend\s+fun\s+markViewed\(""",
                     """suspend\s+fun\s+listStoryViewers\(""",
                     """suspend\s+fun\s+setReaction\(""",
@@ -103,6 +106,15 @@ class StoryRepositoryTransactionModeTest {
                 expectedServerTransactions = 3,
             ),
             TargetSpec(
+                relative = "src/main/kotlin/com/maodouchat/server/repository/StoryModeration.kt",
+                entries = listOf(
+                    """internal\s+suspend\s+fun\s+StoryRepository\.getStoryAuthorIdImpl\(""",
+                    """internal\s+fun\s+StoryRepository\.deleteStoryForModerationInTxImpl\(""",
+                    """internal\s+suspend\s+fun\s+StoryRepository\.cleanupDeletedStoryMediaImpl\(""",
+                ),
+                expectedServerTransactions = 1,
+            ),
+            TargetSpec(
                 relative = "src/main/kotlin/com/maodouchat/server/repository/StoryInteractions.kt",
                 entries = listOf(
                     """internal\s+suspend\s+fun\s+StoryRepository\.markViewedImpl\(""",
@@ -165,7 +177,7 @@ class StoryRepositoryTransactionModeTest {
             totalSuspended += suspendedCount
             mutexDeclarations += MUTEX_DECLARATION.findAll(source).count()
         }
-        assertEquals(24, totalSuspended, "StoryRepository cluster must contain 24 serverTransaction blocks")
+        assertEquals(25, totalSuspended, "StoryRepository cluster must contain 25 serverTransaction blocks")
         assertEquals(1, mutexDeclarations, "StoryRepository cluster must share a single storyImageLock Mutex")
     }
 
@@ -249,6 +261,16 @@ class StoryRepositoryTransactionModeTest {
         assertOrder(deleteFn, "StoryViews.deleteWhere", "StoryReactions.deleteWhere", "deleteStoryImpl")
         assertOrder(deleteFn, "StoryReactions.deleteWhere", "Stories.deleteWhere", "deleteStoryImpl")
         assertOrder(deleteFn, "Stories.deleteWhere", "FileStorageService.deleteStoryMedia", "deleteStoryImpl")
+
+        val moderation = locate("src/main/kotlin/com/maodouchat/server/repository/StoryModeration.kt").readText()
+        val deleteModFn = moderation.substringAfter("internal fun StoryRepository.deleteStoryForModerationInTxImpl(")
+            .substringBefore("internal suspend fun StoryRepository.cleanupDeletedStoryMediaImpl(")
+        assertFalse(deleteModFn.contains("storyImageLock"), "In-tx moderation delete must not acquire storyImageLock")
+        assertOrder(deleteModFn, ".forUpdate()", "StoryViews.deleteWhere", "deleteStoryForModerationInTxImpl")
+        assertOrder(deleteModFn, "StoryViews.deleteWhere", "StoryReactions.deleteWhere", "deleteStoryForModerationInTxImpl")
+        assertOrder(deleteModFn, "StoryReactions.deleteWhere", "Stories.deleteWhere", "deleteStoryForModerationInTxImpl")
+        val cleanupMediaFn = moderation.substringAfter("internal suspend fun StoryRepository.cleanupDeletedStoryMediaImpl(")
+        assertOrder(cleanupMediaFn, "storyImageLock.withLock", "FileStorageService.deleteStoryMedia", "cleanupDeletedStoryMediaImpl")
 
         val interactions = locate("src/main/kotlin/com/maodouchat/server/repository/StoryInteractions.kt").readText()
         val markViewedFn = interactions.substringAfter("internal suspend fun StoryRepository.markViewedImpl(")

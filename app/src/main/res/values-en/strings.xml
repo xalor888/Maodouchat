@@ -1691,6 +1691,7 @@
     <string name="my_reports_target_user">User</string>
     <string name="my_reports_target_message">Message</string>
     <string name="my_reports_target_post">Post</string>
+    <string name="my_reports_target_story">Story</string>
     <string name="report_status_pending">Pending</string>
     <string name="report_status_resolved">Resolved</string>
     <string name="my_reports_resolution">Resolution: %1$s</string>
@@ -1890,6 +1891,7 @@
     <string name="moderation_target_message_meta">Message metadata</string>
     <string name="moderation_target_post">Post</string>
     <string name="moderation_target_comment">Comment</string>
+    <string name="moderation_target_story">Story</string>
     <string name="moderation_target_all_public">All public content</string>
     <string name="moderation_action_review">Manual review</string>
     <string name="moderation_action_hold">Automatically hold publication</string>
@@ -3737,6 +3739,11 @@
     <string name="story_delete_cd">Delete story</string>
     <string name="story_delete_confirm_title">Delete this story?</string>
     <string name="story_delete_confirm_body">This removes the story from all devices and cannot be undone.</string>
+    <string name="story_report_cd">Report story</string>
+    <string name="story_report_title">Report this story</string>
+    <string name="story_report_submitted">Report submitted. We will review it soon.</string>
+    <string name="story_error_report_disabled">Reporting is currently disabled</string>
+    <string name="story_error_report_failed">Could not submit report. Please try again.</string>
     <string name="story_error_blank_text">Enter story text</string>
     <plurals name="story_error_text_too_long">
         <item quantity="one">Story text cannot exceed %1$d character</item>

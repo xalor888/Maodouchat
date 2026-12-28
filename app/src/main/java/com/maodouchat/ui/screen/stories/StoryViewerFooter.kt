@@ -50,6 +50,7 @@ internal fun StoryViewerFooter(
     isMine: Boolean,
     isBusy: Boolean,
     error: StoryValidationError?,
+    reportSubmitted: Boolean = false,
     onOpenViewers: () -> Unit,
     onClearError: () -> Unit,
     onReact: (String?) -> Unit,
@@ -88,6 +89,24 @@ internal fun StoryViewerFooter(
                     text = storyErrorMessage(error),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(
+                        horizontal = MaodouDesign.Spacing.md,
+                        vertical = MaodouDesign.Spacing.xs,
+                    ),
+                )
+            }
+            Spacer(modifier = Modifier.height(MaodouDesign.Spacing.xs))
+        } else if (reportSubmitted) {
+            Surface(
+                shape = RoundedCornerShape(MaodouDesign.Radius.card),
+                color = Color.Black.copy(alpha = 0.55f),
+                modifier = Modifier.testTag("storyViewerReportSubmitted"),
+            ) {
+                Text(
+                    text = stringResource(R.string.story_report_submitted),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(
                         horizontal = MaodouDesign.Spacing.md,

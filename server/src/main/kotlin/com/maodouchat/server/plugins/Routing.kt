@@ -442,6 +442,7 @@ fun Application.configureRouting(
             reportRateLimiter = limiters.reportRateLimiter,
             json = json,
             messagingV2Repository = messagingV2Repository,
+            storyRepo = services.storyRepo,
         )
         configureSocialPostRoutes(
             userRepo = userRepo,

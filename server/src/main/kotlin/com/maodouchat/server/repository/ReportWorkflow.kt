@@ -36,7 +36,7 @@ sealed class ExecuteActionResult {
     data class Failure(val message: String) : ExecuteActionResult()
 }
 
-internal val ALLOWED_TARGET_TYPES = setOf("USER", "MESSAGE", "POST", "COMMENT")
+internal val ALLOWED_TARGET_TYPES = setOf("USER", "MESSAGE", "POST", "COMMENT", "STORY")
 internal val ALLOWED_STATUSES = setOf("OPEN", "IN_REVIEW", "RESOLVED", "REJECTED")
 internal val ALLOWED_ACTIONS = setOf("DELETE_CONTENT", "NO_ACTION", "RESTRICT_MESSAGES_24H", "RESTRICT_POSTS_7D", "SUSPEND_24H")
 internal val FINAL_STATUSES = setOf("RESOLVED", "REJECTED")

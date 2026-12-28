@@ -61,6 +61,7 @@ enum class ModerationReportTargetKind {
     MessageMeta,
     Post,
     Comment,
+    Story,
     All,
     Raw,
 }
@@ -71,6 +72,7 @@ fun moderationReportTargetKind(type: String): ModerationReportTargetKind = when 
     "MESSAGE_META" -> ModerationReportTargetKind.MessageMeta
     "POST" -> ModerationReportTargetKind.Post
     "COMMENT" -> ModerationReportTargetKind.Comment
+    "STORY" -> ModerationReportTargetKind.Story
     "ALL" -> ModerationReportTargetKind.All
     else -> ModerationReportTargetKind.Raw
 }

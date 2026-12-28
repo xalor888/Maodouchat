@@ -46,6 +46,10 @@ internal class StoryStripController(
     var isLoadingViewers by mutableStateOf(false)
     var viewersError by mutableStateOf<StoryValidationError?>(null)
     var viewersRefreshTick by mutableIntStateOf(0)
+    var showReportDialog by mutableStateOf(false)
+    var reportStoryId by mutableStateOf<String?>(null)
+    var isReporting by mutableStateOf(false)
+    var reportedStoryIds by mutableStateOf<Set<String>>(emptySet())
     var mutationVersion by mutableIntStateOf(0)
         private set
 
@@ -55,6 +59,7 @@ internal class StoryStripController(
     private var closeFriendsLoadGeneration = 0
     private var closeFriendsSaveGeneration = 0
     private var viewersLoadGeneration = 0
+    private var reportGeneration = 0
 
     val isViewerOpen: Boolean
         get() = currentRing != null && currentStory != null
@@ -185,6 +190,9 @@ internal class StoryStripController(
         if (viewersStoryId == storyId) {
             closeViewersDialog()
         }
+        if (reportStoryId == storyId) {
+            dismissReportDialogState()
+        }
     }
 
     fun applyServerReaction(storyId: String, myReaction: String?, expectedGeneration: Int? = null) {
@@ -255,6 +263,7 @@ internal class StoryStripController(
         isViewerPaused = false
         viewerError = null
         closeViewersDialog()
+        dismissReportDialogState()
     }
 
     fun togglePause() {
@@ -273,6 +282,7 @@ internal class StoryStripController(
         isViewerPaused = false
         viewerError = null
         closeViewersDialog()
+        dismissReportDialogState()
     }
 
     fun previousStory() {
@@ -283,6 +293,7 @@ internal class StoryStripController(
         isViewerPaused = false
         viewerError = null
         closeViewersDialog()
+        dismissReportDialogState()
     }
 
     fun markViewed(storyId: String): Boolean {
@@ -446,6 +457,56 @@ internal class StoryStripController(
         }
     }
 
+    fun openReportDialog(storyId: String) {
+        if (storyId.isBlank() || isReporting) return
+        reportStoryId = storyId
+        showReportDialog = true
+        isViewerPaused = true
+        viewerError = null
+    }
+
+    fun closeReportDialog() {
+        if (isReporting) return
+        dismissReportDialogState()
+    }
+
+    fun beginReport(storyId: String): Int? {
+        if (isReporting || storyId.isBlank()) return null
+        reportGeneration += 1
+        isReporting = true
+        viewerError = null
+        dismissReportDialogState()
+        return reportGeneration
+    }
+
+    fun applyReportSuccess(storyId: String, generation: Int) {
+        if (generation != reportGeneration) return
+        isReporting = false
+        dismissReportDialogState()
+        reportedStoryIds = reportedStoryIds + storyId
+        viewerError = null
+    }
+
+    fun applyReportError(storyId: String, error: StoryValidationError, generation: Int) {
+        if (generation != reportGeneration) return
+        isReporting = false
+        dismissReportDialogState()
+        if (currentStory?.id == storyId) {
+            viewerError = error
+        }
+    }
+
+    fun finishReport(generation: Int) {
+        if (generation == reportGeneration) {
+            isReporting = false
+        }
+    }
+
+    private fun dismissReportDialogState() {
+        showReportDialog = false
+        reportStoryId = null
+    }
+
     fun publish(
         authorId: String,
         authorName: String,
@@ -519,6 +580,10 @@ internal class StoryStripController(
         viewerRings = nextSelection.rings
         activeRingIndex = nextSelection.activeRingIndex
         activeStoryIndex = nextSelection.activeStoryIndex
+        val activeReportId = reportStoryId
+        if (activeReportId != null && latestData.stories.none { it.id == activeReportId }) {
+            dismissReportDialogState()
+        }
     }
 
     private fun removeStoryFromViewer(

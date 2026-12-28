@@ -2,6 +2,7 @@ package com.maodouchat.server.plugins
 
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 
@@ -12,6 +13,7 @@ internal fun Route.configureAdminReportRoutes(
     postRepo: PostRepository,
     userRepo: UserRepository,
     sessionService: com.maodouchat.server.service.SessionService,
+    storyRepo: StoryRepository,
 ) {
     configureAdminReportQueryRoutes(
         reportRepo = reportRepo,
@@ -21,5 +23,6 @@ internal fun Route.configureAdminReportRoutes(
         postRepo = postRepo,
         userRepo = userRepo,
         sessionService = sessionService,
+        storyRepo = storyRepo,
     )
 }

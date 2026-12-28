@@ -1432,7 +1432,7 @@
       var statusBadge = r.status === 'OPEN' ? '<span class="badge badge-red">待处理</span>'
         : r.status === 'RESOLVED' ? '<span class="badge badge-green">已处置</span>'
           : '<span class="badge">已驳回</span>';
-      var typeLabel = { MESSAGE: '消息', POST: '动态', COMMENT: '评论', USER: '用户' }[r.targetType] || r.targetType;
+      var typeLabel = { MESSAGE: '消息', POST: '动态', COMMENT: '评论', STORY: '限时动态', USER: '用户' }[r.targetType] || r.targetType;
       var actionSelect = '<select class="filter-select" data-action-select="' + esc(r.id) + '" style="font-size:.74rem;min-width:148px">' +
         '<option value="NO_ACTION">仅关闭</option><option value="DELETE_CONTENT">删除内容</option>' +
         '<option value="RESTRICT_MESSAGES_24H">禁发消息 24 小时</option><option value="RESTRICT_POSTS_7D">禁发动态 7 天</option>' +
@@ -1450,7 +1450,7 @@
 
     var html = pageHead('举报审核', '', '') +
       '<section class="card"><div class="filter-row" style="padding-top:16px">' + statusChips +
-      '<span class="muted" style="font-size:.72rem">消息类举报在 App「审核与风控」处理。</span></div>' +
+      '<span class="muted" style="font-size:.72rem">消息类举报在 App「审核与风控」处理；限时动态删除会同步清理媒体并通知在线客户端。</span></div>' +
       '<div class="card-body flush">' + table(['目标', ['原因', 'th-message'], ['状态', 'th-status'], '时间', ['操作', 'th-actions']], body) + '</div>' +
       '<div class="card-body">' + pager('reports', rows.length) + '</div></section>';
     if (!setContent(seq, html)) return;
@@ -1463,10 +1463,10 @@
         showPrompt('处置举报', '处置备注（可留空）', '', '备注', async function (note) {
           var actionLabel = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : select.value;
           showConfirm('执行处置', '对这条举报执行「' + actionLabel + '」？', 'warn', async function () {
-            await api('/api/admin/reports/' + encodeURIComponent(id) + '/action', {
+            var res = await api('/api/admin/reports/' + encodeURIComponent(id) + '/action', {
               method: 'POST', body: JSON.stringify({ action: select.value, resolutionNote: note })
             });
-            toast('举报处置已执行');
+            toast(res && res.alreadyGone ? '目标动态已过期或删除，举报已结案' : '举报处置已执行');
             render();
             loadNavBadges();
           });

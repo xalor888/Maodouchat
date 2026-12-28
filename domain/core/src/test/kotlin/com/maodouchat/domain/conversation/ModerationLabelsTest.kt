@@ -75,6 +75,7 @@ class ModerationLabelsTest {
             "MESSAGE_META" to ModerationReportTargetKind.MessageMeta,
             "POST" to ModerationReportTargetKind.Post,
             "COMMENT" to ModerationReportTargetKind.Comment,
+            "STORY" to ModerationReportTargetKind.Story,
             "ALL" to ModerationReportTargetKind.All,
         )
         known.forEach { (type, expected) ->

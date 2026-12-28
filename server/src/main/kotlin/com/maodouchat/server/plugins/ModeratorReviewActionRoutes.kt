@@ -8,6 +8,8 @@ import com.maodouchat.server.repository.ExecuteActionResult
 import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryModerationDeleteResult
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.applyModerationRestrictionInTx
 import com.maodouchat.server.repository.executeActionAfterBusinessSuccess
@@ -31,6 +33,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
     conversationParticipantRepo: ConversationParticipantRepository,
     json: Json,
     messagingV2Repository: MessagingV2Repository,
+    storyRepo: StoryRepository,
 ) {
     authenticate("auth-jwt") {
         post("/api/moderator/reports/{reportId}/action") {
@@ -50,7 +53,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
             val frozenRestrictionTargetUserId: String? = when (action) {
                 "NO_ACTION" -> null
                 "DELETE_CONTENT" -> {
-                    if (existingReport.targetType !in setOf("MESSAGE", "POST", "COMMENT")) {
+                    if (existingReport.targetType !in setOf("MESSAGE", "POST", "COMMENT", "STORY")) {
                         call.respond(HttpStatusCode.BadRequest, ErrorResponse("该举报类型不能删除内容"))
                         return@post
                     }
@@ -64,6 +67,7 @@ internal fun Route.configureModeratorReviewActionRoutes(
                             ?.senderUserId
                         "POST" -> postRepo.getPostAuthorId(existingReport.targetId)
                         "COMMENT" -> postRepo.getCommentAuthorId(existingReport.targetId)
+                        "STORY" -> storyRepo.getStoryAuthorId(existingReport.targetId)
                         else -> null
                     }
                     if (targetUserId.isNullOrBlank()) {
@@ -102,12 +106,15 @@ internal fun Route.configureModeratorReviewActionRoutes(
             var deletedPostImagesFor: Pair<String, List<String>>? = null
             var broadcastPostDeletionFor: Pair<String, PostBroadcastAudience>? = null
             var broadcastCommentsChangedFor: Pair<String, PostBroadcastAudience>? = null
+            var deletedStoryFor: StoryModerationDeleteResult.Deleted? = null
+            var storyAlreadyGone = false
             when (
                 val mark = reportRepo.executeActionAfterBusinessSuccess(
                     reportId = reportId,
                     reviewerId = uid,
                     action = action,
                     resolutionNote = req.resolutionNote,
+                    auditDetailExtra = { if (storyAlreadyGone) "alreadyGone=true" else "" },
                     businessAction = { pending ->
                         when (action) {
                             "NO_ACTION" -> true
@@ -141,6 +148,16 @@ internal fun Route.configureModeratorReviewActionRoutes(
                                         broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
                                     }
                                     deleted
+                                }
+                                "STORY" -> when (val deleted = storyRepo.deleteStoryForModerationInTx(pending.targetId)) {
+                                    is StoryModerationDeleteResult.Deleted -> {
+                                        deletedStoryFor = deleted
+                                        true
+                                    }
+                                    StoryModerationDeleteResult.AlreadyGone -> {
+                                        storyAlreadyGone = true
+                                        true
+                                    }
                                 }
                                 else -> true
                             }
@@ -184,6 +201,18 @@ internal fun Route.configureModeratorReviewActionRoutes(
                             }
                             broadcastCommentsChangedFor?.let { (postId, audience) ->
                                 broadcastPostCommentsChanged(postId, audience)
+                            }
+                            deletedStoryFor?.let { deleted ->
+                                deleted.mediaFilename?.takeIf { it.isNotBlank() }?.let { filename ->
+                                    storyRepo.cleanupDeletedStoryMedia(filename)
+                                }
+                                if (deleted.wasActive) {
+                                    broadcastStoriesChangedForAudiences(
+                                        authorId = deleted.audience.authorId,
+                                        audiences = listOf(deleted.audience),
+                                        actorId = null,
+                                    )
+                                }
                             }
                             deletedModeration?.let { deleted ->
                                 deleted.deletedAttachmentIds.forEach(BlobStore::delete)

@@ -4,6 +4,7 @@ import com.maodouchat.server.messaging.v2.MessagingV2Repository
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.SessionService
 import io.ktor.server.routing.Route
@@ -18,6 +19,7 @@ internal fun Route.configureModeratorReviewManageRoutes(
     conversationParticipantRepo: ConversationParticipantRepository,
     json: Json,
     messagingV2Repository: MessagingV2Repository,
+    storyRepo: StoryRepository,
 ) {
     configureModeratorReviewStatusRoutes(
         userRepo = userRepo,
@@ -31,5 +33,6 @@ internal fun Route.configureModeratorReviewManageRoutes(
         conversationParticipantRepo = conversationParticipantRepo,
         json = json,
         messagingV2Repository = messagingV2Repository,
+        storyRepo = storyRepo,
     )
 }

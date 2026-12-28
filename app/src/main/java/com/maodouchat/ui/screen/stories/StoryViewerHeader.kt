@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -49,6 +50,7 @@ internal fun StoryViewerHeader(
     metaLabel: String,
     isPaused: Boolean,
     isBusy: Boolean,
+    isReporting: Boolean = false,
     showPrivacyMenu: Boolean,
     onTogglePause: () -> Unit,
     onAddStory: () -> Unit,
@@ -57,6 +59,7 @@ internal fun StoryViewerHeader(
     onChangePrivacy: (StoryPrivacy) -> Unit,
     onManageCloseFriends: () -> Unit,
     onRequestDelete: () -> Unit,
+    onRequestReport: () -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -137,6 +140,18 @@ internal fun StoryViewerHeader(
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = stringResource(R.string.story_delete_cd),
+                        tint = Color.White,
+                    )
+                }
+            } else {
+                IconButton(
+                    enabled = !isBusy && !isReporting,
+                    onClick = onRequestReport,
+                    modifier = Modifier.size(MaodouDesign.Story.viewerButtonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Flag,
+                        contentDescription = stringResource(R.string.story_report_cd),
                         tint = Color.White,
                     )
                 }

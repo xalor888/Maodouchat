@@ -136,6 +136,8 @@ enum class StoryValidationError {
     INVALID_REACTION,
     NOT_FOUND,
     FORBIDDEN,
+    REPORT_DISABLED,
+    REPORT_FAILED,
     RATE_LIMITED,
     MAINTENANCE,
     NETWORK_ERROR,

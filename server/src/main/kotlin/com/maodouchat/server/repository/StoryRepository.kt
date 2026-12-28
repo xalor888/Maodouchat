@@ -98,6 +98,16 @@ class StoryRepository(
         nowMs: Long = clock(),
     ): StoryDeleteResult = deleteStoryImpl(storyId, actorId, nowMs)
 
+    suspend fun getStoryAuthorId(storyId: String): String? = getStoryAuthorIdImpl(storyId)
+
+    internal fun deleteStoryForModerationInTx(
+        storyId: String,
+        nowMs: Long = clock(),
+    ): StoryModerationDeleteResult = deleteStoryForModerationInTxImpl(storyId, nowMs)
+
+    internal suspend fun cleanupDeletedStoryMedia(filename: String): Boolean =
+        cleanupDeletedStoryMediaImpl(filename)
+
     suspend fun markViewed(
         storyId: String,
         viewerId: String,

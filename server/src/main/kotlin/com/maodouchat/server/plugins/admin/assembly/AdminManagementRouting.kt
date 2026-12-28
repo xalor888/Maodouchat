@@ -87,6 +87,7 @@ internal fun Application.configureAdminManagementRouting(
                 authTokenRepo = services.authTokenRepo,
                 sessionService = services.sessionService,
                 adminManagementRepo = services.adminManagementRepo,
+                storyRepo = services.storyRepo,
             )
 
             // 诊断（AI 审计 / 推送令牌 / Bot / Ops 快照，见 AdminDiagnosticsRouting.kt）

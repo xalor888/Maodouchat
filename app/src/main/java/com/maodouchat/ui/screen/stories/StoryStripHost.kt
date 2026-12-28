@@ -15,6 +15,7 @@ import com.maodouchat.data.repository.StoryNetworkRepository
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.security.BackgroundSessionGate
 import com.maodouchat.session.CurrentSession
+import com.maodouchat.ui.screen.chatdetail.ReportDialog
 import com.maodouchat.util.ImagePicker
 import com.maodouchat.util.StoryVideoCache
 import com.maodouchat.util.StoryVoiceCache
@@ -87,6 +88,9 @@ internal fun StoryStripHost(
             error = controller.viewerError,
             isBusy = controller.isMutating,
             isViewersOpen = controller.showViewersDialog,
+            isReportOpen = controller.showReportDialog,
+            isReporting = controller.isReporting,
+            reportSubmitted = activeStory.id in controller.reportedStoryIds,
             onClearError = controller::clearViewerError,
             onTogglePause = controller::togglePause,
             onPrevious = controller::previousStory,
@@ -98,6 +102,7 @@ internal fun StoryStripHost(
             },
             onManageCloseFriends = actions::openCloseFriends,
             onOpenViewers = { controller.openViewersDialog(activeStory.id) },
+            onRequestReport = { controller.openReportDialog(activeStory.id) },
             onReact = { emoji ->
                 actions.reactToStory(
                     storyId = activeStory.id,
@@ -167,6 +172,17 @@ internal fun StoryStripHost(
             error = controller.closeFriendsError,
             onSave = actions::saveCloseFriends,
             onDismiss = controller::closeCloseFriendsDialog,
+        )
+    }
+
+    val pendingReportStoryId = controller.reportStoryId
+    if (controller.showReportDialog && pendingReportStoryId != null) {
+        ReportDialog(
+            title = stringResource(R.string.story_report_title),
+            onDismiss = controller::closeReportDialog,
+            onReport = { reason, description ->
+                actions.reportStory(pendingReportStoryId, reason, description)
+            },
         )
     }
 }

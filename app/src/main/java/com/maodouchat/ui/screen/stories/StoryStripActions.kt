@@ -1,10 +1,12 @@
 package com.maodouchat.ui.screen.stories
 
+import com.maodouchat.data.repository.ModerationNetworkRepository
 import com.maodouchat.data.repository.StoryNetworkRepository
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.network.api.mapStoryError
+import com.maodouchat.network.api.mapStoryReportError
 import com.maodouchat.session.CurrentSession
 import com.maodouchat.util.StoryVideoDraftException
 import com.maodouchat.util.StoryVideoLocalMetadata
@@ -57,6 +59,18 @@ internal class StoryStripActions(
     private val mediaOps: StoryPublishMediaOps,
     private val currentOwnerUserId: () -> String? = { CurrentSession.ownerUserId() },
     private val errorMapper: (Throwable?) -> StoryValidationError = ::mapStoryError,
+    private val reportStoryApi: suspend (targetId: String, reason: String, description: String?) -> Result<Unit> =
+        { targetId, reason, description ->
+            ModerationNetworkRepository().createReport(
+                targetType = "STORY",
+                targetId = targetId,
+                chatId = null,
+                messageId = null,
+                reason = reason,
+                description = description,
+            ).map { }
+        },
+    private val reportErrorMapper: (Throwable?) -> StoryValidationError = ::mapStoryReportError,
 ) {
     private fun isSameSession(): Boolean = currentOwnerUserId() == currentUserId
 
@@ -160,6 +174,30 @@ internal class StoryStripActions(
                 controller.applyServerDeletedStory(storyId, expectedGeneration = generation)
             },
         )
+    }
+
+    fun reportStory(storyId: String, reason: String, description: String?) {
+        val cleanReason = reason.trim()
+        if (cleanReason.isEmpty()) {
+            controller.closeReportDialog()
+            controller.viewerError = StoryValidationError.REPORT_FAILED
+            return
+        }
+        val generation = controller.beginReport(storyId) ?: return
+        val cleanDescription = description?.trim()?.takeIf { it.isNotEmpty() }
+        scope.launch {
+            try {
+                val result = reportStoryApi(storyId, cleanReason, cleanDescription)
+                if (!isSameSession()) return@launch
+                result.onSuccess {
+                    controller.applyReportSuccess(storyId, generation)
+                }.onFailure { failure ->
+                    controller.applyReportError(storyId, reportErrorMapper(failure), generation)
+                }
+            } finally {
+                controller.finishReport(generation)
+            }
+        }
     }
 
     fun publishTextOrImage(request: StoryDraftRequest, imageUri: String?) {

@@ -66,11 +66,13 @@ internal fun shouldAutoAdvanceStory(
     isImageLoading: Boolean,
     isVoiceLoading: Boolean = false,
     isVideoLoading: Boolean = false,
+    isReportOpen: Boolean = false,
 ): Boolean = enableAutoAdvance &&
     !isPaused &&
     !showPrivacyMenu &&
     !showDeleteConfirm &&
     !isViewersOpen &&
+    !isReportOpen &&
     !isImageLoading &&
     !isVoiceLoading &&
     !isVideoLoading

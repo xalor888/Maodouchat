@@ -22,10 +22,11 @@ class ModerationReportPolicyTest {
     }
 
     @Test
-    fun `message post and comment targets can delete content`() {
+    fun `message post comment and story targets can delete content`() {
         assertTrue(moderationReportTargetCanDeleteContent("MESSAGE"))
         assertTrue(moderationReportTargetCanDeleteContent("POST"))
         assertTrue(moderationReportTargetCanDeleteContent("COMMENT"))
+        assertTrue(moderationReportTargetCanDeleteContent("STORY"))
     }
 
     @Test

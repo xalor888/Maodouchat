@@ -96,6 +96,17 @@ sealed interface StoryDeleteResult {
     data class Failed(val error: StoryError) : StoryDeleteResult
 }
 
+sealed interface StoryModerationDeleteResult {
+    data class Deleted(
+        val storyId: String,
+        val audience: StoryBroadcastAudience,
+        val mediaFilename: String?,
+        val wasActive: Boolean,
+    ) : StoryModerationDeleteResult
+
+    data object AlreadyGone : StoryModerationDeleteResult
+}
+
 sealed interface StoryViewResult {
     data class Viewed(
         val storyId: String,

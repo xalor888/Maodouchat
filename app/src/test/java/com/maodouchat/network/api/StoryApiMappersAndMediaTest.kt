@@ -48,6 +48,25 @@ class StoryApiMappersAndMediaTest {
     }
 
     @Test
+    fun `maps report errors accurately without falling back to generic story codes`() {
+        fun apiErr(status: Int, message: String? = null, code: String? = null) =
+            ApiException(kind = ApiFailureKind.HTTP, statusCode = status, serverMessage = message, serverCode = code)
+
+        assertEquals(StoryValidationError.REPORT_DISABLED, mapStoryReportError(apiErr(403, "block_report_disabled")))
+        assertEquals(StoryValidationError.FORBIDDEN, mapStoryReportError(apiErr(403, "other")))
+        assertEquals(StoryValidationError.RATE_LIMITED, mapStoryReportError(apiErr(429, "举报过于频繁")))
+        assertEquals(StoryValidationError.RATE_LIMITED, mapStoryReportError(apiErr(400, null, "RATE_LIMITED")))
+        assertEquals(StoryValidationError.MAINTENANCE, mapStoryReportError(apiErr(503, null)))
+        assertEquals(StoryValidationError.NOT_FOUND, mapStoryReportError(apiErr(400, "限时动态不存在或已过期")))
+        assertEquals(StoryValidationError.NOT_FOUND, mapStoryReportError(apiErr(404, null)))
+        assertEquals(StoryValidationError.FORBIDDEN, mapStoryReportError(apiErr(400, "无权举报该限时动态")))
+        assertEquals(StoryValidationError.FORBIDDEN, mapStoryReportError(apiErr(400, "不能举报自己的限时动态")))
+        assertEquals(StoryValidationError.REPORT_FAILED, mapStoryReportError(apiErr(400, "请选择举报原因")))
+        assertEquals(StoryValidationError.NETWORK_ERROR, mapStoryReportError(apiErr(500, "BOOM")))
+        assertEquals(StoryValidationError.NETWORK_ERROR, mapStoryReportError(IllegalStateException("offline")))
+    }
+
+    @Test
     fun `parseStoryHttpError handles standard json code-only json retry-after and suppresses raw body`() {
         val req = Request.Builder().url("https://api.example.com/api/files/story-voice/a.m4a").build()
         fun resp(code: Int, retryAfter: String? = null) = Response.Builder()

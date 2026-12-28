@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 // 举报审核通道：状态流转/处置执行/动作标记（原 ReportWorkflowLifecycle 簇成员按域迁出，零行为改动）。
 import com.maodouchat.server.db.ModerationAuditLog
+import com.maodouchat.server.db.MODERATION_AUDIT_DETAIL_MAX_CHARS
 import com.maodouchat.server.db.Reports
 import com.maodouchat.server.model.ReportResponse
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -60,6 +61,7 @@ suspend fun ReportWorkflow.executeActionAfterBusinessSuccess(
     reviewerId: String,
     action: String,
     resolutionNote: String?,
+    auditDetailExtra: () -> String = { "" },
     businessAction: (ReportResponse) -> Boolean,
 ): ExecuteActionResult = serverTransaction {
     val normalizedId = reportId.trim()
@@ -87,8 +89,11 @@ suspend fun ReportWorkflow.executeActionAfterBusinessSuccess(
         it[ModerationAuditLog.actorId] = reviewerId
         it[ModerationAuditLog.userId] = existing[Reports.targetId].takeIf { existing[Reports.targetType] == "USER" }
         it[ModerationAuditLog.action] = "REPORT_ACTION_APPLIED"
+        val extraDetail = auditDetailExtra().trim()
+        val suffix = if (extraDetail.isNotEmpty()) "; $extraDetail" else ""
         it[ModerationAuditLog.detail] =
-            "reportId=$normalizedId; reason=${existing[Reports.reason]}; before=${existing[Reports.status]}; after=RESOLVED; action=$normalizedAction"
+            ("reportId=$normalizedId; reason=${existing[Reports.reason]}; before=${existing[Reports.status]}; after=RESOLVED; action=$normalizedAction; targetType=${existing[Reports.targetType]}; targetId=${existing[Reports.targetId]}$suffix")
+                .take(MODERATION_AUDIT_DETAIL_MAX_CHARS)
         it[ModerationAuditLog.createdAt] = now
     }
     ExecuteActionResult.Completed(Reports.selectAll().where { Reports.id eq normalizedId }.first().toResponse())

@@ -124,6 +124,8 @@ class PostCommandTransactionModeTest {
             assertTrue(source.contains("postRepo.cleanupDeletedPostImages("), "$relative 应在事务提交后清理动态图片")
             assertFalse(source.contains("postRepo.deletePostForModeration("), "$relative 不得在回调内调挂起版 deletePostForModeration")
             assertFalse(source.contains("postRepo.deleteCommentForModeration("), "$relative 不得在回调内调挂起版 deleteCommentForModeration")
+            assertTrue(source.contains("storyRepo.deleteStoryForModerationInTx("), "$relative 应使用 deleteStoryForModerationInTx")
+            assertTrue(source.contains("storyRepo.cleanupDeletedStoryMedia("), "$relative 应在事务提交后清理限时动态媒体")
         }
     }
 

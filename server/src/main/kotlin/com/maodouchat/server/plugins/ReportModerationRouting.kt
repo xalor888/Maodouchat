@@ -17,6 +17,7 @@ internal fun Route.configureReportModerationRoutes(
     reportRateLimiter: BoundedRateLimiter,
     json: Json,
     messagingV2Repository: com.maodouchat.server.messaging.v2.MessagingV2Repository,
+    storyRepo: StoryRepository,
 ) {
 
     configureReportUserBlockRoutes(
@@ -36,6 +37,7 @@ internal fun Route.configureReportModerationRoutes(
         conversationParticipantRepo = conversationParticipantRepo,
         json = json,
         messagingV2Repository = messagingV2Repository,
+        storyRepo = storyRepo,
     )
 
     configureAdminReportModerationRoutes(

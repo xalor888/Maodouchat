@@ -1,6 +1,8 @@
 package com.maodouchat.ui.screen.stories
 
 import com.maodouchat.core.model.UserDto
+import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ApiFailureKind
 import com.maodouchat.data.repository.StoryNetworkRepository
 import com.maodouchat.domain.conversation.Story
 import com.maodouchat.domain.conversation.StoryBackgroundPreset
@@ -176,6 +178,7 @@ class StoryStripActionsTest {
         ops: StoryPublishMediaOps = mediaOps(),
         ownerUserId: () -> String? = { "me" },
         friendsApi: suspend (String) -> Result<List<UserDto>> = { Result.success(emptyList()) },
+        reportApi: suspend (String, String, String?) -> Result<Unit> = { _, _, _ -> Result.success(Unit) },
     ) = StoryStripActions(
         currentUserId = "me",
         controller = controller,
@@ -183,6 +186,7 @@ class StoryStripActionsTest {
         scope = scope,
         mediaOps = ops,
         currentOwnerUserId = ownerUserId,
+        reportStoryApi = reportApi,
     )
 
     @Test
@@ -448,6 +452,88 @@ class StoryStripActionsTest {
         val activeId = controller.currentStory?.id
         controller.applyServerDeletedStory("bob_1")
         assertEquals(activeId, controller.currentStory?.id)
+    }
+
+    @Test
+    fun `reportStory trims fields, guards double submit and session switch, and isolates errors`() = runTest {
+        val controller = StoryStripController(nowMs = { baseTime }, trustServerVisibility = true)
+        val storyOne = sampleStory(id = "bob_1", authorId = "bob")
+        val storyTwo = sampleStory(id = "bob_2", authorId = "bob")
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(stories = listOf(storyOne, storyTwo)), serverTimeMs = baseTime),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        controller.openRing(0, viewerId = "me")
+
+        val calls = mutableListOf<Triple<String, String, String?>>()
+        val deferred = CompletableDeferred<Result<Unit>>()
+        var currentOwner: String? = "me"
+        val actions = createActions(
+            scope = this,
+            api = FakeStoryApi(),
+            controller = controller,
+            ownerUserId = { currentOwner },
+            reportApi = { id, reason, desc ->
+                calls += Triple(id, reason, desc)
+                deferred.await()
+            },
+        )
+
+        actions.reportStory("bob_1", "   ", "ignored")
+        assertEquals(StoryValidationError.REPORT_FAILED, controller.viewerError)
+        assertTrue(calls.isEmpty())
+
+        controller.openReportDialog("bob_1")
+        assertTrue(controller.showReportDialog)
+        assertTrue(controller.isViewerPaused)
+        actions.reportStory("bob_1", "  垃圾信息  ", "   ")
+        actions.reportStory("bob_1", "骚扰", "dup")
+        runCurrent()
+        assertEquals(1, calls.size)
+        assertEquals(Triple("bob_1", "垃圾信息", null), calls.single())
+        assertTrue(controller.isReporting)
+        assertFalse(controller.showReportDialog)
+
+        deferred.complete(Result.success(Unit))
+        advanceUntilIdle()
+        assertFalse(controller.isReporting)
+        assertTrue("bob_1" in controller.reportedStoryIds)
+        assertNull(controller.viewerError)
+
+        val failDeferred = CompletableDeferred<Result<Unit>>()
+        val failingActions = createActions(
+            scope = this,
+            api = FakeStoryApi(),
+            controller = controller,
+            ownerUserId = { currentOwner },
+            reportApi = { _, _, _ -> failDeferred.await() },
+        )
+        failingActions.reportStory("bob_1", "骚扰", "details")
+        runCurrent()
+        controller.nextStory()
+        assertEquals("bob_2", controller.currentStory?.id)
+        failDeferred.complete(
+            Result.failure(ApiException(ApiFailureKind.HTTP, statusCode = 403, serverMessage = "block_report_disabled")),
+        )
+        advanceUntilIdle()
+        assertNull(controller.viewerError)
+
+        val sessionDeferred = CompletableDeferred<Result<Unit>>()
+        val sessionActions = createActions(
+            scope = this,
+            api = FakeStoryApi(),
+            controller = controller,
+            ownerUserId = { currentOwner },
+            reportApi = { _, _, _ -> sessionDeferred.await() },
+        )
+        sessionActions.reportStory("bob_2", "骚扰", "note")
+        runCurrent()
+        currentOwner = "other"
+        sessionDeferred.complete(Result.success(Unit))
+        advanceUntilIdle()
+        assertFalse("bob_2" in controller.reportedStoryIds)
+        assertFalse(controller.isReporting)
     }
 
     private companion object {

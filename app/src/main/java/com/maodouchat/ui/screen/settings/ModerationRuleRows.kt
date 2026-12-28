@@ -163,6 +163,7 @@ internal fun reportTargetLabel(type: String): String = when (moderationReportTar
     ModerationReportTargetKind.MessageMeta -> stringResource(R.string.moderation_target_message_meta)
     ModerationReportTargetKind.Post -> stringResource(R.string.moderation_target_post)
     ModerationReportTargetKind.Comment -> stringResource(R.string.moderation_target_comment)
+    ModerationReportTargetKind.Story -> stringResource(R.string.moderation_target_story)
     ModerationReportTargetKind.All -> stringResource(R.string.moderation_target_all_public)
     ModerationReportTargetKind.Raw -> type
 }

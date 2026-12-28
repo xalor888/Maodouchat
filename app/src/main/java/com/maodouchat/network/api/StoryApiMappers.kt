@@ -61,6 +61,21 @@ internal fun mapStoryError(error: Throwable?): StoryValidationError {
     }
 }
 
+internal fun mapStoryReportError(error: Throwable?): StoryValidationError {
+    val apiError = error as? ApiException ?: return StoryValidationError.NETWORK_ERROR
+    val msg = apiError.serverMessage.orEmpty()
+    return when {
+        apiError.serverCode == "RATE_LIMITED" || apiError.statusCode == 429 -> StoryValidationError.RATE_LIMITED
+        apiError.serverCode == "MAINTENANCE" || apiError.statusCode == 503 -> StoryValidationError.MAINTENANCE
+        msg == "block_report_disabled" -> StoryValidationError.REPORT_DISABLED
+        apiError.statusCode == 403 -> StoryValidationError.FORBIDDEN
+        apiError.statusCode == 404 || msg.contains("不存在") || msg.contains("已过期") -> StoryValidationError.NOT_FOUND
+        msg.contains("无权") || msg.contains("不能举报自己") -> StoryValidationError.FORBIDDEN
+        apiError.statusCode == 400 -> StoryValidationError.REPORT_FAILED
+        else -> StoryValidationError.NETWORK_ERROR
+    }
+}
+
 internal fun parseStoryHttpError(response: Response, errorBody: String): ApiException {
     val mapped = ApiHttpErrors.apiExceptionFromHttp(
         statusCode = response.code,

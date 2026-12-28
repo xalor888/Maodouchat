@@ -1667,6 +1667,7 @@
     <string name="my_reports_target_user">用户</string>
     <string name="my_reports_target_message">消息</string>
     <string name="my_reports_target_post">动态</string>
+    <string name="my_reports_target_story">限时动态</string>
     <string name="report_status_pending">待处理</string>
     <string name="report_status_resolved">已处理</string>
     <string name="my_reports_resolution">处理结果：%1$s</string>
@@ -1865,6 +1866,7 @@
     <string name="moderation_target_message_meta">消息元数据</string>
     <string name="moderation_target_post">动态</string>
     <string name="moderation_target_comment">评论</string>
+    <string name="moderation_target_story">限时动态</string>
     <string name="moderation_target_all_public">全部公开内容</string>
     <string name="moderation_action_review">等待人工复核</string>
     <string name="moderation_action_hold">自动暂缓发布</string>
@@ -3681,6 +3683,11 @@
     <string name="story_delete_cd">删除动态</string>
     <string name="story_delete_confirm_title">删除这条动态？</string>
     <string name="story_delete_confirm_body">删除后会从所有设备移除，且无法恢复。</string>
+    <string name="story_report_cd">举报动态</string>
+    <string name="story_report_title">举报这条限时动态</string>
+    <string name="story_report_submitted">已提交举报，我们会尽快审核</string>
+    <string name="story_error_report_disabled">当前已关闭举报功能</string>
+    <string name="story_error_report_failed">举报提交失败，请稍后重试</string>
     <string name="story_error_blank_text">请输入动态内容</string>
     <plurals name="story_error_text_too_long">
         <item quantity="other">动态内容不能超过 %1$d 个字符</item>

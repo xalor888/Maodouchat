@@ -4,6 +4,7 @@ import com.maodouchat.server.repository.AuthTokenRepository
 import com.maodouchat.server.repository.ModerationRuleRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import io.ktor.server.routing.Route
 
@@ -19,8 +20,9 @@ internal fun Route.configureAdminModerationRoutes(
     authTokenRepo: AuthTokenRepository,
     sessionService: com.maodouchat.server.service.SessionService,
     adminManagementRepo: com.maodouchat.server.repository.AdminManagementRepository,
+    storyRepo: StoryRepository,
 ) {
-    configureAdminReportRoutes(reportRepo, postRepo, userRepo, sessionService)
+    configureAdminReportRoutes(reportRepo, postRepo, userRepo, sessionService, storyRepo)
     configureAdminModerationRuleRoutes(moderationRuleRepo)
     configureAdminRiskEventRoutes(adminManagementRepo)
 }

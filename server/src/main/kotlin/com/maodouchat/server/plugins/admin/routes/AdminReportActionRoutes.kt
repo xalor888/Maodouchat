@@ -7,6 +7,8 @@ import com.maodouchat.server.repository.ExecuteActionResult
 import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryModerationDeleteResult
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.applyModerationRestrictionInTx
 import com.maodouchat.server.repository.executeActionAfterBusinessSuccess
@@ -27,6 +29,7 @@ internal fun Route.configureAdminReportActionRoutes(
     postRepo: PostRepository,
     userRepo: UserRepository,
     sessionService: SessionService,
+    storyRepo: StoryRepository,
 ) {
 post("/reports/{reportId}/action") {
     if (!call.isAdminUser()) return@post call.respond(HttpStatusCode.Forbidden, ErrorResponse("需要管理员权限"))
@@ -41,7 +44,7 @@ post("/reports/{reportId}/action") {
     val frozenRestrictionTargetUserId: String? = when (action) {
         "NO_ACTION" -> null
         "DELETE_CONTENT" -> {
-            if (existingReport.targetType !in setOf("POST", "COMMENT")) {
+            if (existingReport.targetType !in setOf("POST", "COMMENT", "STORY")) {
                 return@post call.respond(
                     HttpStatusCode.BadRequest,
                     ErrorResponse("该举报类型不支持从管理面板删除内容，请使用审核员面板处理消息举报")
@@ -54,6 +57,7 @@ post("/reports/{reportId}/action") {
                 "USER" -> existingReport.targetId
                 "POST" -> postRepo.getPostAuthorId(existingReport.targetId)
                 "COMMENT" -> postRepo.getCommentAuthorId(existingReport.targetId)
+                "STORY" -> storyRepo.getStoryAuthorId(existingReport.targetId)
                 else -> null
             }
             if (targetUserId.isNullOrBlank()) {
@@ -85,12 +89,15 @@ post("/reports/{reportId}/action") {
     }
     var broadcastPostDeletedFor: Pair<String, PostBroadcastAudience>? = null
     var deletedPostImagesFor: Pair<String, List<String>>? = null
+    var deletedStoryFor: StoryModerationDeleteResult.Deleted? = null
+    var storyAlreadyGone = false
     when (
         val mark = reportRepo.executeActionAfterBusinessSuccess(
             reportId = reportId,
             reviewerId = actorId,
             action = action,
             resolutionNote = req.resolutionNote,
+            auditDetailExtra = { if (storyAlreadyGone) "alreadyGone=true" else "" },
             businessAction = { pending ->
                 when (action) {
                     "NO_ACTION" -> true
@@ -112,6 +119,16 @@ post("/reports/{reportId}/action") {
                                 broadcastCommentsChangedFor = commentPostIdForBroadcast to commentsChangedAudience
                             }
                             deleted
+                        }
+                        "STORY" -> when (val deleted = storyRepo.deleteStoryForModerationInTx(pending.targetId)) {
+                            is StoryModerationDeleteResult.Deleted -> {
+                                deletedStoryFor = deleted
+                                true
+                            }
+                            StoryModerationDeleteResult.AlreadyGone -> {
+                                storyAlreadyGone = true
+                                true
+                            }
                         }
                         else -> true
                     }
@@ -153,6 +170,18 @@ post("/reports/{reportId}/action") {
             broadcastCommentsChangedFor?.let { (postId, audience) ->
                 broadcastPostCommentsChanged(postId, audience)
             }
+            deletedStoryFor?.let { deleted ->
+                deleted.mediaFilename?.takeIf { it.isNotBlank() }?.let { filename ->
+                    storyRepo.cleanupDeletedStoryMedia(filename)
+                }
+                if (deleted.wasActive) {
+                    broadcastStoriesChangedForAudiences(
+                        authorId = deleted.audience.authorId,
+                        audiences = listOf(deleted.audience),
+                        actorId = null,
+                    )
+                }
+            }
             if (action == "SUSPEND_24H") {
                 CacheService.invalidatePublicChannelsIfActive()
                 frozenRestrictionTargetUserId?.let { targetUserId ->
@@ -160,11 +189,16 @@ post("/reports/{reportId}/action") {
                     disconnectUserSessions(targetUserId, "账号已被临时封禁", userRepo)
                 }
             }
-            recordAdminAudit(actorId, "REPORT_ACTION_APPLIED", "reportId=$reportId; action=$action")
+            val auditDetail = buildString {
+                append("reportId=$reportId; action=$action; targetType=${existingReport.targetType}; targetId=${existingReport.targetId}")
+                if (storyAlreadyGone) append("; alreadyGone=true")
+            }
+            recordAdminAudit(actorId, "REPORT_ACTION_APPLIED", auditDetail)
             call.respond(
                 buildJsonObject {
                     put("status", "resolved")
                     put("action", action)
+                    if (storyAlreadyGone) put("alreadyGone", true)
                 }
             )
         }

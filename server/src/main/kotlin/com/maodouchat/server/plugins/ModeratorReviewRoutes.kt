@@ -3,6 +3,7 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.repository.ConversationParticipantRepository
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
+import com.maodouchat.server.repository.StoryRepository
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.SessionService
 import com.maodouchat.server.messaging.v2.MessagingV2Repository
@@ -18,9 +19,10 @@ internal fun Route.configureModeratorReviewRoutes(
     conversationParticipantRepo: ConversationParticipantRepository,
     json: Json,
     messagingV2Repository: MessagingV2Repository,
+    storyRepo: StoryRepository,
 ) {
     configureModeratorReviewQueryRoutes(userRepo, reportRepo)
     configureModeratorReviewManageRoutes(
-        userRepo, postRepo, reportRepo, sessionService, conversationParticipantRepo, json, messagingV2Repository,
+        userRepo, postRepo, reportRepo, sessionService, conversationParticipantRepo, json, messagingV2Repository, storyRepo,
     )
 }

@@ -345,6 +345,93 @@ class StoryUiTest {
         compose.onNodeWithText(context.getString(R.string.story_delete_confirm_title)).assertExists()
         compose.onNodeWithText(context.getString(R.string.story_delete)).performClick()
         assertTrue(deleted)
+        compose.onAllNodesWithContentDescription(context.getString(R.string.story_report_cd)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `viewer exposes report entry only on others stories, pauses on report dialog, and clears dialog state`() {
+        assertFalse(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = false,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = false,
+                isReportOpen = true,
+            ),
+        )
+        val story = Story(
+            id = "s_report",
+            authorId = "bob",
+            authorName = "Bob",
+            text = "Flag me",
+            privacy = StoryPrivacy.EVERYONE,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS,
+        )
+        val ring = StoryRing(
+            authorId = "bob",
+            authorName = "Bob",
+            authorAvatar = null,
+            isMine = false,
+            stories = listOf(story),
+            hasUnseen = true,
+            latestCreatedAtMs = baseTime,
+        )
+        var reportClicks = 0
+        var submitted by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                StoryViewerDialog(
+                    ring = ring,
+                    story = story,
+                    storyIndex = 0,
+                    isPaused = false,
+                    reportSubmitted = submitted,
+                    onTogglePause = {},
+                    onPrevious = {},
+                    onNext = {},
+                    onMarkViewed = {},
+                    onAddStory = {},
+                    onRequestReport = { reportClicks += 1 },
+                    onChangePrivacy = {},
+                    onDelete = {},
+                    onDismiss = {},
+                    nowMsProvider = { baseTime },
+                    enableAutoAdvance = false,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.story_report_cd)).performClick()
+        assertEquals(1, reportClicks)
+        compose.onNodeWithTag("storyViewerReportSubmitted").assertDoesNotExist()
+        submitted = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("storyViewerReportSubmitted").assertExists()
+
+        val controller = StoryStripController(nowMs = { baseTime }, trustServerVisibility = true)
+        val second = story.copy(id = "s_report_2")
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(stories = listOf(story, second)), serverTimeMs = baseTime),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        controller.openRing(0, viewerId = "me")
+        controller.openReportDialog("s_report")
+        assertTrue(controller.showReportDialog)
+        controller.nextStory()
+        assertFalse(controller.showReportDialog)
+        controller.openReportDialog("s_report_2")
+        controller.applySyncedFeed(
+            StoryFeedSnapshot(StoryStoreData(stories = listOf(story)), serverTimeMs = baseTime),
+            expectedVersion = controller.mutationVersion,
+            viewerId = "me",
+        )
+        assertFalse(controller.showReportDialog)
+        controller.openReportDialog("s_report")
+        controller.applyServerDeletedStory("s_report")
+        assertFalse(controller.showReportDialog)
     }
 
     @Test

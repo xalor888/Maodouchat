@@ -38,6 +38,9 @@ internal fun StoryViewerDialog(
     error: StoryValidationError? = null,
     isBusy: Boolean = false,
     isViewersOpen: Boolean = false,
+    isReportOpen: Boolean = false,
+    isReporting: Boolean = false,
+    reportSubmitted: Boolean = false,
     onClearError: () -> Unit = {},
     onTogglePause: () -> Unit,
     onPrevious: () -> Unit,
@@ -46,6 +49,7 @@ internal fun StoryViewerDialog(
     onAddStory: () -> Unit,
     onManageCloseFriends: () -> Unit = {},
     onOpenViewers: () -> Unit = {},
+    onRequestReport: () -> Unit = {},
     onReact: (String?) -> Unit = {},
     onChangePrivacy: (StoryPrivacy) -> Unit,
     onDelete: () -> Unit,
@@ -73,6 +77,7 @@ internal fun StoryViewerDialog(
                     isViewersOpen = isViewersOpen,
                     isImageLoading = false,
                     isVoiceLoading = false,
+                    isReportOpen = isReportOpen,
                 )
             ) {
                 onNext()
@@ -91,6 +96,7 @@ internal fun StoryViewerDialog(
                     isImageLoading = false,
                     isVoiceLoading = false,
                     isVideoLoading = false,
+                    isReportOpen = isReportOpen,
                 )
             ) {
                 onNext()
@@ -98,7 +104,7 @@ internal fun StoryViewerDialog(
         },
     )
     val currentTimeMs = remember(story.id) { nowMsProvider() }
-    val effectivePaused = isPaused || showPrivacyMenu || showDeleteConfirm || isViewersOpen
+    val effectivePaused = isPaused || showPrivacyMenu || showDeleteConfirm || isViewersOpen || isReportOpen
     val latestEffectivePaused by rememberUpdatedState(effectivePaused)
     val voiceAsset = rememberStoryMediaAsset(
         storyId = story.id,
@@ -155,6 +161,7 @@ internal fun StoryViewerDialog(
         showPrivacyMenu,
         showDeleteConfirm,
         isViewersOpen,
+        isReportOpen,
         isImageLoading,
         isVoiceLoading,
         isVideoLoading,
@@ -171,6 +178,7 @@ internal fun StoryViewerDialog(
                 isImageLoading = isImageLoading,
                 isVoiceLoading = isVoiceLoading,
                 isVideoLoading = isVideoLoading,
+                isReportOpen = isReportOpen,
             )
         ) {
             return@LaunchedEffect
@@ -258,6 +266,7 @@ internal fun StoryViewerDialog(
                 metaLabel = metaLabel,
                 isPaused = isPaused,
                 isBusy = isBusy,
+                isReporting = isReporting,
                 showPrivacyMenu = showPrivacyMenu,
                 onTogglePause = onTogglePause,
                 onAddStory = onAddStory,
@@ -266,6 +275,7 @@ internal fun StoryViewerDialog(
                 onChangePrivacy = onChangePrivacy,
                 onManageCloseFriends = onManageCloseFriends,
                 onRequestDelete = { showDeleteConfirm = true },
+                onRequestReport = onRequestReport,
                 onDismiss = onDismiss,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
@@ -295,6 +305,7 @@ internal fun StoryViewerDialog(
                 isMine = ring.isMine,
                 isBusy = isBusy,
                 error = error,
+                reportSubmitted = reportSubmitted,
                 onOpenViewers = onOpenViewers,
                 onClearError = onClearError,
                 onReact = onReact,

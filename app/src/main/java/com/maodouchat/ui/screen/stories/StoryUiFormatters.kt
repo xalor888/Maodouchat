@@ -50,6 +50,8 @@ internal fun storyErrorMessage(error: StoryValidationError): String = when (erro
     StoryValidationError.INVALID_REACTION -> stringResource(R.string.story_error_invalid_reaction)
     StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
     StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
+    StoryValidationError.REPORT_DISABLED -> stringResource(R.string.story_error_report_disabled)
+    StoryValidationError.REPORT_FAILED -> stringResource(R.string.story_error_report_failed)
     StoryValidationError.RATE_LIMITED -> stringResource(R.string.story_error_rate_limited)
     StoryValidationError.MAINTENANCE -> stringResource(R.string.story_error_maintenance)
     StoryValidationError.NETWORK_ERROR -> stringResource(R.string.story_error_network)

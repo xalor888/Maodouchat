@@ -6,6 +6,7 @@ import com.maodouchat.server.db.MessagingV2Messages
 import com.maodouchat.server.db.PostComments
 import com.maodouchat.server.db.Posts
 import com.maodouchat.server.db.Reports
+import com.maodouchat.server.db.Stories
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.CreateReportRequest
@@ -28,6 +29,7 @@ suspend fun ReportWorkflow.createReport(reporterId: String, request: CreateRepor
             val reason = request.reason.trim().take(MAX_REASON_LENGTH)
             if (reason.isBlank()) return@serverTransaction CreateResult.Failure("请选择举报原因")
             val description = request.description?.trim()?.take(MAX_DESCRIPTION_LENGTH)?.takeIf { it.isNotBlank() }
+            val now = System.currentTimeMillis()
 
             val normalizedChatId: String?
             val normalizedMessageId: String?
@@ -73,10 +75,32 @@ suspend fun ReportWorkflow.createReport(reporterId: String, request: CreateRepor
                     normalizedChatId = null
                     normalizedMessageId = null
                 }
+                "STORY" -> {
+                    val story = Stories.selectAll().where { Stories.id eq targetId }.firstOrNull()
+                        ?: return@serverTransaction CreateResult.Failure("限时动态不存在或已过期")
+                    if (story[Stories.expiresAt] <= now) {
+                        return@serverTransaction CreateResult.Failure("限时动态不存在或已过期")
+                    }
+                    val authorId = story[Stories.authorId]
+                    val authorActive = Users.select(Users.id)
+                        .where { (Users.id eq authorId) and Users.deletedAt.isNull() }
+                        .limit(1)
+                        .any()
+                    if (!authorActive) {
+                        return@serverTransaction CreateResult.Failure("限时动态不存在或已过期")
+                    }
+                    if (authorId == reporterId) {
+                        return@serverTransaction CreateResult.Failure("不能举报自己的限时动态")
+                    }
+                    if (!isViewerAllowedForStoryRowInTx(story, reporterId)) {
+                        return@serverTransaction CreateResult.Failure("无权举报该限时动态")
+                    }
+                    normalizedChatId = null
+                    normalizedMessageId = null
+                }
                 else -> return@serverTransaction CreateResult.Failure("举报类型无效")
             }
 
-            val now = System.currentTimeMillis()
             // 去重：同一举报人对同一目标近 24h 已存在 OPEN 举报时直接返回已有，防止刷量制造无限审核负载
             val dedupWindow = now - 24L * 60 * 60 * 1000
             val existingOpen = Reports.selectAll()

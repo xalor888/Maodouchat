@@ -162,6 +162,7 @@ private fun MyReportCard(report: ReportResponse) {
     val targetLabel = when (moderationReportTargetKind(report.targetType)) {
         ModerationReportTargetKind.Message -> stringResource(R.string.my_reports_target_message)
         ModerationReportTargetKind.Post -> stringResource(R.string.my_reports_target_post)
+        ModerationReportTargetKind.Story -> stringResource(R.string.my_reports_target_story)
         else -> stringResource(R.string.my_reports_target_user)
     }
     val pending = isModerationReportPending(report.status)
