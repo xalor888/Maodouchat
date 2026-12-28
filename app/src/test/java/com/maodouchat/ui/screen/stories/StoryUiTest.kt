@@ -587,4 +587,92 @@ class StoryUiTest {
         ).assertExists()
         assertFalse(retried)
     }
+
+    @Test
+    fun `story viewer state helpers govern auto advance, progress, expiry, and labels`() {
+        assertEquals(StoryImageLoadState.LOADING, initialStoryImageLoadState(hasImage = true))
+        assertEquals(StoryImageLoadState.READY, initialStoryImageLoadState(hasImage = false))
+
+        assertTrue(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = false,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = false,
+            ),
+        )
+        assertFalse(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = true,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = false,
+            ),
+        )
+        assertFalse(
+            shouldAutoAdvanceStory(
+                enableAutoAdvance = true,
+                isPaused = false,
+                showPrivacyMenu = false,
+                showDeleteConfirm = false,
+                isViewersOpen = false,
+                isImageLoading = true,
+            ),
+        )
+
+        assertEquals(1f, storyProgressFillFraction(segmentIndex = 0, activeStoryIndex = 1, currentProgress = 0.4f), 0.0001f)
+        assertEquals(0.4f, storyProgressFillFraction(segmentIndex = 1, activeStoryIndex = 1, currentProgress = 0.4f), 0.0001f)
+        assertEquals(0f, storyProgressFillFraction(segmentIndex = 2, activeStoryIndex = 1, currentProgress = 0.4f), 0.0001f)
+
+        val expiringInHours = Story(
+            id = "s_hours",
+            authorId = "me",
+            authorName = "Alice",
+            text = "Hours",
+            privacy = StoryPrivacy.EVERYONE,
+            createdAtMs = baseTime,
+            expiresAtMs = baseTime + 2L * StoryPolicy.HOUR_MS,
+        )
+        val expiringInMinutes = expiringInHours.copy(
+            id = "s_minutes",
+            expiresAtMs = baseTime + 15L * 60_000L,
+        )
+        val expired = expiringInHours.copy(
+            id = "s_expired",
+            expiresAtMs = baseTime - 1L,
+        )
+        assertEquals(StoryExpiryLabel.Hours(2), resolveStoryExpiryLabel(expiringInHours, baseTime))
+        assertEquals(StoryExpiryLabel.Minutes(15), resolveStoryExpiryLabel(expiringInMinutes, baseTime))
+        assertEquals(StoryExpiryLabel.Expired, resolveStoryExpiryLabel(expired, baseTime))
+
+        assertEquals("2h · Contacts", formatStoryMetaLabel("2h", "Contacts", viewCountLabel = null))
+        assertEquals("2h · Contacts · 3 views", formatStoryMetaLabel("2h", "Contacts", viewCountLabel = "3 views"))
+        assertEquals("4 views", formatStoryViewersPillLabel("4 views", reactionCountLabel = null))
+        assertEquals("4 views · 2 reactions", formatStoryViewersPillLabel("4 views", reactionCountLabel = "2 reactions"))
+    }
+
+    @Test
+    fun `story viewer stays split into focused files`() {
+        val storiesDir = sequenceOf(
+            File("src/main/java/com/maodouchat/ui/screen/stories"),
+            File("app/src/main/java/com/maodouchat/ui/screen/stories"),
+        ).first { it.isDirectory }
+        val splitFiles = listOf(
+            "StoryViewerDialog.kt",
+            "StoryViewerState.kt",
+            "StoryViewerMediaLayer.kt",
+            "StoryViewerHeader.kt",
+            "StoryViewerFooter.kt",
+        )
+        splitFiles.forEach { fileName ->
+            val file = File(storiesDir, fileName)
+            assertTrue("Expected $fileName to exist", file.isFile)
+            val lineCount = file.readLines().size
+            assertTrue("$fileName should stay under 400 lines, got $lineCount", lineCount < 400)
+        }
+    }
 }

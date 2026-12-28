@@ -1014,6 +1014,11 @@ class ChatDetailTopicsUiTest {
             "ChatDetailTopicMutations.kt",
             "ChatDetailTopicReadState.kt",
             "ChatDetailTopicSync.kt",
+            "ChatDetailTopicView.kt",
+            "ChatDetailTopicViewState.kt",
+            "ChatDetailTopicHeader.kt",
+            "ChatDetailTopicMessageList.kt",
+            "ChatDetailTopicComposer.kt",
         )
         splitFiles.forEach { fileName ->
             val file = File(chatDetailDir, fileName)
@@ -1021,5 +1026,53 @@ class ChatDetailTopicsUiTest {
             val lineCount = file.readLines().size
             assertTrue("$fileName should stay under 400 lines, got $lineCount", lineCount < 400)
         }
+    }
+
+    @Test
+    fun `topic view state helpers compute scroll, auto read, and send hint consistently`() {
+        val confirmed = Message(id = "m1", chatId = "g1", senderId = "u2", content = "ok", timestamp = 100L, status = MessageStatus.SENT)
+        val sending = Message(id = "m2", chatId = "g1", senderId = "u1", content = "wait", timestamp = 200L, status = MessageStatus.SENDING)
+        val failed = Message(id = "m3", chatId = "g1", senderId = "u1", content = "err", timestamp = 300L, status = MessageStatus.FAILED)
+        val messages = listOf(confirmed, sending, failed)
+
+        assertEquals("m1", messages.lastConfirmedTopicMessage()?.id)
+        assertNull(listOf(sending, failed).lastConfirmedTopicMessage())
+        assertNull(messages.lastConfirmedTopicMessage(endIndex = -1))
+
+        assertNull(resolveTopicInitialScrollIndex(emptyList(), "m1"))
+        assertEquals(1, resolveTopicInitialScrollIndex(messages, "m2"))
+        assertEquals(2, resolveTopicInitialScrollIndex(messages, "missing"))
+        assertTrue(shouldAutoScrollTopicList(previousCount = 2, currentCount = 3, isNearBottom = true))
+        assertFalse(shouldAutoScrollTopicList(previousCount = 3, currentCount = 3, isNearBottom = true))
+        assertFalse(shouldAutoScrollTopicList(previousCount = 2, currentCount = 3, isNearBottom = false))
+        assertTrue(isTopicListNearBottom(messageCount = 0, lastVisibleIndex = -1, canScrollForward = true))
+        assertTrue(isTopicListNearBottom(messageCount = 3, lastVisibleIndex = 1, canScrollForward = false))
+        assertFalse(isTopicListNearBottom(messageCount = 3, lastVisibleIndex = 1, canScrollForward = true))
+
+        assertEquals(TopicReadCursor("m1", 100L), resolveTopicAutoReadTarget(messages, lastVisibleIndex = 2, isMarkedUnread = false))
+        assertNull(resolveTopicAutoReadTarget(listOf(sending), lastVisibleIndex = 0, isMarkedUnread = false))
+        assertEquals(
+            TopicReadCursor(null, 0L),
+            resolveTopicAutoReadTarget(listOf(sending), lastVisibleIndex = 0, isMarkedUnread = true),
+        )
+        assertNull(resolveTopicAutoReadTarget(listOf(sending, failed), lastVisibleIndex = 0, isMarkedUnread = true))
+        assertNull(resolveTopicAutoReadTarget(messages, lastVisibleIndex = -1, isMarkedUnread = true))
+
+        assertEquals(
+            R.string.chat_topic_send_disabled_blocked,
+            resolveTopicSendHintResId(isBlocked = true, isMuted = true, canSendInTopic = false, isTopicClosed = true),
+        )
+        assertEquals(
+            R.string.chat_topic_send_disabled_muted,
+            resolveTopicSendHintResId(isBlocked = false, isMuted = true, canSendInTopic = false, isTopicClosed = true),
+        )
+        assertEquals(
+            R.string.chat_topic_send_disabled_closed,
+            resolveTopicSendHintResId(isBlocked = false, isMuted = false, canSendInTopic = false, isTopicClosed = true),
+        )
+        assertEquals(
+            R.string.chat_topic_send_hint,
+            resolveTopicSendHintResId(isBlocked = false, isMuted = false, canSendInTopic = true, isTopicClosed = true),
+        )
     }
 }
