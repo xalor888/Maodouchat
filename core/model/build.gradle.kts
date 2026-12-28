@@ -16,7 +16,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.json:json:20261213")
     // app 用同版本 libsignal-android AAR（含同一批 org.signal 类），implementation 会重复类。
-    compileOnly("org.signal:libsignal-client:0.41.0")
+    compileOnly("org.signal:libsignal-client:0.86.5")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.5.0")
@@ -26,7 +26,7 @@ dependencies {
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.json:json:20261213")
-    testImplementation("org.signal:libsignal-client:0.41.0")
+    testImplementation("org.signal:libsignal-client:0.86.5")
 
     // 架构测试（原 :core:testing 的 ArchitectureTest）需要扫描其它 core/domain 模块的已编译类。
     //
