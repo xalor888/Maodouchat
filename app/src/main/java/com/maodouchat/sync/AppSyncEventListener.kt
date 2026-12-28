@@ -24,6 +24,7 @@ internal class AppSyncEventListener(
     private val onPresenceEvent: (SyncEvent) -> Unit = {},
     private val onConversationEvent: (SyncEvent) -> Unit = {},
     private val onChannelCommentEvent: (SyncEvent) -> Unit = {},
+    private val onChannelPublisherSettingsEvent: (SyncEvent) -> Unit = {},
     private val logDebug: (String) -> Unit = { message -> Log.d(TAG, message) },
     private val logWarn: (String, Throwable) -> Unit = { message, error -> Log.w(TAG, message, error) },
 ) : SyncEventListener {
@@ -51,6 +52,10 @@ internal class AppSyncEventListener(
                 SyncEventKind.CHANNEL_COMMENT -> {
                     logDebug("sync event channel comment pts=${event.pts} conversationId=${event.conversationId} ref=${event.payloadRef}")
                     onChannelCommentEvent(event)
+                }
+                SyncEventKind.CHANNEL_PUBLISHER_SETTINGS -> {
+                    logDebug("sync event channel publisher settings pts=${event.pts} conversationId=${event.conversationId} ref=${event.payloadRef}")
+                    onChannelPublisherSettingsEvent(event)
                 }
                 else -> {
                     logDebug("sync event ignored kind=${event.kind} pts=${event.pts}")

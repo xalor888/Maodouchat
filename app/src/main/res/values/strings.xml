@@ -3714,14 +3714,14 @@
     </plurals>
     <string name="channel_publishers_manage_action">管理发布者</string>
     <string name="channel_publishers_sign_messages_title">显示发帖者署名</string>
-    <string name="channel_publishers_sign_messages_subtitle">在频道帖子下方显示作者署名（仅本机生效）</string>
+    <string name="channel_publishers_sign_messages_subtitle">在频道帖子下方显示作者署名（跨设备同步）</string>
     <string name="channel_publishers_include_title_title">署名附带角色头衔</string>
     <string name="channel_publishers_include_title_subtitle">在署名后附加频道主或管理员标识</string>
     <string name="channel_publishers_signature_preview">预览：%1$s</string>
     <string name="channel_publishers_signature_sample_name">频道编辑</string>
     <string name="channel_publishers_signature_saved">署名设置已更新</string>
     <string name="channel_publishers_owner_only_manage_hint">仅频道主可升降管理员；管理员可切换本机署名显示。</string>
-    <string name="channel_publishers_server_admission_note">说明：频道主和管理员均可发送广播消息与上传附件；仅频道主可升降管理员，署名显示仍仅本机生效。</string>
+    <string name="channel_publishers_server_admission_note">说明：频道主和管理员均可发送广播消息与上传附件；仅频道主可升降管理员，署名显示偏好会跨设备同步。</string>
     <string name="channel_publishers_dialog_title">频道发布者与管理员</string>
     <string name="channel_publishers_search_placeholder">搜索管理员或订阅者</string>
     <string name="channel_publishers_owner_group">频道主</string>

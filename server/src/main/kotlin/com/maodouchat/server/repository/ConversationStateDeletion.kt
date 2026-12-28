@@ -1,6 +1,7 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.BotCommandLogs
+import com.maodouchat.server.db.ChannelPublisherSettingsTable
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.ChatTopicMessages
 import com.maodouchat.server.db.ChatTopicReadStates
@@ -34,6 +35,10 @@ internal object ConversationStateDeletion {
         deleteMessagingV2ParticipantStateInTx(chatId, userId)
         ChatTopicReadStates.deleteWhere {
             (ChatTopicReadStates.chatId eq chatId) and (ChatTopicReadStates.userId eq userId)
+        }
+        ChannelPublisherSettingsTable.deleteWhere {
+            (ChannelPublisherSettingsTable.channelId eq chatId) and
+                (ChannelPublisherSettingsTable.userId eq userId)
         }
         GroupCheckins.deleteWhere {
             (GroupCheckins.chatId eq chatId) and (GroupCheckins.userId eq userId)
@@ -98,6 +103,7 @@ internal object ConversationStateDeletion {
         ChatTopicReadStates.deleteWhere { ChatTopicReadStates.chatId eq chatId }
         ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
         ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
+        ChannelPublisherSettingsTable.deleteWhere { ChannelPublisherSettingsTable.channelId eq chatId }
         ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
         Chats.deleteWhere { Chats.id eq chatId }
         return attachmentIds

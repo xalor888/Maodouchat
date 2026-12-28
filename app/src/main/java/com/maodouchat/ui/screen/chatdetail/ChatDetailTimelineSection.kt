@@ -113,12 +113,35 @@ internal fun BoxScope.ChatDetailTimelineSection(
     // 频道会话：仅在 LazyColumn 可见项集合或列表内容变化时触发上报（按 messageId 去重，避免每帧请求）。
     val currentChannelChatId = state.chat?.id?.takeIf { state.chat?.isChannel == true && it.isNotBlank() }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val channelPublisherRepo = remember(context) {
+        com.maodouchat.data.repository.ChannelPublisherSettingsSyncRuntime.get(context)
+    }
     var channelPublisherSettings by remember(context, currentChannelChatId) {
         mutableStateOf(
             currentChannelChatId?.let { id ->
-                com.maodouchat.util.ChannelPublisherPreferences.getSettings(context, id)
+                channelPublisherRepo.getLocalSettings(id)
             } ?: com.maodouchat.domain.groups.ChannelPublisherSettings(),
         )
+    }
+    androidx.compose.runtime.LaunchedEffect(currentChannelChatId, channelPublisherRepo) {
+        if (currentChannelChatId == null) return@LaunchedEffect
+        channelPublisherSettings = channelPublisherRepo.getLocalSettings(currentChannelChatId)
+        channelPublisherRepo.syncChannel(currentChannelChatId)?.let { synced ->
+            channelPublisherSettings = synced
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(currentChannelChatId, channelPublisherRepo) {
+        if (currentChannelChatId == null) return@LaunchedEffect
+        com.maodouchat.util.ChannelPublisherPreferences.changes.collect { change ->
+            val activeUserId = channelPublisherRepo.currentOwnerUserId()
+            if (
+                activeUserId.isNotEmpty() &&
+                change.userId == activeUserId &&
+                (change.channelId == null || change.channelId == currentChannelChatId)
+            ) {
+                channelPublisherSettings = channelPublisherRepo.getLocalSettings(currentChannelChatId)
+            }
+        }
     }
     androidx.compose.runtime.DisposableEffect(lifecycleOwner, context, currentChannelChatId) {
         if (currentChannelChatId == null) {
@@ -127,7 +150,7 @@ internal fun BoxScope.ChatDetailTimelineSection(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 channelPublisherSettings =
-                    com.maodouchat.util.ChannelPublisherPreferences.getSettings(context, currentChannelChatId)
+                    channelPublisherRepo.getLocalSettings(currentChannelChatId)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

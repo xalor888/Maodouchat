@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import com.maodouchat.domain.groups.ChannelPublisherPolicy
 import com.maodouchat.domain.groups.ChannelPublisherRoster
 import com.maodouchat.domain.groups.ChannelPublisherSettings
 import com.maodouchat.domain.groups.GroupMemberUi
+import com.maodouchat.data.repository.ChannelPublisherSettingsSyncRuntime
 import com.maodouchat.ui.component.Avatar
 import com.maodouchat.ui.component.AvatarSize
 import com.maodouchat.ui.component.mochi.MaodouDialog
@@ -60,8 +62,27 @@ internal fun ChannelPublishersSection(
     onSetTitle: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
-    var settings by remember(chatId) {
-        mutableStateOf(ChannelPublisherPreferences.getSettings(context, chatId))
+    val settingsRepository = remember(context) { ChannelPublisherSettingsSyncRuntime.get(context) }
+    var settings by remember(context, chatId) {
+        mutableStateOf(settingsRepository.getLocalSettings(chatId))
+    }
+    LaunchedEffect(context, chatId) {
+        settings = settingsRepository.getLocalSettings(chatId)
+        settingsRepository.syncChannel(chatId)?.let { synced ->
+            settings = synced
+        }
+    }
+    LaunchedEffect(context, chatId) {
+        ChannelPublisherPreferences.changes.collect { change ->
+            val activeUserId = settingsRepository.currentOwnerUserId()
+            if (
+                activeUserId.isNotEmpty() &&
+                change.userId == activeUserId &&
+                (change.channelId == null || change.channelId == chatId)
+            ) {
+                settings = settingsRepository.getLocalSettings(chatId)
+            }
+        }
     }
     var showDialog by rememberSaveable(chatId) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(chatId) { mutableStateOf("") }
@@ -77,8 +98,7 @@ internal fun ChannelPublishersSection(
     }
 
     fun updateSettings(next: ChannelPublisherSettings) {
-        ChannelPublisherPreferences.setSettings(context, chatId, next)
-        settings = next
+        settings = settingsRepository.updateLocalAndSync(chatId, next)
         statusMessage = savedMessage
     }
 

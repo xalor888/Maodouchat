@@ -690,5 +690,29 @@ internal object DatabaseMigrations {
                 addChatFolderRuleColumns()
             }
         },
+        object : DatabaseMigration {
+            override val version = 29
+            override val description = "Add channel_publisher_settings table for cross-device per-user channel signature sync"
+
+            override fun apply() {
+                TransactionManager.current().exec(
+                    """
+                    CREATE TABLE IF NOT EXISTS channel_publisher_settings (
+                        channel_id VARCHAR(50) NOT NULL,
+                        user_id VARCHAR(50) NOT NULL,
+                        sign_messages BOOLEAN NOT NULL DEFAULT FALSE,
+                        include_custom_title BOOLEAN NOT NULL DEFAULT TRUE,
+                        version BIGINT NOT NULL DEFAULT 0,
+                        updated_at BIGINT NOT NULL DEFAULT 0,
+                        CONSTRAINT pk_channel_publisher_settings PRIMARY KEY (channel_id, user_id)
+                    )
+                    """.trimIndent(),
+                )
+                TransactionManager.current().exec(
+                    "CREATE INDEX IF NOT EXISTS idx_channel_publisher_settings_user_updated " +
+                        "ON channel_publisher_settings (user_id, updated_at)",
+                )
+            }
+        },
     )
 }

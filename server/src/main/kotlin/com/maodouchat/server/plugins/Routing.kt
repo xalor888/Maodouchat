@@ -213,6 +213,10 @@ fun Application.configureRouting(
             userRepo = userRepo,
             channelViewRepo = services.channelViewRepo,
         )
+        configureChannelPublisherSettingsRoutes(
+            userRepo = userRepo,
+            channelPublisherSettingsRepo = services.channelPublisherSettingsRepo,
+        )
         // **频道讨论群 / 评论不在 lite 的裁剪范围内**：它们是**用户功能**，不是管理/开发者/机器人面。
         // 早先这两条被误放进 `isFullProfile` 里，导致 lite 自托管上"频道评论"整块 404——
         // 而 `deploy/docker-compose.lite.yml` 明确承诺 lite「仅保留核心 IM/E2EE/**频道**/隐私/OIDC/附件」。

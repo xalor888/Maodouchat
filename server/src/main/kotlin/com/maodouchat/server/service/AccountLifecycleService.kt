@@ -71,6 +71,7 @@ class AccountLifecycleService {
             NotificationPreferences.deleteWhere { NotificationPreferences.userId eq userId }
             ClientPrefs.deleteWhere { ClientPrefs.userId eq userId }
             ChatFolders.deleteWhere { ChatFolders.userId eq userId }
+            ChannelPublisherSettingsTable.deleteWhere { ChannelPublisherSettingsTable.userId eq userId }
             AnnouncementAcks.deleteWhere { AnnouncementAcks.userId eq userId }
             UserTagAssignments.deleteWhere { UserTagAssignments.userId eq userId }
             DeviceEventSequences.deleteWhere { DeviceEventSequences.userId eq userId }

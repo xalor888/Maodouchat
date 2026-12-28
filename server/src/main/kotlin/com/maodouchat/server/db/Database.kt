@@ -121,6 +121,7 @@ private fun createSchemaTablesUnlocked() {
             UserSyncPoints, UserEvents,
             // 频道讨论群第一步：频道与讨论群绑定关系；第二步：帖子评论独立存储表。
             ChannelDiscussionLinks, ChannelPostComments,
+            ChannelPublisherSettingsTable,
             Stories, StoryViews, StoryReactions, StoryCloseFriends,
             ChatTopics, ChatTopicMessages, ChatTopicReadStates,
     )

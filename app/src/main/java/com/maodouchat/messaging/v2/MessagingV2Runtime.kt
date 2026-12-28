@@ -6,8 +6,10 @@ import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.realtime.RealtimeConnectionState
 import com.maodouchat.core.realtime.RealtimeDomainEvent
 import com.maodouchat.core.realtime.SyncCoordinator
+import com.maodouchat.data.repository.ChannelPublisherSettingsSyncRuntime
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.conversation.ChatTopicSendEvent
+import com.maodouchat.domain.groups.ChannelPublisherSyncPolicy
 import com.maodouchat.domain.messaging.OutboxKind
 import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
 import com.maodouchat.domain.messaging.outboxTopicId
@@ -431,6 +433,18 @@ class MessagingV2Runtime(
                     event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
                         snapshotCache.invalidate(ownerUserId, conversationId)
                         ChannelCommentEventBus.publish(conversationId)
+                    }
+                },
+                onChannelPublisherSettingsEvent = { event ->
+                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
+                        val eventVersion = ChannelPublisherSyncPolicy.parseEventVersion(event.payloadRef)
+                        scope.launch {
+                            ChannelPublisherSettingsSyncRuntime.get(app).syncChannel(
+                                channelId = conversationId,
+                                ownerUserId = ownerUserId,
+                                eventVersion = eventVersion,
+                            )
+                        }
                     }
                 },
             ),

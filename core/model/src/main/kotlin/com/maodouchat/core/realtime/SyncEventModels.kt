@@ -18,6 +18,13 @@ object SyncEventKind {
      * `payloadRef` = 评论 id。客户端据此在频道会话上提示「有新评论」。
      */
     const val CHANNEL_COMMENT = "CHANNEL_COMMENT"
+
+    /**
+     * 当前用户某频道的发布者署名设置变更。
+     *
+     * 仅写给设置所属用户本人，`conversationId` = 频道 id、`payloadRef` = 最新单调版本号字符串。
+     */
+    const val CHANNEL_PUBLISHER_SETTINGS = "CHANNEL_PUBLISHER_SETTINGS"
 }
 
 /**

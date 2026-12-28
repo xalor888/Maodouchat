@@ -4,7 +4,12 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.maodouchat.domain.groups.ChannelPublisherSettings
+import com.maodouchat.domain.groups.ChannelPublisherSyncEntry
 import com.maodouchat.network.TokenManager
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -93,5 +98,59 @@ class ChannelPublisherPreferencesTest {
         val preserved = ChannelPublisherPreferences.getSettings(context, "ch_1")
         assertTrue(preserved.signMessages)
         assertFalse(preserved.includeCustomTitle)
+    }
+
+    @Test
+    fun `legacy json migrates as dirty and synced default retains version`() = runTest {
+        activeUserId = "user-a"
+        context.getSharedPreferences("channel_publisher_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("u_6_user-a_c_ch_legacy", """{"signMessages":true,"includeCustomTitle":false}""")
+            .commit()
+
+        val migrated = ChannelPublisherPreferences.getSyncEntry(context, "ch_legacy")
+        assertTrue(migrated.settings.signMessages)
+        assertFalse(migrated.settings.includeCustomTitle)
+        assertEquals(0L, migrated.syncedVersion)
+        assertTrue(migrated.dirty)
+
+        val changeEvent = launch(start = CoroutineStart.UNDISPATCHED) {
+            val change = ChannelPublisherPreferences.changes.first()
+            assertEquals("user-a", change.userId)
+            assertEquals("ch_synced", change.channelId)
+        }
+        ChannelPublisherPreferences.setSyncEntry(
+            context = context,
+            chatId = "ch_synced",
+            entry = ChannelPublisherSyncEntry(
+                settings = ChannelPublisherSettings(signMessages = true, includeCustomTitle = true),
+                syncedVersion = 2L,
+                updatedAt = 200L,
+                dirty = false,
+            ),
+        )
+        changeEvent.join()
+
+        ChannelPublisherPreferences.setSettings(context, "ch_synced", ChannelPublisherSettings())
+        val resetEntry = ChannelPublisherPreferences.getSyncEntry(context, "ch_synced")
+        assertEquals(ChannelPublisherSettings(), resetEntry.settings)
+        assertEquals(2L, resetEntry.syncedVersion)
+        assertTrue(resetEntry.dirty)
+
+        activeUserId = "user-b"
+        ChannelPublisherPreferences.setSyncEntry(
+            context = context,
+            chatId = "ch_synced",
+            entry = ChannelPublisherSyncEntry(
+                settings = ChannelPublisherSettings(signMessages = true, includeCustomTitle = false),
+                syncedVersion = 4L,
+                updatedAt = 400L,
+                dirty = false,
+            ),
+            userId = "user-a",
+        )
+        assertEquals(ChannelPublisherSettings(), ChannelPublisherPreferences.getSettings(context, "ch_synced"))
+        activeUserId = "user-a"
+        assertEquals(4L, ChannelPublisherPreferences.getSyncEntry(context, "ch_synced").syncedVersion)
     }
 }

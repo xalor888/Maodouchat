@@ -48,6 +48,13 @@ object UserEventKind {
      * 的可见性规则（rule 1）即可被该用户拉到，无需改动查询或迁移。
      */
     const val CHANNEL_COMMENT = "CHANNEL_COMMENT"
+
+    /**
+     * 当前用户某频道的发布者署名设置变更。
+     *
+     * 仅写给设置所属用户本人，`conversationId` = 频道 id、`payloadRef` = 最新单调版本号字符串。
+     */
+    const val CHANNEL_PUBLISHER_SETTINGS = "CHANNEL_PUBLISHER_SETTINGS"
 }
 
 /**
@@ -294,7 +301,7 @@ fun recordPresenceSyncEventInTx(
     )
 }
 
-private fun insertUserEventInTx(
+internal fun insertUserEventInTx(
     userId: String,
     kind: String,
     conversationId: String?,

@@ -181,6 +181,32 @@ class AppSyncEventListenerTest {
     }
 
     @Test
+    fun `channel publisher settings event triggers its own callback and never wakes inbox`() = runTest {
+        val inbox = mutableListOf<Long>()
+        val settingsEvents = mutableListOf<SyncEvent>()
+        val listener = AppSyncEventListener(
+            onWakeInbox = { inbox += 1L },
+            onChannelPublisherSettingsEvent = { settingsEvents += it },
+            logDebug = {},
+            logWarn = { _, _ -> },
+        )
+
+        listener.onEvent(
+            SyncEvent(
+                pts = 22L,
+                kind = SyncEventKind.CHANNEL_PUBLISHER_SETTINGS,
+                conversationId = "ch_1",
+                payloadRef = "3",
+                createdAt = 1L,
+            ),
+        )
+
+        assertEquals(listOf(22L), settingsEvents.map { it.pts })
+        assertEquals(listOf("3"), settingsEvents.map { it.payloadRef })
+        assertTrue("channel publisher settings event must not wake inbox", inbox.isEmpty())
+    }
+
+    @Test
     fun `conversation subtype maps known payloadRefs and flags unknown ones`() {
         assertEquals("membership_changed", AppSyncEventListener.conversationSubtype("membership_changed"))
         assertEquals("metadata_changed", AppSyncEventListener.conversationSubtype("metadata_changed"))

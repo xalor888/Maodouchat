@@ -39,7 +39,7 @@ class ChatTopicReadStatesMigrationTest {
             TransactionManager.current().exec("DROP TABLE IF EXISTS chat_topic_read_states")
             assertFalse(tableExists("chat_topic_read_states"))
         }
-        assertEquals(listOf(25, 26, 27, 28), runDatabaseMigrations())
+        assertEquals(listOf(25, 26, 27, 28, 29), runDatabaseMigrations())
         assertEquals(emptyList(), runDatabaseMigrations())
         transaction {
             DatabaseMigrations.all.first { it.version == 25 }.apply()
@@ -49,9 +49,9 @@ class ChatTopicReadStatesMigrationTest {
 
     private fun verifyFreshDatabase(postgresMode: Boolean) {
         connectDatabase(postgresMode = postgresMode)
-        assertEquals((1..28).toList(), runDatabaseMigrations())
-        assertEquals(28, expectedMigrationVersion())
-        assertEquals(28, appliedMigrationVersion())
+        assertEquals((1..29).toList(), runDatabaseMigrations())
+        assertEquals(29, expectedMigrationVersion())
+        assertEquals(29, appliedMigrationVersion())
         transaction { verifySchema() }
     }
 

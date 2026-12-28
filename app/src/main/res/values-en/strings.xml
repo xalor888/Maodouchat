@@ -3779,14 +3779,14 @@
     </plurals>
     <string name="channel_publishers_manage_action">Manage publishers</string>
     <string name="channel_publishers_sign_messages_title">Sign messages</string>
-    <string name="channel_publishers_sign_messages_subtitle">Show author signatures beneath channel posts on this device</string>
+    <string name="channel_publishers_sign_messages_subtitle">Show author signatures beneath channel posts and sync this preference across devices</string>
     <string name="channel_publishers_include_title_title">Include role in signature</string>
     <string name="channel_publishers_include_title_subtitle">Append the owner or admin label after the author name</string>
     <string name="channel_publishers_signature_preview">Preview: %1$s</string>
     <string name="channel_publishers_signature_sample_name">Channel Editor</string>
     <string name="channel_publishers_signature_saved">Signature settings updated</string>
     <string name="channel_publishers_owner_only_manage_hint">Only the owner can assign or remove admins. Admins can toggle local signatures.</string>
-    <string name="channel_publishers_server_admission_note">Note: owners and admins can publish broadcasts and upload attachments. Only the owner can assign or remove admins, and signatures remain local to this device.</string>
+    <string name="channel_publishers_server_admission_note">Note: owners and admins can publish broadcasts and upload attachments. Only the owner can assign or remove admins; signature preferences sync across devices.</string>
     <string name="channel_publishers_dialog_title">Channel publishers &amp; admins</string>
     <string name="channel_publishers_search_placeholder">Search admins or subscribers</string>
     <string name="channel_publishers_owner_group">Owner</string>

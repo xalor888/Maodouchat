@@ -102,6 +102,11 @@ class LiteProfileSurfaceTest {
             )
             assertEquals(
                 HttpStatusCode.Unauthorized,
+                client.code("/api/channels/ch_x/publisher-settings"),
+                "lite profile must register channel publisher settings routes",
+            )
+            assertEquals(
+                HttpStatusCode.Unauthorized,
                 client.code("/api/stories"),
                 "lite 档必须注册动态路由（未登录应为 401）",
             )

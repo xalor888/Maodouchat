@@ -82,6 +82,10 @@ internal fun AccountLifecycleService.removeUserFromAllChats(userId: String, now:
     ChatTopicReadStates.deleteWhere {
         (ChatTopicReadStates.chatId inList chatIds) and (ChatTopicReadStates.userId eq userId)
     }
+    ChannelPublisherSettingsTable.deleteWhere {
+        (ChannelPublisherSettingsTable.channelId inList chatIds) and
+            (ChannelPublisherSettingsTable.userId eq userId)
+    }
     ChatParticipants.deleteWhere {
         (ChatParticipants.chatId inList chatIds) and (ChatParticipants.userId eq userId)
     }
@@ -161,6 +165,7 @@ internal fun AccountLifecycleService.tearDownEmptyChat(chatId: String): List<Str
     ChatTopicReadStates.deleteWhere { ChatTopicReadStates.chatId eq chatId }
     ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
     ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
+    ChannelPublisherSettingsTable.deleteWhere { ChannelPublisherSettingsTable.channelId eq chatId }
     ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
     Chats.deleteWhere { Chats.id eq chatId }
     return attachmentIds
