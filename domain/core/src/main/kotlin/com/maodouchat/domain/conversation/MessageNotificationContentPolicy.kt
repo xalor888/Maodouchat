@@ -19,6 +19,7 @@ object MessageNotificationContentPolicy {
         senderName: String,
         fallbackGroupName: String,
         messageBody: String,
+        topicName: String? = null,
     ): MessageNotificationContent {
         val sender = senderName.trim()
         if (!isGroup) {
@@ -28,8 +29,10 @@ object MessageNotificationContentPolicy {
                 body = messageBody,
             )
         }
-        val title = groupName?.trim()?.takeIf(String::isNotBlank)
+        val baseTitle = groupName?.trim()?.takeIf(String::isNotBlank)
             ?: fallbackGroupName.trim()
+        val topic = topicName?.trim()?.takeIf(String::isNotBlank)
+        val title = if (topic == null) baseTitle else "$baseTitle · $topic"
         return MessageNotificationContent(
             title = title,
             subtitle = sender.takeIf(String::isNotBlank),

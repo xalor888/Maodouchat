@@ -3,6 +3,7 @@ package com.maodouchat.messaging.v2
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
+import com.maodouchat.domain.conversation.ChatTopicNotificationPolicy
 import com.maodouchat.domain.conversation.ChatQuietHoursPolicy
 import com.maodouchat.domain.messaging.ArrivalPreview
 import com.maodouchat.domain.messaging.ArrivalPreviewPolicy
@@ -10,6 +11,7 @@ import com.maodouchat.notification.ChatQuietHoursStore
 import com.maodouchat.domain.conversation.LocalNotificationSuppressPolicy
 import com.maodouchat.notification.MessageNotificationService
 import com.maodouchat.notification.NotificationPreferences
+import com.maodouchat.util.ChatTopicPreferences
 
 import com.maodouchat.util.RuntimeFlags
 import java.util.Calendar
@@ -47,6 +49,14 @@ class MessagingV2ArrivalNotifier(
         val sender = app.database.userDao().getUserById(message.senderId)
         val senderName = sender?.name?.takeIf(String::isNotBlank)
             ?: app.getString(R.string.app_name)
+        val topicTitle = if (chat.isGroup) {
+            ChatTopicNotificationPolicy.topicTitleForMessage(
+                message = message,
+                data = ChatTopicPreferences.load(app, message.chatId),
+            )
+        } else {
+            null
+        }
         MessageNotificationService.showMessage(
             context = app,
             chatId = message.chatId,
@@ -59,6 +69,7 @@ class MessagingV2ArrivalNotifier(
             soundEnabled = NotificationPreferences.soundEnabled(app),
             expectedUserId = owner,
             isGroup = chat.isGroup,
+            topicName = topicTitle,
         )
     }
 

@@ -45,6 +45,7 @@ object MessageNotificationService {
         expectedUserId: String,
         /** 群聊消息走独立渠道（独立铃声）。 */
         isGroup: Boolean = false,
+        topicName: String? = null,
     ) {
         if (!NotificationInfrastructure.notificationOwnerMatches(context, expectedUserId)) return
         NotificationInfrastructure.ensureChannels(context)
@@ -76,6 +77,7 @@ object MessageNotificationService {
             senderName = senderName,
             fallbackGroupName = context.getString(R.string.contacts_group_unnamed),
             messageBody = ContactCardMarkerPolicy.stripContactCardMarker(preview),
+            topicName = topicName,
         )
         val displayTitle = if (hideDetails) context.getString(R.string.app_name) else content.title
         val displaySubtitle = if (hideDetails) null else content.subtitle
