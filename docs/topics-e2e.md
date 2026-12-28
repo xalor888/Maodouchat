@@ -59,6 +59,13 @@
 
 普通群成员首次进入时即使没有本地好友/角色缓存，也能使用服务端下发的 `canManageTopics` / `canAssignOwnMessages` 权限位；所有写操作仍由服务端最终裁定。
 
+## 通知与点击定位
+
+- 群消息通知从 `MessageMeta.topicId`、本地 `messageTopicIds` 与该会话内的回复链解析话题；标题只使用话题名称，不把消息正文带入通知载荷或实时事件。
+- 群通知标题呈现 `Group · Topic`，脱敏场景（应用锁/PIN 锁/密聊隐藏详情）不展示话题标题；托盘 Intent 与通知中心条目携带经严格清洗的可选 `topicId`。
+- 点击通知进入聊天详情后，客户端等待会话与话题本地缓存就绪；本地缺失时只触发一次远端同步，成功后打开具体话题并优先定位/高亮目标消息。话题已删除、同步失败或权限不足时，回退到主会话定位并给出短提示；非法 `topicId` 仅丢话题上下文，不阻断会话/消息打开。
+- `core/model/AppLinkDestination`、`domain/.../NotificationTarget` 与导航路由均透传可选 `topicId`；`launchSingleTop` 复用详情页时会合并观察新的消息与话题目标，避免第二次点击丢失定位。
+
 ## 生命周期
 
 - 迁移 `v24` 创建话题/归属两表与唯一索引，`v25` 创建 `chat_topic_read_states` 及两个查询索引，重复运行幂等；

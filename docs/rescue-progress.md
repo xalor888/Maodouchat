@@ -5,8 +5,29 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
-| b7c8b3328 | **feat(channel)：统计服务端聚合与客户端合并**——新增只读 `GET /api/channels/{chatId}/statistics`，仅聚合 `DATA` 传输记录、阅读数与评论数，返回近期帖子的 view/comment 计数；客户端样本截断时用服务端全量计数补齐，并复用服务端帖子计数减少逐帖请求，服务不可用时回退本地统计；round 20 全量门禁：server **1681+155=1836 / 0**（426+36 suites），app **588 / 6569 / 0 / 1 skip**，core **180 / 1515 / 0**，domain **918 / 7134 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3533**，路由 **622·237·54**，lint 零活跃。 |
-| 0bd83f791 | **refactor(app)：ChatDetailDeps 依赖装配拆分**——`ChatDetailDeps.kt` 823→368 行，拆为 Runtime/Messaging/Session/Transfer 四个分组类（均 <300 行），公开访问入口与行为保持不变；新增结构守卫测试。 |
+| d7c5b3e04 | **refactor(app)：PluginManifest 校验与解析簇拆分**——591→180 行门面，拆出体积/深度/禁止键守卫、确定性 canonical 编码与解析器；禁止键与 `kind` 归一化固定 `Locale.ROOT`，封堵区域设置绕过；round 21 全量门禁：server **1747+155=1902 / 0**（439+36 suites），app **598 / 6662 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **919 / 7148 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3554**，路由 **625·240·54**，lint 零活跃。 |
+| e3849f01e | **refactor(app)：频道发布者 UI 轻量化**——`ChannelPublishersSection` 616→104 行，拆出卡片/弹窗/共享状态，复用频道设置卡片与 live-region 反馈；`ChannelPublisherSyncPolicy` 合并并发重复拉取并保留 409/403/404 语义。 |
+| 529c7fb62 | **refactor(app)：StoryApiClient 与媒体网络拆分**——734→165 行门面，拆出模型/映射/传输/共享有界流式下载器与语音媒体客户端；统一 Bearer 与错误映射，清理取消时临时文件。 |
+| d378e9934 | **refactor(server)：Messaging V2 邮箱准入与服务发布事务簇**——邮箱、元数据、准入、保留清理与服务消息发布改 `suspend + serverTransaction`，复用事务内 helper 消除嵌套与重复摘要；消息核心链路阻塞事务清零。 |
+| 0c9075690 | **fix(server)：信令水位并发首写误判**——UPDATE 未见未提交行而随后 SELECT 见到时不再误判旧游标；加锁重读并按显式游标比较后推进，64 轮并发回归与 256 轮加压通过。 |
+| 34d6ed05e | **refactor(server)：OIDC Provider Client 与路由簇拆分**——840/532/573 行三处拆为模型、URL/SSRF 守卫、HTTP、协议解析、claims/JWKS 与路由模块；修复自动注册状态串超过 BCrypt 72 字节上限的隐藏 400。 |
+| 382f5fcb8 | **refactor(server)：隐私与用户关系事务簇**——在线状态、好友、隐私、限制、批量处置与审核员管理迁为 `suspend + serverTransaction`；合并双事务与 N+1，保留审核回调不嵌套。 |
+| 9cd0aae71 | **refactor(server)：通话信令仓库事务簇**——水位存储/消费与发信号链路迁为协程事务，复用统一过滤条件和持久化 helper；补并发、幂等、终端清理与过期预检测试。 |
+| ff723ae23 | **feat(stories)：第二十一轮语音动态端到端**——迁移 v30 与 M4A 语音上传/鉴权读取/删除/配额/清理；服务端校验音频轨、时长与 1.5MB 上限；客户端录音、试听、发布、播放、缓存与失败回滚，中英文各 +18。 |
+| ad370f4d8 | **refactor(server)：SenderKey 与会话设备快照事务簇**——SenderKey 分布/状态与设备快照改协程事务，抽共享双向拉黑过滤并减少查询范围；门面/路由去冗余 IO 包装，补行为与事务模式测试。 |
+| a8613cd8c | **refactor(app)：WebSocketTransport 生命周期拆分**——683→136 行门面，抽出可测连接生命周期、消息解码与重连策略引擎；统一锁与定时器生命周期、刷新代次门禁与退避状态。 |
+| 6713cb7cc | **fix(test)：对齐 SignalKey 测试注释剥离器**——新增事务模式测试复用全仓唯一 `stripComments` 实现，恢复跨模块源码门禁一致性。 |
+| c0c6f7919 | **fix(app)：话题定位高亮使用语义描边 token**——话题深链落点高亮收进 `MaodouDesign.Stroke.focus`，保持 ChatDetail 裸 dp 棘轮不增长。 |
+| 36e7d7b87 | **feat(topics)：话题通知点击定位闭环**——解析话题 ID/标题并清洗进通知/通知中心；冷启动等待本地与一次同步后打开话题、定位并高亮目标消息，失效/失败回退主会话。 |
+| 79936c44a | **refactor(app)：MarkdownInlineParser 模块拆分**——834→51 行分派入口，拆出声明式分隔规则、74 项波浪标签注册表与链接扫描器；保留未闭合前缀语义并补全规则测试。 |
+| 88a0a2b88 | **refactor(server)：SignalKey 与预密钥事务簇**——身份/签名密钥、PreKey、Bundle 与上传迁为 `suspend + serverTransaction`，消除嵌套事务与重复锁/设备触碰，补行为与事务模式测试。 |
+| 9bc454206 | **fix(test)：对齐跨模块 stripComments 测试副本**——`ChatDetailDepsSplitTest` 的注释剥离器对齐唯一实现，修复服务端 Messaging 不变量门禁。 |
+| 9fdc37967 | **feat(channel)：频道统计服务端权威聚合闭环**——替换旧简化实现：`GET /api/channels/{chatId}/stats?timezone=...` 复用既有表零迁移，按时区聚合订阅/管理员/讨论群/发帖/活跃/阅读/Top 5；不读密文/正文/评论/Star/反应，客户端服务端优先并错误码降级。 |
+| 2e0b48f91 | **feat(topics)：第二十一轮话题感知通知**——由消息 meta、本地归属及回复链解析话题标题，群通知标题呈现 `Group · Topic`，同时不泄露消息正文。 |
+| 9f8c82828 | **refactor(app)：ChatDetailDeps 六组依赖拆分**——823→100 行薄门面，拆为 Core/Attachment/Conversation/GroupSecurity/Messaging/Session 六组；保留 79 个成员签名、初始化顺序与真实 ViewModel 初始化守卫。 |
+| bd32c6ff3 | **refactor(server)：会话创建/退出事务补全**——`create`/`leave` 完成 `suspend + serverTransaction`，补齐行为与事务模式测试并适配 16 个调用方。 |
+| b7c8b3328 | **feat(channel)：旧版频道统计聚合（已被 `9fdc37967` 替换）**——旧 `/statistics` 与评论计数口径不再代表当前实现；保留提交历史定位。 |
+| 0bd83f791 | **refactor(app)：旧版 ChatDetailDeps 四组拆分（已被 `9f8c82828` 替换）**——当前实现以六组拆分与 100 行门面为准。 |
 | dad84650b | **refactor(server)：会话退出事务化**——`ConversationLifecycleRepository.leave` 与 `ConversationCommandService.leave` 改为 `suspend + serverTransaction`，保持聊天行锁、成员清理、审计、同步事件与删除快照语义；补事务模式与行为测试。 |
 | 103c777c1 | **docs：刷新验收报告快照与 Net LOC**——快照 HEAD 从 `4b7047f3d` 刷新到 `f418c0b11`（落后 105 提交触发门禁），Net LOC 同步为 `6340 files / +168750 / −406992 = −238242`；`verify-fast` 恢复 20/20。 |
 | 911fab15f | **feat(channel)：频道署名偏好跨设备同步**——迁移 v29 新增 per-user per-channel `channel_publisher_settings`；GET/PUT `/api/channels/{chatId}/publisher-settings` 支持成员读、OWNER/ADMIN 写、乐观版本冲突与用户级 `CHANNEL_PUBLISHER_SETTINGS` 同步事件；客户端离线优先、账号隔离、旧本地设置自动迁移为待上传，UI 与文案同步为跨设备语义；补齐账号/会话清理与迁移/路由/同步测试；round 19 全量门禁：server **1677+155=1832 / 0**（424+36 suites），app **586 / 6563 / 0 / 1 skip**，core **179 / 1514 / 0**，domain **918 / 7134 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3533**，路由 **621·236·54**，lint 零活跃。 |
