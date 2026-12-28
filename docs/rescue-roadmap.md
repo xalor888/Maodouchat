@@ -68,7 +68,7 @@ git status --short                            # → 空（工作区干净）
 ```
 
 - **HEAD**：见 `git log --oneline -1`；远端 `origin/main` 与之同步。
-- **全量门禁数字**：server 1936 / app 6751 / core 1517 / domain:core 7159 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3592 / 自包含产物 4 行 PASS / 路由不变量 631·244·57。
+- **全量门禁数字**：server 1938 / app 6786 / core 1517 / domain:core 7159 / matrix 81（1 skip）/ 真实 PG 26-73 / 真实 Redis 1-1 / 实网 e2e 51 断言 / parity 3592 / 自包含产物 4 行 PASS / 路由不变量 631·244·57。
 - **新增门禁**（本轮次内落地，后续改动会自动被拦截）：`NonApiSurfaceRouteInvarianceTest`（**54** 条非 `/api` 公开面）、`scripts/redis-integration.sh`、`scripts/smoke-app-image.sh`、`scripts/check-doc-consistency.py`（已接入 CI `docs-consistency` job）。
 
 ### F.1 为什么 A2（`package` 声明迁移）没有就地做

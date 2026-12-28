@@ -27,10 +27,10 @@ bash scripts/verify-fast.sh
 
 ```bash
 # A. 只要服务端逻辑（约 20 分钟，本仓最慢的门禁）
-cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 448+37 suites / 1936 tests / 0 fail
+cd server && ../gradlew --stop && ../gradlew test testSharedJvm   # 预期 448+37 suites / 1938 tests / 0 fail
 
 # B. 只要客户端（约 3 分钟）
-./gradlew :app:testDebugUnitTest                        # 预期 612 suites / 6751 tests / 0 fail / 1 skip
+./gradlew :app:testDebugUnitTest                        # 预期 619 suites / 6786 tests / 0 fail / 1 skip
 
 # C. 真库（本机 PG16 常驻 5432；**不需要 docker**）
 cd server && POSTGRES_TEST_DATABASE_URL="jdbc:postgresql://127.0.0.1:5432/maodouchat_test?user=$(whoami)" \

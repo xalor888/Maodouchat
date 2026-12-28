@@ -61,7 +61,7 @@
 | Stories（文字 + 图片 + 语音 + 视频 + 互动 + 治理） | **服务端 + 客户端跨设备闭环**：迁移 v23 三表 + v26 图片媒体列/唯一索引 + v27 `story_reactions` + v30 语音时长；可见性/密友/拉黑/过期/孤儿/配额/账号注销清理、`STORIES_CHANGED` 轻量实时刷新；图片重编码剥离 EXIF，语音校验 M4A/MP4 音频轨/1.5MB/30s，视频校验 MP4 音频与显示轨/8MB/30s/4K 并以流式二进制落盘；三类媒体按故事可见性实时鉴权；客户端离线缓存、选图/压缩、语音录制/播放、视频选片/首帧预览/限时离开缓存/播放器与查看者弹窗；举报复用现有工作流并支持管理员删除/作者限制/审计与 `alreadyGone` 结案，自动化审核策略仍待 | `0c96d3fab`、`2fae3be82`、`be772ded9`、`995e735ee`、`docs/stories-e2e.md` |
 | 聊天记录安全导出 | **聊天详情可用的 SAF 导出闭环**：JSON/文本与近期 200/2000 本地解密范围，跳过系统/过期消息、剥离密钥/附件与 `<meta>`、脱敏阅后即焚/撤回内容；步骤验证、账号/会话中途失效复核、流式写入、取消/失败清理与资源关闭；不导出媒体文件，密聊/锁定会话拒绝 | `21020fd4a` |
 | 群聊 Topics | **端到端闭环**：迁移 v24 元数据/归属两表 + v25 已读状态表；群成员/角色/禁言/关闭权限、消息归属、话题内直发（V2 `topicId` 同事务原子归属，不改 E2EE 信封）与话题级未读/已读水位；单话题/全部已读 API、本人多端 `CHAT_TOPIC_READ_CHANGED`、未读筛选/分隔线/首条定位/顶栏角标；服务端只读传输元数据，不读取信封/正文；非群聊保留本地模式；通知标题带话题名，点击可定位到具体话题与消息（失败/已删回退主会话）；逐消息已读回执仍缺 | `2e0b48f91`、`36e7d7b87`、`docs/topics-e2e.md` |
-| 频道多发布者权限 | **服务端 + 客户端一致**：V2 `DATA` 准入与频道附件上传统一允许 `OWNER`/`ADMIN`、普通订阅者只读，禁言/信封覆盖校验保持；频道署名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + 用户级事件 + 离线队列）；频道统计由服务端权威聚合（`GET /api/channels/{chatId}/stats?timezone=...`，零迁移、按时区返回订阅/管理员/讨论群/发帖/活跃/阅读/Top 5，不读密文/正文/评论/Star/反应）；公开频道目录完成治理闭环（`/api/public/channels`、`/api/admin/channels`、PUBLIC/HIDDEN/BANNED、停权与封禁联动、`GET /ch/{username}`/`/channels` 轻量 HTML、ETag/限流/CSP），管理后台已接入「频道治理」页面（搜索/筛选/分页/状态变更/审计抽屉/键盘焦点陷阱）；仍保留 >5000 订阅广播扩展作为后续项 | `d40fc0068`、`911fab15f`、`9fdc37967`、`9cfe33f93`、`46d9647c2` |
+| 频道多发布者权限 | **服务端 + 客户端一致**：V2 `DATA` 准入与频道附件上传统一允许 `OWNER`/`ADMIN`、普通订阅者只读，禁言/信封覆盖校验保持；频道署名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + 用户级事件 + 离线队列）；频道统计由服务端权威聚合（`GET /api/channels/{chatId}/stats?timezone=...`，零迁移、SQL 侧 `eligible_posts` CTE + 有界窗口/阅读聚合与 Top 5，不读密文/正文/评论/Star/反应）；公开频道目录完成治理闭环（`/api/public/channels`、`/api/admin/channels`、PUBLIC/HIDDEN/BANNED、停权与封禁联动、`GET /ch/{username}`/`/channels` 轻量 HTML、ETag/限流/CSP），管理后台已接入「频道治理」页面（搜索/筛选/分页/状态变更/审计抽屉/键盘焦点陷阱）；仍保留 >5000 订阅广播扩展作为后续项 | `d40fc0068`、`911fab15f`、`9fdc37967`、`f15dfa93e`、`9cfe33f93`、`46d9647c2` |
 | **语音转文字**（语音消息转写） | **已落地（客户端链路 + 网关调用）**：`ChatDetailViewModel.transcribeVoiceMessage`（`ChatDetailAiVoiceAnalysis.kt`）→ `LocalAiGateway.transcribe(context, audioBase64, mimeType)` → `LocalAiFileTasks.transcribe`；入口在语音气泡菜单（`MediaVoiceBubble` 的 `chat_transcribe`），并有 `PendingAiAction.TranscribeVoice` 走统一的 AI 操作跟踪。**三道守卫**：密聊会话直接拒绝（解密明文不得送服务端 AI）、`RuntimeFlags.AI_MASTER` 关时提示未开启、同一消息在途去重。用例：`ChatAiOperationModelTest`。**产品口径**：转写发生在"AI 提供方"这一层，服务端没有独立的 ASR 端点——所以它的可用性取决于配置的 AI 服务，不是一个自研语音模型 | `ChatDetailAiVoiceAnalysis.kt`、`LocalAiGateway.kt`、`LocalAiFileTasks` |
 | 类 TG bot/频道/在线状态/第三方登录/审查 | 在线状态（presence-exceptions/last-seen 档位）、频道 @username + 阅读数、OIDC 登录、可配置消息审查均已落地 | 见 `rescue-status-report.md` §3 |
 | 频道讨论群 / 评论（全部） | **已完成**：绑定 v19 + 评论 v20 + 编辑时间 v21；客户端面板/CRUD/已编辑/评论数角标/`CHANNEL_COMMENT` 通知/面板静默刷新/**@提及**（`core` 的 `MentionScanner` 单一实现 + 通知 + 主题色高亮）/**服务端裁定的 `canDelete`**（管理员可删他人评论，编辑仍限作者）/讨论群镜像 B8 | `4d858e31b`、`849c211e2`、`23e41896e`、`ce5749e1a`、`34733e633`、`3a107b029`、`9c010a318`、`4fa6d295d`、`ad55d29d1`、`3f99fe3de`、`7d78816d4` |
@@ -80,10 +80,10 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1936 tests / 0 failed**（448 + 37 suites） | `cd server && ../gradlew test testSharedJvm` |
+| server 全量 | **1938 tests / 0 failed**（448 + 37 suites） | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6751 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:app:testDebugUnitTest` | **6786 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1517 tests / 0 failed** | `./gradlew :core:test` |
 | `:domain:core:test` | **7159 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |

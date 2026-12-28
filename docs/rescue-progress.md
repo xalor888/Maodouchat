@@ -5,6 +5,10 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 41f77d155 | **fix(app)：开发者 Bot 页面生命周期收集修复**——将 `DeveloperBotsScreen` 的 Flow 收集改为 `collectAsStateWithLifecycle`，恢复 Compose 生命周期守卫；round 25 全量门禁：server **1780+158=1938 / 0**（448+37 suites），app **619 / 6786 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **920 / 7159 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3592**，路由 **631·244·57**，lint 零活跃。 |
+| 523b20537 | **refactor(app)：DeveloperBotsScreen 轻量化**——506→215 行，拆出状态/Controller/组件；收敛会话守卫、并发刷新、冗余列表回查、忙碌门禁与切账号清理，补 16 条控制器/无障碍测试。 |
+| 4bccc8860 | **refactor(app)：MessagingV2Runtime 拆分与并发收口**——Runtime 511→374 行并拆出生命周期、事件绑定、用户事件同步宿主、群纪元刷新；SignalMessagingV2Adapter 420→33 行，拆准备器/处理器，修复刷新竞态与 outbox 重试原子性。 |
+| f15dfa93e | **refactor(server)：频道统计数据库侧聚合轻量化**——订阅/管理员、有效帖子、7/14/30 天窗口、14 天日桶、阅读与 Top 5 改 SQL/有界聚合；H2/PG 双模式与 2500 人/2000 帖/10000 阅读规模测试验证查询数固定且不触碰密文/评论/Star 表。 |
 | 0686e783e | **fix(app)：收口导出与故事查看活跃 lint**——调整 StoryViewer Header/Footer 的 Modifier 参数顺序；导出完成数改中英 plurals 并以 `getQuantityString` 读取；round 24 全量门禁：server **1778+158=1936 / 0**（448+37 suites），app **612 / 6751 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **920 / 7159 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3592**，路由 **631·244·57**，lint 零活跃。 |
 | 6531fb3ec | **refactor(app)：WebSocketConnectionLifecycle 二次拆分**——656→180 行，拆出连接契约、AttemptPhase、定时器、事件处理与重连协调；修复旧会话刷新回调覆盖新会话等竞态，新增并发/退避/1008 会话边界测试。 |
 | 21020fd4a | **feat(chat)：聊天记录安全导出与 SAF 保存闭环**——格式/范围选择、敏感步骤验证、流式本地解密导出、密钥/附件/元数据剥离与阅后即焚脱敏；中途会话复核、取消/失败/账号不一致时清理 SAF 输出。 |
