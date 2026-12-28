@@ -197,10 +197,13 @@ class PublicChannelDirectoryGovernanceRouteTest : ServerAuthzMatrixSupport() {
                 HttpStatusCode.NotFound,
                 client.putJson("/api/admin/channels/$groupId/governance", admin, """{"state":"BANNED"}""").status,
             )
-            assertEquals(
-                HttpStatusCode.BadRequest,
-                client.putJson("/api/admin/channels/$channelId/governance", admin, """{"state":"UNKNOWN"}""").status,
+            val invalidState = client.putJson(
+                "/api/admin/channels/$channelId/governance",
+                admin,
+                """{"state":"UNKNOWN"}""",
             )
+            assertEquals(HttpStatusCode.BadRequest, invalidState.status)
+            assertEquals("INVALID_VISIBILITY_STATE", bodyJson(invalidState.bodyAsText()).string("code"))
 
             // 预热缓存
             val previewWarm = client.get("/ch/gov_news")
