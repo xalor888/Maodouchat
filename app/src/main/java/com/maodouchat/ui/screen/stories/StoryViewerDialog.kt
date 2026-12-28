@@ -62,22 +62,6 @@ internal fun StoryViewerDialog(
     var imageLoadState by remember(story.id, story.imageUrl, imageRetryTick) {
         mutableStateOf(initialStoryImageLoadState(story.hasImage))
     }
-    var voiceRetryTick by remember(story.id, story.voiceUrl) { mutableIntStateOf(0) }
-    var voiceLoadState by remember(story.id, story.voiceUrl, voiceRetryTick) {
-        mutableStateOf(initialStoryVoiceLoadState(story.hasVoice))
-    }
-    var resolvedVoiceFile by remember(story.id, story.voiceUrl, voiceRetryTick) {
-        mutableStateOf<File?>(null)
-    }
-    val latestResolveVoiceFile by rememberUpdatedState(resolveVoiceFile)
-    var videoRetryTick by remember(story.id, story.videoUrl) { mutableIntStateOf(0) }
-    var videoLoadState by remember(story.id, story.videoUrl, videoRetryTick) {
-        mutableStateOf(initialStoryVideoLoadState(story.hasVideo))
-    }
-    var resolvedVideoFile by remember(story.id, story.videoUrl, videoRetryTick) {
-        mutableStateOf<File?>(null)
-    }
-    val latestResolveVideoFile by rememberUpdatedState(resolveVideoFile)
     val voicePlayer = rememberStoryVoicePlayer(
         onCompleted = {
             if (
@@ -114,101 +98,53 @@ internal fun StoryViewerDialog(
         },
     )
     val currentTimeMs = remember(story.id) { nowMsProvider() }
-    val isImageLoading = story.hasImage && imageLoadState == StoryImageLoadState.LOADING
-    val isVoiceLoading = story.hasVoice && voiceLoadState == StoryVoiceLoadState.LOADING
-    val isVideoLoading = story.hasVideo && videoLoadState == StoryVideoLoadState.LOADING
     val effectivePaused = isPaused || showPrivacyMenu || showDeleteConfirm || isViewersOpen
+    val latestEffectivePaused by rememberUpdatedState(effectivePaused)
+    val voiceAsset = rememberStoryMediaAsset(
+        storyId = story.id,
+        hasMedia = story.hasVoice,
+        mediaUrl = story.voiceUrl,
+        resolver = resolveVoiceFile,
+        initialState = ::initialStoryVoiceLoadState,
+        loadingState = StoryVoiceLoadState.LOADING,
+        readyState = StoryVoiceLoadState.READY,
+        errorState = StoryVoiceLoadState.ERROR,
+        effectivePaused = effectivePaused,
+        isPlayerPaused = voicePlayer.status == StoryVoicePlaybackStatus.PAUSED,
+        playerHasError = voicePlayer.isError,
+        onReset = voicePlayer::release,
+        onReady = { file ->
+            voicePlayer.load(
+                filePath = file.absolutePath,
+                durationHintMs = story.mediaDurationMs ?: 0L,
+                autoPlay = !latestEffectivePaused,
+            )
+        },
+        onPause = voicePlayer::pause,
+        onResume = voicePlayer::resume,
+    )
+    val videoAsset = rememberStoryMediaAsset(
+        storyId = story.id,
+        hasMedia = story.hasVideo,
+        mediaUrl = story.videoUrl,
+        resolver = resolveVideoFile,
+        initialState = ::initialStoryVideoLoadState,
+        loadingState = StoryVideoLoadState.LOADING,
+        readyState = StoryVideoLoadState.READY,
+        errorState = StoryVideoLoadState.ERROR,
+        effectivePaused = effectivePaused,
+        isPlayerPaused = videoPlayer.status == StoryVideoPlaybackStatus.PAUSED,
+        playerHasError = videoPlayer.isError,
+        onReset = videoPlayer::release,
+        onPause = videoPlayer::pause,
+        onResume = videoPlayer::resume,
+    )
+    val isImageLoading = story.hasImage && imageLoadState == StoryImageLoadState.LOADING
+    val isVoiceLoading = story.hasVoice && voiceAsset.loadState == StoryVoiceLoadState.LOADING
+    val isVideoLoading = story.hasVideo && videoAsset.loadState == StoryVideoLoadState.LOADING
 
     LaunchedEffect(story.id) {
         onMarkViewed(story.id)
-    }
-
-    LaunchedEffect(story.id, story.voiceUrl, voiceRetryTick) {
-        voicePlayer.release()
-        val voiceUrl = story.voiceUrl
-        if (!story.hasVoice || voiceUrl.isNullOrBlank()) {
-            resolvedVoiceFile = null
-            voiceLoadState = StoryVoiceLoadState.READY
-            return@LaunchedEffect
-        }
-        voiceLoadState = StoryVoiceLoadState.LOADING
-        resolvedVoiceFile = null
-        val loader = latestResolveVoiceFile
-        if (loader == null) {
-            voiceLoadState = StoryVoiceLoadState.ERROR
-            return@LaunchedEffect
-        }
-        val result = loader(voiceUrl)
-        val file = result.getOrNull()
-        if (file == null || !file.isFile) {
-            voiceLoadState = StoryVoiceLoadState.ERROR
-            return@LaunchedEffect
-        }
-        resolvedVoiceFile = file
-        voiceLoadState = StoryVoiceLoadState.READY
-        voicePlayer.load(
-            filePath = file.absolutePath,
-            durationHintMs = story.mediaDurationMs ?: 0L,
-            autoPlay = !effectivePaused,
-        )
-    }
-
-    LaunchedEffect(effectivePaused, voiceLoadState, resolvedVoiceFile) {
-        if (!story.hasVoice || voiceLoadState != StoryVoiceLoadState.READY || resolvedVoiceFile == null) {
-            return@LaunchedEffect
-        }
-        if (effectivePaused) {
-            voicePlayer.pause()
-        } else if (voicePlayer.status == StoryVoicePlaybackStatus.PAUSED) {
-            voicePlayer.resume()
-        }
-    }
-
-    LaunchedEffect(voicePlayer.isError, story.hasVoice) {
-        if (story.hasVoice && voicePlayer.isError) {
-            voiceLoadState = StoryVoiceLoadState.ERROR
-        }
-    }
-
-    LaunchedEffect(story.id, story.videoUrl, videoRetryTick) {
-        videoPlayer.release()
-        val videoUrl = story.videoUrl
-        if (!story.hasVideo || videoUrl.isNullOrBlank()) {
-            resolvedVideoFile = null
-            videoLoadState = StoryVideoLoadState.READY
-            return@LaunchedEffect
-        }
-        videoLoadState = StoryVideoLoadState.LOADING
-        resolvedVideoFile = null
-        val loader = latestResolveVideoFile
-        if (loader == null) {
-            videoLoadState = StoryVideoLoadState.ERROR
-            return@LaunchedEffect
-        }
-        val file = loader(videoUrl).getOrNull()
-        if (file == null || !file.isFile) {
-            videoLoadState = StoryVideoLoadState.ERROR
-            return@LaunchedEffect
-        }
-        resolvedVideoFile = file
-        videoLoadState = StoryVideoLoadState.READY
-    }
-
-    LaunchedEffect(effectivePaused, videoLoadState, resolvedVideoFile) {
-        if (!story.hasVideo || videoLoadState != StoryVideoLoadState.READY || resolvedVideoFile == null) {
-            return@LaunchedEffect
-        }
-        if (effectivePaused) {
-            videoPlayer.pause()
-        } else if (videoPlayer.status == StoryVideoPlaybackStatus.PAUSED) {
-            videoPlayer.resume()
-        }
-    }
-
-    LaunchedEffect(videoPlayer.isError, story.hasVideo) {
-        if (story.hasVideo && videoPlayer.isError) {
-            videoLoadState = StoryVideoLoadState.ERROR
-        }
     }
 
     LaunchedEffect(
@@ -247,8 +183,8 @@ internal fun StoryViewerDialog(
     }
 
     val currentProgress = when {
-        story.hasVideo -> if (videoLoadState == StoryVideoLoadState.READY) videoPlayer.progressFraction else 0f
-        story.hasVoice -> if (voiceLoadState == StoryVoiceLoadState.READY) voicePlayer.progressFraction else 0f
+        story.hasVideo -> if (videoAsset.loadState == StoryVideoLoadState.READY) videoPlayer.progressFraction else 0f
+        story.hasVoice -> if (voiceAsset.loadState == StoryVoiceLoadState.READY) voicePlayer.progressFraction else 0f
         else -> StoryPolicy.progressFraction(elapsedMs)
     }
     val backgroundBrush = remember(story.backgroundPresetId) {
@@ -293,8 +229,8 @@ internal fun StoryViewerDialog(
                 .then(if (darkMediaBackdrop) Modifier else Modifier.background(backgroundBrush))
                 .safeDrawingPadding(),
         ) {
-            if (story.hasVideo && videoLoadState == StoryVideoLoadState.READY) {
-                resolvedVideoFile?.let { file ->
+            if (story.hasVideo && videoAsset.loadState == StoryVideoLoadState.READY) {
+                videoAsset.file?.let { file ->
                     StoryViewerVideoBackdrop(
                         videoFile = file,
                         durationHintMs = story.mediaDurationMs ?: 0L,
@@ -337,22 +273,22 @@ internal fun StoryViewerDialog(
                 story = story,
                 imageLoadState = imageLoadState,
                 onRetryImage = { imageRetryTick += 1 },
-                voiceLoadState = voiceLoadState,
+                voiceLoadState = voiceAsset.loadState,
                 isVoicePlaying = voicePlayer.isPlaying,
                 voicePositionMs = voicePlayer.positionMs,
                 voiceDurationMs = if (voicePlayer.durationMs > 0L) voicePlayer.durationMs else (story.mediaDurationMs ?: 0L),
                 voiceProgress = voicePlayer.progressFraction,
                 onToggleVoicePlayPause = {
                     voicePlayer.togglePlayPause(
-                        fallbackPath = resolvedVoiceFile?.absolutePath,
+                        fallbackPath = voiceAsset.file?.absolutePath,
                         durationHintMs = story.mediaDurationMs ?: 0L,
                     )
                 },
-                onRetryVoice = { voiceRetryTick += 1 },
-                videoLoadState = videoLoadState,
+                onRetryVoice = voiceAsset.retry,
+                videoLoadState = videoAsset.loadState,
                 isVideoMuted = videoPlayer.isMuted,
                 onToggleVideoMute = videoPlayer::toggleMute,
-                onRetryVideo = { videoRetryTick += 1 },
+                onRetryVideo = videoAsset.retry,
             )
             StoryViewerFooter(
                 story = story,

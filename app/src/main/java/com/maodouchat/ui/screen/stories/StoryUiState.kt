@@ -1,28 +1,12 @@
 package com.maodouchat.ui.screen.stories
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.maodouchat.R
 import com.maodouchat.core.model.UserDto
-import com.maodouchat.data.repository.StoryNetworkRepository
 import com.maodouchat.domain.conversation.Story
-import com.maodouchat.domain.conversation.StoryBackgroundPreset
 import com.maodouchat.domain.conversation.StoryPolicy
 import com.maodouchat.domain.conversation.StoryPrivacy
 import com.maodouchat.domain.conversation.StoryRing
@@ -30,20 +14,7 @@ import com.maodouchat.domain.conversation.StoryStoreData
 import com.maodouchat.domain.conversation.StoryValidationError
 import com.maodouchat.domain.conversation.StoryViewersSnapshot
 import com.maodouchat.network.api.StoryFeedSnapshot
-import com.maodouchat.network.api.mapStoryError
-import com.maodouchat.security.BackgroundSessionGate
-import com.maodouchat.session.AppRuntime
-import com.maodouchat.session.CurrentSession
-import com.maodouchat.util.StoryPreferences
-import com.maodouchat.util.StoryVideoCache
-import com.maodouchat.util.StoryVoiceCache
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
-
-internal const val STORIES_CHANGED_EVENT_KIND = "stories_changed"
 
 internal class StoryStripController(
     private val persist: (StoryStoreData, Long) -> Unit = { _, _ -> },
@@ -78,6 +49,13 @@ internal class StoryStripController(
     var mutationVersion by mutableIntStateOf(0)
         private set
 
+    private var syncGeneration = 0
+    private var publishGeneration = 0
+    private var viewerMutationGeneration = 0
+    private var closeFriendsLoadGeneration = 0
+    private var closeFriendsSaveGeneration = 0
+    private var viewersLoadGeneration = 0
+
     val isViewerOpen: Boolean
         get() = currentRing != null && currentStory != null
 
@@ -88,6 +66,63 @@ internal class StoryStripController(
         get() = currentRing?.stories?.getOrNull(activeStoryIndex)
 
     fun effectiveNowMs(): Long = nowMs() + serverTimeOffsetMs
+
+    fun beginSync(): Int {
+        syncGeneration += 1
+        isSyncing = true
+        return syncGeneration
+    }
+
+    fun finishSync(generation: Int) {
+        if (generation == syncGeneration) {
+            isSyncing = false
+        }
+    }
+
+    fun beginPublish(): Int? {
+        if (isPublishing) return null
+        publishGeneration += 1
+        isPublishing = true
+        composerError = null
+        return publishGeneration
+    }
+
+    fun failPublish(generation: Int, error: StoryValidationError) {
+        if (generation != publishGeneration) return
+        isPublishing = false
+        composerError = error
+    }
+
+    fun finishPublish(generation: Int) {
+        if (generation == publishGeneration) {
+            isPublishing = false
+        }
+    }
+
+    fun beginViewerMutation(): Int? {
+        if (isMutating) return null
+        viewerMutationGeneration += 1
+        isMutating = true
+        viewerError = null
+        return viewerMutationGeneration
+    }
+
+    fun applyViewerMutationError(
+        storyId: String,
+        error: StoryValidationError,
+        generation: Int? = null,
+    ) {
+        if (generation != null && generation != viewerMutationGeneration) return
+        if (currentStory?.id == storyId) {
+            viewerError = error
+        }
+    }
+
+    fun finishViewerMutation(generation: Int) {
+        if (generation == viewerMutationGeneration) {
+            isMutating = false
+        }
+    }
 
     fun applyLoadedData(loaded: StoryStoreData, expectedVersion: Int) {
         if (mutationVersion != expectedVersion) return
@@ -114,77 +149,57 @@ internal class StoryStripController(
         return true
     }
 
-    fun applyServerCreatedStory(story: Story): Story {
+    fun applyServerCreatedStory(story: Story, expectedGeneration: Int? = null): Story {
         val currentTime = effectiveNowMs()
         val updated = StoryPolicy.upsertStory(data, story, viewed = false, nowMs = currentTime)
-        mutationVersion += 1
-        data = updated
-        composerError = null
-        showComposer = false
-        isPublishing = false
-        persist(updated, currentTime)
+        commitData(updated, currentTime)
+        if (expectedGeneration == null || expectedGeneration == publishGeneration) {
+            composerError = null
+            showComposer = false
+            isPublishing = false
+        }
         return story
     }
 
-    fun applyServerUpdatedStory(story: Story) {
+    fun applyServerUpdatedStory(story: Story, expectedGeneration: Int? = null) {
         val currentTime = effectiveNowMs()
         val viewed = if (story.id in data.viewedStoryIds) true else null
         val updated = StoryPolicy.upsertStory(data, story, viewed = viewed, nowMs = currentTime)
-        mutationVersion += 1
-        data = updated
-        viewerError = null
-        isMutating = false
-        persist(updated, currentTime)
-        viewerRings = viewerRings.map { ring ->
-            if (ring.authorId != story.authorId) {
-                ring
-            } else {
-                ring.copy(
-                    stories = ring.stories.map { if (it.id == story.id) story else it },
-                )
-            }
+        commitData(updated, currentTime)
+        if (expectedGeneration == null || expectedGeneration == viewerMutationGeneration) {
+            viewerError = null
+            isMutating = false
         }
+        viewerRings = replaceStoryInRings(viewerRings, story, updated.viewedStoryIds)
     }
 
-    fun applyServerDeletedStory(storyId: String) {
+    fun applyServerDeletedStory(storyId: String, expectedGeneration: Int? = null) {
         val currentTime = effectiveNowMs()
         val updated = StoryPolicy.removeStoryById(data, storyId, nowMs = currentTime)
-        mutationVersion += 1
-        data = updated
-        viewerError = null
-        isMutating = false
-        persist(updated, currentTime)
+        commitData(updated, currentTime)
+        if (expectedGeneration == null || expectedGeneration == viewerMutationGeneration) {
+            viewerError = null
+            isMutating = false
+        }
         removeStoryFromViewer(storyId, updated.viewedStoryIds)
         if (viewersStoryId == storyId) {
             closeViewersDialog()
         }
     }
 
-    fun applyServerReaction(storyId: String, myReaction: String?) {
+    fun applyServerReaction(storyId: String, myReaction: String?, expectedGeneration: Int? = null) {
         val currentTime = effectiveNowMs()
         val normalizedReaction = StoryPolicy.normalizeReaction(myReaction)
         val existing = data.stories.firstOrNull { it.id == storyId } ?: return
         val updatedStory = existing.copy(myReaction = normalizedReaction)
         val viewed = if (normalizedReaction != null || storyId in data.viewedStoryIds) true else null
         val updated = StoryPolicy.upsertStory(data, updatedStory, viewed = viewed, nowMs = currentTime)
-        mutationVersion += 1
-        data = updated
-        viewerError = null
-        isMutating = false
-        persist(updated, currentTime)
-        viewerRings = viewerRings.map { ring ->
-            if (ring.stories.none { it.id == storyId }) {
-                ring
-            } else {
-                ring.copy(
-                    stories = ring.stories.map { if (it.id == storyId) updatedStory else it },
-                    hasUnseen = ring.stories.any { item ->
-                        val nextId = item.id
-                        nextId !in updated.viewedStoryIds
-                    },
-                )
-            }
+        commitData(updated, currentTime)
+        if (expectedGeneration == null || expectedGeneration == viewerMutationGeneration) {
+            viewerError = null
+            isMutating = false
         }
+        viewerRings = replaceStoryInRings(viewerRings, updatedStory, updated.viewedStoryIds)
     }
 
     fun visibleRings(
@@ -274,9 +289,7 @@ internal class StoryStripController(
         val currentTime = effectiveNowMs()
         val updated = StoryPolicy.markViewed(data, storyId, currentTime)
         if (updated == data) return false
-        mutationVersion += 1
-        data = updated
-        persist(updated, currentTime)
+        commitData(updated, currentTime)
         return true
     }
 
@@ -304,8 +317,65 @@ internal class StoryStripController(
         showCloseFriendsDialog = true
     }
 
+    fun beginCloseFriendsLoad(): Int {
+        closeFriendsLoadGeneration += 1
+        isLoadingCloseFriends = true
+        closeFriendsError = null
+        return closeFriendsLoadGeneration
+    }
+
+    fun applyCloseFriendsLoadResult(
+        generation: Int,
+        friendsResult: Result<List<UserDto>>,
+        closeFriendsResult: Result<List<String>>,
+        errorMapper: (Throwable?) -> StoryValidationError,
+    ) {
+        if (generation != closeFriendsLoadGeneration || !showCloseFriendsDialog) return
+        isLoadingCloseFriends = false
+        friendsResult.onSuccess { availableFriends = it }
+            .onFailure { closeFriendsError = errorMapper(it) }
+        closeFriendsResult.onSuccess { closeFriendIds = it.toSet() }
+            .onFailure { closeFriendsError = errorMapper(it) }
+    }
+
+    fun finishCloseFriendsLoad(generation: Int) {
+        if (generation == closeFriendsLoadGeneration) {
+            isLoadingCloseFriends = false
+        }
+    }
+
+    fun beginCloseFriendsSave(): Int? {
+        if (isSavingCloseFriends) return null
+        closeFriendsSaveGeneration += 1
+        isSavingCloseFriends = true
+        closeFriendsError = null
+        return closeFriendsSaveGeneration
+    }
+
+    fun applyCloseFriendsSaved(generation: Int, savedIds: Collection<String>) {
+        if (generation != closeFriendsSaveGeneration) return
+        closeFriendIds = savedIds.toSet()
+        isSavingCloseFriends = false
+        showCloseFriendsDialog = false
+        closeFriendsError = null
+    }
+
+    fun applyCloseFriendsSaveError(generation: Int, error: StoryValidationError) {
+        if (generation != closeFriendsSaveGeneration) return
+        isSavingCloseFriends = false
+        closeFriendsError = error
+    }
+
+    fun finishCloseFriendsSave(generation: Int) {
+        if (generation == closeFriendsSaveGeneration) {
+            isSavingCloseFriends = false
+        }
+    }
+
     fun closeCloseFriendsDialog() {
         if (isSavingCloseFriends) return
+        closeFriendsLoadGeneration += 1
+        isLoadingCloseFriends = false
         showCloseFriendsDialog = false
         closeFriendsError = null
     }
@@ -330,6 +400,7 @@ internal class StoryStripController(
     }
 
     fun closeViewersDialog() {
+        viewersLoadGeneration += 1
         showViewersDialog = false
         viewersStoryId = null
         viewersSnapshot = null
@@ -337,17 +408,42 @@ internal class StoryStripController(
         viewersError = null
     }
 
-    fun applyLoadedViewers(storyId: String, snapshot: StoryViewersSnapshot) {
+    fun beginViewersLoad(storyId: String): Int? {
+        if (!showViewersDialog || viewersStoryId != storyId || storyId.isBlank()) return null
+        viewersLoadGeneration += 1
+        if (viewersSnapshot == null) {
+            isLoadingViewers = true
+        }
+        return viewersLoadGeneration
+    }
+
+    fun applyLoadedViewers(
+        storyId: String,
+        snapshot: StoryViewersSnapshot,
+        generation: Int? = null,
+    ) {
         if (!showViewersDialog || viewersStoryId != storyId) return
+        if (generation != null && generation != viewersLoadGeneration) return
         viewersSnapshot = snapshot
         isLoadingViewers = false
         viewersError = null
     }
 
-    fun applyViewersError(storyId: String, error: StoryValidationError) {
+    fun applyViewersError(
+        storyId: String,
+        error: StoryValidationError,
+        generation: Int? = null,
+    ) {
         if (!showViewersDialog || viewersStoryId != storyId) return
+        if (generation != null && generation != viewersLoadGeneration) return
         isLoadingViewers = false
         viewersError = error
+    }
+
+    fun finishViewersLoad(generation: Int) {
+        if (generation == viewersLoadGeneration) {
+            isLoadingViewers = false
+        }
     }
 
     fun publish(
@@ -366,7 +462,7 @@ internal class StoryStripController(
         mediaDurationMs: Long? = null,
         videoUrl: String? = null,
     ): Boolean {
-        val currentTime = nowMs()
+        val currentTime = effectiveNowMs()
         val result = StoryPolicy.publishStory(
             data = data,
             authorId = authorId,
@@ -390,63 +486,39 @@ internal class StoryStripController(
             composerError = result.error
             return false
         }
-        mutationVersion += 1
-        data = result.data
+        commitData(result.data, currentTime)
         composerError = null
         showComposer = false
-        persist(result.data, currentTime)
         return true
     }
 
     fun deleteCurrentStory(actorId: String): Boolean {
         val target = currentStory ?: return false
         val ringIndex = activeRingIndex ?: return false
-        val currentTime = nowMs()
+        val currentTime = effectiveNowMs()
         val result = StoryPolicy.deleteStory(data, target.id, actorId, currentTime)
         if (!result.isSuccess) return false
-        mutationVersion += 1
-        data = result.data
-        persist(result.data, currentTime)
+        commitData(result.data, currentTime)
         removeStoryFromViewer(target.id, result.data.viewedStoryIds, preferredRingIndex = ringIndex)
         return true
     }
 
     private fun reconcileOpenViewer(latestData: StoryStoreData, viewerId: String) {
         val ringIndex = activeRingIndex ?: return
-        val currentOpenStoryId = currentStory?.id ?: return
-        val storiesById = latestData.stories.associateBy { it.id }
-        val updatedRings = viewerRings.mapNotNull { ring ->
-            val refreshedStories = ring.stories.mapNotNull { storiesById[it.id] }
-            if (refreshedStories.isEmpty()) {
-                null
-            } else {
-                val latest = refreshedStories.last()
-                ring.copy(
-                    authorName = latest.authorName,
-                    authorAvatar = latest.authorAvatar,
-                    isMine = ring.authorId == viewerId,
-                    stories = refreshedStories,
-                    hasUnseen = refreshedStories.any { it.id !in latestData.viewedStoryIds },
-                    latestCreatedAtMs = latest.createdAtMs,
-                )
-            }
-        }
-        if (updatedRings.isEmpty()) {
+        val nextSelection = reconcileStoryRings(
+            rings = viewerRings,
+            activeRingIndex = ringIndex,
+            activeStoryIndex = activeStoryIndex,
+            latestData = latestData,
+            viewerId = viewerId,
+        )
+        if (nextSelection == null) {
             closeViewer()
             return
         }
-        val keptRingIndex = updatedRings.indexOfFirst { ring -> ring.stories.any { it.id == currentOpenStoryId } }
-        if (keptRingIndex >= 0) {
-            val keptStoryIndex = updatedRings[keptRingIndex].stories.indexOfFirst { it.id == currentOpenStoryId }
-            viewerRings = updatedRings
-            activeRingIndex = keptRingIndex
-            activeStoryIndex = keptStoryIndex.coerceAtLeast(0)
-        } else {
-            val safeRingIndex = ringIndex.coerceIn(0, updatedRings.lastIndex)
-            viewerRings = updatedRings
-            activeRingIndex = safeRingIndex
-            activeStoryIndex = activeStoryIndex.coerceIn(0, updatedRings[safeRingIndex].stories.lastIndex)
-        }
+        viewerRings = nextSelection.rings
+        activeRingIndex = nextSelection.activeRingIndex
+        activeStoryIndex = nextSelection.activeStoryIndex
     }
 
     private fun removeStoryFromViewer(
@@ -455,197 +527,38 @@ internal class StoryStripController(
         preferredRingIndex: Int? = activeRingIndex,
     ) {
         val ringIndex = preferredRingIndex ?: return
-        val updatedRings = viewerRings.mapIndexedNotNull { index, ring ->
-            val remainingStories = ring.stories.filterNot { it.id == storyId }
-            if (remainingStories.isEmpty()) {
-                null
-            } else if (remainingStories.size == ring.stories.size) {
-                ring
-            } else {
-                ring.copy(
-                    stories = remainingStories,
-                    hasUnseen = remainingStories.any { it.id !in viewedStoryIds },
-                    latestCreatedAtMs = remainingStories.last().createdAtMs,
-                )
-            }
-        }
-        if (updatedRings.isEmpty()) {
+        val nextSelection = removeStoryFromRings(
+            rings = viewerRings,
+            storyId = storyId,
+            activeRingIndex = activeRingIndex ?: ringIndex,
+            activeStoryIndex = activeStoryIndex,
+            viewedStoryIds = viewedStoryIds,
+            preferredRingIndex = ringIndex,
+        )
+        if (nextSelection == null) {
             closeViewer()
             return
         }
-        val nextRingIndex = ringIndex.coerceIn(0, updatedRings.lastIndex)
-        val nextStories = updatedRings[nextRingIndex].stories
-        val nextStoryIndex = if (updatedRings.size == viewerRings.size) {
-            activeStoryIndex.coerceIn(0, nextStories.lastIndex)
-        } else {
-            0
-        }
-        viewerRings = updatedRings
-        activeRingIndex = nextRingIndex
-        activeStoryIndex = nextStoryIndex
+        viewerRings = nextSelection.rings
+        activeRingIndex = nextSelection.activeRingIndex
+        activeStoryIndex = nextSelection.activeStoryIndex
         isViewerPaused = false
     }
 
     fun updateCurrentPrivacy(actorId: String, privacy: StoryPrivacy): Boolean {
         val target = currentStory ?: return false
-        val ringIndex = activeRingIndex ?: return false
-        val currentTime = nowMs()
+        val currentTime = effectiveNowMs()
         val result = StoryPolicy.updatePrivacy(data, target.id, actorId, privacy, currentTime)
         val updatedStory = result.story ?: return false
         if (!result.isSuccess) return false
-        mutationVersion += 1
-        data = result.data
-        persist(result.data, currentTime)
-        viewerRings = viewerRings.mapIndexed { index, ring ->
-            if (index != ringIndex) {
-                ring
-            } else {
-                ring.copy(
-                    stories = ring.stories.map { if (it.id == updatedStory.id) updatedStory else it },
-                )
-            }
-        }
+        commitData(result.data, currentTime)
+        viewerRings = replaceStoryInRings(viewerRings, updatedStory, result.data.viewedStoryIds)
         return true
     }
-}
 
-@Composable
-internal fun rememberStoryStripController(
-    currentUserId: String,
-    repository: StoryNetworkRepository = remember { StoryNetworkRepository() },
-): StoryStripController {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var syncRequestTick by remember(currentUserId) { mutableIntStateOf(0) }
-    val controller = remember(context, currentUserId) {
-        StoryStripController(
-            persist = { updatedData, nowMs ->
-                scope.launch(Dispatchers.IO) {
-                    if (CurrentSession.ownerUserId() != currentUserId) return@launch
-                    StoryPreferences.save(context, updatedData, nowMs = nowMs)
-                    val activeVoiceUrls = updatedData.stories.mapNotNullTo(HashSet()) { it.voiceUrl }
-                    StoryVoiceCache.pruneForUser(context, currentUserId, activeVoiceUrls)
-                    val activeVideoUrls = updatedData.stories.mapNotNullTo(HashSet()) { it.videoUrl }
-                    StoryVideoCache.pruneForUser(context, currentUserId, activeVideoUrls)
-                }
-            },
-            trustServerVisibility = true,
-        )
+    private fun commitData(updated: StoryStoreData, currentTime: Long) {
+        mutationVersion += 1
+        data = updated
+        persist(updated, currentTime)
     }
-    DisposableEffect(lifecycleOwner, currentUserId) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME &&
-                currentUserId.isNotBlank() &&
-                BackgroundSessionGate.mayContinue(currentUserId)
-            ) {
-                syncRequestTick += 1
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(context, currentUserId) {
-        if (currentUserId.isBlank()) return@LaunchedEffect
-        val expectedVersion = controller.mutationVersion
-        val loaded = withContext(Dispatchers.IO) {
-            StoryPreferences.load(context)
-        }
-        if (CurrentSession.ownerUserId() != currentUserId) return@LaunchedEffect
-        controller.applyLoadedData(loaded, expectedVersion)
-    }
-    LaunchedEffect(currentUserId, syncRequestTick) {
-        if (currentUserId.isBlank()) return@LaunchedEffect
-        if (!BackgroundSessionGate.mayContinue(currentUserId)) return@LaunchedEffect
-        val expectedVersion = controller.mutationVersion
-        controller.isSyncing = true
-        val result = repository.listStories()
-        controller.isSyncing = false
-        if (CurrentSession.ownerUserId() != currentUserId) return@LaunchedEffect
-        result.onSuccess { snapshot ->
-            controller.applySyncedFeed(snapshot, expectedVersion, currentUserId)
-        }
-    }
-    LaunchedEffect(context, currentUserId) {
-        if (currentUserId.isBlank()) return@LaunchedEffect
-        val application = context.applicationContext as? android.app.Application ?: return@LaunchedEffect
-        val events = AppRuntime.realtimeDispatcherOrNull(application)?.socialEvents ?: return@LaunchedEffect
-        events.filter { event ->
-            event.kind == STORIES_CHANGED_EVENT_KIND &&
-                CurrentSession.ownerUserId() == currentUserId &&
-                BackgroundSessionGate.mayContinue(currentUserId)
-        }.collect {
-            syncRequestTick += 1
-        }
-    }
-    return controller
-}
-
-@Composable
-internal fun storyErrorMessage(error: StoryValidationError): String = when (error) {
-    StoryValidationError.BLANK_TEXT -> stringResource(R.string.story_error_blank_text)
-    StoryValidationError.TEXT_TOO_LONG -> pluralStringResource(
-        R.plurals.story_error_text_too_long,
-        StoryPolicy.MAX_TEXT_LENGTH,
-        StoryPolicy.MAX_TEXT_LENGTH,
-    )
-    StoryValidationError.CAPTION_TOO_LONG -> pluralStringResource(
-        R.plurals.story_error_caption_too_long,
-        StoryPolicy.MAX_CAPTION_LENGTH,
-        StoryPolicy.MAX_CAPTION_LENGTH,
-    )
-    StoryValidationError.LIMIT_REACHED -> pluralStringResource(
-        R.plurals.story_error_limit_reached,
-        StoryPolicy.MAX_STORIES_PER_AUTHOR,
-        StoryPolicy.MAX_STORIES_PER_AUTHOR,
-    )
-    StoryValidationError.INVALID_EXPIRY -> stringResource(R.string.story_error_invalid_expiry)
-    StoryValidationError.INVALID_PRIVACY -> stringResource(R.string.story_error_invalid_privacy)
-    StoryValidationError.INVALID_IMAGE -> stringResource(R.string.story_error_invalid_image)
-    StoryValidationError.IMAGE_CONFLICT -> stringResource(R.string.story_error_image_conflict)
-    StoryValidationError.IMAGE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_image_quota_exceeded)
-    StoryValidationError.INVALID_VOICE -> stringResource(R.string.story_error_invalid_voice)
-    StoryValidationError.VOICE_CONFLICT -> stringResource(R.string.story_error_voice_conflict)
-    StoryValidationError.VOICE_QUOTA_EXCEEDED -> stringResource(R.string.story_error_voice_quota_exceeded)
-    StoryValidationError.VOICE_TOO_SHORT -> stringResource(R.string.story_error_voice_too_short)
-    StoryValidationError.VOICE_TOO_LONG -> stringResource(R.string.story_error_voice_too_long)
-    StoryValidationError.MIC_PERMISSION_DENIED -> stringResource(R.string.story_error_mic_permission_denied)
-    StoryValidationError.VOICE_RECORDING_FAILED -> stringResource(R.string.story_error_voice_recording_failed)
-    StoryValidationError.INVALID_VIDEO -> stringResource(R.string.story_error_invalid_video)
-    StoryValidationError.VIDEO_CONFLICT -> stringResource(R.string.story_error_video_conflict)
-    StoryValidationError.VIDEO_QUOTA_EXCEEDED -> stringResource(R.string.story_error_video_quota_exceeded)
-    StoryValidationError.VIDEO_TOO_SHORT -> stringResource(R.string.story_error_video_too_short)
-    StoryValidationError.VIDEO_TOO_LONG -> stringResource(R.string.story_error_video_too_long)
-    StoryValidationError.VIDEO_TOO_LARGE -> stringResource(R.string.story_error_video_too_large)
-    StoryValidationError.INVALID_REACTION -> stringResource(R.string.story_error_invalid_reaction)
-    StoryValidationError.NOT_FOUND -> stringResource(R.string.story_error_not_found)
-    StoryValidationError.FORBIDDEN -> stringResource(R.string.story_error_forbidden)
-    StoryValidationError.RATE_LIMITED -> stringResource(R.string.story_error_rate_limited)
-    StoryValidationError.MAINTENANCE -> stringResource(R.string.story_error_maintenance)
-    StoryValidationError.NETWORK_ERROR -> stringResource(R.string.story_error_network)
-}
-
-internal fun storyBackgroundBrush(presetId: String): Brush {
-    val preset = StoryBackgroundPreset.fromId(presetId)
-    return Brush.linearGradient(
-        colors = listOf(Color(preset.startArgb), Color(preset.endArgb)),
-    )
-}
-
-@Composable
-internal fun storyBackgroundLabel(preset: StoryBackgroundPreset): String = when (preset) {
-    StoryBackgroundPreset.OCEAN -> stringResource(R.string.story_bg_ocean)
-    StoryBackgroundPreset.SUNSET -> stringResource(R.string.story_bg_sunset)
-    StoryBackgroundPreset.FOREST -> stringResource(R.string.story_bg_forest)
-    StoryBackgroundPreset.MIDNIGHT -> stringResource(R.string.story_bg_midnight)
-    StoryBackgroundPreset.AMBER -> stringResource(R.string.story_bg_amber)
-    StoryBackgroundPreset.SLATE -> stringResource(R.string.story_bg_slate)
-}
-
-@Composable
-internal fun storyPrivacyLabel(privacy: StoryPrivacy): String = when (privacy) {
-    StoryPrivacy.EVERYONE -> stringResource(R.string.story_privacy_everyone)
-    StoryPrivacy.CONTACTS -> stringResource(R.string.story_privacy_contacts)
-    StoryPrivacy.CLOSE_FRIENDS -> stringResource(R.string.story_privacy_close_friends)
-    StoryPrivacy.ONLY_ME -> stringResource(R.string.story_privacy_only_me)
 }

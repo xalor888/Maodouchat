@@ -106,6 +106,41 @@ class StoryUiTest {
     }
 
     @Test
+    fun `strip populated own state exposes separate open mine and add story targets`() {
+        var openedOwn = false
+        var addedStory = false
+        val ownRing = StoryRing(
+            authorId = "me",
+            authorName = "Me",
+            authorAvatar = null,
+            isMine = true,
+            stories = listOf(
+                Story("own_1", "me", "Me", text = "Hi", privacy = StoryPrivacy.CONTACTS, createdAtMs = baseTime, expiresAtMs = baseTime + StoryPolicy.DEFAULT_TTL_MS),
+            ),
+            hasUnseen = false,
+            latestCreatedAtMs = baseTime,
+        )
+        compose.setContent {
+            MaterialTheme {
+                StoryStripRow(
+                    myName = "Me",
+                    myAvatar = null,
+                    ownRing = ownRing,
+                    otherRings = emptyList(),
+                    onOpenOwn = { openedOwn = true },
+                    onAddStory = { addedStory = true },
+                    onOpenRing = {},
+                )
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.story_open_mine_cd)).performClick()
+        assertTrue("expected openedOwn=true after clicking open_mine (addedStory=$addedStory)", openedOwn)
+        assertFalse("expected addedStory=false after clicking open_mine", addedStory)
+        compose.onNodeWithContentDescription(context.getString(R.string.story_add_cd)).performClick()
+        assertTrue("expected addedStory=true after clicking add", addedStory)
+    }
+
+    @Test
     fun `composer publishes chosen text, caption, preset, privacy, and duration`() {
         var publishedText: String? = null
         var publishedCaption: String? = null
