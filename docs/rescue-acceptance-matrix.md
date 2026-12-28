@@ -148,10 +148,10 @@
 复核基线：`802e09dc0`。当前 HEAD 实测（`git diff --shortstat 802e09dc0..HEAD`）：
 
 ```text
-5828 files changed, 98771 insertions(+), 390583 deletions(-)   # 当前 HEAD 实测，净 −291,812
+6340 files changed, 168750 insertions(+), 406992 deletions(-)   # 当前 HEAD 实测，净 −238,242
 ```
 
-- **净变化 = −288,915 行**（截至快照 HEAD `4b7047f3d`）（即 101,671 新增 − 390,586 删除；删除约为新增的 4 倍），**满足「Net LOC ≤ 0」契约**。
+- **净变化 = −238,242 行**（截至快照 HEAD `f418c0b11`）（即 168,750 新增 − 406,992 删除；删除约为新增的 2.4 倍），**满足「Net LOC ≤ 0」契约**。
 - 这个数由 `scripts/check-doc-consistency.py` **与现实对账**（直接跑 `git diff --shortstat` 比对），写错即红。
 - 新旧代码规模对比（`os.walk` 统计 `.kt`/`.java`，排除 `build/`、`.git/`、`reference/`、`.gradle/`、`node_modules/`）：
 

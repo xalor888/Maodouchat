@@ -2,7 +2,7 @@
 
 > 本文件是**最近一次全量复跑后**的验收快照：每条命令都是实际执行、结果取自 `build/test-results/**` 的 JUnit XML 汇总（不是引用旧轮次数字）。
 > 逐条意见对账见 `docs/rescue-acceptance-matrix.md`；逐提交历史见 `docs/rescue-progress.md`；状态看板见 `docs/rescue-status-report.md`。
-> 快照时间：**2026-12-25（HEAD `4b7047f3d`）**。**任何一项都可按同行命令原样复跑。**
+> 快照时间：**2026-12-28（HEAD `f418c0b11`）**。**任何一项都可按同行命令原样复跑。**
 
 ## 0. 自上次复核以来的净变化（一屏概览）
 
@@ -134,7 +134,7 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 
 ## 5. 规模账目（Net LOC ≤ 0）
 
-`git diff --shortstat 802e09dc0..4b7047f3d` → `5845 files changed, 101671 insertions(+), 390586 deletions(-)`，**净约 −288,915 行**（截至快照 HEAD `4b7047f3d`）（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
+`git diff --shortstat 802e09dc0..f418c0b11` → `6340 files changed, 168750 insertions(+), 406992 deletions(-)`，**净约 −238,242 行**（截至快照 HEAD `f418c0b11`）（重算命令即上句；仍满足 Net LOC ≤ 0）；详见 `docs/rescue-acceptance-matrix.md` §I。
 
 ## 5.1 剩余工作路线
 
@@ -274,4 +274,4 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3533 = 3533**（含 plurals） |
-| 与基线 `802e09dc0` 相比 | 净删约 **31 万行** |
+| 与基线 `802e09dc0` 相比 | 净删约 **23.8 万行** |
