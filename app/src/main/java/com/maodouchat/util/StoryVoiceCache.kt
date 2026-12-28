@@ -2,6 +2,7 @@ package com.maodouchat.util
 
 import android.content.Context
 import com.maodouchat.domain.conversation.StoryPolicy
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.security.MessageDigest
 
@@ -9,19 +10,17 @@ object StoryVoiceCache {
     private const val CACHE_DIR_NAME = "story_voice_cache"
     private const val VOICE_EXT = ".m4a"
     private const val TEMP_SUFFIX = ".tmp"
+    private val MAX_VOICE_BYTES = StoryPolicy.MAX_VOICE_BYTES.toLong()
 
     fun cachedFile(context: Context, userId: String, voiceUrl: String): File? {
         val target = targetFile(context, userId, voiceUrl) ?: return null
-        val size = target.length()
-        return target.takeIf { it.isFile && size in 1L..StoryPolicy.MAX_VOICE_BYTES.toLong() }
+        return target.takeIf(::isValidVoiceFile)
     }
 
     fun targetFile(context: Context, userId: String, voiceUrl: String): File? {
-        val cleanUser = userId.trim()
         val normalizedUrl = StoryPolicy.normalizeVoiceUrl(voiceUrl) ?: return null
-        if (cleanUser.isEmpty()) return null
-        val dir = userCacheDir(context, cleanUser) ?: return null
-        return File(dir, "${sha256Hex(normalizedUrl)}$VOICE_EXT")
+        val dir = resolvedUserCacheDir(context, userId) ?: return null
+        return File(dir, cacheFileName(normalizedUrl))
     }
 
     suspend fun loadOrDownload(
@@ -34,13 +33,17 @@ object StoryVoiceCache {
         if (existing != null) return Result.success(existing)
         val target = targetFile(context, userId, voiceUrl)
             ?: return Result.failure(IllegalArgumentException("invalid story voice target"))
-        val downloadResult = downloader(target)
+        val downloadResult = try {
+            downloader(target)
+        } catch (cancelled: CancellationException) {
+            runCatching { target.delete() }
+            throw cancelled
+        }
         if (downloadResult.isFailure) {
             runCatching { target.delete() }
             return Result.failure(downloadResult.exceptionOrNull() ?: IllegalStateException("download failed"))
         }
-        val size = target.length()
-        if (!target.isFile || size !in 1L..StoryPolicy.MAX_VOICE_BYTES.toLong()) {
+        if (!isValidVoiceFile(target)) {
             runCatching { target.delete() }
             return Result.failure(IllegalStateException("invalid downloaded story voice"))
         }
@@ -48,12 +51,10 @@ object StoryVoiceCache {
     }
 
     fun pruneForUser(context: Context, userId: String, activeVoiceUrls: Set<String>) {
-        val cleanUser = userId.trim()
-        if (cleanUser.isEmpty()) return
-        val dir = userCacheDir(context, cleanUser) ?: return
+        val dir = resolvedUserCacheDir(context, userId) ?: return
         if (!dir.isDirectory) return
         val keepNames = activeVoiceUrls.mapNotNullTo(HashSet()) { url ->
-            StoryPolicy.normalizeVoiceUrl(url)?.let { "${sha256Hex(it)}$VOICE_EXT" }
+            StoryPolicy.normalizeVoiceUrl(url)?.let(::cacheFileName)
         }
         dir.listFiles().orEmpty().forEach { file ->
             if (!file.isFile) return@forEach
@@ -67,9 +68,7 @@ object StoryVoiceCache {
     }
 
     fun clearForUser(context: Context, userId: String) {
-        val cleanUser = userId.trim()
-        if (cleanUser.isEmpty()) return
-        val dir = userCacheDir(context, cleanUser) ?: return
+        val dir = resolvedUserCacheDir(context, userId) ?: return
         if (dir.exists()) {
             runCatching { dir.deleteRecursively() }
         }
@@ -85,6 +84,18 @@ object StoryVoiceCache {
                 candidate.delete()
             }
         }
+    }
+
+    private fun isValidVoiceFile(file: File): Boolean =
+        file.isFile && file.length() in 1L..MAX_VOICE_BYTES
+
+    private fun cacheFileName(normalizedUrl: String): String =
+        "${sha256Hex(normalizedUrl)}$VOICE_EXT"
+
+    private fun resolvedUserCacheDir(context: Context, userId: String): File? {
+        val cleanUser = userId.trim()
+        if (cleanUser.isEmpty()) return null
+        return userCacheDir(context, cleanUser)
     }
 
     private fun userCacheDir(context: Context, userId: String): File? = runCatching {

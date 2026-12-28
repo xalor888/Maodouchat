@@ -85,54 +85,23 @@ override suspend fun downloadEncryptedAttachment(
 
 /** 下载动态图片（认证路由 /api/files/post-image/...）到本地文件。 */
 
-override suspend fun downloadPostImage(token: String, imageUrl: String, target: java.io.File): Result<Unit> = withContext(Dispatchers.IO) {
-    try {
-        target.parentFile?.mkdirs()
-        target.delete()
-        val requestBuilder = Request.Builder()
-            .url(imageUrl)
-            .get()
-        if (token.isNotBlank() && MediaDownloadOriginPolicy.shouldAttachBearer(imageUrl, ApiConfig.BASE_URL)) {
-            requestBuilder.addHeader("Authorization", "Bearer $token")
-        }
-        executeStreamingWithRefresh(requestBuilder.build()).use { response ->
-            if (!response.isSuccessful) {
-                throw ApiException(ApiFailureKind.HTTP, response.code, parseError(response.body?.string().orEmpty()))
-            }
-            val body = response.body ?: throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_body_missing")
-            if (body.contentLength() > MAX_POST_IMAGE_BYTES) {
-                throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_too_large")
-            }
-            var copied = 0L
-            body.byteStream().use { input ->
-                java.io.FileOutputStream(target).use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        copied += read
-                        if (copied > MAX_POST_IMAGE_BYTES) {
-                            throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_too_large")
-                        }
-                        output.write(buffer, 0, read)
-                    }
-                }
-            }
-        }
-        if (!target.exists() || target.length() == 0L) {
-            target.delete()
-            throw ApiException(ApiFailureKind.INVALID_RESPONSE, serverMessage = "post_image_empty")
-        }
-        Result.success(Unit)
-    } catch (error: CancellationException) {
-        runCatching { target.delete() }
-        throw error
-    } catch (error: Exception) {
-        runCatching { target.delete() }
-        Result.failure(error)
-    }
-}
+override suspend fun downloadPostImage(token: String, imageUrl: String, target: java.io.File): Result<Unit> =
+    BoundedMediaDownloader.download(
+        url = imageUrl,
+        token = token,
+        apiBaseUrl = ApiConfig.BASE_URL,
+        target = target,
+        maxBytes = MAX_POST_IMAGE_BYTES,
+        useAtomicTempFile = false,
+        ensureParentDir = false,
+        missingBodyMessage = "post_image_body_missing",
+        tooLargeMessage = "post_image_too_large",
+        emptyMessage = "post_image_empty",
+        executeStreaming = ::executeStreamingWithRefresh,
+        httpError = { response, errorBody ->
+            ApiException(ApiFailureKind.HTTP, response.code, parseError(errorBody))
+        },
+    )
 
 private suspend fun downloadEncryptedAttachmentPass(
     token: String,
