@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,8 +75,9 @@ internal fun ChannelCommentsSheet(
 ) {
     val shareSentLabel = stringResource(R.string.channel_comments_share_sent)
     val shareContext = androidx.compose.ui.platform.LocalContext.current
-    if (shareSucceeded) {
-        LaunchedEffect(Unit) {
+    val currentTokenProvider by rememberUpdatedState(tokenProvider)
+    LaunchedEffect(shareSucceeded) {
+        if (shareSucceeded) {
             // 轻量提示：不弹对话框、不阻塞面板，仅由调用方在成功时置 true 一次
             android.widget.Toast.makeText(shareContext, shareSentLabel, android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -87,7 +89,7 @@ internal fun ChannelCommentsSheet(
             postId = postId,
             currentUserId = currentUserId,
             api = api,
-            tokenProvider = tokenProvider,
+            tokenProvider = { currentTokenProvider() },
             scope = scope,
         )
     }
@@ -104,8 +106,9 @@ internal fun ChannelCommentsSheet(
     }
     val uiState by controller.state.collectAsStateWithLifecycle()
     val palette = LocalChatPalette.current
-    val overLimit = uiState.draft.trim().length > ChannelPostCommentApiClient.MAX_COMMENT_LENGTH
+    val overLimit = ChannelCommentsInputPolicy.isOverLimit(uiState.draft)
     var pendingDeleteComment by remember { mutableStateOf<ChannelPostCommentDto?>(null) }
+    val loadError = uiState.error
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -200,7 +203,7 @@ internal fun ChannelCommentsSheet(
                         }
                     }
 
-                    uiState.error != null && uiState.comments.isEmpty() -> {
+                    loadError != null && uiState.comments.isEmpty() -> {
                         Column(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -209,7 +212,7 @@ internal fun ChannelCommentsSheet(
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
                         ) {
                             Text(
-                                text = channelCommentErrorText(uiState.error!!),
+                                text = channelCommentErrorText(loadError),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
@@ -235,14 +238,14 @@ internal fun ChannelCommentsSheet(
                             verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.sm),
                         ) {
                             items(uiState.comments, key = { it.id }) { comment ->
-                                val isOwn = currentUserId.isNotBlank() && comment.authorId == currentUserId
+                                val permissions = resolveChannelCommentPermissions(currentUserId, comment)
                                 ChannelCommentRow(
                                     comment = comment,
                                     authorLabel = authorNamesById[comment.authorId]
                                         ?.takeIf(String::isNotBlank)
                                         ?: comment.authorId,
-                                    isOwnComment = isOwn,
-                                    canDelete = isOwn || comment.canDelete,
+                                    isOwnComment = permissions.isOwnComment,
+                                    canDelete = permissions.canDelete,
                                     isDeleting = uiState.deletingCommentId == comment.id,
                                     actionsEnabled = !uiState.isSubmitting && !uiState.isDeleting,
                                     onEdit = { controller.startEdit(comment.id, comment.text) },

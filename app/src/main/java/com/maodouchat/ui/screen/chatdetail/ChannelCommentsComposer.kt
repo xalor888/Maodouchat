@@ -40,6 +40,7 @@ internal fun ChannelCommentsComposer(
     onSubmitEdit: () -> Unit,
 ) {
     val palette = LocalChatPalette.current
+    val canSubmit = ChannelCommentsInputPolicy.canSubmitDraft(uiState, overLimit)
     val inlineErrorText = when {
         uiState.inputError == ChannelCommentInputError.EMPTY ->
             stringResource(R.string.channel_comments_error_empty)
@@ -134,7 +135,7 @@ internal fun ChannelCommentsComposer(
                 } else {
                     Text(
                         text = stringResource(R.string.common_save),
-                        color = if (!uiState.isAccessBlocked && uiState.draft.isNotBlank() && !overLimit) {
+                        color = if (canSubmit) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             palette.textSecondary
@@ -160,7 +161,7 @@ internal fun ChannelCommentsComposer(
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.Send,
                         contentDescription = stringResource(R.string.chat_send),
-                        tint = if (!uiState.isAccessBlocked && uiState.draft.isNotBlank() && !overLimit) {
+                        tint = if (canSubmit) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             palette.textSecondary
