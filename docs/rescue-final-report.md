@@ -69,13 +69,13 @@ bash scripts/verify-all.sh                      # 7：PG/Redis 阶段（或用 F
 |---|---|---|
 | 快检（20 项结构性不变量） | `bash scripts/verify-fast.sh` | **20 PASS / 0 FAIL** |
 | 文档一致性（含全部现实对账，项数由检查器自报） | `python3 scripts/check-doc-consistency.py` | **通过** |
-| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1924 条 / 0 失败**（`test` 444 suites / 1766 + `testSharedJvm` 37 suites / 158） |
+| server 全量 | `cd server && ../gradlew test testSharedJvm` | **1932 条 / 0 失败**（`test` 447 suites / 1774 + `testSharedJvm` 37 suites / 158） |
 | 真实 PostgreSQL | `POSTGRES_TEST_DATABASE_URL=… ../gradlew postgresIntegrationTest` | **73 tests / 0 fail** |
 | 真实 Redis | `bash scripts/redis-integration.sh` | **1 test / 0 fail** |
 | core | `./gradlew :core:test` | **180 suites / 1517 tests / 0 fail** |
 | domain:core | `./gradlew :domain:core:test` | **919 suites / 7149 tests / 0 fail** |
 | feature:matrix | `./gradlew :feature:matrix:test` | **13 suites / 81 tests / 0 fail / 1 skip** |
-| app | `./gradlew :app:testDebugUnitTest` | **606 suites / 6707 tests / 0 fail / 1 skip** |
+| app | `./gradlew :app:testDebugUnitTest` | **610 suites / 6732 tests / 0 fail / 1 skip** |
 | 字符串 parity | `python3 scripts/check-string-parity.py` | `zh=3569 en=3569 only_zh=0 only_en=0`（含 plurals） |
 | Phase 4 实网 e2e | `bash scripts/sync-http-e2e.sh` | **51 断言全 PASS**（真服务端 + 真 HTTP + 真 WS + 真 libsignal；CI 也跑） |
 | 模拟器 instrumented UI | `./gradlew :app:connectedDebugAndroidTest` | **350 / 0** |
@@ -166,8 +166,8 @@ SKIP_DEVICE=1 bash scripts/verify-all.sh    # 只跑核心阶段（无模拟器/
 > | 阶段 | 结果 |
 > |---|---|
 > | 快检 20 项 / 文档一致性 / parity / 事件契约 | 全 PASS |
-> | 服务端全量（两桶） | **1766 + 158 = 1924 / 0** |
-> | 客户端四模块 | **core 1517 / domain 7149 / app 6707 / 0** |
+> | 服务端全量（两桶） | **1774 + 158 = 1932 / 0** |
+> | 客户端四模块 | **core 1517 / domain 7149 / app 6732 / 0** |
 > | 真 PostgreSQL / 真 Redis | **73 / 0**、**1 / 0** |
 > | Phase 4 实网 e2e | **51 断言 / 0** |
 > | 模拟器 instrumented UI | **350 / 0**（56 skip 为 e2e 的 `Assume` 门控） |
@@ -257,9 +257,9 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 
 ### 8.2 代码与测试自证关系
 
-- 最近一次**全量 server 测试**在当前代码树上完成：`test` 444 suites / 1766 tests + `testSharedJvm` 37 suites / 158 tests = **1924 tests / 0 fail**。
+- 最近一次**全量 server 测试**在当前代码树上完成：`test` 447 suites / 1774 tests + `testSharedJvm` 37 suites / 158 tests = **1932 tests / 0 fail**。
 - 此后只改动 docs 与门禁口径，没有生产代码差异，因此该基线对当前 HEAD 依然成立。
-- 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1517 / 7149 / 81 / 6707 同样是**同一棵树**上的实跑结果。
+- 同理 `:core` / `:domain:core` / `:feature:matrix` / `:app` 的 1517 / 7149 / 81 / 6732 同样是**同一棵树**上的实跑结果。
 
 ### 8.3 里程碑时的规模与门禁
 
@@ -270,7 +270,7 @@ colima start && bash scripts/lite-compose-e2e.sh  # 10 个 ok + PASS（**CI 也�
 | `/api` 源码字面量基线 | **244**（从 331 起持续下降） |
 | 非 `/api` 公开面 | **57**（独立冻结门禁） |
 | bot 表驱动 | **38 个表文件**；`/api/bot/*` **运行时 247 条**（`ApiRouteSurfaceSnapshot` 冻结基线，机器可核）|
-| server / app / core / domain / matrix | **1924 / 6707 / 1517 / 7149 / 81** |
+| server / app / core / domain / matrix | **1932 / 6732 / 1517 / 7149 / 81** |
 | 实网 e2e | 51 断言（Round 152 在当前 HEAD 复跑仍 51/0） |
 | 一键快检 | `bash scripts/verify-fast.sh` **20 项全 PASS**（已接入 CI `fast-verify` job） |
 | 字符串 parity | **3569 = 3569**（含 plurals） |

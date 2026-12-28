@@ -5,6 +5,13 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 955b272cd | **fix(test)：对齐 ActivityPub 事务测试注释剥离器**——统一全部 9 份 `stripComments` 副本，恢复跨模块不变量门禁；round 23 全量门禁：server **1774+158=1932 / 0**（447+37 suites），app **610 / 6732 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **919 / 7149 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3569**，路由 **631·244·57**，lint 零活跃。 |
+| 46d9647c2 | **feat(admin)：公开频道目录治理 Web UI 闭环**——管理后台接入「频道治理」页：搜索/筛选/分页、PUBLIC/HIDDEN/BANNED 变更、内联审计反馈与精确过滤抽屉、错误重试、焦点陷阱与 ARIA；补 Ktor 资产契约与零依赖 DOM 交互测试。 |
+| b5286289d | **refactor(app)：Stories 状态、发布编排与编撰/查看组件拆分**——拆出格式化/副作用/流程状态/组件模块，统一文字/图片/语音/视频发布与回滚管线，增加 generation 守卫和取消清理，修复头像 `+` 热区覆盖误触与跨动态错误串台。 |
+| ce003901b | **refactor(server)：ActivityPub 队列与重放守卫协程事务化**——队列 5 入口与重放守卫/联邦门面迁为 `suspend + serverTransaction`，PG/H2 原子去重与 upsert，消除重复查询与吞异常，补并发/保留/跨实例行为与模式测试。 |
+| 436f5f467 | **refactor(app)：ChannelCommentsController 拆分**——525→132 行门面，拆出 reducer/loader/mutations 与 generation 守卫，修静默刷新与提交竞态、重复请求与 dispose 清理；补状态/并发测试。 |
+| 9945b54b1 | **chore(verify)：公开面冻结集同步 57**——公开频道目录新增外露面，快检、文档与路由不变量同步到 57 条。 |
+| d6907518c | **test(server)：钉住频道治理非法状态错误码**——公开目录治理路由明确断言 `INVALID_VISIBILITY_STATE`，错误码覆盖棘轮继续收紧。 |
 | 4d1c67cae | **fix(test)：PushKeepAlive 静态 mock 顺序依赖**——拆分 `TokenManager` mock 构造与静态打桩，消除全量运行时的 MockK 异常；round 22 全量门禁：server **1766+158=1924 / 0**（444+37 suites），app **606 / 6707 / 0 / 1 skip**，core **180 / 1517 / 0**，domain **919 / 7149 / 0**，matrix **13 / 81 / 0 / 1 skip**，parity **3569**，路由 **631·244·57**，lint 零活跃。 |
 | f7dbf1816 | **refactor(app)：ThemeEditorScreen 拆分**——524→269 行门面，拆出状态/IO/组件/色值与预设；草稿按变体隔离、SAF 读写离主线程并使用单次批量落盘，修复自定义槽位触控目标低于 48dp。 |
 | 71608d03f | **refactor(app)：MaodouchatApp 拆分**——602→360 行，抽出启动步骤协调器、后台维护/信号密钥/过期清理与图片加载工厂；会话代次改原子计数，导航一次性请求流收敛为 CAS 槽位。 |
