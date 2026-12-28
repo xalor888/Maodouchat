@@ -192,12 +192,36 @@ class SignalKeyTransactionModeTest {
         }
     }
 
-    private fun stripComments(source: String): String =
-        source
-            .replace(BLOCK_COMMENT, "")
-            .lineSequence()
-            .filterNot { line -> line.trimStart().startsWith("//") }
-            .joinToString("\n")
+    private fun stripComments(text: String): String {
+        val out = StringBuilder(text.length)
+        var state = 0
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            val n = if (i + 1 < text.length) text[i + 1] else ' '
+            when (state) {
+                0 -> when {
+                    c == '/' && n == '/' -> { state = 1; i++ }
+                    c == '/' && n == '*' -> { state = 2; i++ }
+                    c == '"' -> { state = 3; out.append(c) }
+                    c == '\'' -> { state = 4; out.append(c) }
+                    else -> out.append(c)
+                }
+                1 -> if (c == '\n') { state = 0; out.append(c) }
+                2 -> if (c == '*' && n == '/') { state = 0; i++ }
+                3 -> {
+                    out.append(c)
+                    if (c == '\\') { out.append(n); i++ } else if (c == '"') state = 0
+                }
+                4 -> {
+                    out.append(c)
+                    if (c == '\\') { out.append(n); i++ } else if (c == '\'') state = 0
+                }
+            }
+            i++
+        }
+        return out.toString()
+    }
 
     private data class TargetSpec(
         val relative: String,
@@ -220,6 +244,5 @@ class SignalKeyTransactionModeTest {
         val BLOCKING_SERIALIZATION_RETRY = Regex("""\bwithSerializationRetry\s*(?:\([^)]*\))?\s*\{""")
         val SUSPENDED_IO_TRANSACTION = Regex("""\bserverTransaction\s*\{""")
         val RETURN_AT_TRANSACTION = Regex("""return@transaction\b""")
-        val BLOCK_COMMENT = Regex("""/\*.*?\*/""", setOf(RegexOption.DOT_MATCHES_ALL))
     }
 }
