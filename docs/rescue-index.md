@@ -30,7 +30,7 @@ CI 里没有测试产物时后者会出现，**这代表"这次验得比平时�
 | 文档 | 内容 |
 |---|---|
 | `docs/sync-http-e2e-evidence.md` | Phase 4 实网 e2e 的**完整实跑输出**（51 断言）：设备绑定、分页/续拉、PRESENCE、Bot 消息、E2EE 密文与解密回环、群哨兵 O(1) 扇出、群接收侧解密、多设备游标、同账号双设备同群 |
-| `docs/stories-e2e.md` | 文字与图片 Stories 的端到端数据流：迁移 v23/v26、API、图片存储与实时隐私鉴权、隐私/密友/拉黑、过期/孤儿/注销清理、实时刷新、客户端离线缓存与选图/查看，以及视频/语音/举报/审核等明确未完成边界 |
+| `docs/stories-e2e.md` | 文字与图片 Stories 的端到端数据流：迁移 v23/v26/v27、API、图片存储与实时隐私鉴权、查看者列表与表情回应、隐私/密友/拉黑、过期/孤儿/注销清理、实时刷新、客户端离线缓存与选图/查看，以及视频/语音/举报/审核等明确未完成边界 |
 | `docs/topics-e2e.md` | 群聊 Topics 的端到端数据流：迁移 v24/v25、元数据 API、角色/禁言/关闭权限、话题内直发与原子归属、话题级未读/已读与用户隔离同步、实时刷新、客户端权限位与离线缓存，以及不改 E2EE 线格式的边界 |
 | `docs/plugin-wasm-sandbox-design.md` | 插件 **WASM 沙箱**：设计稿（威胁模型、运行时选型、零能力模型、4 个宿主函数、熔断与静默降级、五步落地顺序）**＋已实现的内核**（`plugins/wasm/PluginWasmSandbox.kt` + `PluginWasmPolicy.kt`，11 条单测）。**已有一个生产消费方**：管理员干跑端点 `POST /api/plugins/wasm/dry-run`（`auth-jwt` + `AdminAccess.isAdmin`，10/min 限流，按**解码后字节**判 512KB，审计 `PLUGIN_WASM_DRY_RUN`）；**仍未做**的是"插件清单 → 加载 → 执行"这条链（路线图 B6） |
 | `docs/single-artifact.md` | 自包含产物（jpackage 236MB 内置 JRE）的构建命令、lite 档启动方式、与「真单文件」的差距 |
@@ -40,7 +40,7 @@ CI 里没有测试产物时后者会出现，**这代表"这次验得比平时�
 | 脚本 | 作用 |
 |---|---|
 | `python3 scripts/check-doc-consistency.py` | 五份验收文档的指标必须同值 + **其中一批直接与产物/源码对账**（五套 JUnit XML、字符串 parity、两组冻结路由集合、`bot/table` 与 `bot/routes` 的磁盘计数、三大重构文件行数、Net LOC）——**具体项数由检查器在结论行自报，本文不写死**（写死必过期：这里曾写「11 项」而当时已是 14 项）；另禁状态报告写轮次号 + 校验关键章节齐备（已接入 CI `docs-consistency` job）；**结论行会明说覆盖面**（有跳过时打印「跳过了 N 项」） |
-| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3524 = 3524（含 plurals）） |
+| `python3 scripts/check-string-parity.py` | 中英字符串 name parity（当前 3533 = 3533（含 plurals）） |
 | `bash scripts/sync-http-e2e.sh` | Phase 4 实网端到端（当前 51 断言；`E2E_REBUILD=1` 重建服务端产物） |
 | `bash scripts/redis-integration.sh` | 真实 Redis 集成（自动起临时实例或复用 `REDIS_TEST_URL`） |
 | `bash scripts/smoke-app-image.sh` | 自包含产物冒烟（先 `cd server && ../gradlew jpackageImage`） |

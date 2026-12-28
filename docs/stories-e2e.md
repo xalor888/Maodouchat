@@ -2,10 +2,11 @@
 
 ## 数据模型
 
-Stories 使用三张表（迁移 `v23`，图片元数据由 `v26` 扩展）：
+Stories 使用四张表（迁移 `v23`，图片元数据由 `v26` 扩展，互动由 `v27` 扩展）：
 
 - `stories`：作者、文本、补充说明、背景预设、可见范围、创建与过期时间；`v26` 增加可选 `media_type`、`media_url`、`media_filename`、`media_width`、`media_height` 与 `uidx_stories_media_filename` 唯一索引（允许多个 `NULL`，保证同一图片不会被并发重复认领）；
 - `story_views`：`(story_id, viewer_id)` 幂等阅读记录；
+- `story_reactions`：`(story_id, viewer_id)` 每人每条故事一个白名单表情，记录 `emoji` 与 `reacted_at`，与阅读记录并行；
 - `story_close_friends`：作者的密友名单，按 `(owner_id, friend_id)` 唯一。
 
 服务端实现位于：
@@ -31,11 +32,15 @@ Stories 使用三张表（迁移 `v23`，图片元数据由 `v26` 扩展）：
 | `PUT` | `/api/stories/{id}/privacy` | 作者修改可见范围 |
 | `DELETE` | `/api/stories/{id}` | 作者删除故事 |
 | `POST` | `/api/stories/{id}/view` | 可见用户幂等标记已读 |
+| `GET` | `/api/stories/{id}/viewers?limit=` | 仅作者读取查看者/回应者列表、去重计数与表情汇总（上限 100） |
+| `PUT` | `/api/stories/{id}/reaction` | 可见观众设置/切换白名单表情回应（60/分钟），并自动补写已读 |
+| `DELETE` | `/api/stories/{id}/reaction` | 撤回本人表情回应 |
 | `GET` | `/api/stories/close-friends` | 读取自己的密友名单 |
 | `PUT` | `/api/stories/close-friends` | 替换自己的密友名单 |
 
 发布、隐私修改和删除继续经过维护模式、账号限制/封禁与速率限制；错误码使用 `STORY_*`，测试引用与基线见错误码守卫。
 图片上传会校验文件大小、尺寸与像素上限并重编码为 JPEG（剥离 EXIF）；`STORY_INVALID_IMAGE`、`STORY_IMAGE_CONFLICT`、`STORY_IMAGE_QUOTA_EXCEEDED` 与 `STORY_LIMIT_REACHED` 区分非法图片、重复认领、未认领配额和有效故事数量上限。
+表情回应只接受白名单（`❤️`、`👍`、`😂`、`😮`、`😢`、`🔥`），作者不能回应自己的故事；非法表情返回 `STORY_INVALID_REACTION`。回应与撤回复用 Story 的可见性、双向拉黑、过期与作者存活校验。
 
 ## 可见性与数据边界
 
@@ -45,7 +50,9 @@ Stories 使用三张表（迁移 `v23`，图片元数据由 `v26` 扩展）：
 - `ONLY_ME` 只对作者可见；
 - 已注销作者、双向拉黑关系与已过期故事不进入 feed；
 - 作者的 `viewCount` 不把自己计入，其他查看者拿不到该字段；
+- feed 中只有作者能看到 `reactionCount`；观众只能看到自己的 `myReaction`；`GET /viewers` 仅作者可读，并过滤双向拉黑与已注销用户，保证列表计数与 feed 计数一致；
 - 新故事、隐私切换、删除、密友名单变化、首次阅读只广播 `STORIES_CHANGED`（payload 仅含 `authorId`），客户端收到后重新拉取，不在实时通道携带正文。
+- 表情回应与撤回只向操作者多端与作者发送轻量 `STORIES_CHANGED`（仍仅 `authorId`），不携带表情、查看者或正文。
 - 图片读取路由按数据库当前状态实时执行同一套可见性、过期、作者存活与双向拉黑校验；不把 URL 或图片元数据放进实时事件。
 
 **重要边界**：Stories 是公开发布内容，不是 Messaging V2 的密聊正文。服务端需要存储文字与**经校验、剥离 EXIF 的 JPEG** 以支持跨设备与可见性校验；不要把私聊或私有频道密文复用为 Story 存储。图片 Stories 不做端到端加密，读取鉴权由服务端实时完成；视频/语音故事、媒体加密与审核仍需单独定义。
@@ -58,6 +65,7 @@ Stories 使用三张表（迁移 `v23`，图片元数据由 `v26` 扩展）：
 - `app/src/main/java/com/maodouchat/util/StoryPreferences.kt`：按账号隔离的离线缓存，不是权威源。
 - `app/src/main/java/com/maodouchat/ui/screen/stories/StoryComposerDialog.kt`：`PickVisualMedia` 选图、本地预览/更换/移除，发布前压缩到最长边 1080px/质量 80 后上传；创建失败时尽力回收未认领图片。
 - `app/src/main/java/com/maodouchat/ui/screen/stories/StoryViewerDialog.kt`：图片适配、上下渐变遮罩、加载期间暂停自动切页与失败重试；复用 Coil 的 `/api/files/` 鉴权与账号隔离缓存键。
+- `app/src/main/java/com/maodouchat/ui/screen/stories/StoryViewerDialog.kt` 同时渲染观众表情回应栏（选中高亮、切换、再次点击撤回）与作者查看者入口；`StoryViewersDialog.kt` 打开时暂停播放、按事件刷新、故事失效自动关闭。
 
 同步保证：
 
@@ -70,23 +78,23 @@ Stories 使用三张表（迁移 `v23`，图片元数据由 `v26` 扩展）：
 ## 生命周期
 
 - feed 查询与查看接口过滤 `expires_at <= now`；
-- `MaintenanceRunner` 定期分批清理过期故事及其阅读记录；
-- 账号注销在同一清理流程中删除作者故事、该用户的阅读记录、密友关系与 `stories` 命名空间图片；
-- 删除故事会同时清理其 `story_views` 与已认领图片文件；过期清理在事务提交后删盘；
+- `MaintenanceRunner` 定期分批清理过期故事及其阅读记录与表情回应；
+- 账号注销在同一清理流程中删除作者故事、该用户的阅读记录、表情回应、密友关系与 `stories` 命名空间图片；
+- 删除故事会同时清理其 `story_views`、`story_reactions` 与已认领图片文件；过期清理在事务提交后删盘；
 - `OrphanGcJob` 回收超过 1 小时未被任何故事认领的图片，清理前在同一锁内再次确认无引用。
 
 ## 验证
 
 主要证据：
 
-- `server/src/test/kotlin/com/maodouchat/server/StoryRouteTest.kt`：隐私矩阵、拉黑、过期过滤/清理、账号注销、幂等已读、查看计数、图片上传/认领/冲突/配额/越权读取与实时信号；
-- `server/src/test/kotlin/com/maodouchat/server/db/migration/StoriesMigrationTest.kt`：v23/v26 迁移、图片列与数据保留；
+- `server/src/test/kotlin/com/maodouchat/server/StoryRouteTest.kt`：隐私矩阵、拉黑、过期过滤/清理、账号注销、幂等已读、查看计数、图片上传/认领/冲突/配额/越权读取、查看者列表/表情回应权限与实时信号；
+- `server/src/test/kotlin/com/maodouchat/server/db/migration/StoriesMigrationTest.kt`：v23/v26/v27 迁移、图片列、`story_reactions` 与数据保留；
 - `domain/core/src/test/kotlin/com/maodouchat/domain/conversation/StoryPolicyTest.kt`：本地归一化、版本化缓存与同步合并；
-- `app/src/test/java/com/maodouchat/network/StoryApiClientTest.kt`、`app/src/test/java/com/maodouchat/ui/screen/stories/StoryUiTest.kt`：API/图片上传解码、错误映射、关闭/同步/查看器/图片预览行为。
+- `app/src/test/java/com/maodouchat/network/StoryApiClientTest.kt`、`app/src/test/java/com/maodouchat/ui/screen/stories/StoryUiTest.kt`：API/图片上传解码、错误映射、关闭/同步/查看器/图片预览、查看者弹窗与表情栏行为。
 
 ## 未完成项
 
 - 视频与语音故事（图片故事已完成端到端）；
 - 举报、审核、敏感内容处理；
-- 故事的回复、表情互动和通知；
+- 故事回复（不伪造 E2EE 私聊）与通知；
 - 真机跨设备与弱网验收（当前以 JVM、H2/路由与模拟器级测试为主）。

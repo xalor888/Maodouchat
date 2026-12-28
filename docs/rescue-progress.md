@@ -5,6 +5,10 @@
 > 提交后再回填 hash，顺序偶有交错。**判断某条改动对应哪个提交，以 `git log --oneline` 的提交主题为准**，
 > 本表的 hash 只作定位线索。
 
+| 83e627e41 | **fix(app)：查看者截断文案复数化**——`story_viewers_truncated_hint` 改中英 plurals，`StoryViewersDialog` 用 `pluralStringResource`，消除活跃 lint `PluralsCandidate`；round 17 全量门禁：server **1644+155=1799 / 0**（415+36 suites），app **584 / 6554 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **916 / 7111 / 0**，parity **3533**，路由 **619·234·54**，lint 零活跃。 |
+| 0c8f2d075 | **refactor(app)：设置隐私与 AI 页面拆分**——`SettingsPrivacyCluster` 625→186、`SettingsAiPrivacy` 647→163；拆出模型/共享行/两个二级弹窗及 AI provider 表单/区块；去重 provider 读取与布局、清理死参数；新增 8 条测试，定向 35 例绿。 |
+| eab36c038 | **feat(stories)：查看者与表情回应**——迁移 v27 `story_reactions`；新增仅作者可读的 viewers 列表与 PUT/DELETE reaction（白名单 emoji、60/min、拉黑/过期/权限过滤、回应自动补 view）；Feed 仅作者见计数、观众见 `myReaction`；`STORIES_CHANGED` 仍仅 `authorId` 轻量刷新；删动态/过期/注销清理回应；客户端新增查看者弹窗与表情栏，domain/server/app 定向测试通过。 |
+| c35c66a02 | **refactor(topics)：仓储与策略拆分**——server `ChatTopicRepository` 1104→154 行拆为 6 个同包文件，domain `ChatTopicPolicy` 835→307 行拆为 6 个 `internal object`；保持 API/错误码/锁序/未读语义并新增事务模式与结构守卫；定向 ChatTopicRoute/Repository/Policy/ServerArchitecture 测试通过。 |
 | 6910b070e | **fix(app)：图片选择使用 KTX toUri**——`StoryStripRow` 的 `Uri.parse` 改为 `androidx.core.net.toUri`，消除新建活跃 lint warning；round 16 全量门禁：server **1638+155=1793 / 0**（414+36 suites），app **582 / 6542 / 0 / 1 skip**，core **178 / 1510 / 0**，domain **915 / 7108 / 0**，parity **3524**，路由 **616·231·54**，lint 零活跃。 |
 | 548bd9e14 | **test(server)：注销清理守卫覆盖图片步骤**——`AccountDeletionTransactionModeTest` 随图片 Stories 的 `storyImages` 清理步骤把 IO 断言从 5 提到 6，并新增正则守卫确保 `deleteStoryImagesForUser` 在 `Dispatchers.IO` 内执行。 |
 | c149e1096 | **refactor(app)：Topics 状态与弹窗拆分**——`ChatTopicsSheet` 928→388、`ChatDetailTopicState` 1017→392；拆出 SummaryRow/Dialogs/Mutations/ReadState/Sync 五文件，全部 <400 行；去重读写/重试/回滚逻辑并保留未读筛选/分隔线/权限/可访问性，新增 4 条测试；定向 39 例绿。 |
