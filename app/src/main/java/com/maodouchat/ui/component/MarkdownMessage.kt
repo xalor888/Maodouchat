@@ -24,7 +24,7 @@ import com.maodouchat.domain.messaging.parseMarkdownBlocks
 import com.maodouchat.ui.theme.MaodouDesign
 
 /**
- * Inline Markdown 解析是逐字符扫描（93 分支），此前每次重组都重跑。
+ * Inline Markdown 解析需扫描整段文本，此前每次重组都重跑。
  * 按 (text, bodyColor, linkColor) remember；onLinkClick 用 rememberUpdatedState 保持最新引用。
  */
 @Composable
@@ -132,7 +132,7 @@ fun MarkdownMessageContent(
                 }
                 is MdBlock.ListItem -> {
                     Text(
-                        text = rememberMarkdownInline("${block.bullet} ${block.text}", bodyColor, onLinkClick, Color(0xFF0B57D0)),
+                        text = rememberMarkdownInline("${block.bullet} ${block.text}", bodyColor, onLinkClick, DefaultMarkdownLinkColor),
                         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                         color = bodyColor,
                         modifier = Modifier.padding(vertical = 1.dp)
