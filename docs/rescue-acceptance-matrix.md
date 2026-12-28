@@ -12,7 +12,7 @@
 | `BotRoutesAssembly.kt` 手工串联 261 个路由文件 | 已收敛：bot 表驱动 **38 个表文件**（表内 `path = ` 字面量 147 条，逐条可 grep；运行时候选 `ApiRouteSurfaceSnapshot` 中 `/api/bot/*` **247 条**），admin 另 20 条 / 3 张表；`bot/routes/` 有 **2 个**非同构路由文件（多数已只是薄装配或单路由）；运行时 `/api/bot/*` **247 条** | `ls server/src/main/kotlin/com/maodouchat/server/plugins/bot/table/*.kt \| wc -l` → **38**；`ls …/bot/routes/*.kt \| wc -l` → **2**；`grep -c ' /api/bot/' ApiRouteSurfaceSnapshot.kt` → **247**；运行时基线 `ApiRouteSurfaceSnapshot.kt` **598**（含 Inline Query / WebApp / 频道评论等真实新端点） |
 | admin 92 个路由文件 | **已表驱动 20 条 / 3 张表**，其余非同构 | `server/src/test/kotlin/com/maodouchat/server/admin/*RouteTableTest.kt` 三套 |
 | 无 `SERVER_PROFILE=lite\|full` | **已落地**（默认 full；lite 不注册 Bot/Admin/Developer 路由面，非法值 fail-closed） | `bb49e5589`；`config/ServerProfileConfigTest`；lite 实跑证据见 `docs/rescue-progress.md` Round 41（`/health/ready` 200、`/admin/stats` 404、`/api/bot/health` 404） |
-| `ChatDetailViewModel` 631 行 | **已拆：590 行（当前实测）+ AI/已读/位置三 Store**<br>`wc -l app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt` | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
+| `ChatDetailViewModel` 631 行 | **已拆：610 行（当前实测）+ AI/已读/位置三 Store**<br>`wc -l app/src/main/java/com/maodouchat/ui/screen/chatdetail/ChatDetailViewModel.kt` | `e4e60ddeb`；`ChatDetailViewModel*Store` 文件 |
 | `WebRTCManager` 1189 行 | **已拆：395 行 + Media/Peer/GroupCall 三控制器** | `fcd7e07d8`；`WebRTCManager*Controller` 文件 |
 | `MaodouchatApp` 663 行 | **已拆：360 行 + `bootstrap` 协调器/后台维护 + `di/AppGraph` + `di/AccountSessionComponent`** | `9a3051647`、`71608d03f` |
 | `plugins` 物理子包 | 已搬 `routes/parse/assembly/table/support`（bot 227 + admin 86 = 313 文件 R100 纯重命名）；**未做**：真实 Kotlin `package` 声明 | `f850f2f87` |
@@ -58,7 +58,8 @@
 | 插件来源完整性 | **已落地**：可选 `signature`（ECDSA P-256）+ **TOFU 公钥固定**+「信任新公钥」确认弹窗 + 指纹展示；换 key/降级安装均拒绝 | `5a3ecc0f1`、`5ebd1d02f` |
 | 消息级「想曰」水印 | **端到端可用**：`mw/1` 可逆载荷 + HMAC；开关（默认关）；出站嵌水印/本地保持原文；**`kw/1` 跨设备密钥分发**（首次按 `(chatId,kid)` 注入一次）→ 接收侧剥离 + 对端命名空间 TOFU 存钥 → 气泡「可验证溯源水印」徽标 + 详情 | `2473547e3`、`db0c9d88c`、`e98fb224f`、`ac2aebc9c`、`570403ee9` |
 | Bot Inline Query | **服务端 + 客户端闭环**：用户发起/拉取 + bot `answerInlineQuery`（内存注册表 TTL 120s/4096）；附件菜单入口 + 查询弹窗（300ms 防抖、PENDING 轮询、六态、重试），点击结果复用既有发送链路 | `ea208adf7`、`6921dd9c9` |
-| Stories（文字 + 图片 + 语音 + 视频 + 互动） | **服务端 + 客户端跨设备闭环**：迁移 v23 三表 + v26 图片媒体列/唯一索引 + v27 `story_reactions` + v30 语音时长；可见性/密友/拉黑/过期/孤儿/配额/账号注销清理、`STORIES_CHANGED` 轻量实时刷新；图片重编码剥离 EXIF，语音校验 M4A/MP4 音频轨/1.5MB/30s，视频校验 MP4 音频与显示轨/8MB/30s/4K 并以流式二进制落盘；三类媒体按故事可见性实时鉴权；客户端离线缓存、选图/压缩、语音录制/播放、视频选片/首帧预览/限时离开缓存/播放器与查看者弹窗；举报/审核仍未做 | `0c96d3fab`、`2fae3be82`、`be772ded9`、`docs/stories-e2e.md` |
+| Stories（文字 + 图片 + 语音 + 视频 + 互动 + 治理） | **服务端 + 客户端跨设备闭环**：迁移 v23 三表 + v26 图片媒体列/唯一索引 + v27 `story_reactions` + v30 语音时长；可见性/密友/拉黑/过期/孤儿/配额/账号注销清理、`STORIES_CHANGED` 轻量实时刷新；图片重编码剥离 EXIF，语音校验 M4A/MP4 音频轨/1.5MB/30s，视频校验 MP4 音频与显示轨/8MB/30s/4K 并以流式二进制落盘；三类媒体按故事可见性实时鉴权；客户端离线缓存、选图/压缩、语音录制/播放、视频选片/首帧预览/限时离开缓存/播放器与查看者弹窗；举报复用现有工作流并支持管理员删除/作者限制/审计与 `alreadyGone` 结案，自动化审核策略仍待 | `0c96d3fab`、`2fae3be82`、`be772ded9`、`995e735ee`、`docs/stories-e2e.md` |
+| 聊天记录安全导出 | **聊天详情可用的 SAF 导出闭环**：JSON/文本与近期 200/2000 本地解密范围，跳过系统/过期消息、剥离密钥/附件与 `<meta>`、脱敏阅后即焚/撤回内容；步骤验证、账号/会话中途失效复核、流式写入、取消/失败清理与资源关闭；不导出媒体文件，密聊/锁定会话拒绝 | `21020fd4a` |
 | 群聊 Topics | **端到端闭环**：迁移 v24 元数据/归属两表 + v25 已读状态表；群成员/角色/禁言/关闭权限、消息归属、话题内直发（V2 `topicId` 同事务原子归属，不改 E2EE 信封）与话题级未读/已读水位；单话题/全部已读 API、本人多端 `CHAT_TOPIC_READ_CHANGED`、未读筛选/分隔线/首条定位/顶栏角标；服务端只读传输元数据，不读取信封/正文；非群聊保留本地模式；通知标题带话题名，点击可定位到具体话题与消息（失败/已删回退主会话）；逐消息已读回执仍缺 | `2e0b48f91`、`36e7d7b87`、`docs/topics-e2e.md` |
 | 频道多发布者权限 | **服务端 + 客户端一致**：V2 `DATA` 准入与频道附件上传统一允许 `OWNER`/`ADMIN`、普通订阅者只读，禁言/信封覆盖校验保持；频道署名偏好已升级为 per-user/per-channel 跨设备同步（迁移 v29 + 用户级事件 + 离线队列）；频道统计由服务端权威聚合（`GET /api/channels/{chatId}/stats?timezone=...`，零迁移、按时区返回订阅/管理员/讨论群/发帖/活跃/阅读/Top 5，不读密文/正文/评论/Star/反应）；公开频道目录完成治理闭环（`/api/public/channels`、`/api/admin/channels`、PUBLIC/HIDDEN/BANNED、停权与封禁联动、`GET /ch/{username}`/`/channels` 轻量 HTML、ETag/限流/CSP），管理后台已接入「频道治理」页面（搜索/筛选/分页/状态变更/审计抽屉/键盘焦点陷阱）；仍保留 >5000 订阅广播扩展作为后续项 | `d40fc0068`、`911fab15f`、`9fdc37967`、`9cfe33f93`、`46d9647c2` |
 | **语音转文字**（语音消息转写） | **已落地（客户端链路 + 网关调用）**：`ChatDetailViewModel.transcribeVoiceMessage`（`ChatDetailAiVoiceAnalysis.kt`）→ `LocalAiGateway.transcribe(context, audioBase64, mimeType)` → `LocalAiFileTasks.transcribe`；入口在语音气泡菜单（`MediaVoiceBubble` 的 `chat_transcribe`），并有 `PendingAiAction.TranscribeVoice` 走统一的 AI 操作跟踪。**三道守卫**：密聊会话直接拒绝（解密明文不得送服务端 AI）、`RuntimeFlags.AI_MASTER` 关时提示未开启、同一消息在途去重。用例：`ChatAiOperationModelTest`。**产品口径**：转写发生在"AI 提供方"这一层，服务端没有独立的 ASR 端点——所以它的可用性取决于配置的 AI 服务，不是一个自研语音模型 | `ChatDetailAiVoiceAnalysis.kt`、`LocalAiGateway.kt`、`LocalAiFileTasks` |
@@ -79,14 +80,14 @@
 
 | 范围 | 结果 | 复核命令 |
 |---|---|---|
-| server 全量 | **1932 tests / 0 failed**（447 + 37 suites） | `cd server && ../gradlew test testSharedJvm` |
+| server 全量 | **1936 tests / 0 failed**（448 + 37 suites） | `cd server && ../gradlew test testSharedJvm` |
 | 真实 PostgreSQL | **26 suites / 73 tests / 0 failed** | 见 §D |
 | 真实 Redis | **1 suite / 1 test / 0 failed** | `bash scripts/redis-integration.sh` |
-| `:app:testDebugUnitTest` | **6732 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
+| `:app:testDebugUnitTest` | **6751 tests / 0 failed / 1 skipped** | `./gradlew :app:testDebugUnitTest` |
 | `:core:test` | **1517 tests / 0 failed** | `./gradlew :core:test` |
-| `:domain:core:test` | **7149 tests / 0 failed** | `./gradlew :domain:core:test` |
+| `:domain:core:test` | **7159 tests / 0 failed** | `./gradlew :domain:core:test` |
 | `:feature:matrix:test` | **81 tests / 0 failed / 1 skipped**（skip 为需真实 homeserver） | `./gradlew :feature:matrix:test` |
-| 字符串 parity | zh = en = **3569** | `python3 scripts/check-string-parity.py` |
+| 字符串 parity | zh = en = **3592** | `python3 scripts/check-string-parity.py` |
 | 路由集合不变量 | `/api` 运行时 **631**、源码字面量 **244**、**非 `/api` 公开面 57 条**、bot 表驱动 **38 张表**（运行时 `/api/bot/*` 247 条） | `ServerAuthzSurfaceRouteTest`、`ApiRouteSetInvarianceTest`、`RouteRegistrySplitTest`、`NonApiSurfaceRouteInvarianceTest` |
 | Phase 4 实网 e2e | **51 断言全 PASS** | `bash scripts/sync-http-e2e.sh` |
 | 自包含产物冒烟 | 236MB app-image + 4 行 PASS | `cd server && ../gradlew jpackageImage && bash scripts/smoke-app-image.sh` |

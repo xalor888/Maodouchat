@@ -50,6 +50,12 @@ Stories 使用四张表（迁移 `v23`，图片元数据由 `v26` 扩展，互�
 图片上传会校验文件大小、尺寸与像素上限并重编码为 JPEG（剥离 EXIF）；`STORY_INVALID_IMAGE`、`STORY_IMAGE_CONFLICT`、`STORY_IMAGE_QUOTA_EXCEEDED` 与 `STORY_LIMIT_REACHED` 区分非法图片、重复认领、未认领配额和有效故事数量上限。语音上传校验 `ftyp` 品牌、`moov/mvhd` 时长与 `trak/mdia/hdlr` 仅有 `soun`（拒绝视频伪装），入库时长截断到 30 秒；`STORY_INVALID_VOICE`、`STORY_VOICE_CONFLICT`、`STORY_VOICE_QUOTA_EXCEEDED` 区分非法语音、重复认领与配额。视频流式上传跳过 `mdat` 只读受限 `moov`，校验品牌、时长、视频轨和 `tkhd` 旋转后的显示尺寸，0.5–30 秒/8MB/4K 边界；`STORY_INVALID_VIDEO`、`STORY_VIDEO_CONFLICT`、`STORY_VIDEO_QUOTA_EXCEEDED` 等区分非法、冲突与配额。
 表情回应只接受白名单（`❤️`、`👍`、`😂`、`😮`、`😢`、`🔥`），作者不能回应自己的故事；非法表情返回 `STORY_INVALID_REACTION`。回应与撤回复用 Story 的可见性、双向拉黑、过期与作者存活校验。
 
+## 举报与内容治理
+
+- 客户端在他人 Story 查看器提供举报入口，复用统一 `ReportDialog`；举报期间暂停自动播放与媒体，切页/删除动态/会话切换自动收起，`REPORT_DISABLED` 与 `REPORT_FAILED` 映射为可访问反馈。
+- 服务端复用现有 `reports` 工作流和 24h 去重唯一索引，`targetType=STORY` 在提交时重新校验可见性（`EVERYONE`/`CONTACTS`/`CLOSE_FRIENDS`/`ONLY_ME`）、过期、作者存活与双向拉黑；作者不能举报自己。
+- 管理端对 `STORY` 支持 `DELETE_CONTENT`、作者限制（限言/发帖/消息/暂停）与审计：删除有效 Story 后清理媒体并广播 `STORIES_CHANGED`，对象已过期/已删时安全返回 `AlreadyGone` 结案并在管理端明确提示。自动化内容审核策略仍属后续项。
+
 ## 可见性与数据边界
 
 - `EVERYONE` 对未双向拉黑的有效用户可见；
@@ -104,6 +110,6 @@ Stories 使用四张表（迁移 `v23`，图片元数据由 `v26` 扩展，互�
 
 ## 未完成项
 
-- 举报、审核、敏感内容处理；
+- 自动化内容审核策略与敏感内容处理模型；
 - 故事回复（不伪造 E2EE 私聊）与通知；
 - 真机跨设备与弱网验收（当前以 JVM、H2/路由与模拟器级测试为主）。
