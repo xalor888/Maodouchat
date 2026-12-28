@@ -230,7 +230,7 @@ class AuthSessionIdentityMismatchRevocationTest {
         }
     }
 
-    private fun upload(
+    private suspend fun upload(
         repository: SignalKeyRepository,
         sessionId: String,
         deviceId: Int,

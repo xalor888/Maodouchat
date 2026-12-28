@@ -37,7 +37,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `identity mismatch records security event and releases the slot without revoking the session`() {
+    fun `identity mismatch records security event and releases the slot without revoking the session`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "occupying-session", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -70,7 +70,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `identity mismatch wins over another active session occupying device id`() {
+    fun `identity mismatch wins over another active session occupying device id`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "occupying-session", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -88,7 +88,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `same identity on device occupied by another session remains retryable conflict`() {
+    fun `same identity on device occupied by another session remains retryable conflict`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "occupying-session", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -106,7 +106,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `bound session with a different identity keeps both session and slot binding`() {
+    fun `bound session with a different identity keeps both session and slot binding`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "bound-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -127,7 +127,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `bound session on a stale slot reports the real slot instead of rebinding blindly`() {
+    fun `bound session on a stale slot reports the real slot instead of rebinding blindly`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "rebind-session", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -160,7 +160,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `bound session on another slot with a different identity keeps its confirmed binding`() {
+    fun `bound session on another slot with a different identity keeps its confirmed binding`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "bound-other-slot", deviceId = 7)
         val repository = SignalKeyRepository()
@@ -188,7 +188,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `revoked auth session upload returns a distinct session revoked result`() {
+    fun `revoked auth session upload returns a distinct session revoked result`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "revoked-session", deviceId = 7)
         transaction {
@@ -231,7 +231,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `unconsumed prekey with reused id is replaced and same key is idempotent`() {
+    fun `unconsumed prekey with reused id is replaced and same key is idempotent`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "prekey-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -278,7 +278,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `consumed prekey is never revived or overwritten by a reused id`() {
+    fun `consumed prekey is never revived or overwritten by a reused id`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "consumed-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -311,7 +311,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `consumed prekey retention starts when it is consumed`() {
+    fun `consumed prekey retention starts when it is consumed`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "retention-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -350,7 +350,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `malformed prekey public key is rejected before publishing bundle`() {
+    fun `malformed prekey public key is rejected before publishing bundle`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "invalid-prekey-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -374,7 +374,7 @@ class SignalKeyUploadRepositoryTest {
     }
 
     @Test
-    fun `duplicate prekey id with different public keys is rejected`() {
+    fun `duplicate prekey id with different public keys is rejected`(): Unit = runBlocking {
         setupDb()
         insertSession(id = "duplicate-prekey-session", deviceId = null)
         val repository = SignalKeyRepository()
@@ -426,7 +426,7 @@ class SignalKeyUploadRepositoryTest {
         }
     }
 
-    private fun upload(
+    private suspend fun upload(
         repository: SignalKeyRepository,
         sessionId: String,
         deviceId: Int,

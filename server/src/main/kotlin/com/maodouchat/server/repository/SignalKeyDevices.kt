@@ -16,10 +16,10 @@ suspend fun SignalKeyRepository.confirmDevice(
 suspend fun SignalKeyRepository.updateDeviceName(userId: String, deviceId: Int, deviceName: String): Boolean =
     deviceRegistry.updateDeviceName(userId, deviceId, deviceName)
 
-fun SignalKeyRepository.getIdentityKey(userId: String, deviceId: Int): String? =
+suspend fun SignalKeyRepository.getIdentityKey(userId: String, deviceId: Int): String? =
     identityKeyStore.getIdentityKey(userId, deviceId)
 
-fun SignalKeyRepository.getDeviceId(userId: String, deviceId: Int): Int? =
+suspend fun SignalKeyRepository.getDeviceId(userId: String, deviceId: Int): Int? =
     identityKeyStore.getDeviceId(userId, deviceId)
 
 suspend fun SignalKeyRepository.isAuthSessionBoundToDevice(
@@ -50,5 +50,5 @@ suspend fun SignalKeyRepository.deleteDeviceGuarded(userId: String, deviceId: In
 
 // 清理已消费 prekey（consumed_pre_key）超过保留期的行。消费后保留一小段窗口
 // 以容忍乱序/重放，超期后删除防止无限累积。由 Routing.kt 的周期清理循环调用；默认 30 天。
-fun SignalKeyRepository.purgeConsumedPreKeys(retentionDays: Int = 30): Int =
+suspend fun SignalKeyRepository.purgeConsumedPreKeys(retentionDays: Int = 30): Int =
     preKeyStore.purgeConsumedPreKeys(retentionDays)

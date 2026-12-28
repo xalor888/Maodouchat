@@ -1,50 +1,51 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalKeys
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /**
  * 身份公钥仓库 (B03)。
  */
 class IdentityKeyStore {
-    fun getIdentityKey(userId: String, deviceId: Int): String? = transaction {
-        SignalKeys.select(SignalKeys.keyData).where {
-            (SignalKeys.userId eq userId) and
-                (SignalKeys.deviceId eq deviceId) and
-                (SignalKeys.keyType eq "identity_key")
-        }.firstOrNull()?.get(SignalKeys.keyData)
+    suspend fun getIdentityKey(userId: String, deviceId: Int): String? = serverTransaction {
+        getIdentityKeyInTx(userId, deviceId)
     }
 
-    fun getDeviceId(userId: String, deviceId: Int): Int? = transaction {
-        SignalKeys.select(SignalKeys.keyData).where {
-            (SignalKeys.userId eq userId) and
-                (SignalKeys.deviceId eq deviceId) and
-                (SignalKeys.keyType eq "device_id")
-        }.firstOrNull()?.get(SignalKeys.keyData)?.toIntOrNull()
+    internal fun getIdentityKeyInTx(userId: String, deviceId: Int): String? =
+        readSingleKeyDataInTx(userId, deviceId, KEY_TYPE_IDENTITY)
+
+    suspend fun getDeviceId(userId: String, deviceId: Int): Int? = serverTransaction {
+        getDeviceIdInTx(userId, deviceId)
     }
+
+    internal fun getDeviceIdInTx(userId: String, deviceId: Int): Int? =
+        readSingleKeyDataInTx(userId, deviceId, KEY_TYPE_DEVICE_ID)?.toIntOrNull()
 }
 
 /**
  * 签名预密钥仓库 (B03)。
  */
 class SignedPreKeyStore {
-    fun getSignedPreKey(userId: String, deviceId: Int): KeyData? = transaction {
-        val row = SignalKeys.selectAll().where {
-            (SignalKeys.userId eq userId) and
-                (SignalKeys.deviceId eq deviceId) and
-                (SignalKeys.keyType eq "signed_pre_key")
-        }.firstOrNull() ?: return@transaction null
-        val keyId = row[SignalKeys.keyId] ?: return@transaction null
-        KeyData(keyId, row[SignalKeys.keyData])
+    suspend fun getSignedPreKey(userId: String, deviceId: Int): KeyData? = serverTransaction {
+        getSignedPreKeyInTx(userId, deviceId)
     }
 
-    fun getSignedPreKeySignature(userId: String, deviceId: Int): String? = transaction {
-        SignalKeys.select(SignalKeys.keyData).where {
+    internal fun getSignedPreKeyInTx(userId: String, deviceId: Int): KeyData? {
+        val row = SignalKeys.select(SignalKeys.keyId, SignalKeys.keyData).where {
             (SignalKeys.userId eq userId) and
                 (SignalKeys.deviceId eq deviceId) and
-                (SignalKeys.keyType eq "signed_pre_key_signature")
-        }.firstOrNull()?.get(SignalKeys.keyData)
+                (SignalKeys.keyType eq KEY_TYPE_SIGNED_PRE_KEY)
+        }.firstOrNull() ?: return null
+        val keyId = row[SignalKeys.keyId] ?: return null
+        return KeyData(keyId, row[SignalKeys.keyData])
     }
+
+    suspend fun getSignedPreKeySignature(userId: String, deviceId: Int): String? = serverTransaction {
+        getSignedPreKeySignatureInTx(userId, deviceId)
+    }
+
+    internal fun getSignedPreKeySignatureInTx(userId: String, deviceId: Int): String? =
+        readSingleKeyDataInTx(userId, deviceId, KEY_TYPE_SIGNED_PRE_KEY_SIGNATURE)
 }

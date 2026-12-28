@@ -1,10 +1,10 @@
 package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalKeys
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
 /**
@@ -18,14 +18,13 @@ class PreKeyStore {
     }
 
     /** 原子消费一个一次性预密钥。若已被消费则转为 consumed_pre_key 状态。 */
-    fun consumePreKey(userId: String, deviceId: Int): KeyData? = transaction {
-        val row = SignalKeys.selectAll().where {
-            (SignalKeys.userId eq userId) and
-                (SignalKeys.deviceId eq deviceId) and
-                (SignalKeys.keyType eq PRE_KEY_TYPE)
-        }.orderBy(SignalKeys.createdAt to SortOrder.ASC).forUpdate().limit(1).firstOrNull() ?: return@transaction null
+    suspend fun consumePreKey(userId: String, deviceId: Int): KeyData? = serverTransaction {
+        consumePreKeyInTx(userId, deviceId)
+    }
 
-        val keyId = row[SignalKeys.keyId] ?: return@transaction null
+    internal fun consumePreKeyInTx(userId: String, deviceId: Int): KeyData? {
+        val row = oldestLivePreKeyRow(userId, deviceId, forUpdate = true) ?: return null
+        val keyId = row[SignalKeys.keyId] ?: return null
         val keyData = row[SignalKeys.keyData]
 
         SignalKeys.update({
@@ -34,17 +33,27 @@ class PreKeyStore {
             it[keyType] = CONSUMED_PRE_KEY_TYPE
             it[createdAt] = System.currentTimeMillis()
         }
-        KeyData(keyId, keyData)
+        return KeyData(keyId, keyData)
     }
 
-    fun peekPreKey(userId: String, deviceId: Int): KeyData? = transaction {
-        val row = SignalKeys.selectAll().where {
+    suspend fun peekPreKey(userId: String, deviceId: Int): KeyData? = serverTransaction {
+        peekPreKeyInTx(userId, deviceId)
+    }
+
+    internal fun peekPreKeyInTx(userId: String, deviceId: Int): KeyData? {
+        val row = oldestLivePreKeyRow(userId, deviceId, forUpdate = false) ?: return null
+        val keyId = row[SignalKeys.keyId] ?: return null
+        return KeyData(keyId, row[SignalKeys.keyData])
+    }
+
+    private fun oldestLivePreKeyRow(userId: String, deviceId: Int, forUpdate: Boolean): ResultRow? {
+        val query = SignalKeys.selectAll().where {
             (SignalKeys.userId eq userId) and
                 (SignalKeys.deviceId eq deviceId) and
                 (SignalKeys.keyType eq PRE_KEY_TYPE)
-        }.orderBy(SignalKeys.createdAt to SortOrder.ASC).limit(1).firstOrNull() ?: return@transaction null
-        val keyId = row[SignalKeys.keyId] ?: return@transaction null
-        KeyData(keyId, row[SignalKeys.keyData])
+        }.orderBy(SignalKeys.createdAt to SortOrder.ASC)
+        val effectiveQuery = if (forUpdate) query.forUpdate() else query
+        return effectiveQuery.limit(1).firstOrNull()
     }
 
     /**
@@ -94,9 +103,9 @@ class PreKeyStore {
         }
     }
 
-    fun purgeConsumedPreKeys(retentionDays: Int = 30): Int {
+    suspend fun purgeConsumedPreKeys(retentionDays: Int = 30): Int {
         val cutoff = System.currentTimeMillis() - (retentionDays.toLong() * 24 * 3600 * 1000)
-        return transaction {
+        return serverTransaction {
             SignalKeys.deleteWhere {
                 (keyType eq CONSUMED_PRE_KEY_TYPE) and (createdAt less cutoff)
             }

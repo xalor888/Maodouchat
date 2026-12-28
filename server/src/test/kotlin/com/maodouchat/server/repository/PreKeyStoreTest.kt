@@ -3,6 +3,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.SignalKeys
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -36,7 +37,7 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `consume marks key consumed, second consume returns null`() {
+    fun `consume marks key consumed, second consume returns null`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction { store.uploadPreKeyInTx(USER_ID, DEVICE_ID, PreKeyUpload(7, "key-7")) }
@@ -50,14 +51,14 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `consume on empty mailbox returns null`() {
+    fun `consume on empty mailbox returns null`(): Unit = runBlocking {
         setupDb()
         assertNull(PreKeyStore().consumePreKey(USER_ID, DEVICE_ID))
         assertNull(PreKeyStore().peekPreKey(USER_ID, DEVICE_ID))
     }
 
     @Test
-    fun `re-publish of live id updates data`() {
+    fun `re-publish of live id updates data`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction {
@@ -68,7 +69,7 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `re-publish of consumed id never revives it`() {
+    fun `re-publish of consumed id never revives it`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction { store.uploadPreKeyInTx(USER_ID, DEVICE_ID, PreKeyUpload(7, "original")) }
@@ -88,7 +89,7 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `consume serves oldest uploaded first`() {
+    fun `consume serves oldest uploaded first`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction {
@@ -111,7 +112,7 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `concurrent consume of a single pre-key has exactly one winner`() {
+    fun `concurrent consume of a single pre-key has exactly one winner`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction { store.uploadPreKeyInTx(USER_ID, DEVICE_ID, PreKeyUpload(7, "key-7")) }
@@ -123,7 +124,7 @@ class PreKeyStoreTest {
         repeat(threads) {
             pool.submit {
                 start.await(10, TimeUnit.SECONDS)
-                if (store.consumePreKey(USER_ID, DEVICE_ID) != null) wins.incrementAndGet()
+                if (runBlocking { store.consumePreKey(USER_ID, DEVICE_ID) } != null) wins.incrementAndGet()
             }
         }
         start.countDown()
@@ -134,7 +135,7 @@ class PreKeyStoreTest {
     }
 
     @Test
-    fun `purge removes only expired consumed keys`() {
+    fun `purge removes only expired consumed keys`(): Unit = runBlocking {
         setupDb()
         val store = PreKeyStore()
         transaction {

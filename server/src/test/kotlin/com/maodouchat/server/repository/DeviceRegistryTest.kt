@@ -229,7 +229,7 @@ class DeviceRegistryTest {
         return sessionId
     }
 
-    private fun uploadWith(
+    private suspend fun uploadWith(
         repository: SignalKeyRepository,
         sessionId: String,
         deviceId: Int,

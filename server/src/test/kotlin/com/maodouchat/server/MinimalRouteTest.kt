@@ -1747,7 +1747,7 @@ class SenderKeyDistributionRouteTest {
         acceptAllGroupInvites(aliceToken)
 
         SignalKeyRepository().apply {
-            fun uploadBundle(
+            suspend fun uploadBundle(
                 userId: String,
                 deviceId: Int,
                 label: String,
@@ -1864,7 +1864,7 @@ class SenderKeyDistributionRouteTest {
         acceptAllGroupInvites(aliceToken)
 
         SignalKeyRepository().apply {
-            fun uploadBundle(userId: String, deviceId: Int, identityKey: String? = null, identityPrivateKey: org.signal.libsignal.protocol.ecc.ECPrivateKey? = null) {
+            suspend fun uploadBundle(userId: String, deviceId: Int, identityKey: String? = null, identityPrivateKey: org.signal.libsignal.protocol.ecc.ECPrivateKey? = null) {
                 val generatedPair = if (identityKey == null) Curve.generateKeyPair() else null
                 val actualIdentityKey = identityKey
                     ?: Base64.getEncoder().encodeToString(generatedPair!!.publicKey.serialize())

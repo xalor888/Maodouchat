@@ -11,37 +11,41 @@ import org.jetbrains.exposed.sql.and
 
 // 设备首次上线或心跳：无行则按首设备自确认规则建行，否则只刷新名称与 lastSeen。
 suspend fun DeviceRegistry.touchDevice(userId: String, deviceId: Int, deviceName: String? = null) {
-    val normalizedName = deviceName?.trim()?.take(50)?.takeIf { it.isNotBlank() }
     serverTransaction {
         Users.selectAll()
             .where { Users.id eq userId }
             .forUpdate()
             .firstOrNull()
-        val existing = SignalDevices.selectAll().where {
+        touchDeviceInTx(userId, deviceId, deviceName)
+    }
+}
+
+internal fun DeviceRegistry.touchDeviceInTx(userId: String, deviceId: Int, deviceName: String? = null) {
+    val normalizedName = deviceName?.trim()?.take(50)?.takeIf { it.isNotBlank() }
+    val existing = SignalDevices.selectAll().where {
+        (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
+    }.forUpdate().firstOrNull()
+    val now = System.currentTimeMillis()
+    if (existing == null) {
+        val status = initialDeviceStatus(userId, deviceId)
+        SignalDevices.insert {
+            it[SignalDevices.userId] = userId
+            it[SignalDevices.deviceId] = deviceId
+            it[SignalDevices.deviceName] = normalizedName ?: "我的设备"
+            it[SignalDevices.status] = status
+            if (status == DEVICE_STATUS_CONFIRMED) {
+                it[SignalDevices.confirmedAt] = now
+                it[SignalDevices.confirmedByDeviceId] = deviceId
+            }
+            it[SignalDevices.createdAt] = now
+            it[SignalDevices.lastSeenAt] = now
+        }
+    } else {
+        SignalDevices.update({
             (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
-        }.forUpdate().firstOrNull()
-        val now = System.currentTimeMillis()
-        if (existing == null) {
-            val status = initialDeviceStatus(userId, deviceId)
-            SignalDevices.insert {
-                it[SignalDevices.userId] = userId
-                it[SignalDevices.deviceId] = deviceId
-                it[SignalDevices.deviceName] = normalizedName ?: "我的设备"
-                it[SignalDevices.status] = status
-                if (status == DEVICE_STATUS_CONFIRMED) {
-                    it[SignalDevices.confirmedAt] = now
-                    it[SignalDevices.confirmedByDeviceId] = deviceId
-                }
-                it[SignalDevices.createdAt] = now
-                it[SignalDevices.lastSeenAt] = now
-            }
-        } else {
-            SignalDevices.update({
-                (SignalDevices.userId eq userId) and (SignalDevices.deviceId eq deviceId)
-            }) {
-                normalizedName?.let { name -> it[SignalDevices.deviceName] = name }
-                it[SignalDevices.lastSeenAt] = now
-            }
+        }) {
+            normalizedName?.let { name -> it[SignalDevices.deviceName] = name }
+            it[SignalDevices.lastSeenAt] = now
         }
     }
 }
