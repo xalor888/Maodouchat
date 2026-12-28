@@ -26,7 +26,7 @@ object RuntimeFlags {
     val CHAT_ANIMATIONS: Flag = Flag("chat_animations_enabled", true)
     val CHAT_ARCHIVE: Flag = Flag("chat_archive_enabled", true)
     val CHAT_DRAFTS: Flag = Flag("chat_drafts_enabled", true)
-    val CHAT_EXPORT: Flag = Flag("chat_export_enabled", false)
+    val CHAT_EXPORT: Flag = Flag("chat_export_enabled", true)
     val CHAT_FOLDERS: Flag = Flag("chat_folders_enabled", true)
     val CHAT_FONT_SCALE: Flag = Flag("chat_font_scale_enabled", true)
     val CHAT_LOCK: Flag = Flag("chat_lock_enabled", true)

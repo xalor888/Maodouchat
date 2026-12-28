@@ -1,8 +1,10 @@
 package com.maodouchat.chatdetail
 
 import android.content.Context
+import android.net.Uri
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
+import com.maodouchat.domain.messaging.ChatExportFormat
 import com.maodouchat.util.ChatExport
 import io.mockk.every
 import io.mockk.mockk
@@ -16,6 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 class ChatExportTest {
 
@@ -316,6 +320,39 @@ class ChatExportTest {
         assertTrue(content.contains("kept"))
         assertFalse(content.contains("dist-payload"))
         assertTrue(content.contains("format_version=1"))
+    }
+
+    @Test
+    fun buildSuggestedFileName_sanitizesFallsBackAndBoundsLength() {
+        val jsonName = ChatExport.buildSuggestedFileName("Team/A:B*C", ChatExportFormat.JSON, 1_700_000_000_000L)
+        assertTrue(jsonName.startsWith("maodouchat-Team_A_B_C-"))
+        assertTrue(jsonName.endsWith(".json"))
+        assertFalse(jsonName.contains('/'))
+        assertFalse(jsonName.contains(':'))
+
+        val blankName = ChatExport.buildSuggestedFileName("   ", ChatExportFormat.TEXT, 1_700_000_000_000L)
+        assertTrue(blankName.startsWith("maodouchat-chat-"))
+        assertTrue(blankName.endsWith(".txt"))
+
+        val longName = ChatExport.buildSuggestedFileName("x".repeat(120), ChatExportFormat.JSON, 1_700_000_000_000L)
+        assertTrue(longName.removeSuffix(".json").length <= 80)
+    }
+
+    @Test
+    fun openSafWriter_usesTruncateModeAndReturnsNullOnFailure() {
+        val uri = mockk<Uri>()
+        val output = ByteArrayOutputStream()
+        val resolver = mockk<android.content.ContentResolver>()
+        every { dummyContext.contentResolver } returns resolver
+        every { resolver.openOutputStream(uri, "wt") } returns output
+
+        val writer = ChatExport.openSafWriter(dummyContext, uri)
+        assertNotNull(writer)
+        writer!!.use { it.write("hello saf") }
+        assertEquals("hello saf", output.toString(Charsets.UTF_8.name()))
+
+        every { resolver.openOutputStream(uri, "wt") } throws IOException("denied")
+        assertNull(ChatExport.openSafWriter(dummyContext, uri))
     }
 
 }

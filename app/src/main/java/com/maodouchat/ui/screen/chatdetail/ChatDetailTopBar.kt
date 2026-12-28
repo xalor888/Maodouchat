@@ -353,6 +353,17 @@ FloatingGlassTopBar(
                     text = { Text(stringResource(R.string.chat_jump_date)) },
                     onClick = { dialogs.showChatOverflow = false; drafts.showDateJumpDialog = true }
                 )
+                if (
+                    canShowChatExportMenuItem(
+                        exportEnabled = RuntimeFlags.isEnabled(context, RuntimeFlags.CHAT_EXPORT),
+                        state = state,
+                    )
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_export_menu)) },
+                        onClick = { dialogs.showChatOverflow = false; dialogs.showExportDialog = true }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.chat_clear_local_history), color = MaterialTheme.colorScheme.error) },
                     onClick = {

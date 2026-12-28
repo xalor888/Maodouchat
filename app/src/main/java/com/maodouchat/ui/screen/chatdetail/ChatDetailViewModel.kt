@@ -410,8 +410,27 @@ class ChatDetailViewModel(
     fun clearRemindersForChat(chatId: String) = chatReminderController.clearRemindersForChat(chatId)
 
     private val chatExportController get() = deps.chatExportController
+    val exportProgress: kotlinx.coroutines.flow.StateFlow<com.maodouchat.domain.messaging.ChatExportProgress>
+        get() = chatExportController.exportProgress
 
     fun exportChatHistory() = chatExportController.exportChatHistory()
+    fun exportChatToSaf(
+        format: com.maodouchat.domain.messaging.ChatExportFormat,
+        scopeLimit: com.maodouchat.domain.messaging.ChatExportScope,
+        expectedChatId: String,
+        expectedOwnerId: String,
+        openWriter: () -> java.io.Writer?,
+        deleteAbandonedOutput: () -> Unit = {},
+    ) = chatExportController.exportChatToSink(
+        format = format,
+        scopeLimit = scopeLimit,
+        expectedChatId = expectedChatId,
+        expectedOwnerId = expectedOwnerId,
+        openWriter = openWriter,
+        deleteAbandonedOutput = deleteAbandonedOutput,
+    )
+    fun cancelChatExport(userInitiated: Boolean = true) =
+        chatExportController.cancelExport(userInitiated = userInitiated)
     fun clearExportInfo() = chatExportController.clearExportInfo()
 
     private suspend fun maybeForwardBotInbox(
@@ -576,6 +595,7 @@ class ChatDetailViewModel(
      * WebSocket 重连后同步断连期间遗漏的消息
      */
     override fun onCleared() {
+        chatExportController.cancelExport(userInitiated = false)
         sessionTeardownController.onCleared()
     }
 

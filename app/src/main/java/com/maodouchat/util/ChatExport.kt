@@ -2,11 +2,15 @@ package com.maodouchat.util
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
 import com.maodouchat.R
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.messaging.ChatExportBody
+import com.maodouchat.domain.messaging.ChatExportFormat
 import java.io.File
+import java.io.Writer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -19,9 +23,40 @@ import java.util.Locale
 object ChatExport {
     private val headerTimeFormat: ThreadLocal<SimpleDateFormat> =
         ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
+    private val fileNameTimeFormat: ThreadLocal<SimpleDateFormat> =
+        ThreadLocal.withInitial { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US) }
 
     const val MAX_MESSAGES = 2000
     const val FORMAT_VERSION = ChatExportBody.FORMAT_VERSION
+
+    fun formatExportTimestamp(exportedAt: Long): String =
+        headerTimeFormat.get().format(Date(exportedAt))
+
+    fun buildSuggestedFileName(
+        chatName: String,
+        format: ChatExportFormat,
+        exportedAt: Long = System.currentTimeMillis(),
+    ): String {
+        val timestamp = fileNameTimeFormat.get().format(Date(exportedAt))
+        val suffix = "-$timestamp"
+        val maxNameLength = (80 - "maodouchat-".length - suffix.length).coerceAtLeast(8)
+        val sanitized = ChatExportBody.sanitizeExportFileName(chatName)
+            .trim('.', ' ', '_')
+            .take(maxNameLength)
+            .trim('.', ' ', '_')
+            .ifBlank { "chat" }
+        return "maodouchat-$sanitized$suffix.${format.extension}"
+    }
+
+    fun openSafWriter(context: Context, uri: Uri): Writer? =
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")?.bufferedWriter(Charsets.UTF_8)
+        }.getOrNull()
+
+    fun deleteSafDocument(context: Context, uri: Uri): Boolean =
+        runCatching {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        }.getOrDefault(false)
 
     /**
      * 渲染导出文本。ownerId 用「我」标注本人；senderName 由调用方解析（群内显示成员名）。

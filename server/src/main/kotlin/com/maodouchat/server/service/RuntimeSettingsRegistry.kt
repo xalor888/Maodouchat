@@ -76,7 +76,7 @@ object RuntimeSettingsRegistry {
         bool(RuntimeConfigService.KEY_READ_RECEIPTS_ENABLED, true),
         bool(RuntimeConfigService.KEY_PRESENCE_ENABLED, true),
         bool(RuntimeConfigService.KEY_MESSAGE_STARRING_ENABLED, true),
-        bool(RuntimeConfigService.KEY_CHAT_EXPORT_ENABLED, false),
+        bool(RuntimeConfigService.KEY_CHAT_EXPORT_ENABLED, true),
         bool(RuntimeConfigService.KEY_MESSAGE_FORWARDING_ENABLED, true),
         bool(RuntimeConfigService.KEY_GLOBAL_SEARCH_ENABLED, true),
         bool(RuntimeConfigService.KEY_FRIEND_REQUESTS_ENABLED, true),

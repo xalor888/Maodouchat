@@ -7,10 +7,15 @@ import com.maodouchat.core.model.MessageStatus
 import com.maodouchat.core.model.MessageType
 import com.maodouchat.core.model.User
 import java.io.File
+import java.io.IOException
+import java.io.StringWriter
+import java.io.Writer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -919,5 +924,260 @@ class ChatExportControllerTest {
         val harness = Harness(state(), dispatcher).apply { sessionAllowed = false }
 
         assertEquals("{}", harness.controller().exportChatAsJson())
+    }
+
+    @Test
+    fun exportChatToSink_writesSafeJsonAndResetsProgress() = runTest(dispatcher) {
+        val harness = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(
+                message("m2", senderId = "user_me", content = "second", timestamp = 200L),
+                message("m1", senderId = "u2", content = "first", timestamp = 100L),
+                message("m-sys", senderId = "sys", content = "skip", type = MessageType.SYSTEM, timestamp = 150L),
+            )
+        }
+        val writer = StringWriter()
+        var deleteCalls = 0
+
+        val controller = harness.controller()
+        controller.exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            exportedAtMs = 1_700_000_000_000L,
+            openWriter = { writer },
+            deleteAbandonedOutput = { deleteCalls += 1 },
+        )
+        harness.settle()
+
+        assertEquals(0, deleteCalls)
+        assertEquals(ChatExportProgress.Idle, controller.exportProgress.value)
+        assertEquals("text_EXPORT_DONE_COUNT", harness.uiState.value.exportInfoMessage)
+        assertEquals(listOf("c1" to 201), harness.recentCalls)
+        val parsed = JSONObject(writer.toString())
+        assertEquals(2, parsed.getInt("messageCount"))
+        assertEquals(1, parsed.getInt("skippedCount"))
+        assertFalse(parsed.getBoolean("partial"))
+        assertEquals("m1", parsed.getJSONArray("messages").getJSONObject(0).getString("id"))
+        assertEquals("m2", parsed.getJSONArray("messages").getJSONObject(1).getString("id"))
+    }
+
+    @Test
+    fun exportChatToSink_marksPartialWhenMoreLocalMessagesExist() = runTest(dispatcher) {
+        val many = (201 downTo 1).map { index ->
+            message("m$index", timestamp = index.toLong())
+        }
+        val harness = Harness(state(), dispatcher).apply { recentMessages = many }
+        val writer = StringWriter()
+
+        harness.controller().exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            exportedAtMs = 1_700_000_000_000L,
+            openWriter = { writer },
+        )
+        harness.settle()
+
+        val parsed = JSONObject(writer.toString())
+        assertTrue(parsed.getBoolean("partial"))
+        assertEquals(200, parsed.getInt("messageCount"))
+        assertEquals("m2", parsed.getJSONArray("messages").getJSONObject(0).getString("id"))
+        assertEquals("m201", parsed.getJSONArray("messages").getJSONObject(199).getString("id"))
+    }
+
+    @Test
+    fun exportChatToSink_deletesAbandonedOutputForDisabledMismatchSecretAndEmpty() = runTest(dispatcher) {
+        val disabled = Harness(state(), dispatcher).apply { exportEnabled = false }
+        var disabledDeleted = 0
+        disabled.controller().exportChatToSink(
+            format = ChatExportFormat.TEXT,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { error("must not open") },
+            deleteAbandonedOutput = { disabledDeleted += 1 },
+        )
+        disabled.settle()
+        assertEquals(1, disabledDeleted)
+        assertEquals("text_EXPORT_DISABLED", disabled.uiState.value.exportInfoMessage)
+
+        val wrongAccount = Harness(state(), dispatcher).apply { ownerId = "other_user" }
+        var mismatchDeleted = 0
+        wrongAccount.controller().exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { error("must not open") },
+            deleteAbandonedOutput = { mismatchDeleted += 1 },
+        )
+        wrongAccount.settle()
+        assertEquals(1, mismatchDeleted)
+        assertEquals("text_SESSION_EXPIRED", wrongAccount.uiState.value.exportInfoMessage)
+        assertTrue(wrongAccount.recentCalls.isEmpty())
+
+        val secret = Harness(state(isSecretChat = true), dispatcher)
+        var secretDeleted = 0
+        secret.controller().exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { error("must not open") },
+            deleteAbandonedOutput = { secretDeleted += 1 },
+        )
+        secret.settle()
+        assertEquals(1, secretDeleted)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", secret.uiState.value.exportInfoMessage)
+
+        val onlySkipped = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("s", type = MessageType.SK_DIST, content = "key"))
+        }
+        var emptyDeleted = 0
+        onlySkipped.controller().exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { error("must not open") },
+            deleteAbandonedOutput = { emptyDeleted += 1 },
+        )
+        onlySkipped.settle()
+        assertEquals(1, emptyDeleted)
+        assertEquals("text_EXPORT_EMPTY", onlySkipped.uiState.value.exportInfoMessage)
+    }
+
+    @Test
+    fun exportChatToSink_rechecksCapabilitiesAndSessionAfterLoadAndWrite() = runTest(dispatcher) {
+        val lockedAfterLoad = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("m1", content = "secret"))
+        }
+        var capCalls = 0
+        var deletedAfterCap = 0
+        val capController = ChatExportController(
+            getRecentMessages = { _, _ -> lockedAfterLoad.recentMessages },
+            uiState = lockedAfterLoad.uiState,
+            textProvider = { key, _ -> "text_$key" },
+            scope = lockedAfterLoad.scope,
+            ioDispatcher = dispatcher,
+            exportEnabled = { true },
+            currentUserId = { "user_me" },
+            sessionToken = { "valid" },
+            sessionMayContinue = { true },
+            secretChatCapabilities = {
+                capCalls += 1
+                if (capCalls == 1) {
+                    ConversationPrivacyCapabilities(isSecretChat = false, isLocked = false)
+                } else {
+                    ConversationPrivacyCapabilities(isSecretChat = true, isLocked = false)
+                }
+            },
+            maxMessages = 2000,
+            formatVersion = 1,
+            writeExportFile = { _, _, _, _, _, _ -> null },
+            shareExportFile = { _, _ -> false },
+        )
+        capController.exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { error("must not open after capability flipped") },
+            deleteAbandonedOutput = { deletedAfterCap += 1 },
+        )
+        lockedAfterLoad.settle()
+        assertEquals(1, deletedAfterCap)
+        assertEquals("text_SECRET_CHAT_EXPORT_BLOCKED", lockedAfterLoad.uiState.value.exportInfoMessage)
+
+        val sessionLostAfterWrite = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("m1", content = "hi"))
+            sessionResponses += listOf(true, true, true, false)
+        }
+        var deletedAfterWrite = 0
+        sessionLostAfterWrite.controller().exportChatToSink(
+            format = ChatExportFormat.TEXT,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { StringWriter() },
+            deleteAbandonedOutput = { deletedAfterWrite += 1 },
+        )
+        sessionLostAfterWrite.settle()
+        assertEquals(1, deletedAfterWrite)
+        assertEquals("text_SESSION_EXPIRED", sessionLostAfterWrite.uiState.value.exportInfoMessage)
+    }
+
+    @Test
+    fun exportChatToSink_cleansUpOnWriteFailureAndCancel() = runTest(dispatcher) {
+        val nullWriterHarness = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("m1", content = "hi"))
+        }
+        var nullDeleted = 0
+        nullWriterHarness.controller().exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { null },
+            deleteAbandonedOutput = { nullDeleted += 1 },
+        )
+        nullWriterHarness.settle()
+        assertEquals(1, nullDeleted)
+        assertEquals("text_EXPORT_FAILED", nullWriterHarness.uiState.value.exportInfoMessage)
+
+        val ioHarness = Harness(state(), dispatcher).apply {
+            recentMessages = listOf(message("m1", content = "hi"))
+        }
+        var ioDeleted = 0
+        ioHarness.controller().exportChatToSink(
+            format = ChatExportFormat.TEXT,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = {
+                object : Writer() {
+                    override fun write(cbuf: CharArray, off: Int, len: Int) {
+                        throw IOException("boom")
+                    }
+
+                    override fun flush() = Unit
+                    override fun close() = Unit
+                }
+            },
+            deleteAbandonedOutput = { ioDeleted += 1 },
+        )
+        ioHarness.settle()
+        assertEquals(1, ioDeleted)
+        assertEquals("text_EXPORT_FAILED", ioHarness.uiState.value.exportInfoMessage)
+
+        val cancelHarness = Harness(state(), dispatcher).apply {
+            recentMessages = (1..20).map { index -> message("m$index", content = "line-$index") }
+        }
+        var cancelDeleted = 0
+        val controller = cancelHarness.controller()
+        val cancellingWriter = object : Writer() {
+            private var writes = 0
+            override fun write(cbuf: CharArray, off: Int, len: Int) {
+                writes += 1
+                if (writes == 5) controller.cancelExport(userInitiated = true)
+            }
+
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        controller.exportChatToSink(
+            format = ChatExportFormat.JSON,
+            scopeLimit = ChatExportScope.RECENT_200,
+            expectedChatId = "c1",
+            expectedOwnerId = "user_me",
+            openWriter = { cancellingWriter },
+            deleteAbandonedOutput = { cancelDeleted += 1 },
+        )
+        cancelHarness.settle()
+        assertEquals(1, cancelDeleted)
+        assertEquals(ChatExportProgress.Idle, controller.exportProgress.value)
+        assertEquals("text_EXPORT_CANCELLED", cancelHarness.uiState.value.exportInfoMessage)
     }
 }

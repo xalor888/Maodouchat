@@ -143,8 +143,10 @@ internal fun ChatDetailContentPane(
     ChatDetailRouteEntryDialogs(
         dialogs = dialogs,
         flows = flows,
+        state = state,
         viewModel = viewModel,
         sensitiveAuthTitle = labels.sensitiveAuthTitle,
+        sensitiveAuthExport = labels.sensitiveAuthExport,
         sensitiveAuthClearHistory = labels.sensitiveAuthClearHistory,
         sensitiveAuthFailed = labels.sensitiveAuthFailed,
     )

@@ -28,7 +28,7 @@ fun RuntimeConfigService.isMessageStarringEnabled(): Boolean =
     getBoolean(KEY_MESSAGE_STARRING_ENABLED, true)
 
 fun RuntimeConfigService.isChatExportEnabled(): Boolean =
-    getBoolean(KEY_CHAT_EXPORT_ENABLED, false)
+    getBoolean(KEY_CHAT_EXPORT_ENABLED, true)
 
 fun RuntimeConfigService.isMessageForwardingEnabled(): Boolean =
     getBoolean(KEY_MESSAGE_FORWARDING_ENABLED, true)

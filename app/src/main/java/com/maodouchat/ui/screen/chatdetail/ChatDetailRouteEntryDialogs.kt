@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.session.SensitiveAction
 import com.maodouchat.security.SensitiveActionGate
 
@@ -13,12 +14,23 @@ import com.maodouchat.security.SensitiveActionGate
 internal fun ChatDetailRouteEntryDialogs(
     dialogs: ChatDetailDialogState,
     flows: ChatDetailConversationFlowState,
+    state: ChatDetailUiState,
     viewModel: ChatDetailViewModel,
     sensitiveAuthTitle: String,
+    sensitiveAuthExport: String,
     sensitiveAuthClearHistory: String,
     sensitiveAuthFailed: String,
 ) {
     val context = LocalContext.current
+
+    ChatDetailExportHost(
+        dialogs = dialogs,
+        state = state,
+        viewModel = viewModel,
+        sensitiveAuthTitle = sensitiveAuthTitle,
+        sensitiveAuthExport = sensitiveAuthExport,
+        sensitiveAuthFailed = sensitiveAuthFailed,
+    )
 
     ClearChatHistoryConfirmDialog(
         visible = dialogs.showClearHistoryConfirm,

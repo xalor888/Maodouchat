@@ -16,8 +16,8 @@ import org.robolectric.annotation.Config
  * 为什么值得单独立项：它被 83 个文件引用，却一条测试都没有。
  * 而它身上有两个不经测试就会悄悄漂掉的性质：
  *
- * 1. `NEARBY` 与 `CHAT_EXPORT` 是硬编码强制关闭的
- *    （`isEnabled` 开头 `if (flag == NEARBY || flag == CHAT_EXPORT) return false`，
+ * 1. `NEARBY` 是硬编码强制关闭的
+ *    （`isEnabled` 开头走 `RuntimeFlagPolicy.isForcedOff`，
  *    `setEnabled` 里也被压成 `false`）。这是产品的 kill switch；
  *    没有测试的话，重构时那两行很容易被当成冗余删掉，
  *    于是一个已下线的功能悄无声息地复活。
@@ -44,8 +44,8 @@ class RuntimeFlagsTest {
 
     @Test
     fun retiredFlagsStayDisabledNoMatterWhat() {
-        // 关停中的两个开关：即使显式 setEnabled(true)，也必须读回 false。
-        listOf(RuntimeFlags.NEARBY, RuntimeFlags.CHAT_EXPORT).forEach { flag ->
+        // 关停中的开关：即使显式 setEnabled(true)，也必须读回 false。
+        listOf(RuntimeFlags.NEARBY).forEach { flag ->
             RuntimeFlags.setEnabled(ctx, flag, true)
             check(!RuntimeFlags.isEnabled(ctx, flag)) {
                 "${flag.key} 是已下线的功能，必须永远读回 false——" +
@@ -59,7 +59,7 @@ class RuntimeFlagsTest {
         // 就算底层 prefs 里被直接写成 true（例如旧版本残留、手工注入），
         // isEnabled 也要压回 false。这才是 kill switch 的意义。
         val prefs = ctx.getSharedPreferences("maodou_runtime_flags", Context.MODE_PRIVATE)
-        listOf(RuntimeFlags.NEARBY, RuntimeFlags.CHAT_EXPORT).forEach { flag ->
+        listOf(RuntimeFlags.NEARBY).forEach { flag ->
             prefs.edit().putBoolean(flag.key, true).apply()
             check(!RuntimeFlags.isEnabled(ctx, flag)) {
                 "${flag.key} 的存储值被写成 true，isEnabled 仍必须返回 false"
@@ -127,11 +127,20 @@ class RuntimeFlagsTest {
 
     @Test
     fun ordinaryDefaultFalseFlagCanBeEnabled() {
-        // FAKE_CHAT 默认 false 但不是 kill switch：必须能被打开（与 CHAT_EXPORT 对照）。
+        // FAKE_CHAT 默认 false 但不是 kill switch：必须能被打开（与 NEARBY 对照）。
         RuntimeFlags.setEnabled(ctx, RuntimeFlags.FAKE_CHAT, true)
         check(RuntimeFlags.isEnabled(ctx, RuntimeFlags.FAKE_CHAT)) { "FAKE_CHAT 不是下线开关，打开后应读回 true" }
+        RuntimeFlags.setEnabled(ctx, RuntimeFlags.NEARBY, true)
+        check(!RuntimeFlags.isEnabled(ctx, RuntimeFlags.NEARBY)) { "NEARBY 是 kill switch，打开也必须读回 false" }
+    }
+
+    @Test
+    fun chatExportDefaultsOnAndObeysAdminToggle() {
+        check(RuntimeFlags.isEnabled(ctx, RuntimeFlags.CHAT_EXPORT)) { "CHAT_EXPORT 默认应开启" }
+        RuntimeFlags.setEnabled(ctx, RuntimeFlags.CHAT_EXPORT, false)
+        check(!RuntimeFlags.isEnabled(ctx, RuntimeFlags.CHAT_EXPORT)) { "管理员关闭 CHAT_EXPORT 后应读回 false" }
         RuntimeFlags.setEnabled(ctx, RuntimeFlags.CHAT_EXPORT, true)
-        check(!RuntimeFlags.isEnabled(ctx, RuntimeFlags.CHAT_EXPORT)) { "CHAT_EXPORT 是 kill switch，打开也必须读回 false" }
+        check(RuntimeFlags.isEnabled(ctx, RuntimeFlags.CHAT_EXPORT)) { "重新开启 CHAT_EXPORT 后应读回 true" }
     }
 
     @Test

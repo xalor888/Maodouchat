@@ -176,5 +176,6 @@ internal class ChatDetailConversationDeps(
             ChatExport.writeStream(application, fileName, chatName, ownerId, messages, resolveSenderName, isCancelled = isCancelled)
         },
         shareExportFile = { file, title -> ChatExport.share(application, file, title) },
+        formatExportTimestamp = ChatExport::formatExportTimestamp,
     )
 }

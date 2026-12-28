@@ -9,5 +9,7 @@ enum class ChatExportText {
     GROUP_NAME,
     EXPORT_SHARE_TITLE,
     EXPORT_DONE,
+    EXPORT_DONE_COUNT,
+    EXPORT_CANCELLED,
     EXPORT_FAILED,
 }

@@ -99,7 +99,6 @@ object RuntimeConfigService {
     const val KEY_READ_RECEIPTS_ENABLED = "read_receipts_enabled"
     const val KEY_PRESENCE_ENABLED = "presence_enabled"
     const val KEY_MESSAGE_STARRING_ENABLED = "message_starring_enabled"
-    @Deprecated("已正式退役（见 RuntimeFlagPolicy.FORCED_OFF_KEYS），仅保留键名兼容历史配置。")
     const val KEY_CHAT_EXPORT_ENABLED = "chat_export_enabled"
     const val KEY_MESSAGE_FORWARDING_ENABLED = "message_forwarding_enabled"
     const val KEY_GLOBAL_SEARCH_ENABLED = "global_search_enabled"

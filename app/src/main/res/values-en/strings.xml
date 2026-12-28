@@ -467,6 +467,22 @@
     </plurals>
     <string name="chat_export_share_title">Share chat history</string>
     <string name="chat_export_done">Chat history exported</string>
+    <string name="chat_export_done_count">Exported %1$d messages</string>
+    <string name="chat_export_cancelled">Export canceled</string>
+    <string name="chat_export_menu">Export chat history</string>
+    <string name="chat_export_dialog_title">Export chat history</string>
+    <string name="chat_export_dialog_notice">Exports only locally decrypted messages and safe metadata to a location you choose. Excludes unsynced cloud history, media files, keys, and revoked bodies. Secret and locked chats cannot be exported.</string>
+    <string name="chat_export_format_label">Format</string>
+    <string name="chat_export_format_json">JSON (structured, with metadata and partial flag)</string>
+    <string name="chat_export_format_text">Plain text (readable)</string>
+    <string name="chat_export_scope_label">Range</string>
+    <string name="chat_export_scope_200">Latest 200 messages</string>
+    <string name="chat_export_scope_2000">Up to 2000 messages (local limit)</string>
+    <string name="chat_export_choose_location">Choose save location</string>
+    <string name="chat_export_progress_title">Exporting chat history</string>
+    <string name="chat_export_progress_loading">Reading local messages…</string>
+    <string name="chat_export_progress_count">Processed %1$d / %2$d</string>
+    <string name="chat_export_picker_unavailable">Unable to open file picker</string>
     <string name="media_center_title">Media, files, voice, places &amp; links</string>
     <string name="media_center_media">Media</string>
     <string name="media_center_files">Files</string>

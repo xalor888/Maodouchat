@@ -31,13 +31,13 @@ class ServerFeatureFlagBindingsTest {
     }
 
     @Test
-    fun `only chat export and nearby default to false locally`() {
-        // Flag.default 是本地读取默认值：false 的只有这两项（FAKE_CHAT 不在表内）。
-        // 服务端缺省默认值 false 的是另一组三项（见 ServerFeatureFlagsTest），
+    fun `only nearby defaults to false locally`() {
+        // Flag.default 是本地读取默认值：false 的只有 nearby（FAKE_CHAT 不在表内）。
+        // 服务端缺省默认值 false 的是另一组两项（见 ServerFeatureFlagsTest），
         // 两处默认值是不同的事实，不要互相抄。
         val falseFlags = serverFeatureFlagBindings.map { it.first }
             .filter { !it.default }.map { it.key }.toSet()
-        assertEquals(setOf("chat_export_enabled", "nearby_enabled"), falseFlags)
+        assertEquals(setOf("nearby_enabled"), falseFlags)
     }
 
     @Test

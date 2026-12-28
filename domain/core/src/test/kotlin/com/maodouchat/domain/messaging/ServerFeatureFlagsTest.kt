@@ -11,11 +11,11 @@ import kotlin.test.assertTrue
 class ServerFeatureFlagsTest {
 
     @Test
-    fun `empty json falls back to defaults with three switches off`() {
+    fun `empty json falls back to defaults with two switches off`() {
         val flags = parseServerFeatureFlags(JSONObject())
 
         assertEquals(86, flags.size)
-        assertFalse(flags.getValue("chatExportEnabled"))
+        assertTrue(flags.getValue("chatExportEnabled"))
         assertFalse(flags.getValue("nearbyEnabled"))
         assertFalse(flags.getValue("secretExternalLinkBlockEnabled"))
         assertTrue(flags.getValue("appLockEnabled"))
@@ -26,7 +26,7 @@ class ServerFeatureFlagsTest {
         assertTrue(flags.getValue("typingIndicatorsEnabled"))
         val falseKeys = flags.filterValues { !it }.keys
         assertEquals(
-            setOf("chatExportEnabled", "nearbyEnabled", "secretExternalLinkBlockEnabled"),
+            setOf("nearbyEnabled", "secretExternalLinkBlockEnabled"),
             falseKeys
         )
     }
@@ -35,7 +35,7 @@ class ServerFeatureFlagsTest {
     fun `explicit server values win over defaults`() {
         val o = JSONObject()
             .put("appLockEnabled", false)
-            .put("chatExportEnabled", true)
+            .put("chatExportEnabled", false)
             .put("nearbyEnabled", true)
             .put("secretExternalLinkBlockEnabled", true)
             .put("callsEnabled", false)
@@ -44,7 +44,7 @@ class ServerFeatureFlagsTest {
 
         assertFalse(flags.getValue("appLockEnabled"))
         assertFalse(flags.getValue("callsEnabled"))
-        assertTrue(flags.getValue("chatExportEnabled"))
+        assertFalse(flags.getValue("chatExportEnabled"))
         assertTrue(flags.getValue("nearbyEnabled"))
         assertTrue(flags.getValue("secretExternalLinkBlockEnabled"))
         assertTrue(flags.getValue("chatLockEnabled"))

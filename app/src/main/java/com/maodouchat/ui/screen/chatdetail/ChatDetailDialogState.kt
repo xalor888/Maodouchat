@@ -10,6 +10,9 @@ internal class ChatDetailDialogState {
     /** 清空本机聊天记录确认对话框是否可见。 */
     var showClearHistoryConfirm by mutableStateOf(false)
 
+    /** 导出聊天记录对话框是否可见。 */
+    var showExportDialog by mutableStateOf(false)
+
     /** 批量删除确认对话框是否可见。 */
     var showBatchDeleteConfirm by mutableStateOf(false)
 

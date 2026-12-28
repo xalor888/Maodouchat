@@ -24,7 +24,7 @@ val serverFeatureFlagBindings: List<Pair<Flag, String>> = listOf(
     Flag("chat_animations_enabled", true) to "chatAnimationsEnabled",
     Flag("chat_archive_enabled", true) to "chatArchiveEnabled",
     Flag("chat_drafts_enabled", true) to "chatDraftsEnabled",
-    Flag("chat_export_enabled", false) to "chatExportEnabled",
+    Flag("chat_export_enabled", true) to "chatExportEnabled",
     Flag("chat_folders_enabled", true) to "chatFoldersEnabled",
     Flag("chat_font_scale_enabled", true) to "chatFontScaleEnabled",
     Flag("chat_lock_enabled", true) to "chatLockEnabled",

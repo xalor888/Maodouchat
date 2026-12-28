@@ -13,8 +13,8 @@ class RuntimeFlagPolicyTest {
     }
 
     @Test
-    fun chatExportIsForcedOff() {
-        assertTrue(RuntimeFlagPolicy.isForcedOff(Flag("chat_export_enabled", false)))
+    fun chatExportIsNoLongerForcedOff() {
+        assertFalse(RuntimeFlagPolicy.isForcedOff(Flag("chat_export_enabled", true)))
     }
 
     @Test
