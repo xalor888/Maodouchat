@@ -1,33 +1,24 @@
 package com.maodouchat.ui.screen.chatdetail
 
 import android.app.Application
-import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewModelScope
-import com.maodouchat.R
-import com.maodouchat.chatdetail.ChatDetailAccess
-import com.maodouchat.core.crypto.DecryptHistoryPolicy
 import com.maodouchat.core.model.CallType
-import com.maodouchat.core.model.Chat
+import com.maodouchat.core.model.ChatDetailUiState
 import com.maodouchat.core.model.Message
-import com.maodouchat.core.model.MessageMeta
-import com.maodouchat.core.model.MessageMutationProjection
-import com.maodouchat.core.model.MessageType
-import com.maodouchat.core.model.User
-import com.maodouchat.core.model.WebSocketEvent
 import com.maodouchat.core.model.MessageReminder
-import kotlinx.coroutines.Dispatchers
+import com.maodouchat.data.repository.ContactNetworkRepository
+import com.maodouchat.domain.messaging.ChannelViewTracker
+import com.maodouchat.domain.messaging.ChatExportFormat
+import com.maodouchat.domain.messaging.ChatExportProgress
+import com.maodouchat.domain.messaging.ChatExportScope
+import com.maodouchat.session.CurrentSession
+import com.maodouchat.watermark.WatermarkInspection
+import java.io.Writer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import com.maodouchat.core.model.ChatDetailUiState
-import com.maodouchat.domain.messaging.ComposerLengthPolicy
-import com.maodouchat.domain.messaging.ResolvedOutgoingChat
 
 class ChatDetailViewModel(
     application: Application,
@@ -35,393 +26,143 @@ class ChatDetailViewModel(
 ) : AndroidViewModel(application) {
 
     internal val chatId: String = savedStateHandle.get<String>("chatId").orEmpty()
-    private val navigationMessageId: String? = savedStateHandle.get<String>("messageId")?.takeIf(String::isNotBlank)
-    private val navigationTopicId: String? = savedStateHandle.get<String>("topicId")?.takeIf(String::isNotBlank)
     @Volatile internal var activeChatId: String = chatId
-    // AI 能力端口（实现在 data 层，Route 只认端口）
-    internal val aiConversationProfileSource get() = deps.aiConversationProfileSource
-    internal val aiChatClassificationSource get() = deps.aiChatClassificationSource
-    internal val aiEmotionReplySource get() = deps.aiEmotionReplySource
-    internal val aiWeeklyReportSource get() = deps.aiWeeklyReportSource
-    internal val messageRepo get() = deps.messageRepo
-    internal val attachmentDownloadCoordinator get() = deps.attachmentDownloadCoordinator
-    private val messageGateway get() = deps.messageGateway
-    internal val commandFacade get() = deps.commandFacade
-    internal val attachmentIntentController get() = deps.attachmentIntentController
-    internal val chatLockRepo get() = deps.chatLockRepo
-    internal val secretTtlRepo get() = deps.secretTtlRepo
-    private val messageTerminalStore get() = deps.messageTerminalStore
-    internal val messagingMutationFacade get() = deps.messagingMutationFacade
-    private val conversationMessageMutationCoordinator get() = deps.conversationMessageMutationCoordinator
-    private val conversationReactionCoordinator get() = deps.conversationReactionCoordinator
-    internal val aiSummaryRepo get() = deps.aiSummaryRepo
-    internal val aiTaskRepo get() = deps.aiTaskRepo
-    internal val aiOperationRepo get() = deps.aiOperationRepo
-    internal val chatRepo get() = deps.chatRepo
-    internal val chatDraftDao get() = deps.chatDraftDao
-    private val outgoingFacade get() = deps.outgoingFacade
-    private val conversationScheduleCoordinator get() = deps.conversationScheduleCoordinator
-    private val chatScheduleController get() = deps.chatScheduleController
-    internal val conversationLocalStateCoordinator get() = deps.conversationLocalStateCoordinator
-
-    internal val voiceRecorder get() = deps.voiceRecorder
-    internal val recordingWaveformBuffer get() = deps.recordingWaveformBuffer
-    internal var recordingMeterJob
-        get() = deps.recordingMeterJob
-        set(value) { deps.recordingMeterJob = value }
-    internal val signalProtocol get() = deps.signalProtocol
-    private val groupMessagingCoordinator get() = deps.groupMessagingCoordinator
-    private val groupLifecycleCoordinator get() = deps.groupLifecycleCoordinator
-    private val groupLifecycleService get() = deps.groupLifecycleService
-    internal val conversationForwardCoordinator get() = deps.conversationForwardCoordinator
-    internal val aiMessageResultStore get() = deps.aiMessageResultStore
     internal fun text(id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
     /** 复数串助手（ViewModel 非 Compose 路径）。 */
     internal fun quantityText(id: Int, quantity: Int, vararg args: Any): String =
         getApplication<Application>().resources.getQuantityString(id, quantity, *args)
 
-    internal fun occupySessionCipher(
-        targetChatId: String = activeChatId,
-        peerUserId: String? = null,
-        updatePeer: Boolean = false,
-    ) = sessionCipherController.occupySessionCipher(targetChatId, peerUserId, updatePeer)
-
-    private val attachmentPreparationJobs get() = deps.attachmentPreparationJobs
-    internal val inlineSendCompletions get() = deps.inlineSendCompletions
-    internal var draftSaveJob
-        get() = deps.draftBookkeeping.draftSaveJob
-        set(value) { deps.draftBookkeeping.draftSaveJob = value }
-    internal var draftGeneration
-        get() = deps.draftBookkeeping.draftGeneration
-        set(value) { deps.draftBookkeeping.draftGeneration = value }
     @Volatile internal var hasUserEditedInput = false
-    internal val currentUserId: String get() = com.maodouchat.session.CurrentSession.snapshot().userId ?: "me"
-    internal val token: String get() = com.maodouchat.session.CurrentSession.snapshot().token ?: ""
-
-    internal fun currentGroupRevision(): Long? =
-        _uiState.value.chat?.takeIf { it.isGroup }?.memberRevision
+    internal val currentUserId: String get() = CurrentSession.snapshot().userId ?: "me"
+    internal val token: String get() = CurrentSession.snapshot().token ?: ""
 
     internal val _uiState = MutableStateFlow(ChatDetailUiState())
     val uiState: StateFlow<ChatDetailUiState> = _uiState.asStateFlow()
-    internal val _watermarkBadges = MutableStateFlow<Map<String, com.maodouchat.watermark.WatermarkInspection>>(emptyMap())
-    internal val watermarkBadges: StateFlow<Map<String, com.maodouchat.watermark.WatermarkInspection>> = _watermarkBadges.asStateFlow()
+    internal val _watermarkBadges = MutableStateFlow<Map<String, WatermarkInspection>>(emptyMap())
+    internal val watermarkBadges: StateFlow<Map<String, WatermarkInspection>> = _watermarkBadges.asStateFlow()
     /**
      * G328c 装配已搬到 [ChatDetailDeps]。注意：必须声明在 `_uiState` 之后：Deps 构造要读 `host._uiState`，
      * 声明顺序在前会读到 null → 真机打开任一聊天即崩（NPE: Parameter specified as non-null is null）。
      */
     internal val deps = ChatDetailDeps(application, host = this)
 
-    private val timelineStateController get() = deps.timelineStateController
-    internal val searchSelectionStateController get() = deps.searchSelectionStateController
-    private val groupSecurityStateController get() = deps.groupSecurityStateController
-    private val mediaStateController get() = deps.mediaStateController
-    private val readReceiptCoordinator get() = deps.readReceiptCoordinator
-    private val pinStarController get() = deps.pinStarController
-    private val nudgeSender get() = deps.nudgeSender
-    private val retrySender get() = deps.retrySender
-    private val attachmentSender get() = deps.attachmentSender
-    private val revisionHandler get() = deps.groupRevisionHandler
-    private val moderationController get() = deps.moderationController
-    private val botGroupActionController get() = deps.botGroupActionController
-    private val realtimeController get() = deps.realtimeController
-    private val voicePlaybackReporter get() = deps.voicePlaybackReporter
-    private val messageMutationController get() = deps.messageMutationController
-    private val sessionCipherController get() = deps.sessionCipherController
-    private val messageLoadingController get() = deps.messageLoadingController
-    private val outgoingHydrationController get() = deps.outgoingHydrationController
-    private val groupCallController get() = deps.groupCallController
-    private val sessionTeardownController get() = deps.sessionTeardownController
-    internal val channelViewTracker = com.maodouchat.domain.messaging.ChannelViewTracker { targetChatId, messageId ->
-        com.maodouchat.data.repository.ContactNetworkRepository().recordChannelView(
+    internal val channelViewTracker = ChannelViewTracker { targetChatId, messageId ->
+        ContactNetworkRepository().recordChannelView(
             chatId = targetChatId,
             messageId = messageId,
         )
     }
 
     init {
-        _uiState.update {
-            it.copy(
-                currentUserId = currentUserId,
-                currentDeviceId = signalProtocol.getDeviceId(),
-                currentIdentityFingerprint = signalProtocol.getLocalIdentityFingerprint(),
-                navigationTargetMessageId = navigationMessageId,
-                navigationTargetTopicId = navigationTopicId,
-            )
-        }
-        // launchSingleTop reuses this VM; re-target highlight when search opens another message in same chat.
-        viewModelScope.launch {
-            var lastMessageId = navigationMessageId
-            var lastTopicId = navigationTopicId
-            combine(
-                savedStateHandle.getStateFlow("messageId", navigationMessageId),
-                savedStateHandle.getStateFlow("topicId", navigationTopicId),
-            ) { rawMessageId, rawTopicId ->
-                rawMessageId?.takeIf(String::isNotBlank) to rawTopicId?.takeIf(String::isNotBlank)
-            }.collect { (nextMessageId, nextTopicId) ->
-                if (nextMessageId == lastMessageId && nextTopicId == lastTopicId) return@collect
-                lastMessageId = nextMessageId
-                lastTopicId = nextTopicId
-                if (nextMessageId != null || nextTopicId != null) {
-                    _uiState.update { state ->
-                        state.copy(
-                            navigationTargetMessageId = nextMessageId ?: state.navigationTargetMessageId,
-                            navigationTargetTopicId = nextTopicId ?: state.navigationTargetTopicId,
-                        )
-                    }
-                }
-            }
-        }
-        if (chatId.isBlank()) {
-            _uiState.update {
-                it.copy(isLoading = false, groupEncryptionWarning = text(R.string.chat_invalid_conversation))
-            }
-        } else {
-            occupySessionCipher(chatId)
-            viewModelScope.launch(Dispatchers.IO) {
-                pinSessionCipherPeerFromCache(chatId)
-            }
-            ChatDetailAccess.markActiveChatOpened(System.currentTimeMillis())
-            // Open chat: drop tray notification + mark in-app center rows for this chat.
-            runCatching {
-                com.maodouchat.notification.MessageNotificationService.cancelMessage(getApplication(), chatId)
-            }
-            try {
-                com.maodouchat.notification.NotificationCenterAccess.repository.markChatMessagesRead(chatId)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // 通知中心已读失败不阻塞进入会话
-            }
-            restoreDraft()
-            refreshChatLockState()
-            refreshSecretChatState()
-            loadChat()
-            observeLocalMessages()
-            observeReplyCounts()
-            observePluginBadges()
-            observeWatermarkBadges()
-            observeAuthoritativeMessageMutations()
-            realtimeController.start()
-            observeMessageStatus()
-            readReceiptCoordinator.observe(activeChatId.ifBlank { chatId })
-            observeVoicePlayback()
-            observeAttachmentTransfers()
-            observeAttachmentFinalizedEvents()
-            observeAiOperations()
-            loadAiSettings()
-            // 阅后即焚：本地周期扫到期消息并删除密文缓存。
-            // 30s 粒度足够及时；原先 1s 无条件扫描即使未开启阅后即焚也会常驻唤醒主线程
-            // 做 Room 查询（退后台时 ViewModel 存活照跑），浪费电量。App 级 5 分钟清扫回退。
-            viewModelScope.launch {
-                while (isActive) {
-                    kotlinx.coroutines.delay(30_000L)
-                    // 每轮快照账号并过门禁，此前仅查 token 非空与陈旧 uiState，
-                    // 换号后本循环会清理新账号的到期消息与媒体
-                    val purgeOwnerUserId = currentUserId
-                    if (purgeOwnerUserId.isBlank() ||
-                        !com.maodouchat.security.BackgroundSessionGate.mayContinue(
-                            expectedUserId = purgeOwnerUserId,
-                        )
-                    ) continue
-                    if (com.maodouchat.session.CurrentSession.snapshot().token.isNullOrBlank()) continue
-                    if (_uiState.value.disappearingMessageSeconds <= 0) continue
-                    purgeExpiredLocalMessages()
-                }
-            }
-        }
+        val navigationMessageId = savedStateHandle.get<String>("messageId")?.takeIf(String::isNotBlank)
+        val navigationTopicId = savedStateHandle.get<String>("topicId")?.takeIf(String::isNotBlank)
+        initializeChatDetailSession(savedStateHandle, navigationMessageId, navigationTopicId)
     }
 
-    internal fun observeAiOperations() = aiOperationsController.observeAiOperations()
-
-    internal fun observeMessageStatus() = messageStatusObservationController.observeMessageStatus()
-
-    internal fun observeAttachmentTransfers() = attachmentObservationController.observeAttachmentTransfers()
-
-    fun markVoiceMessagePlayed(messageId: String) = voicePlaybackReporter.markVoiceMessagePlayed(messageId)
-
-    internal fun observeVoicePlayback() = voicePlaybackReporter.observeVoicePlayback()
+    fun markVoiceMessagePlayed(messageId: String) = deps.voicePlaybackReporter.markVoiceMessagePlayed(messageId)
 
     /** 8.52 UX：初次加载失败后手动重试（UI 错误空态的重试按钮）。 */
-    fun reloadChat() = messageLoadingController.reloadChat()
+    fun reloadChat() = deps.messageLoadingController.reloadChat()
 
-    /**
-     * Room is the durable plaintext store after list-side decrypt / own send.
-     * Open-chat REST is ciphertext; merge local rows continuously so a readable
-     * tail is not lost if history decrypt returns Duplicate/placeholder.
-     */
-    internal fun observeLocalMessages() = messageObservationController.observeLocalMessages()
+    fun loadOlderMessages() = deps.messageLoadingController.loadOlderMessages()
 
-    internal fun observeAuthoritativeMessageMutations() =
-        messageObservationController.observeAuthoritativeMessageMutations()
+    fun jumpToDate(dayStartMillis: Long) = deps.chatJumpController.jumpToDate(dayStartMillis)
 
-    /** Room already knows participants; pin 1:1 peer before getChats returns. */
-    internal suspend fun pinSessionCipherPeerFromCache(targetChatId: String) =
-        sessionCipherController.pinSessionCipherPeerFromCache(targetChatId)
+    fun togglePinMessage(messageId: String) = deps.pinStarController.togglePinMessage(messageId)
 
-    internal fun loadChat() = messageLoadingController.loadChat()
+    fun jumpToPinnedMessage(messageId: String) = deps.chatJumpController.jumpToPinnedMessage(messageId)
 
-    fun loadOlderMessages() = messageLoadingController.loadOlderMessages()
-
-    /**
-     * 日历跳转：定位到本机持久时间线中指定日期的第一条消息，
-     * 然后滚动定位并高亮。
-     */
-    fun jumpToDate(dayStartMillis: Long) = chatJumpController.jumpToDate(dayStartMillis)
-
-    internal suspend fun refreshMyMemberRole(expectedUserId: String) =
-        messageLoadingController.refreshMyMemberRole(expectedUserId)
-
-    fun togglePinMessage(messageId: String) = pinStarController.togglePinMessage(messageId)
-
-    fun jumpToPinnedMessage(messageId: String) = chatJumpController.jumpToPinnedMessage(messageId)
-
-    fun jumpToMessage(messageId: String) = chatJumpController.jumpToMessage(messageId)
+    fun jumpToMessage(messageId: String) = deps.chatJumpController.jumpToMessage(messageId)
 
     fun togglePinMessages(messageIds: List<String>, shouldPin: Boolean) =
-        pinStarController.togglePinMessages(messageIds, shouldPin)
+        deps.pinStarController.togglePinMessages(messageIds, shouldPin)
 
-    // 发送名片（联系人卡片），构造卡片文本后复用 sendMessage 完整发送链路（加密/出站/状态）
     fun sendContactCard(targetUserId: String, displayName: String) =
-        contactCardController.sendContactCard(targetUserId, displayName)
+        deps.contactCardController.sendContactCard(targetUserId, displayName)
 
-    fun toggleChatMarkedUnread() = chatSettingToggleController.toggleChatMarkedUnread()
+    fun toggleChatMarkedUnread() = deps.chatSettingToggleController.toggleChatMarkedUnread()
 
-    fun toggleChatPinned() = chatSettingToggleController.toggleChatPinned()
+    fun toggleChatPinned() = deps.chatSettingToggleController.toggleChatPinned()
 
-    internal suspend fun handleGroupRevisionChanged(event: WebSocketEvent.GroupRevisionChanged) =
-        revisionHandler.handleGroupRevisionChanged(event)
+    fun onInputChange(text: String) = applyComposerInputChange(text)
 
-    fun onInputChange(text: String) {
-        hasUserEditedInput = true
-        // 8.52 UX：对齐服务端 4000 上限本地截断（此前粘贴超长文本会无限进入输入态/被服务端拒绝）
-        val clipped = ComposerLengthPolicy.clip(text)
-        if (_uiState.value.aiDraftOriginal != null) discardAiDraftPreview()
-        if (_uiState.value.isAiReplyStreaming) cancelAiReplyStream(clearSuggestions = true)
-        // 用户编辑后清除「已恢复草稿」标识
-        _uiState.update { it.copy(inputText = clipped, hasSavedDraft = false, aiSuggestions = emptyList(), aiReplyStreamErrorCode = null) }
-        scheduleDraftPersistence(clipped)
-        realtimeController.onComposerTextChanged(text.isNotBlank())
-    }
+    fun sendNudge() = deps.nudgeSender.sendNudge()
 
-    internal suspend fun commitAiMessageResult(
-        operationId: String?,
-        message: Message,
-        expectedUserId: String,
-        expectedChatId: String,
-    ): Boolean = aiOperationsController.commitAiMessageResult(
-        operationId, message, expectedUserId, expectedChatId
-    )
+    fun retrySendMessage(messageId: String) = deps.retrySender.retrySendMessage(messageId)
 
-    internal fun observeAttachmentFinalizedEvents() = attachmentObservationController.observeAttachmentFinalizedEvents()
-
-    fun sendNudge() = nudgeSender.sendNudge()
-
-    /**
-     * 重发失败的消息，编排已抽到 ChatRetrySender（G346），纯搬移不改判断。
-     */
-    fun retrySendMessage(messageId: String) = retrySender.retrySendMessage(messageId)
-
-    /**
-     * 一键重试当前聊天所有失败/暂停任务；状态栏展示的中转数减为 0 后会自动收起浮窗。
-     */
-
-    /**
-     * 一键清掉当前聊天的所有传输（已上传 READY 的不会被清掉）。
-     */
-
-    /** Optimistically hides a message after its encrypted delete event is staged. */
-    internal fun deleteMessage(messageId: String) = messageMutationController.deleteMessage(messageId)
+    internal fun deleteMessage(messageId: String) = deps.messageMutationController.deleteMessage(messageId)
 
     fun deleteMessagesBatch(messageIds: List<String>) =
-        messageMutationController.deleteMessagesBatch(messageIds)
+        deps.messageMutationController.deleteMessagesBatch(messageIds)
 
-    fun revokeMessage(messageId: String) = messageMutationController.revokeMessage(messageId)
+    fun revokeMessage(messageId: String) = deps.messageMutationController.revokeMessage(messageId)
 
     fun editTextMessage(messageId: String, newText: String) =
-        messageMutationController.editTextMessage(messageId, newText)
+        deps.messageMutationController.editTextMessage(messageId, newText)
 
     fun setMessageReaction(messageId: String, emoji: String) =
-        messageMutationController.setMessageReaction(messageId, emoji)
+        deps.messageMutationController.setMessageReaction(messageId, emoji)
 
-    // observeAuthoritativeMessageMutations 与消息变更控制器共用此投影入口，故保留在 VM。
-    internal fun projectMessageMutation(projection: MessageMutationProjection) {
-        _uiState.update { state -> timelineStateController.applyMutation(state, projection) }
-    }
-
-    fun toggleStarMessage(messageId: String) = pinStarController.toggleStarMessage(messageId)
+    fun toggleStarMessage(messageId: String) = deps.pinStarController.toggleStarMessage(messageId)
 
     fun toggleStarMessagesBatch(messageIds: List<String>, shouldStar: Boolean) =
-        pinStarController.toggleStarMessagesBatch(messageIds, shouldStar)
+        deps.pinStarController.toggleStarMessagesBatch(messageIds, shouldStar)
 
-    fun loadReadReceipts(messageId: String) = readReceiptCoordinator.loadDetails(messageId)
+    fun loadReadReceipts(messageId: String) = deps.readReceiptCoordinator.loadDetails(messageId)
 
-    fun clearReadReceipts() = readReceiptCoordinator.clear()
+    fun clearReadReceipts() = deps.readReceiptCoordinator.clear()
 
-    private fun refreshBlockState(contactId: String = _uiState.value.contact.id) =
-        moderationController.refreshBlockState(contactId)
+    fun blockContact() = deps.moderationController.blockContact()
 
-    fun blockContact() = moderationController.blockContact()
-
-    fun unblockContact() = moderationController.unblockContact()
+    fun unblockContact() = deps.moderationController.unblockContact()
 
     fun reportContact(reason: String, description: String? = null) =
-        moderationController.reportContact(reason, description)
+        deps.moderationController.reportContact(reason, description)
 
     fun reportMessage(messageId: String, reason: String, description: String? = null) =
-        moderationController.reportMessage(messageId, reason, description)
+        deps.moderationController.reportMessage(messageId, reason, description)
 
-    fun loadGroupCandidates() = botGroupActionController.loadGroupCandidates()
+    fun loadGroupCandidates() = deps.botGroupActionController.loadGroupCandidates()
 
-    fun renameGroup(newName: String) = botGroupActionController.renameGroup(newName)
+    fun renameGroup(newName: String) = deps.botGroupActionController.renameGroup(newName)
 
-    fun removeGroupMember(userId: String) = botGroupActionController.removeGroupMember(userId)
+    fun removeGroupMember(userId: String) = deps.botGroupActionController.removeGroupMember(userId)
 
+    fun refreshScheduledMessages() = deps.scheduledMessageController.refreshScheduledMessages()
+    fun clearScheduledInfo() = deps.scheduledMessageController.clearScheduledInfo()
+    fun scheduleMessage(delayMs: Long) = deps.scheduledMessageController.scheduleMessage(delayMs)
+    fun scheduleMessageAt(sendAtMillis: Long, repeatIntervalMs: Long = 0L, repeatCount: Int = 0, weekdaysOnly: Boolean = false) =
+        deps.scheduledMessageController.scheduleMessageAt(sendAtMillis, repeatIntervalMs, repeatCount, weekdaysOnly)
+    fun scheduleMessageRepeat(intervalMs: Long, repeatCount: Int = 0, weekdaysOnly: Boolean = false) =
+        deps.scheduledMessageController.scheduleMessageRepeat(intervalMs, repeatCount, weekdaysOnly)
+    fun cancelScheduledMessage(id: String) = deps.scheduledMessageController.cancelScheduledMessage(id)
+    fun sendScheduledNow(id: String) = deps.scheduledMessageController.sendScheduledNow(id)
+    fun cancelAllScheduledMessages() = deps.scheduledMessageController.cancelAllScheduledMessages()
+    fun rescheduleScheduledMessage(id: String, delayMs: Long, newText: String? = null) =
+        deps.scheduledMessageController.rescheduleScheduledMessage(id, delayMs, newText)
+    fun rescheduleScheduledMessageAt(id: String, sendAtMillis: Long, newText: String? = null) =
+        deps.scheduledMessageController.rescheduleScheduledMessageAt(id, sendAtMillis, newText)
 
-    private val scheduledMessageController get() = deps.scheduledMessageController
+    fun scheduleMessageReminder(message: Message, remindAtMillis: Long) =
+        deps.chatReminderController.scheduleMessageReminder(message, remindAtMillis)
+    fun listRemindersForChat(chatId: String): List<MessageReminder> =
+        deps.chatReminderController.listRemindersForChat(chatId)
+    fun cancelReminder(reminderId: String) = deps.chatReminderController.cancelReminder(reminderId)
+    fun clearRemindersForChat(chatId: String) = deps.chatReminderController.clearRemindersForChat(chatId)
 
-    private val chatSettingToggleController get() = deps.chatSettingToggleController
-    private val chatJumpController get() = deps.chatJumpController
-    private val composerSendController get() = deps.composerSendController
-    private val inlineSendController get() = deps.inlineSendController
-    private val contactCardController get() = deps.contactCardController
-    private val aiOperationsController get() = deps.aiOperationsController
-    private val attachmentObservationController get() = deps.attachmentObservationController
-    private val messageObservationController get() = deps.messageObservationController
-    private val messageStatusObservationController get() = deps.messageStatusObservationController
-    private val chatCaptureAlertController get() = deps.chatCaptureAlertController
+    val exportProgress: StateFlow<ChatExportProgress>
+        get() = deps.chatExportController.exportProgress
 
-    fun refreshScheduledMessages() = scheduledMessageController.refreshScheduledMessages()
-    fun clearScheduledInfo() = scheduledMessageController.clearScheduledInfo()
-    fun scheduleMessage(delayMs: Long) = scheduledMessageController.scheduleMessage(delayMs)
-    fun scheduleMessageAt(sendAtMillis: Long, repeatIntervalMs: Long = 0L, repeatCount: Int = 0, weekdaysOnly: Boolean = false) = scheduledMessageController.scheduleMessageAt(sendAtMillis, repeatIntervalMs, repeatCount, weekdaysOnly)
-    fun scheduleMessageRepeat(intervalMs: Long, repeatCount: Int = 0, weekdaysOnly: Boolean = false) = scheduledMessageController.scheduleMessageRepeat(intervalMs, repeatCount, weekdaysOnly)
-    fun cancelScheduledMessage(id: String) = scheduledMessageController.cancelScheduledMessage(id)
-    fun sendScheduledNow(id: String) = scheduledMessageController.sendScheduledNow(id)
-    fun cancelAllScheduledMessages() = scheduledMessageController.cancelAllScheduledMessages()
-    fun rescheduleScheduledMessage(id: String, delayMs: Long, newText: String? = null) = scheduledMessageController.rescheduleScheduledMessage(id, delayMs, newText)
-    fun rescheduleScheduledMessageAt(id: String, sendAtMillis: Long, newText: String? = null) = scheduledMessageController.rescheduleScheduledMessageAt(id, sendAtMillis, newText)
-
-    private val chatReminderController get() = deps.chatReminderController
-
-    fun scheduleMessageReminder(message: Message, remindAtMillis: Long) = chatReminderController.scheduleMessageReminder(message, remindAtMillis)
-    fun listRemindersForChat(chatId: String): List<MessageReminder> = chatReminderController.listRemindersForChat(chatId)
-    fun cancelReminder(reminderId: String) = chatReminderController.cancelReminder(reminderId)
-    fun clearRemindersForChat(chatId: String) = chatReminderController.clearRemindersForChat(chatId)
-
-    private val chatExportController get() = deps.chatExportController
-    val exportProgress: kotlinx.coroutines.flow.StateFlow<com.maodouchat.domain.messaging.ChatExportProgress>
-        get() = chatExportController.exportProgress
-
-    fun exportChatHistory() = chatExportController.exportChatHistory()
+    fun exportChatHistory() = deps.chatExportController.exportChatHistory()
     fun exportChatToSaf(
-        format: com.maodouchat.domain.messaging.ChatExportFormat,
-        scopeLimit: com.maodouchat.domain.messaging.ChatExportScope,
+        format: ChatExportFormat,
+        scopeLimit: ChatExportScope,
         expectedChatId: String,
         expectedOwnerId: String,
-        openWriter: () -> java.io.Writer?,
+        openWriter: () -> Writer?,
         deleteAbandonedOutput: () -> Unit = {},
-    ) = chatExportController.exportChatToSink(
+    ) = deps.chatExportController.exportChatToSink(
         format = format,
         scopeLimit = scopeLimit,
         expectedChatId = expectedChatId,
@@ -430,141 +171,41 @@ class ChatDetailViewModel(
         deleteAbandonedOutput = deleteAbandonedOutput,
     )
     fun cancelChatExport(userInitiated: Boolean = true) =
-        chatExportController.cancelExport(userInitiated = userInitiated)
-    fun clearExportInfo() = chatExportController.clearExportInfo()
+        deps.chatExportController.cancelExport(userInitiated = userInitiated)
+    fun clearExportInfo() = deps.chatExportController.clearExportInfo()
 
-    private suspend fun maybeForwardBotInbox(
-        liveToken: String,
-        chatId: String,
-        plaintext: String,
-        isGroup: Boolean,
-        peerId: String,
-    ) = botGroupActionController.maybeForwardBotInbox(liveToken, chatId, plaintext, isGroup, peerId)
+    fun inviteFirstOwnedBot() = deps.botGroupActionController.inviteFirstOwnedBot()
 
-    fun inviteFirstOwnedBot() = botGroupActionController.inviteFirstOwnedBot()
+    fun inviteBot(botId: String) = deps.botGroupActionController.inviteBot(botId)
 
-    fun inviteBot(botId: String) = botGroupActionController.inviteBot(botId)
-
-    fun notifyLocalCaptureDetected(message: String) = chatCaptureAlertController.notifyLocalCaptureDetected(message)
-
-    /**
-     * Share live location for [durationMs] (default 15 min). Sends an E2EE LOCATION payload
-     * with live=true; further updates reuse the same sessionId via [updateLiveLocation].
-     */
-    internal fun sendInlineContent(content: String, type: MessageType, preview: String): String? =
-        inlineSendController.sendInlineContent(content, type, preview)
-
-    internal fun composeContentWithMeta(text: String, meta: MessageMeta): String =
-        // 委托 JsonFormat 权威实现，本地手写清单漏字段（forwardedFrom 等）曾被静默丢弃
-        com.maodouchat.domain.messaging.MessageJsonPolicy.composeContentWithMeta(text, meta)
+    fun notifyLocalCaptureDetected(message: String) = deps.chatCaptureAlertController.notifyLocalCaptureDetected(message)
 
     fun startGroupCallFromChat(
         callType: CallType,
         selectedMemberIds: Set<String>? = null
-    ) = groupCallController.startGroupCallFromChat(callType, selectedMemberIds)
+    ) = deps.groupCallController.startGroupCallFromChat(callType, selectedMemberIds)
 
-    internal fun sendEncryptedAttachment(
-        uri: Uri,
-        type: MessageType,
-        fixedMessageId: String? = null,
-        existingMessage: Message? = null,
-        voiceDurationMs: Long? = existingMessage?.parsedMeta()?.voiceDurationMs,
-        // 改读 parsedMeta()，DB round-trip 后瞬态 meta 字段恒为默认值，
-        // 旧写法让阅后即焚/剧透遮罩媒体在重发后失去一次性查看保护
-        viewOnce: Boolean = existingMessage?.parsedMeta()?.viewOnce == true,
-        spoilerMedia: Boolean = existingMessage?.parsedMeta()?.spoilerMedia == true
-    ) = attachmentSender.sendEncryptedAttachment(
-        uri, type, fixedMessageId, existingMessage, voiceDurationMs, viewOnce, spoilerMedia
-    )
+    fun showSafetyCodeDialog() = deps.identityVerificationController.showSafetyCodeDialog()
+    fun dismissSafetyCodeDialog() = deps.identityVerificationController.dismissSafetyCodeDialog()
+    fun verifyAndTrustIdentity(deviceId: Int? = null) = deps.identityVerificationController.verifyAndTrustIdentity(deviceId)
 
+    fun toggleSilentSend() = deps.composerSendController.toggleSilentSend()
 
+    fun requestOpenFile(messageId: String) = deps.fileTransferController.requestOpenFile(messageId)
 
-    private val identityVerificationController get() = deps.identityVerificationController
+    fun requestMediaAttachment(messageId: String) = deps.fileTransferController.requestMediaAttachment(messageId)
 
-    fun showSafetyCodeDialog() = identityVerificationController.showSafetyCodeDialog()
-    fun dismissSafetyCodeDialog() = identityVerificationController.dismissSafetyCodeDialog()
-    fun verifyAndTrustIdentity(deviceId: Int? = null) = identityVerificationController.verifyAndTrustIdentity(deviceId)
-    private val recipientId get() = deps.recipientId
+    fun consumeFileReadyToOpen() = deps.fileTransferController.consumeFileReadyToOpen()
 
-    internal suspend fun hydrateOutgoingChat(
-        chat: Chat,
-        ownerUserId: String,
-        resolvedPeerId: String?,
-    ): ResolvedOutgoingChat =
-        outgoingHydrationController.hydrateOutgoingChat(chat, ownerUserId, resolvedPeerId)
+    fun pauseFileTransfer(messageId: String) = deps.fileTransferController.pauseFileTransfer(messageId)
 
-    fun toggleSilentSend() = composerSendController.toggleSilentSend()
+    fun resumeFileTransfer(messageId: String) = deps.fileTransferController.resumeFileTransfer(messageId)
 
-    /**
-     * Primary composer send for 1:1 and groups (text / markdown).
-     * 编排已抽到 [com.maodouchat.domain.messaging.ChatComposerSendController]，纯搬移不改判断。
-     */
-    internal fun sendMessage(
-        replyTarget: Message? = null,
-        silent: Boolean? = null,
-        forceText: String? = null,
-        forcedMeta: MessageMeta? = null,
-        topicId: String? = null,
-        onDurableCommit: (() -> Unit)? = null,
-        onDurableCommitMessage: ((String) -> Unit)? = null,
-        onDurableFailure: (() -> Unit)? = null,
-    ) = composerSendController.sendMessage(
-        replyTarget = replyTarget,
-        silent = silent,
-        forceText = forceText,
-        forcedMeta = forcedMeta,
-        topicId = topicId,
-        onDurableCommit = onDurableCommit,
-        onDurableCommitMessage = onDurableCommitMessage,
-        onDurableFailure = onDurableFailure,
-    )
+    fun cancelFileTransfer(messageId: String) = deps.fileTransferController.cancelFileTransfer(messageId)
 
-    internal fun maybeShowNewDeviceHistoryBanner(messages: List<Message>) {
-        if (!DecryptHistoryPolicy.newDeviceHistoryCannotDecrypt(signalProtocol.wasIdentityRestoredFromStore())) {
-            return
-        }
-        val hasUndecryptedHistory = messages.any { isSyncDecryptFailurePlaceholder(it) }
-        if (!hasUndecryptedHistory) return
-        if (!_uiState.value.groupEncryptionWarning.isNullOrBlank()) return
-        _uiState.update { it.copy(groupEncryptionWarning = text(R.string.chat_decrypt_new_device)) }
-    }
+    fun retryAllAttachmentTransfers() = deps.fileTransferController.retryAllAttachmentTransfers()
 
-    /**
-     * 附件传输族（下载/暂停/续传/取消/进度/错误文案）已抽到
-     * [ChatFileTransferController]。这里只保留一行转发，调用点不变。
-     */
-    private val fileTransferController get() = deps.fileTransferController
-
-    fun requestOpenFile(messageId: String) = fileTransferController.requestOpenFile(messageId)
-
-    fun requestMediaAttachment(messageId: String) = fileTransferController.requestMediaAttachment(messageId)
-
-    fun consumeFileReadyToOpen() = fileTransferController.consumeFileReadyToOpen()
-
-    fun pauseFileTransfer(messageId: String) = fileTransferController.pauseFileTransfer(messageId)
-
-    fun resumeFileTransfer(messageId: String) = fileTransferController.resumeFileTransfer(messageId)
-
-    fun cancelFileTransfer(messageId: String) = fileTransferController.cancelFileTransfer(messageId)
-
-    fun retryAllAttachmentTransfers() = fileTransferController.retryAllAttachmentTransfers()
-
-    fun cancelAllAttachmentTransfers() = fileTransferController.cancelAllAttachmentTransfers()
-
-    internal fun updateFileTransferProgress(
-        messageId: String,
-        completed: Long,
-        total: Long,
-        start: Float,
-        end: Float
-    ) = fileTransferController.updateFileTransferProgress(messageId, completed, total, start, end)
-
-    internal fun attachmentErrorText(error: Throwable, fallbackStringRes: Int): String =
-        fileTransferController.attachmentErrorText(error, text(fallbackStringRes))
-
-    internal suspend fun ensureLocalAttachment(message: Message): Result<Message> {
-        return attachmentDownloadCoordinator.ensureLocalAttachment(message)
-    }
+    fun cancelAllAttachmentTransfers() = deps.fileTransferController.cancelAllAttachmentTransfers()
 
     fun clearChatLockInfo() {
         _uiState.update { it.copy(chatLockInfoMessage = null) }
@@ -587,24 +228,8 @@ class ChatDetailViewModel(
         const val VOICE_PREVIEW_MESSAGE_ID: String = "__voice_preview__"
     }
 
-    /** 删除消息时清理附件传输记录和本地密文文件，防止孤儿行和磁盘泄漏。 */
-    internal suspend fun cleanupAttachmentForMessage(messageId: String) =
-        fileTransferController.cleanupAttachmentForMessage(messageId)
-
-    /**
-     * WebSocket 重连后同步断连期间遗漏的消息
-     */
     override fun onCleared() {
-        chatExportController.cancelExport(userInitiated = false)
-        sessionTeardownController.onCleared()
+        deps.chatExportController.cancelExport(userInitiated = false)
+        deps.sessionTeardownController.onCleared()
     }
-
-    internal fun String.isSenderKeyMessage(): Boolean = signalProtocol.isSenderKeyEnvelope(this)
-
-    /** 解密状态判定本体在 [ChatDetailDecryptStatus]；转发与回复串扩展见同包独立文件。 */
-    internal val decryptStatus get() = deps.decryptStatus
-
-    /** 合并本地备注名（服务端 UserDto 不含 nickname） */
-    internal suspend fun withLocalNickname(user: User): User =
-        outgoingHydrationController.withLocalNickname(user)
 }

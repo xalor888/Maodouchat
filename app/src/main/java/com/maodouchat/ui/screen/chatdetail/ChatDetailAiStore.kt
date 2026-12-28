@@ -1,9 +1,47 @@
 package com.maodouchat.ui.screen.chatdetail
 
+import com.maodouchat.core.model.Message
+
 /**
  * [ChatDetailViewModel] 的 AI 记账委托属性（原位搬移自 ChatDetailViewModel.kt）。
  * 通过同包扩展属性读写 `deps.aiBookkeeping`，调用方无需修改 import 或调用方式。
  */
+internal val ChatDetailViewModel.aiConversationProfileSource
+    get() = deps.aiConversationProfileSource
+
+internal val ChatDetailViewModel.aiChatClassificationSource
+    get() = deps.aiChatClassificationSource
+
+internal val ChatDetailViewModel.aiEmotionReplySource
+    get() = deps.aiEmotionReplySource
+
+internal val ChatDetailViewModel.aiWeeklyReportSource
+    get() = deps.aiWeeklyReportSource
+
+internal val ChatDetailViewModel.aiSummaryRepo
+    get() = deps.aiSummaryRepo
+
+internal val ChatDetailViewModel.aiTaskRepo
+    get() = deps.aiTaskRepo
+
+internal val ChatDetailViewModel.aiOperationRepo
+    get() = deps.aiOperationRepo
+
+internal val ChatDetailViewModel.aiMessageResultStore
+    get() = deps.aiMessageResultStore
+
+internal suspend fun ChatDetailViewModel.commitAiMessageResult(
+    operationId: String?,
+    message: Message,
+    expectedUserId: String,
+    expectedChatId: String,
+): Boolean = deps.aiOperationsController.commitAiMessageResult(
+    operationId,
+    message,
+    expectedUserId,
+    expectedChatId,
+)
+
 internal var ChatDetailViewModel.pendingAiAction
     get() = deps.aiBookkeeping.pendingAiAction
     set(value) { deps.aiBookkeeping.pendingAiAction = value }

@@ -3,6 +3,7 @@ package com.maodouchat.ui.screen.chatdetail
 import androidx.lifecycle.viewModelScope
 import com.maodouchat.data.local.entity.ChatDraftEntity
 import com.maodouchat.domain.conversation.ChatDraftPolicy
+import com.maodouchat.domain.messaging.ComposerLengthPolicy
 import com.maodouchat.util.RuntimeFlags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -13,6 +14,34 @@ import kotlinx.coroutines.withContext
 
 // 草稿持久化（自 ChatDetailViewModel.kt 拆分）。
 // 涵盖恢复/清除/防抖保存草稿，复用 chatDraftDao、draftSaveJob 与 ChatDraftPolicy。
+
+internal val ChatDetailViewModel.chatDraftDao
+    get() = deps.chatDraftDao
+
+internal var ChatDetailViewModel.draftSaveJob
+    get() = deps.draftBookkeeping.draftSaveJob
+    set(value) { deps.draftBookkeeping.draftSaveJob = value }
+
+internal var ChatDetailViewModel.draftGeneration
+    get() = deps.draftBookkeeping.draftGeneration
+    set(value) { deps.draftBookkeeping.draftGeneration = value }
+
+internal fun ChatDetailViewModel.applyComposerInputChange(text: String) {
+    hasUserEditedInput = true
+    val clipped = ComposerLengthPolicy.clip(text)
+    if (_uiState.value.aiDraftOriginal != null) discardAiDraftPreview()
+    if (_uiState.value.isAiReplyStreaming) cancelAiReplyStream(clearSuggestions = true)
+    _uiState.update {
+        it.copy(
+            inputText = clipped,
+            hasSavedDraft = false,
+            aiSuggestions = emptyList(),
+            aiReplyStreamErrorCode = null,
+        )
+    }
+    scheduleDraftPersistence(clipped)
+    deps.realtimeController.onComposerTextChanged(text.isNotBlank())
+}
 
 internal fun ChatDetailViewModel.restoreDraft() {
     if (!RuntimeFlags.isEnabled(getApplication(), RuntimeFlags.CHAT_DRAFTS)) return

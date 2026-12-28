@@ -20,3 +20,6 @@ internal fun ChatDetailViewModel.mediaDecryptFailedTextForType(type: MessageType
 
 internal fun ChatDetailViewModel.mediaDecryptFailedText(message: Message): String =
     mediaDecryptFailedTextForType(message.type)
+
+internal val ChatDetailViewModel.decryptStatus
+    get() = deps.decryptStatus
