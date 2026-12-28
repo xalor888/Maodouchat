@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.SignalingMessages
 import com.maodouchat.server.db.SignalingWatermarks
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.service.Cursor
 import com.maodouchat.server.service.isUniqueViolation
 import org.jetbrains.exposed.sql.*
@@ -10,7 +11,6 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.or
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.util.UUID
 
 /** 单调准入后的落库结果。 */
@@ -30,7 +30,7 @@ sealed interface SignalingStoreOutcome {
  *
  * 无 callId / 遗留 (0,0) 不参与水位（[CallSignalingOrderPolicy] 的既有语义）。
  */
-fun SignalingRepository.storeMonotonic(
+suspend fun SignalingRepository.storeMonotonic(
     fromUserId: String,
     toUserId: String,
     type: String,
@@ -44,22 +44,20 @@ fun SignalingRepository.storeMonotonic(
     idempotencyKey: String = "",
     terminal: Boolean = false,
 ): SignalingStoreOutcome {
+    suspend fun attempt(): SignalingStoreOutcome = storeMonotonicOnce(
+        fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite,
+        epoch, sequence, idempotencyKey, terminal,
+    )
     return try {
-        storeMonotonicOnce(
-            fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite,
-            epoch, sequence, idempotencyKey, terminal,
-        )
+        attempt()
     } catch (error: Exception) {
         // PostgreSQL 的唯一冲突会 abort 整个事务，必须在事务外重试。
         if (!isUniqueViolation(error)) throw error
-        storeMonotonicOnce(
-            fromUserId, toUserId, type, payload, callId, groupId, groupMemberIds, groupInvite,
-            epoch, sequence, idempotencyKey, terminal,
-        )
+        attempt()
     }
 }
 
-private fun SignalingRepository.storeMonotonicOnce(
+private suspend fun SignalingRepository.storeMonotonicOnce(
     fromUserId: String,
     toUserId: String,
     type: String,
@@ -72,9 +70,9 @@ private fun SignalingRepository.storeMonotonicOnce(
     sequence: Long,
     idempotencyKey: String,
     terminal: Boolean,
-): SignalingStoreOutcome = transaction {
+): SignalingStoreOutcome = serverTransaction {
     if (!admitInTx(fromUserId, callId, toUserId, epoch, sequence)) {
-        return@transaction SignalingStoreOutcome.Stale
+        return@serverTransaction SignalingStoreOutcome.Stale
     }
     val normalizedType = if (terminal) {
         val lowered = type.lowercase()
@@ -111,14 +109,12 @@ private fun SignalingRepository.admitInTx(
     if (callId.isBlank()) return true
     if (epoch == 0L && sequence == 0L) return true
     val now = System.currentTimeMillis()
+    val keyFilter = watermarkKeyFilter(fromUserId, callId, toUserId)
     val updated = SignalingWatermarks.update({
-        (SignalingWatermarks.fromUserId eq fromUserId) and
-            (SignalingWatermarks.callId eq callId) and
-            (SignalingWatermarks.toUserId eq toUserId) and
-            (
-                (SignalingWatermarks.maxEpoch less epoch) or
-                    ((SignalingWatermarks.maxEpoch eq epoch) and (SignalingWatermarks.maxSequence lessEq sequence))
-                )
+        keyFilter and (
+            (SignalingWatermarks.maxEpoch less epoch) or
+                ((SignalingWatermarks.maxEpoch eq epoch) and (SignalingWatermarks.maxSequence lessEq sequence))
+            )
     }) {
         it[maxEpoch] = epoch
         it[maxSequence] = sequence
@@ -126,11 +122,7 @@ private fun SignalingRepository.admitInTx(
     }
     if (updated > 0) return true
 
-    val exists = SignalingWatermarks.selectAll().where {
-        (SignalingWatermarks.fromUserId eq fromUserId) and
-            (SignalingWatermarks.callId eq callId) and
-            (SignalingWatermarks.toUserId eq toUserId)
-    }.count() > 0
+    val exists = SignalingWatermarks.selectAll().where { keyFilter }.count() > 0
     if (exists) return false
 
     SignalingWatermarks.insert {
@@ -149,18 +141,21 @@ private fun SignalingRepository.admitInTx(
  *
  * 只读水位表，不读消息队列，这正是「pending 被取走后仍能拒绝旧信令」的关键。
  */
-fun SignalingRepository.latestCursor(callId: String, fromUserId: String, toUserId: String): Cursor? {
+suspend fun SignalingRepository.latestCursor(callId: String, fromUserId: String, toUserId: String): Cursor? {
     if (callId.isBlank() || fromUserId.isBlank() || toUserId.isBlank()) return null
-    return transaction {
+    return serverTransaction {
         SignalingWatermarks.selectAll().where {
-            (SignalingWatermarks.fromUserId eq fromUserId) and
-                (SignalingWatermarks.callId eq callId) and
-                (SignalingWatermarks.toUserId eq toUserId)
+            watermarkKeyFilter(fromUserId, callId, toUserId)
         }.firstOrNull()?.let {
             Cursor(it[SignalingWatermarks.maxEpoch], it[SignalingWatermarks.maxSequence])
         }
     }
 }
+
+private fun watermarkKeyFilter(fromUserId: String, callId: String, toUserId: String): Op<Boolean> =
+    (SignalingWatermarks.fromUserId eq fromUserId) and
+        (SignalingWatermarks.callId eq callId) and
+        (SignalingWatermarks.toUserId eq toUserId)
 
 internal fun SignalingRepository.storeInTx(
     fromUserId: String,

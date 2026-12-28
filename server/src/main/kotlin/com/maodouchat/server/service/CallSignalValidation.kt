@@ -47,7 +47,7 @@ internal suspend fun CallSignalingService.validate(
  * 它不是最终判定，真正「比较 + 推进水位 + 落库」在同一事务内由
  * [com.maodouchat.server.repository.storeMonotonic] 原子完成，因此并发下也不会漏判。
  */
-internal fun CallSignalingService.rejectIfStale(
+internal suspend fun CallSignalingService.rejectIfStale(
     request: SendSignalRequest,
     fromUserId: String,
 ): Rejected? {
@@ -59,13 +59,15 @@ internal fun CallSignalingService.rejectIfStale(
         )
     ) {
         Accept -> null
-        RejectStale -> Rejected(
-            HttpStatusCode.Conflict,
-            "信令顺序已过期",
-            "CALL_SIGNAL_STALE",
-        )
+        RejectStale -> staleSignalRejected()
     }
 }
+
+internal fun staleSignalRejected(): Rejected = Rejected(
+    HttpStatusCode.Conflict,
+    "信令顺序已过期",
+    "CALL_SIGNAL_STALE",
+)
 
 internal fun CallSignalingService.isTerminal(type: String): Boolean =
     type.lowercase() in CallSignalingService.TERMINAL_SIGNAL_TYPES
