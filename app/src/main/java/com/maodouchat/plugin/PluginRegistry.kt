@@ -326,8 +326,7 @@ class PluginRegistryStore(
         val sorted = pluginsById.values.sortedBy { it.id }
         val installedArray = buildJsonArray {
             sorted.forEach { manifest ->
-                val obj = json.parseToJsonElement(PluginManifestCodec.encode(manifest))
-                add(obj)
+                add(PluginManifestCodec.encodeToJsonObject(manifest))
             }
         }
         val snapshotsObj = buildJsonObject {
@@ -365,10 +364,9 @@ class PluginRegistryStore(
 
     private fun decodeSnapshotVariant(obj: JsonObject?): Map<String, Int?> {
         if (obj == null) return emptyMap()
-        val known = ThemeFileColorPolicy.SLOTS.toSet()
         val out = LinkedHashMap<String, Int?>()
         for ((slot, elem) in obj) {
-            if (slot !in known) continue
+            if (slot !in PluginManifestCodec.KNOWN_SLOTS) continue
             when (elem) {
                 is JsonNull -> out[slot] = null
                 is JsonPrimitive -> {

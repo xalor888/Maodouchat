@@ -1,10 +1,16 @@
 package com.maodouchat.plugin
 
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
+import java.util.Base64
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 
 class PluginManifestTest {
 
@@ -415,5 +421,303 @@ class PluginManifestTest {
             }
         """.trimIndent()
         assertEquals("PLUGIN_INVALID_FIELD", (PluginManifestCodec.decode(dupRule) as PluginDecodeResult.Failure).reason)
+    }
+
+    @Test
+    fun `accepts leading BOM and rejects blank or non-object JSON roots`() {
+        val bomValid = "\uFEFF  \n" + """
+            {
+              "format": "maodou-plugin/1",
+              "id": "bom.theme",
+              "name": "BOM Theme",
+              "version": "1.0.0",
+              "kind": "THEME"
+            }
+        """.trimIndent()
+        assertTrue(PluginManifestCodec.decode(bomValid) is PluginDecodeResult.Ok)
+
+        for (blank in listOf("", "   \n\t", "\uFEFF   ")) {
+            val failure = PluginManifestCodec.decode(blank) as PluginDecodeResult.Failure
+            assertEquals(PluginError.Empty, failure.error)
+            assertEquals("PLUGIN_EMPTY", failure.reason)
+        }
+
+        for (nonObject in listOf("[]", "\"text\"", "42", "true", "null")) {
+            val failure = PluginManifestCodec.decode(nonObject) as PluginDecodeResult.Failure
+            assertEquals(PluginError.InvalidJson, failure.error)
+            assertEquals("PLUGIN_INVALID_JSON", failure.reason)
+        }
+    }
+
+    @Test
+    fun `rejects multi-byte oversized payload and preserves valid deep strings`() {
+        val multiBytePadding = "中".repeat((PluginManifestCodec.MAX_SIZE_BYTES / 3) + 1)
+        val rawTooBig = """{"format":"maodou-plugin/1","id":"big.utf8","name":"Big","version":"1","description":"$multiBytePadding","kind":"THEME"}"""
+        val bigResult = PluginManifestCodec.decode(rawTooBig) as PluginDecodeResult.Failure
+        assertEquals(PluginError.TooLarge, bigResult.error)
+
+        val braceDescription = "{".repeat(60) + "}".repeat(60)
+        val rawOk = """{"format":"maodou-plugin/1","id":"safe.braces","name":"Braces","version":"1","description":"$braceDescription","kind":"THEME"}"""
+        assertTrue(PluginManifestCodec.decode(rawOk) is PluginDecodeResult.Ok)
+    }
+
+    @Test
+    fun `rejects unicode-escaped forbidden keys and respects root locale for kind and forbidden keys`() {
+        val escaped = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "evil.escape",
+              "name": "Evil",
+              "version": "1.0",
+              "kind": "THEME",
+              "\u0073cript": "alert(1)"
+            }
+        """.trimIndent()
+        val escapedFailure = PluginManifestCodec.decode(escaped) as PluginDecodeResult.Failure
+        assertEquals(PluginError.ForbiddenKey("script"), escapedFailure.error)
+
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            val lowerKind = """
+                {
+                  "format": "maodou-plugin/1",
+                  "id": "tr.locale.ui",
+                  "name": "Locale UI",
+                  "version": "1.0",
+                  "kind": "declarative_ui"
+                }
+            """.trimIndent()
+            val decoded = PluginManifestCodec.decode(lowerKind) as PluginDecodeResult.Ok
+            assertEquals(PluginKind.DECLARATIVE_UI, decoded.manifest.kind)
+
+            val upperForbidden = """
+                {
+                  "format": "maodou-plugin/1",
+                  "id": "tr.locale.evil",
+                  "name": "Locale Evil",
+                  "version": "1.0",
+                  "kind": "THEME",
+                  "signature": { "JAVASCRIPT": "x" }
+                }
+            """.trimIndent()
+            val forbidden = PluginManifestCodec.decode(upperForbidden) as PluginDecodeResult.Failure
+            assertEquals(PluginError.ForbiddenKey("JAVASCRIPT"), forbidden.error)
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun `validates non-string fields, empty sections, decoration limits, and color locations`() {
+        val badFormat = """{"format":123,"id":"bad.fmt","name":"X","version":"1","kind":"THEME"}"""
+        assertEquals(
+            PluginError.UnsupportedFormat(null),
+            (PluginManifestCodec.decode(badFormat) as PluginDecodeResult.Failure).error,
+        )
+
+        val badId = """{"format":"maodou-plugin/1","id":456,"name":"X","version":"1","kind":"THEME"}"""
+        assertEquals(
+            PluginError.InvalidId(null),
+            (PluginManifestCodec.decode(badId) as PluginDecodeResult.Failure).error,
+        )
+
+        val badAuthor = """{"format":"maodou-plugin/1","id":"bad.author","name":"X","version":"1","author":123,"kind":"THEME"}"""
+        assertEquals(
+            PluginError.InvalidField("author"),
+            (PluginManifestCodec.decode(badAuthor) as PluginDecodeResult.Failure).error,
+        )
+
+        val emptySections = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "empty.sections",
+              "name": "Empty Sections",
+              "version": "1.0",
+              "author": null,
+              "description": null,
+              "kind": "THEME",
+              "theme": { "light": {}, "dark": {} },
+              "ui": { "messageDecorations": [] },
+              "signature": null
+            }
+        """.trimIndent()
+        val emptyOk = (PluginManifestCodec.decode(emptySections) as PluginDecodeResult.Ok).manifest
+        assertEquals("", emptyOk.author)
+        assertEquals("", emptyOk.description)
+        assertNull(emptyOk.theme)
+        assertNull(emptyOk.ui)
+        assertNull(emptyOk.signature)
+
+        val flatWithUnknown = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "flat.unknown",
+              "name": "Flat Unknown",
+              "version": "1.0",
+              "kind": "THEME",
+              "theme": { "accent": "#112233", "unknown_slot": 999 }
+            }
+        """.trimIndent()
+        val flatOk = (PluginManifestCodec.decode(flatWithUnknown) as PluginDecodeResult.Ok).manifest
+        assertEquals(mapOf("accent" to 0xFF112233.toInt()), flatOk.theme?.light)
+        assertEquals(mapOf("accent" to 0xFF112233.toInt()), flatOk.theme?.dark)
+
+        val nullSlotColor = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "null.color",
+              "name": "Null Color",
+              "version": "1.0",
+              "kind": "THEME",
+              "theme": { "light": { "accent": null } }
+            }
+        """.trimIndent()
+        assertEquals(
+            PluginError.InvalidColor("theme.light.accent", "null"),
+            (PluginManifestCodec.decode(nullSlotColor) as PluginDecodeResult.Failure).error,
+        )
+
+        val numericBadgeColor = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "num.badge",
+              "name": "Num Badge",
+              "version": "1.0",
+              "kind": "DECLARATIVE_UI",
+              "ui": {
+                "messageDecorations": [
+                  { "id": "r1", "match": { "type": "TEXT" }, "badge": { "text": "Hi", "color": 42 } }
+                ]
+              }
+            }
+        """.trimIndent()
+        assertEquals(
+            PluginError.InvalidColor("ui.messageDecorations[0].badge.color", "42"),
+            (PluginManifestCodec.decode(numericBadgeColor) as PluginDecodeResult.Failure).error,
+        )
+
+        val blankMatchType = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "blank.match",
+              "name": "Blank Match",
+              "version": "1.0",
+              "kind": "DECLARATIVE_UI",
+              "ui": {
+                "messageDecorations": [
+                  { "id": "r1", "match": { "type": "   " } }
+                ]
+              }
+            }
+        """.trimIndent()
+        assertEquals(
+            PluginError.InvalidField("ui.messageDecorations[0].match"),
+            (PluginManifestCodec.decode(blankMatchType) as PluginDecodeResult.Failure).error,
+        )
+
+        val maxRules = (0 until PluginManifestCodec.MAX_DECORATIONS)
+            .joinToString(",") { """{"id":"r$it","match":{"type":"TEXT"}}""" }
+        val okLimit = """{"format":"maodou-plugin/1","id":"limit.ok","name":"OK","version":"1","kind":"DECLARATIVE_UI","ui":{"messageDecorations":[$maxRules]}}"""
+        assertTrue(PluginManifestCodec.decode(okLimit) is PluginDecodeResult.Ok)
+
+        val overRules = (0..PluginManifestCodec.MAX_DECORATIONS)
+            .joinToString(",") { """{"id":"r$it","match":{"type":"TEXT"}}""" }
+        val overLimit = """{"format":"maodou-plugin/1","id":"limit.over","name":"Over","version":"1","kind":"DECLARATIVE_UI","ui":{"messageDecorations":[$overRules]}}"""
+        assertEquals(
+            PluginError.InvalidField("ui.messageDecorations"),
+            (PluginManifestCodec.decode(overLimit) as PluginDecodeResult.Failure).error,
+        )
+    }
+
+    @Test
+    fun `signature trims algo only and rejects padded key or sig`() {
+        val keyGen = KeyPairGenerator.getInstance("EC").apply {
+            initialize(ECGenParameterSpec("secp256r1"))
+        }
+        val keyPair = keyGen.generateKeyPair()
+        val base = PluginManifest(
+            id = "sig.trim.test",
+            name = "Sig Trim",
+            version = "1.0.0",
+            kind = PluginKind.THEME,
+            theme = PluginTheme(dark = mapOf("accent" to 0xFF123456.toInt())),
+        )
+        val payload = PluginManifestCodec.encode(base).toByteArray(Charsets.UTF_8)
+        val signer = Signature.getInstance("SHA256withECDSA").apply {
+            initSign(keyPair.private)
+            update(payload)
+        }
+        val pubB64 = Base64.getEncoder().encodeToString(keyPair.public.encoded)
+        val sigB64 = Base64.getEncoder().encodeToString(signer.sign())
+
+        val paddedAlgo = """
+            {
+              "format": "maodou-plugin/1",
+              "id": "sig.trim.test",
+              "name": "Sig Trim",
+              "version": "1.0.0",
+              "kind": "THEME",
+              "theme": { "dark": { "accent": "#123456" } },
+              "signature": { "algo": "  ecdsa-p256-sha256  ", "publicKey": "$pubB64", "sig": "$sigB64" }
+            }
+        """.trimIndent()
+        val ok = (PluginManifestCodec.decode(paddedAlgo) as PluginDecodeResult.Ok).manifest
+        assertEquals(PluginSignatureVerifier.ALGO_ECDSA_P256_SHA256, ok.signature?.algo)
+        assertEquals(SignatureVerdict.Verified, PluginSignatureVerifier.verify(ok))
+
+        val paddedKey = paddedAlgo.replace(pubB64, " $pubB64 ")
+        assertEquals(
+            PluginError.InvalidSignature(PluginSignatureVerifier.ERROR_INVALID_KEY),
+            (PluginManifestCodec.decode(paddedKey) as PluginDecodeResult.Failure).error,
+        )
+
+        val paddedSig = paddedAlgo.replace(sigB64, " $sigB64 ")
+        assertEquals(
+            PluginError.InvalidSignature(PluginSignatureVerifier.ERROR_INVALID_BYTES),
+            (PluginManifestCodec.decode(paddedSig) as PluginDecodeResult.Failure).error,
+        )
+    }
+
+    @Test
+    fun `encode canonical layout and encodeToJsonObject stay exact`() {
+        val manifest = PluginManifest(
+            id = "canon.theme",
+            name = "Canon",
+            version = "1.0.0",
+            kind = PluginKind.THEME,
+            theme = PluginTheme(
+                dark = mapOf(
+                    "window_background" to 0xFF101622.toInt(),
+                    "accent" to 0xFF0A84FF.toInt(),
+                    "ignored_unknown" to 0xFF000000.toInt(),
+                ),
+            ),
+        )
+        val expected = """
+            {
+                "format": "maodou-plugin/1",
+                "id": "canon.theme",
+                "name": "Canon",
+                "version": "1.0.0",
+                "author": "",
+                "description": "",
+                "kind": "THEME",
+                "theme": {
+                    "light": {},
+                    "dark": {
+                        "accent": "#FF0A84FF",
+                        "window_background": "#FF101622"
+                    }
+                }
+            }
+        """.trimIndent()
+
+        val encoded = PluginManifestCodec.encode(manifest)
+        assertEquals(expected, encoded)
+        assertEquals(
+            Json.parseToJsonElement(encoded),
+            PluginManifestCodec.encodeToJsonObject(manifest),
+        )
     }
 }
