@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.db.*
 import com.maodouchat.server.model.*
+import com.maodouchat.server.repository.ChannelDirectoryRepository
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
@@ -166,6 +167,7 @@ internal fun AccountLifecycleService.tearDownEmptyChat(chatId: String): List<Str
     ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
     ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
     ChannelPublisherSettingsTable.deleteWhere { ChannelPublisherSettingsTable.channelId eq chatId }
+    ChannelDirectoryRepository.deleteGovernanceInTx(chatId)
     ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
     Chats.deleteWhere { Chats.id eq chatId }
     return attachmentIds

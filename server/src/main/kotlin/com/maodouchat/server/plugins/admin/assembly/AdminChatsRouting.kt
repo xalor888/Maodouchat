@@ -4,6 +4,7 @@ import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.repository.AdminManagementRepository
 import com.maodouchat.server.repository.dissolveGroupChat
 import com.maodouchat.server.repository.listAdminChats
+import com.maodouchat.server.service.CacheService
 import com.maodouchat.server.service.deleteGroupAvatarUrl
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -47,6 +48,7 @@ internal fun Route.configureAdminChatsRoutes(
         // 事务外清磁盘，避免 orphan .bin
         attachmentIds.forEach { runCatching { com.maodouchat.server.service.BlobStore.delete(it) } }
         com.maodouchat.server.service.FileStorageService.deleteGroupAvatarUrl(groupAvatarUrl, id)
+        CacheService.invalidatePublicChannelsIfActive()
         recordAdminAudit(actorId, "ADMIN_CHAT_DISSOLVED", "chatId=$id")
         call.respond(
             buildJsonObject {

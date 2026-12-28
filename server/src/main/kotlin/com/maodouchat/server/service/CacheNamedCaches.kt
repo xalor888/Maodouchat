@@ -1,5 +1,8 @@
 package com.maodouchat.server.service
 
+import com.maodouchat.server.repository.PublicChannelDirectoryPage
+import com.maodouchat.server.repository.PublicChannelRecord
+
 fun CacheService.getUserProfile(key: String): Any? {
     val value = userProfiles.get(key)
     if (value != null) globalHits.incrementAndGet() else globalMisses.incrementAndGet()
@@ -36,6 +39,44 @@ fun CacheService.getPublicStatus(key: String): Any? {
 
 fun CacheService.putPublicStatus(key: String, value: Any) {
     publicStatus.put(key, value)
+}
+
+fun CacheService.currentPublicChannelEpoch(): Long = publicChannelEpoch.get()
+
+fun CacheService.getPublicChannel(key: String): PublicChannelRecord? {
+    val value = publicChannels.get(key) as? PublicChannelRecord
+    if (value != null) globalHits.incrementAndGet() else globalMisses.incrementAndGet()
+    return value
+}
+
+fun CacheService.putPublicChannelIfEpochMatches(expectedEpoch: Long, key: String, value: PublicChannelRecord) {
+    synchronized(publicChannelEpoch) {
+        if (publicChannelEpoch.get() == expectedEpoch) {
+            publicChannels.put(key, value)
+        }
+    }
+}
+
+fun CacheService.getPublicChannelDirectory(key: String): PublicChannelDirectoryPage? {
+    val value = publicChannelDirectory.get(key) as? PublicChannelDirectoryPage
+    if (value != null) globalHits.incrementAndGet() else globalMisses.incrementAndGet()
+    return value
+}
+
+fun CacheService.putPublicChannelDirectoryIfEpochMatches(expectedEpoch: Long, key: String, value: PublicChannelDirectoryPage) {
+    synchronized(publicChannelEpoch) {
+        if (publicChannelEpoch.get() == expectedEpoch) {
+            publicChannelDirectory.put(key, value)
+        }
+    }
+}
+
+fun CacheService.invalidatePublicChannels() {
+    synchronized(publicChannelEpoch) {
+        publicChannelEpoch.incrementAndGet()
+        publicChannels.clear()
+        publicChannelDirectory.clear()
+    }
 }
 
 fun CacheService.getOrCreateCache(

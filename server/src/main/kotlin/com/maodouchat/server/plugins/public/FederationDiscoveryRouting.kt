@@ -3,6 +3,8 @@ package com.maodouchat.server.plugins
 import com.maodouchat.server.config.ServerConfig
 import com.maodouchat.server.model.ErrorResponse
 import com.maodouchat.server.service.ChannelSubscriptionService
+import com.maodouchat.server.service.RuntimeConfigService
+import com.maodouchat.server.service.isChannelsEnabled
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -93,6 +95,10 @@ internal fun Route.configureFederationDiscoveryRoutes(
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
             return@get
         }
+        if (!RuntimeConfigService.isChannelsEnabled()) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
         val acct = parseAcctResource(call.request.queryParameters["resource"])
         if (acct == null || !channelSubscriptionService.isValidUsername(acct.username)) {
             call.respond(HttpStatusCode.BadRequest, ErrorResponse("invalid resource"))
@@ -120,6 +126,10 @@ internal fun Route.configureFederationDiscoveryRoutes(
     get("/ap/channels/{username}") {
         if (!rateLimiter.acquire("ap_actor:${call.remoteHost()}", maxPerMinute = 60)) {
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        if (!RuntimeConfigService.isChannelsEnabled()) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
             return@get
         }
         val username = parseProfileUsername(call.parameters, "username")
@@ -171,6 +181,10 @@ internal fun Route.configureFederationDiscoveryRoutes(
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
             return@get
         }
+        if (!RuntimeConfigService.isChannelsEnabled()) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
+            return@get
+        }
         val username = parseProfileUsername(call.parameters, "username")
         if (!channelSubscriptionService.isValidUsername(username)) {
             call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
@@ -215,6 +229,10 @@ internal fun Route.configureFederationDiscoveryRoutes(
     get("/ap/channels/{username}/followers") {
         if (!rateLimiter.acquire("ap_followers:${call.remoteHost()}", maxPerMinute = 60)) {
             call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("请求过于频繁，请稍后再试"))
+            return@get
+        }
+        if (!RuntimeConfigService.isChannelsEnabled()) {
+            call.respond(HttpStatusCode.NotFound, ErrorResponse("not found"))
             return@get
         }
         val username = parseProfileUsername(call.parameters, "username")

@@ -28,6 +28,7 @@ class UserDispositionService(private val users: UserRepository) {
         }
         val detail = DispositionService.auditDetail(until, ok.reasonCode, ok.note)
         return if (users.applyUserSuspension(actorId, userId, until, detail)) {
+            CacheService.invalidatePublicChannelsIfActive()
             Applied(ok.reasonCode, until)
         } else NotFound
     }
@@ -75,7 +76,11 @@ class UserDispositionService(private val users: UserRepository) {
         action: String,
         detailFor: (Long) -> String,
     ): BulkDispositionResult =
-        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.EXTEND, until, action, detailFor)
+        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.EXTEND, until, action, detailFor).also {
+            if (field == UserDispositionField.SUSPEND && it.updated.isNotEmpty()) {
+                CacheService.invalidatePublicChannelsIfActive()
+            }
+        }
 
     suspend fun bulkSet(
         actorId: String,
@@ -85,7 +90,11 @@ class UserDispositionService(private val users: UserRepository) {
         action: String,
         detailFor: (Long) -> String,
     ): BulkDispositionResult =
-        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.SET, until, action, detailFor)
+        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.SET, until, action, detailFor).also {
+            if (field == UserDispositionField.SUSPEND && it.updated.isNotEmpty()) {
+                CacheService.invalidatePublicChannelsIfActive()
+            }
+        }
 
     suspend fun bulkClear(
         actorId: String,
@@ -94,7 +103,11 @@ class UserDispositionService(private val users: UserRepository) {
         action: String,
         detail: String,
     ): BulkDispositionResult =
-        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.CLEAR, 0L, action, { detail })
+        users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.CLEAR, 0L, action, { detail }).also {
+            if (field == UserDispositionField.SUSPEND && it.updated.isNotEmpty()) {
+                CacheService.invalidatePublicChannelsIfActive()
+            }
+        }
 
     suspend fun bulkSetUserSettings(
         actorId: String,

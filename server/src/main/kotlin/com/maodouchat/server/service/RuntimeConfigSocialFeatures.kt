@@ -15,6 +15,9 @@ fun RuntimeConfigService.isNearbyEnabled(): Boolean =
 fun RuntimeConfigService.isChannelsEnabled(): Boolean =
     getBoolean(KEY_CHANNELS_ENABLED, true)
 
+fun RuntimeConfigService.isChannelDirectoryEnabled(): Boolean =
+    getBoolean(KEY_CHANNEL_DIRECTORY_ENABLED, true)
+
 fun RuntimeConfigService.isPollsEnabled(): Boolean =
     getBoolean(KEY_POLLS_ENABLED, true)
 

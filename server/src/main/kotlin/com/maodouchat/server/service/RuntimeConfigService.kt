@@ -2,6 +2,7 @@ package com.maodouchat.server.service
 
 import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.db.SystemSettings
+import com.maodouchat.server.repository.CHANNEL_GOVERNANCE_KEY_PREFIX
 import com.maodouchat.server.db.serverTransaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +12,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.notLike
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
@@ -106,6 +108,7 @@ object RuntimeConfigService {
     const val KEY_POSTS_ENABLED = "posts_enabled"
     const val KEY_BLOCK_REPORT_ENABLED = "block_report_enabled"
     const val KEY_CHANNELS_ENABLED = "channels_enabled"
+    const val KEY_CHANNEL_DIRECTORY_ENABLED = "channel_directory_enabled"
     const val KEY_CHAT_ARCHIVE_ENABLED = "chat_archive_enabled"
     @Deprecated("已正式退役（见 RuntimeFlagPolicy.FORCED_OFF_KEYS），仅保留键名兼容历史配置。")
     const val KEY_NEARBY_ENABLED = "nearby_enabled"
@@ -339,9 +342,9 @@ object RuntimeConfigService {
         if (refreshInFlight.compareAndSet(false, true)) {
             try {
                 val rows = transaction {
-                    SystemSettings.selectAll().associate {
-                        it[SystemSettings.key] to it[SystemSettings.value]
-                    }
+                    SystemSettings.selectAll()
+                        .where { SystemSettings.key notLike "$CHANNEL_GOVERNANCE_KEY_PREFIX%" }
+                        .associate { it[SystemSettings.key] to it[SystemSettings.value] }
                 }
                 cache.set(rows)
                 loadedAt.set(System.currentTimeMillis())
@@ -397,9 +400,9 @@ object RuntimeConfigService {
         val job = activeRefreshScope().launch {
             try {
                 val rows = serverTransaction {
-                    SystemSettings.selectAll().associate {
-                        it[SystemSettings.key] to it[SystemSettings.value]
-                    }
+                    SystemSettings.selectAll()
+                        .where { SystemSettings.key notLike "$CHANNEL_GOVERNANCE_KEY_PREFIX%" }
+                        .associate { it[SystemSettings.key] to it[SystemSettings.value] }
                 }
                 // 刷新期间如果管理员刚 set/setMany，本地写比这次 DB 读更新，不能回盖。
                 if (localWriteGeneration.get() == generation) {

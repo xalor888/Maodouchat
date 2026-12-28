@@ -75,6 +75,9 @@ internal fun Application.configureAdminManagementRouting(
             // 群聊管理（见 AdminChatsRouting.kt）
             configureAdminChatsRoutes(services.adminManagementRepo)
 
+            // 公开频道目录治理（隐藏 / 封禁 / 恢复）
+            configureAdminChannelGovernanceRoutes()
+
             // 举报 + 风控（见 AdminModerationRouting.kt）
             configureAdminModerationRoutes(
                 reportRepo = services.reportRepo,

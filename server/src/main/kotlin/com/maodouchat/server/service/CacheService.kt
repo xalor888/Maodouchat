@@ -24,6 +24,9 @@ class CacheService {
     internal val userProfiles = LRUCache<String, Any>(1000, 5 * 60 * 1000L, "userProfiles")
     internal val chatMetadata = LRUCache<String, Any>(2000, 2 * 60 * 1000L, "chatMetadata")
     internal val publicStatus = LRUCache<String, Any>(10, 30 * 1000L, "publicStatus")
+    internal val publicChannels = LRUCache<String, Any>(1000, 30 * 1000L, "publicChannels")
+    internal val publicChannelDirectory = LRUCache<String, Any>(200, 30 * 1000L, "publicChannelDirectory")
+    internal val publicChannelEpoch = AtomicLong(0L)
     internal val customCaches = ConcurrentHashMap<String, LRUCache<String, Any>>()
 
     /** Cap on the number of distinct named caches to prevent unbounded map growth. */
@@ -59,6 +62,11 @@ class CacheService {
             synchronized(this) {
                 if (instance === service) instance = null
             }
+        }
+
+        fun invalidatePublicChannelsIfActive() {
+            val current = instance ?: return
+            if (!current.closed.get()) current.invalidatePublicChannels()
         }
     }
 }

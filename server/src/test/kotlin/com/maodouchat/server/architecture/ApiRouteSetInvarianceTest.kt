@@ -268,6 +268,7 @@ class ApiRouteSetInvarianceTest {
             "GET /api/privacy/presence-exceptions",
             "GET /api/public/app-update/latest.apk",
             "GET /api/public/channel/{username}",
+            "GET /api/public/channels",
             "GET /api/public/profile/{username}",
             "GET /api/public/status",
             "GET /api/public/updates",

@@ -35,6 +35,9 @@ internal fun CacheService.closeResources() {
     userProfiles.clear()
     chatMetadata.clear()
     publicStatus.clear()
+    publicChannelEpoch.incrementAndGet()
+    publicChannels.clear()
+    publicChannelDirectory.clear()
     synchronized(customCaches) {
         customCaches.values.forEach { it.clear() }
         customCaches.clear()
@@ -63,5 +66,7 @@ fun CacheService.cleanup() {
     globalEvictions.addAndGet(userProfiles.evictExpired().toLong())
     globalEvictions.addAndGet(chatMetadata.evictExpired().toLong())
     globalEvictions.addAndGet(publicStatus.evictExpired().toLong())
+    globalEvictions.addAndGet(publicChannels.evictExpired().toLong())
+    globalEvictions.addAndGet(publicChannelDirectory.evictExpired().toLong())
     customCaches.values.forEach { globalEvictions.addAndGet(it.evictExpired().toLong()) }
 }

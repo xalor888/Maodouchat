@@ -24,6 +24,8 @@ fun CacheService.resetStats() {
     userProfiles.resetStats()
     chatMetadata.resetStats()
     publicStatus.resetStats()
+    publicChannels.resetStats()
+    publicChannelDirectory.resetStats()
     customCaches.values.forEach { it.resetStats() }
 }
 
@@ -40,6 +42,8 @@ fun CacheService.getStats(): Map<String, Any> = mapOf(
     "userProfiles" to userProfiles.size(),
     "chatMetadata" to chatMetadata.size(),
     "publicStatus" to publicStatus.size(),
+    "publicChannels" to publicChannels.size(),
+    "publicChannelDirectory" to publicChannelDirectory.size(),
     "customCaches" to customCaches.size,
     "caches" to cacheStats()
 )
@@ -52,6 +56,8 @@ fun CacheService.cacheStats(): Map<String, CacheStat> {
     result[userProfiles.name] = userProfiles.stat()
     result[chatMetadata.name] = chatMetadata.stat()
     result[publicStatus.name] = publicStatus.stat()
+    result[publicChannels.name] = publicChannels.stat()
+    result[publicChannelDirectory.name] = publicChannelDirectory.stat()
     customCaches.values.forEach { cache -> result[cache.name] = cache.stat() }
     return result
 }

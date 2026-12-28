@@ -38,6 +38,7 @@ internal fun Route.configureAuthRoutes(
     )
     configurePublicChannelRoutes(
         rateLimiter = publicProfileRateLimiter,
+        cacheService = cacheService,
     )
     configureFederationDiscoveryRoutes(
         rateLimiter = publicProfileRateLimiter,

@@ -2,6 +2,7 @@ package com.maodouchat.server.repository
 
 import com.maodouchat.server.db.Chats
 import com.maodouchat.server.db.serverTransaction
+import com.maodouchat.server.service.CacheService
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.update
 
@@ -59,4 +60,6 @@ internal suspend fun GroupProfileRepository.mutateAvatar(
         payloadRef = UserEventPayloadRef.METADATA_CHANGED,
     )
     GroupAvatarMutationResult(GroupMemberMutationResult.UPDATED, previous)
+}.also { outcome ->
+    if (outcome.result == GroupMemberMutationResult.UPDATED) CacheService.invalidatePublicChannelsIfActive()
 }

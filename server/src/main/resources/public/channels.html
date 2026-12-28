@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta name="robots" content="{{ROBOTS}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <link rel="icon" href="/assets/logo.png">
+  <link rel="apple-touch-icon" href="/assets/icon-512.png">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="毛豆聊天">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta name="theme-color" content="#087f5b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c110e" media="(prefers-color-scheme: dark)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' http: https: data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'">
+  <link rel="stylesheet" href="/assets/channel.css">
+</head>
+<body class="{{BODY_CLASS}}">
+  <a class="skip-link" href="#directory">跳到频道列表</a>
+  <div class="page page-wide">
+    <div class="topbar">
+      <a class="brand" href="{{BASE_HREF}}">
+        <span class="brand-mark" aria-hidden="true">毛</span>
+        毛豆聊天
+      </a>
+      <a class="nav-link" href="{{BASE_HREF}}">返回首页</a>
+    </div>
+
+    <header class="dir-hero">
+      <h1>公开频道目录</h1>
+      <p>仅展示已公开的频道名称、简介与订阅人数；频道消息端到端加密，网页不包含消息正文与成员名单。</p>
+      <form class="search-form" action="{{SEARCH_ACTION}}" method="get" role="search">
+        <input class="search-input" type="search" name="q" value="{{QUERY}}" maxlength="64" placeholder="搜索频道名称、@username 或简介" aria-label="搜索公开频道">
+        <input type="hidden" name="sort" value="{{SORT_VALUE}}">
+        <button class="btn btn-primary btn-search" type="submit">搜索</button>
+      </form>
+      <div class="sort-row">
+        <div class="pill-group" role="navigation" aria-label="排序方式">{{SORT_LINKS}}</div>
+        <p class="result-summary">{{RESULT_SUMMARY}}</p>
+      </div>
+    </header>
+
+    <main id="directory">
+      <section class="dir-grid">{{CHANNEL_CARDS}}</section>
+
+      <article class="card card-error">
+        <div class="error-mark" aria-hidden="true">!</div>
+        <h2 class="error-title">{{ERROR_TITLE}}</h2>
+        <p class="error-desc">{{ERROR_DESC}}</p>
+        <a class="btn btn-primary" href="{{BASE_HREF}}">返回毛豆聊天</a>
+      </article>
+
+      <article class="card card-empty">
+        <div class="avatar" aria-hidden="true"><span>#</span></div>
+        <h2 class="empty-title">暂无匹配的公开频道</h2>
+        <p class="empty-desc">可以换个关键词试试，或在应用内为频道设置公开 @username。</p>
+        <a class="btn btn-secondary" href="{{SEARCH_ACTION}}">查看全部公开频道</a>
+      </article>
+
+      <nav class="pagination" aria-label="分页">{{PAGINATION}}</nav>
+    </main>
+
+    <p class="footer"><a href="{{BASE_HREF}}">毛豆聊天</a> © {{YEAR}}</p>
+  </div>
+</body>
+</html>

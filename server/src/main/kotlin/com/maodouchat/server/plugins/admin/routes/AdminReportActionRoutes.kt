@@ -11,6 +11,7 @@ import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.applyModerationRestrictionInTx
 import com.maodouchat.server.repository.executeActionAfterBusinessSuccess
 import com.maodouchat.server.repository.getReport
+import com.maodouchat.server.service.CacheService
 import com.maodouchat.server.service.SessionService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.call
@@ -153,6 +154,7 @@ post("/reports/{reportId}/action") {
                 broadcastPostCommentsChanged(postId, audience)
             }
             if (action == "SUSPEND_24H") {
+                CacheService.invalidatePublicChannelsIfActive()
                 frozenRestrictionTargetUserId?.let { targetUserId ->
                     sessionService.revokeAllUserSessions(targetUserId)
                     disconnectUserSessions(targetUserId, "账号已被临时封禁", userRepo)

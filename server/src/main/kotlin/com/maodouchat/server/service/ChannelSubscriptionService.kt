@@ -16,11 +16,17 @@ class ChannelSubscriptionService(
         repository.findPublicChannel(username)
 
     suspend fun joinChannel(username: String, userId: String, maxSubscribers: Int): ChannelJoinResult? =
-        repository.joinChannel(username, userId, maxSubscribers)
+        repository.joinChannel(username, userId, maxSubscribers)?.also { result ->
+            if (result.newlyJoined) CacheService.invalidatePublicChannelsIfActive()
+        }
 
     suspend fun updateChannelUsername(
         chatId: String,
         actorId: String,
         username: String?,
-    ): ChannelUsernameUpdateResult = repository.updateChannelUsername(chatId, actorId, username)
+    ): ChannelUsernameUpdateResult = repository.updateChannelUsername(chatId, actorId, username).also { result ->
+        if (result is ChannelUsernameUpdateResult.Updated && result.changed) {
+            CacheService.invalidatePublicChannelsIfActive()
+        }
+    }
 }

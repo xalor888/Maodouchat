@@ -84,6 +84,7 @@ object RuntimeSettingsRegistry {
         bool(RuntimeConfigService.KEY_POSTS_ENABLED, true),
         bool(RuntimeConfigService.KEY_BLOCK_REPORT_ENABLED, true),
         bool(RuntimeConfigService.KEY_CHANNELS_ENABLED, true),
+        bool(RuntimeConfigService.KEY_CHANNEL_DIRECTORY_ENABLED, true),
         bool(RuntimeConfigService.KEY_CHAT_ARCHIVE_ENABLED, true),
         bool(RuntimeConfigService.KEY_NEARBY_ENABLED, false),
         bool(RuntimeConfigService.KEY_CHAT_PIN_ENABLED, true),

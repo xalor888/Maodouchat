@@ -23,6 +23,8 @@ internal fun Route.configurePublicSiteAssetStyleRoutes() {
 
     get("/assets/profile.css") { call.respondPublicAsset("public/assets/profile.css", ContentType.Text.CSS) }
 
+    get("/assets/channel.css") { call.respondPublicAsset("public/assets/channel.css", ContentType.Text.CSS) }
+
     get("/assets/style.css") { call.respondPublicAsset("public/assets/style.css", ContentType.Text.CSS) }
 
     get("/assets/developer.css") { call.respondPublicAsset("public/assets/developer.css", ContentType.Text.CSS) }

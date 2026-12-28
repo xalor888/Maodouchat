@@ -3,6 +3,7 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.db.ChatParticipants
 import com.maodouchat.server.db.Chats
+import com.maodouchat.server.service.CacheService
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
 import kotlinx.coroutines.Dispatchers
@@ -45,4 +46,6 @@ suspend fun GroupProfileRepository.dissolveGroup(
         deletedAttachmentIds = deletedAttachmentIds,
         deletedGroupAvatarUrl = chat[Chats.groupAvatar],
     )
+}.also { outcome ->
+    if (outcome is DissolveGroupOutcome.DISSOLVED) CacheService.invalidatePublicChannelsIfActive()
 }

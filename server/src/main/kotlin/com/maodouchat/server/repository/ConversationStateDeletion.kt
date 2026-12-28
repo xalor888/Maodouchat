@@ -104,6 +104,7 @@ internal object ConversationStateDeletion {
         ChatTopicMessages.deleteWhere { ChatTopicMessages.chatId eq chatId }
         ChatTopics.deleteWhere { ChatTopics.chatId eq chatId }
         ChannelPublisherSettingsTable.deleteWhere { ChannelPublisherSettingsTable.channelId eq chatId }
+        ChannelDirectoryRepository.deleteGovernanceInTx(chatId)
         ChatParticipants.deleteWhere { ChatParticipants.chatId eq chatId }
         Chats.deleteWhere { Chats.id eq chatId }
         return attachmentIds

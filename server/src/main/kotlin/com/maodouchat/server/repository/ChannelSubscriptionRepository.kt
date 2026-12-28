@@ -57,6 +57,7 @@ sealed interface ChannelUsernameUpdateResult {
 /** 频道公开 @username 查询、自助订阅及管理员写入口的事务边界。 */
 class ChannelSubscriptionRepository(
     private val invitationRepository: GroupInvitationRepository = GroupInvitationRepository(),
+    private val directoryRepository: ChannelDirectoryRepository = ChannelDirectoryRepository(),
 ) {
     /**
      * 针对单候选入群的双向拉黑存在性检查：只绑定 chatId + userId，避免 IN 全量成员 ID。
@@ -107,36 +108,8 @@ class ChannelSubscriptionRepository(
     }
 
     /** 仅查询公开元数据，不触碰 lastMessage / participants / groupInviteToken。 */
-    suspend fun findPublicChannel(username: String): PublicChannelMetadata? {
-        val normalized = normalizeChannelUsername(username) ?: return null
-        if (!CHANNEL_USERNAME_REGEX.matches(normalized)) return null
-        return serverTransaction {
-            val chat = Chats.select(
-                Chats.id,
-                Chats.channelUsername,
-                Chats.groupName,
-                Chats.groupAnnouncement,
-                Chats.groupAvatar,
-            ).where {
-                (Chats.channelUsername eq normalized) and (Chats.chatType eq ChatType.CHANNEL)
-            }.limit(1).firstOrNull() ?: return@serverTransaction null
-
-            val chatId = chat[Chats.id]
-            val subscriberCount = ChatParticipants.select(ChatParticipants.userId)
-                .where { ChatParticipants.chatId eq chatId }
-                .count()
-                .toInt()
-            PublicChannelMetadata(
-                id = chatId,
-                username = normalized,
-                name = chat[Chats.groupName].orEmpty(),
-                description = chat[Chats.groupAnnouncement],
-                avatar = chat[Chats.groupAvatar],
-                subscriberCount = subscriberCount,
-                isEncrypted = true,
-            )
-        }
-    }
+    suspend fun findPublicChannel(username: String): PublicChannelMetadata? =
+        directoryRepository.findPublicChannelRecord(username)?.metadata
 
     /**
      * 频道自助订阅；锁序：Users -> Chats(forUpdate) -> ChatParticipants。
@@ -155,6 +128,13 @@ class ChannelSubscriptionRepository(
                 .firstOrNull() ?: return@serverTransaction null
 
             val chatId = chat[Chats.id]
+            val now = System.currentTimeMillis()
+            if (ChannelDirectoryRepository.loadGovernanceInTx(chatId).state == ChannelVisibilityState.BANNED) {
+                return@serverTransaction null
+            }
+            if (ChannelDirectoryRepository.hasInactiveOwnerOnlyInTx(chatId, now)) {
+                return@serverTransaction null
+            }
             val alreadyMember = ChatParticipants.selectAll()
                 .where { (ChatParticipants.chatId eq chatId) and (ChatParticipants.userId eq userId) }
                 .limit(1)
@@ -177,7 +157,6 @@ class ChannelSubscriptionRepository(
             val memberIds = ChatParticipants.select(ChatParticipants.userId)
                 .where { ChatParticipants.chatId eq chatId }
                 .map { it[ChatParticipants.userId] }
-            val now = System.currentTimeMillis()
             ChatParticipants.insert {
                 it[ChatParticipants.chatId] = chatId
                 it[ChatParticipants.userId] = userId

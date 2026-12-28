@@ -58,6 +58,7 @@ class ServerAuthzSurfaceRouteTest : ServerAuthzMatrixSupport() {
         PublicRoute("GET", "/api/public/app-update/latest.apk", "APK 下载本体，安装前必然未登录"),
         PublicRoute("GET", "/api/public/profile/{username}", "公开个人主页，字段经隐私过滤"),
         PublicRoute("GET", "/api/public/channel/{username}", "公开频道元数据发现（仅名称/简介/头像/订阅数，无消息与成员）"),
+        PublicRoute("GET", "/api/public/channels", "公开频道目录检索（仅已公开且未隐藏/未封禁/群主未停权的频道元数据）"),
         PublicRoute("GET", "/api/stickers/manifest.json", "贴纸包清单，静态只读"),
         PublicRoute(
             "PUT",

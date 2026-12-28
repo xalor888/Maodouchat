@@ -186,6 +186,8 @@ class AccountLifecycleService {
                 avatarUrl = avatarUrl
             )
             }
+        }.also { result ->
+            if (result != null) CacheService.invalidatePublicChannelsIfActive()
         }
     }
 
