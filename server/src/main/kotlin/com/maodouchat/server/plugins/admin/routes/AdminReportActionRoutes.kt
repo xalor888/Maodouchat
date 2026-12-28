@@ -8,7 +8,7 @@ import com.maodouchat.server.repository.PostBroadcastAudience
 import com.maodouchat.server.repository.PostRepository
 import com.maodouchat.server.repository.ReportWorkflow
 import com.maodouchat.server.repository.UserRepository
-import com.maodouchat.server.repository.applyModerationRestriction
+import com.maodouchat.server.repository.applyModerationRestrictionInTx
 import com.maodouchat.server.repository.executeActionAfterBusinessSuccess
 import com.maodouchat.server.repository.getReport
 import com.maodouchat.server.service.SessionService
@@ -121,8 +121,7 @@ post("/reports/{reportId}/action") {
                         ) {
                             false
                         } else {
-                            userRepo.applyModerationRestriction(targetUserId, action)
-                            true
+                            userRepo.applyModerationRestrictionInTx(targetUserId, action) != null
                         }
                     }
                     else -> false

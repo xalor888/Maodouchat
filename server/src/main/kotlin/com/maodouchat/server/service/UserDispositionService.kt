@@ -19,13 +19,9 @@ import com.maodouchat.server.repository.applyUserSuspension
  */
 class UserDispositionService(private val users: UserRepository) {
 
-    fun suspend(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
-        val now = System.currentTimeMillis()
-        if (until < 0 || until > now + DispositionService.MAX_SUSPEND_MS || (until in 1..now)) {
-            return Invalid("封禁截止时间无效")
-        }
-        val banDays = if (until <= 0L) 0 else
-            (((until - now) + 86_399_999L) / 86_400_000L).toInt().coerceIn(1, DispositionService.MAX_BAN_DAYS)
+    suspend fun suspend(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
+        val banDays = resolveDispositionDays(until, System.currentTimeMillis(), DispositionService.MAX_BAN_DAYS)
+            ?: return Invalid("封禁截止时间无效")
         val ok = when (val d = DispositionService.validateDisposition(banDays, reasonCode, note)) {
             is DispositionValidation.Invalid -> return Invalid(d.message)
             is DispositionValidation.Ok -> d
@@ -36,14 +32,9 @@ class UserDispositionService(private val users: UserRepository) {
         } else NotFound
     }
 
-    fun restrictPosts(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
-        val now = System.currentTimeMillis()
-        val maxMs = DispositionService.MAX_POST_RESTRICT_DAYS * 86_400_000L
-        if (until < 0 || until > now + maxMs || (until in 1..now)) {
-            return Invalid("禁动态截止时间无效")
-        }
-        val days = if (until <= 0L) 0 else
-            (((until - now) + 86_399_999L) / 86_400_000L).toInt().coerceIn(1, DispositionService.MAX_POST_RESTRICT_DAYS)
+    suspend fun restrictPosts(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
+        val days = resolveDispositionDays(until, System.currentTimeMillis(), DispositionService.MAX_POST_RESTRICT_DAYS)
+            ?: return Invalid("禁动态截止时间无效")
         val ok = when (val d = DispositionService.validatePostRestrict(days, reasonCode, note)) {
             is DispositionValidation.Invalid -> return Invalid(d.message)
             is DispositionValidation.Ok -> d
@@ -54,14 +45,9 @@ class UserDispositionService(private val users: UserRepository) {
         } else NotFound
     }
 
-    fun restrictMessages(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
-        val now = System.currentTimeMillis()
-        val maxMs = DispositionService.MAX_MESSAGE_RESTRICT_DAYS * 86_400_000L
-        if (until < 0 || until > now + maxMs || (until in 1..now)) {
-            return Invalid("禁消息截止时间无效")
-        }
-        val days = if (until <= 0L) 0 else
-            (((until - now) + 86_399_999L) / 86_400_000L).toInt().coerceIn(1, DispositionService.MAX_MESSAGE_RESTRICT_DAYS)
+    suspend fun restrictMessages(actorId: String, userId: String, until: Long, reasonCode: String?, note: String?): UserDispositionResult {
+        val days = resolveDispositionDays(until, System.currentTimeMillis(), DispositionService.MAX_MESSAGE_RESTRICT_DAYS)
+            ?: return Invalid("禁消息截止时间无效")
         val ok = when (val d = DispositionService.validateMessageRestrict(days, reasonCode, note)) {
             is DispositionValidation.Invalid -> return Invalid(d.message)
             is DispositionValidation.Ok -> d
@@ -72,9 +58,16 @@ class UserDispositionService(private val users: UserRepository) {
         } else NotFound
     }
 
+    private fun resolveDispositionDays(until: Long, now: Long, maxDays: Int): Int? {
+        val maxMs = maxDays * 86_400_000L
+        if (until < 0 || until > now + maxMs || (until in 1..now)) return null
+        return if (until <= 0L) 0 else
+            (((until - now) + 86_399_999L) / 86_400_000L).toInt().coerceIn(1, maxDays)
+    }
+
     // 批量处置（收敛 AdminBulkRouting 的重复「skip+update+audit」）
 
-    fun bulkExtend(
+    suspend fun bulkExtend(
         actorId: String,
         ids: List<String>,
         field: UserDispositionField,
@@ -84,7 +77,7 @@ class UserDispositionService(private val users: UserRepository) {
     ): BulkDispositionResult =
         users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.EXTEND, until, action, detailFor)
 
-    fun bulkSet(
+    suspend fun bulkSet(
         actorId: String,
         ids: List<String>,
         field: UserDispositionField,
@@ -94,7 +87,7 @@ class UserDispositionService(private val users: UserRepository) {
     ): BulkDispositionResult =
         users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.SET, until, action, detailFor)
 
-    fun bulkClear(
+    suspend fun bulkClear(
         actorId: String,
         ids: List<String>,
         field: UserDispositionField,
@@ -103,7 +96,7 @@ class UserDispositionService(private val users: UserRepository) {
     ): BulkDispositionResult =
         users.applyBulkDisposition(actorId, ids, field, UserDispositionMode.CLEAR, 0L, action, { detail })
 
-    fun bulkSetUserSettings(
+    suspend fun bulkSetUserSettings(
         actorId: String,
         ids: List<String>,
         field: UserSettingsField,
@@ -111,6 +104,6 @@ class UserDispositionService(private val users: UserRepository) {
     ): BulkDispositionResult =
         users.applyBulkUserSettings(actorId, ids, field, value)
 
-    fun bulkDisableTotp(actorId: String, ids: List<String>): BulkDispositionResult =
+    suspend fun bulkDisableTotp(actorId: String, ids: List<String>): BulkDispositionResult =
         users.applyBulkDisableTotp(actorId, ids)
 }

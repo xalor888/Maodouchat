@@ -4,6 +4,7 @@ import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.UserRepository
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.transactions.TransactionManager
@@ -51,7 +52,7 @@ class AdminIdentityTest {
     }
 
     @Test
-    fun `master inherits content moderation access`() {
+    fun `master inherits content moderation access`() = runBlocking {
         setupDb()
         AdminAccess.grantAdmin("master1")
         val identity = AdminIdentityResolver.resolve("master1", UserRepository())
@@ -61,7 +62,7 @@ class AdminIdentityTest {
     }
 
     @Test
-    fun `moderator has content moderation access without being master`() {
+    fun `moderator has content moderation access without being master`() = runBlocking {
         setupDb()
         val identity = AdminIdentityResolver.resolve("mod1", UserRepository())
         assertFalse(identity.isMaster)
@@ -70,7 +71,7 @@ class AdminIdentityTest {
     }
 
     @Test
-    fun `plain user has no admin access`() {
+    fun `plain user has no admin access`() = runBlocking {
         setupDb()
         val identity = AdminIdentityResolver.resolve("plain1", UserRepository())
         assertFalse(identity.isMaster)

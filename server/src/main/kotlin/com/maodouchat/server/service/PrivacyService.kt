@@ -1,31 +1,32 @@
 package com.maodouchat.server.service
 
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import com.maodouchat.server.model.UserPrivacyResponse
 import com.maodouchat.server.repository.PrivacyUpdateResult
+import com.maodouchat.server.repository.UserRepository
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** 隐私服务（B02「拆 PrivacyService」）：在线/状态/搜索/动态可见性读写。 */
 class PrivacyService {
 
-    fun getPrivacy(userId: String): UserPrivacyResponse? {
-        return transaction {
+    suspend fun getPrivacy(userId: String): UserPrivacyResponse? {
+        return serverTransaction {
             Users.selectAll().where { Users.id eq userId }.firstOrNull()?.let {
                 UserPrivacyResponse(
                     showOnline = it[Users.showOnline],
                     showStatus = it[Users.showStatus],
                     searchable = it[Users.searchable],
                     defaultPostVisibility = normalizeVisibility(it[Users.defaultPostVisibility]),
-                    onlineVisibility = normalizeOnlineVisibility(it[Users.onlineVisibility], it[Users.showOnline])
+                    onlineVisibility = UserRepository.normalizeOnlineVisibility(it[Users.onlineVisibility], it[Users.showOnline])
                 )
             }
         }
     }
 
-    fun updatePrivacyWithTransitions(
+    suspend fun updatePrivacyWithTransitions(
         userId: String,
         showOnline: Boolean? = null,
         showStatus: Boolean? = null,
@@ -33,13 +34,13 @@ class PrivacyService {
         defaultPostVisibility: String? = null,
         onlineVisibility: String? = null
     ): PrivacyUpdateResult? {
-        return transaction {
+        return serverTransaction {
             val normalizedVisibility = defaultPostVisibility?.let(::normalizeVisibility)
             val previous = Users.selectAll().where { Users.id eq userId }.forUpdate().firstOrNull()
-                ?: return@transaction null
+                ?: return@serverTransaction null
             val previousShowOnline = previous[Users.showOnline]
-            val previousOnlineVis = normalizeOnlineVisibility(previous[Users.onlineVisibility], previousShowOnline)
-            val nextOnlineVis = onlineVisibility?.let(::normalizeOnlineVisibility) ?: when {
+            val previousOnlineVis = UserRepository.normalizeOnlineVisibility(previous[Users.onlineVisibility], previousShowOnline)
+            val nextOnlineVis = onlineVisibility?.let { UserRepository.normalizeOnlineVisibility(it) } ?: when {
                 showOnline == true -> previousOnlineVis.takeUnless { it == "nobody" } ?: "everyone"
                 showOnline == false -> "nobody"
                 else -> previousOnlineVis
@@ -81,14 +82,6 @@ class PrivacyService {
 
     private fun normalizeVisibility(value: String): String {
         return if (value in ALLOWED_POST_VISIBILITIES) value else "PUBLIC"
-    }
-
-    private fun normalizeOnlineVisibility(value: String?, showOnlineFallback: Boolean = true): String {
-        val raw = value?.trim()?.lowercase().orEmpty()
-        return when (raw) {
-            "everyone", "contacts", "nobody" -> raw
-            else -> if (showOnlineFallback) "everyone" else "nobody"
-        }
     }
 
     private companion object {

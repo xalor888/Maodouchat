@@ -1,6 +1,5 @@
 package com.maodouchat.server.repository
 
-import com.maodouchat.server.db.BlockedUsers
 import com.maodouchat.server.db.Friendships
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.serverTransaction
@@ -15,7 +14,6 @@ import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 
 /** 好友关系：列表、删除、双向判定。 */
 suspend fun FriendRepository.listFriends(userId: String, limit: Int = FriendRepository.MAX_FRIENDS_PER_USER): List<UserResponse> =
@@ -27,14 +25,7 @@ suspend fun FriendRepository.listFriends(userId: String, limit: Int = FriendRepo
                 else row[Friendships.userLowId]
             }
         if (friendIds.isEmpty()) return@serverTransaction emptyList()
-        val blockedIds = BlockedUsers.selectAll()
-            .where { (BlockedUsers.blockerId eq userId) or (BlockedUsers.blockedId eq userId) }
-            .map { row ->
-                val blocker = row[BlockedUsers.blockerId]
-                val blocked = row[BlockedUsers.blockedId]
-                if (blocker == userId) blocked else blocker
-            }
-            .toSet()
+        val blockedIds = blockedPeerIds(userId)
         val base = Users.selectAll()
             .where { (Users.id inList friendIds) and Users.deletedAt.isNull() }
         val query = if (blockedIds.isEmpty()) base else base.andWhere { Users.id notInList blockedIds }
@@ -65,4 +56,4 @@ suspend fun FriendRepository.removeFriend(userId: String, friendId: String): Boo
         deleted > 0
     }
 
-fun FriendRepository.areFriends(a: String, b: String): Boolean = transaction { areFriendsInTransaction(a, b) }
+suspend fun FriendRepository.areFriends(a: String, b: String): Boolean = serverTransaction { areFriendsInTransaction(a, b) }

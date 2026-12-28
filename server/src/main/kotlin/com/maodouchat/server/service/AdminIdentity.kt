@@ -3,6 +3,7 @@ package com.maodouchat.server.service
 import com.maodouchat.server.config.AdminAccess
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.isModerator
+import com.maodouchat.server.repository.isModeratorInTx
 
 /**
  * 管理身份，master（MASTER_ADMINS 静态/动态）与 moderator（Users.isModerator）两级角色。
@@ -18,9 +19,15 @@ data class AdminIdentity(
 }
 
 object AdminIdentityResolver {
-    fun resolve(userId: String, userRepo: UserRepository): AdminIdentity = AdminIdentity(
+    suspend fun resolve(userId: String, userRepo: UserRepository): AdminIdentity = AdminIdentity(
         userId = userId,
         isMaster = AdminAccess.isAdmin(userId),
         isModerator = userRepo.isModerator(userId),
+    )
+
+    internal fun resolveInTx(userId: String, userRepo: UserRepository): AdminIdentity = AdminIdentity(
+        userId = userId,
+        isMaster = AdminAccess.isAdmin(userId),
+        isModerator = userRepo.isModeratorInTx(userId),
     )
 }

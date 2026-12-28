@@ -97,8 +97,11 @@ internal class BoundedRateLimiter(
 
 // 杂项辅助
 
-internal fun hasContentModerationAccess(userRepo: com.maodouchat.server.repository.UserRepository, userId: String): Boolean =
+internal suspend fun hasContentModerationAccess(userRepo: com.maodouchat.server.repository.UserRepository, userId: String): Boolean =
     com.maodouchat.server.service.AdminIdentityResolver.resolve(userId, userRepo).hasContentModerationAccess
+
+internal fun hasContentModerationAccessInTx(userRepo: com.maodouchat.server.repository.UserRepository, userId: String): Boolean =
+    com.maodouchat.server.service.AdminIdentityResolver.resolveInTx(userId, userRepo).hasContentModerationAccess
 
 /**
  * 把「限制到某时刻」渲染成**带合适单位**的剩余时间。

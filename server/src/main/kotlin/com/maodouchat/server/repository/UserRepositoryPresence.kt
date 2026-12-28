@@ -4,19 +4,19 @@ package com.maodouchat.server.repository
 import com.maodouchat.server.db.Users
 import com.maodouchat.server.db.Friendships
 import com.maodouchat.server.db.serverTransaction
+import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /**
  * 检查用户是否允许广播在线状态（showOnline 隐私设置；showOnline=true 且 nobody 但配置了 ALLOW 例外时也允许进入广播过滤）。
  */
-fun UserRepository.shouldBroadcastOnline(userId: String): Boolean {
-    return transaction {
+suspend fun UserRepository.shouldBroadcastOnline(userId: String): Boolean {
+    return serverTransaction {
         Users.selectAll().where { Users.id eq userId }
             .firstOrNull()?.let { row ->
                 val showOnline = row[Users.showOnline]
@@ -30,27 +30,34 @@ fun UserRepository.shouldBroadcastOnline(userId: String): Boolean {
     }
 }
 
+internal fun resolvePresenceVisibilityForRowInTx(
+    targetId: String,
+    targetRow: ResultRow,
+    viewerId: String,
+): Boolean {
+    val showOnline = targetRow[Users.showOnline]
+    if (!showOnline) return false
+    val exception = presenceExceptionKindInTx(targetId, viewerId)
+    val normalized = UserRepository.normalizeOnlineVisibility(targetRow[Users.onlineVisibility], showOnline)
+    val isFriend = if (exception == PresenceExceptionKind.NONE && normalized == "contacts") {
+        FriendRepository().areFriendsInTransaction(targetId, viewerId)
+    } else {
+        false
+    }
+    return UserRepository.resolvePresenceVisibility(
+        showOnline = showOnline,
+        visibility = normalized,
+        isFriend = isFriend,
+        exception = exception,
+    )
+}
 
 suspend fun UserRepository.shouldShowOnlineTo(targetId: String, viewerId: String?): Boolean {
     if (viewerId.isNullOrBlank()) return false
     if (targetId == viewerId) return true
     return serverTransaction {
         val row = Users.selectAll().where { Users.id eq targetId }.firstOrNull() ?: return@serverTransaction false
-        val showOnline = row[Users.showOnline]
-        if (!showOnline) return@serverTransaction false
-        val exception = presenceExceptionKindInTx(targetId, viewerId)
-        val normalized = UserRepository.normalizeOnlineVisibility(row[Users.onlineVisibility], showOnline)
-        val isFriend = if (exception == PresenceExceptionKind.NONE && normalized == "contacts") {
-            FriendRepository().areFriendsInTransaction(targetId, viewerId)
-        } else {
-            false
-        }
-        UserRepository.resolvePresenceVisibility(
-            showOnline = showOnline,
-            visibility = normalized,
-            isFriend = isFriend,
-            exception = exception,
-        )
+        resolvePresenceVisibilityForRowInTx(targetId, row, viewerId)
     }
 }
 
@@ -106,17 +113,17 @@ suspend fun UserRepository.onlineVisibleViewerIds(targetId: String, viewerIds: C
  * - 统一事件流中的 `PRESENCE` 仅作为轻量同步刷新指针，因此只记录真实翻转且距上条满
  *   [PRESENCE_EVENT_MIN_INTERVAL_MS] 的事件，防止断线重连抖动与高频心跳造成写放大。
  */
-fun UserRepository.setOnline(
+suspend fun UserRepository.setOnline(
     userId: String,
     online: Boolean,
     nowMs: Long = System.currentTimeMillis(),
 ) {
-    transaction {
+    serverTransaction {
         val existing = Users.select(Users.isOnline)
             .where { Users.id eq userId }
             .forUpdate()
             .firstOrNull()
-            ?: return@transaction
+            ?: return@serverTransaction
         val previousOnline = existing[Users.isOnline]
         Users.update({ Users.id eq userId }) {
             it[isOnline] = online

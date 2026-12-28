@@ -7,6 +7,7 @@ import com.maodouchat.server.db.initDatabase
 import com.maodouchat.server.repository.UserDispositionField
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.repository.UserSettingsField
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -50,7 +51,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `suspend writes field and audit atomically`() {
+    fun `suspend writes field and audit atomically`() = runBlocking {
         setupDb()
         val until = System.currentTimeMillis() + 7L * 86_400_000L
         val result = UserDispositionService(UserRepository()).suspend("admin", "u1", until, "spam", null)
@@ -69,7 +70,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `invalid until is rejected`() {
+    fun `invalid until is rejected`() = runBlocking {
         setupDb()
         val past = System.currentTimeMillis() - 1_000L
         val result = UserDispositionService(UserRepository()).suspend("admin", "u1", past, "spam", null)
@@ -77,7 +78,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `missing user yields not found`() {
+    fun `missing user yields not found`() = runBlocking {
         setupDb()
         val until = System.currentTimeMillis() + 86_400_000L
         val result = UserDispositionService(UserRepository()).suspend("admin", "missing", until, "spam", null)
@@ -85,7 +86,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `restrict messages writes field and audit`() {
+    fun `restrict messages writes field and audit`() = runBlocking {
         setupDb()
         val until = System.currentTimeMillis() + 3L * 86_400_000L
         val result = UserDispositionService(UserRepository()).restrictMessages("admin", "u1", until, "spam_chat", null)
@@ -97,7 +98,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `bulkExtend preserves longer restriction and skips admins and missing`() {
+    fun `bulkExtend preserves longer restriction and skips admins and missing`() = runBlocking {
         setupDb()
         val now = System.currentTimeMillis()
         val thirtyDays = now + 30L * 86_400_000L
@@ -137,7 +138,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `bulkClear zeroes field for non-admin users`() {
+    fun `bulkClear zeroes field for non-admin users`() = runBlocking {
         setupDb()
         val result = UserDispositionService(UserRepository()).bulkClear(
             actorId = "actor",
@@ -154,7 +155,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `bulkSetUserSettings skips self and admins`() {
+    fun `bulkSetUserSettings skips self and admins`() = runBlocking {
         setupDb()
         AdminAccess.grantAdmin("admin1")
         try {
@@ -176,7 +177,7 @@ class UserDispositionServiceTest {
     }
 
     @Test
-    fun `bulkDisableTotp skips other admins but allows self-admin`() {
+    fun `bulkDisableTotp skips other admins but allows self-admin`() = runBlocking {
         setupDb()
         transaction {
             Users.insert {

@@ -16,6 +16,7 @@ import com.maodouchat.server.repository.UserDispositionField
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.DispositionService
 import com.maodouchat.server.service.UserDispositionService
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -296,7 +297,7 @@ class AdminBulkTimedRouteTableTest {
     }
 
     @Test
-    fun `apply persists extend vs set semantics and exact audit detail text on H2`() {
+    fun `apply persists extend vs set semantics and exact audit detail text on H2`() = runBlocking {
         setupDb()
         val service = UserDispositionService(UserRepository())
         val byPath = ADMIN_BULK_TIMED_ROUTES.associateBy(AdminBulkTimedSpec::path)

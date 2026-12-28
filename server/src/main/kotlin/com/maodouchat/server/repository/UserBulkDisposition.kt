@@ -2,21 +2,17 @@ package com.maodouchat.server.repository
 
 // 用户批量处置簇：封禁/限制批量设置与当前处置查询（原 UserBulkModeration 扩展按域拆出，零行为改动）。
 
-import com.maodouchat.server.db.ModerationAuditLog
 import com.maodouchat.server.db.Users
-import com.maodouchat.server.config.AdminAccess
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.selectAll
-import org.jetbrains.exposed.sql.select
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
-fun UserRepository.applyBulkDisposition(
+suspend fun UserRepository.applyBulkDisposition(
     actorId: String,
     ids: List<String>,
     field: UserDispositionField,
@@ -25,22 +21,19 @@ fun UserRepository.applyBulkDisposition(
     action: String,
     detailFor: (effective: Long) -> String,
 ): BulkDispositionResult {
-    val existing = transaction {
-        Users.select(Users.id).where { (Users.id inList ids) and Users.deletedAt.isNull() }.map { it[Users.id] }.toSet()
-    }
+    if (ids.isEmpty()) return BulkDispositionResult(emptyList(), emptyList())
     val updated = mutableListOf<String>()
     val skipped = mutableListOf<String>()
-    transaction {
+    serverTransaction {
+        val activeRows = Users.selectAll()
+            .where { (Users.id inList ids) and Users.deletedAt.isNull() }
+            .associateBy { it[Users.id] }
         ids.forEach { id ->
-            if (id == actorId || AdminAccess.isAdmin(id) || id !in existing) {
+            if (shouldSkipBulk(actorId, id, activeRows.keys, skipSelf = true)) {
                 skipped += id
                 return@forEach
             }
-            val row = Users.selectAll().where { Users.id eq id }.firstOrNull()
-            if (row == null) {
-                skipped += id
-                return@forEach
-            }
+            val row = activeRows.getValue(id)
             val effective = when (mode) {
                 UserDispositionMode.CLEAR -> 0L
                 UserDispositionMode.SET -> until
@@ -62,13 +55,13 @@ fun UserRepository.applyBulkDisposition(
                     }
                 }
             }
-            ModerationAuditLog.insert {
-                it[ModerationAuditLog.userId] = id
-                it[ModerationAuditLog.action] = action
-                it[ModerationAuditLog.detail] = detailFor(effective).take(200)
-                it[ModerationAuditLog.actorId] = actorId
-                it[ModerationAuditLog.createdAt] = System.currentTimeMillis()
-            }
+            insertModerationAuditInTx(
+                actorId = actorId,
+                userId = id,
+                action = action,
+                detail = detailFor(effective),
+                maxDetailChars = 200,
+            )
             updated += id
         }
     }

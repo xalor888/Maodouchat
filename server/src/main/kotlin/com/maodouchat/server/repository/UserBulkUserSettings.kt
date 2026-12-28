@@ -3,27 +3,24 @@ package com.maodouchat.server.repository
 // 用户批量设置簇：可发现性/隐私布尔开关批量写入（原 UserBulkModeration 扩展按域拆出，零行为改动）。
 
 import com.maodouchat.server.db.Users
+import com.maodouchat.server.db.serverTransaction
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
-import org.jetbrains.exposed.sql.select
-import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 
 /** 批量布尔开关统一命令，存在性检查 + 单事务写入，无逐 id 审计（路由统一 count 审计）。 */
-fun UserRepository.applyBulkUserSettings(
+suspend fun UserRepository.applyBulkUserSettings(
     actorId: String,
     ids: List<String>,
     field: UserSettingsField,
     value: Boolean,
 ): BulkDispositionResult {
-    val existing = transaction {
-        Users.select(Users.id).where { (Users.id inList ids) and Users.deletedAt.isNull() }.map { it[Users.id] }.toSet()
-    }
+    if (ids.isEmpty()) return BulkDispositionResult(emptyList(), emptyList())
     val updated = mutableListOf<String>()
     val skipped = mutableListOf<String>()
-    transaction {
+    serverTransaction {
+        val existing = activeUserIdsInTx(ids)
         ids.forEach { id ->
             if (shouldSkipBulk(actorId, id, existing, skipSelf = true)) {
                 skipped += id

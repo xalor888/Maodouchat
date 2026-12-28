@@ -98,7 +98,7 @@ internal data class AdminBulkTimedSpec(
     val daysRule: AdminBulkDaysRule? = null,
     val untilRule: AdminBulkUntilRule? = null,
     val detailBuilder: (context: AdminBulkTimedContext, effective: Long) -> String,
-    val apply: (
+    val apply: suspend (
         service: UserDispositionService,
         actorId: String,
         context: AdminBulkTimedContext,
@@ -152,7 +152,7 @@ private fun defaultApply(
     serviceOp: AdminBulkTimedServiceOp,
     field: UserDispositionField,
     auditAction: String,
-): (UserDispositionService, String, AdminBulkTimedContext, (Long) -> String) -> BulkDispositionResult =
+): suspend (UserDispositionService, String, AdminBulkTimedContext, (Long) -> String) -> BulkDispositionResult =
     when (serviceOp) {
         AdminBulkTimedServiceOp.EXTEND -> { service, actorId, ctx, detailFor ->
             service.bulkExtend(actorId, ctx.ids, field, ctx.until, auditAction, detailFor)

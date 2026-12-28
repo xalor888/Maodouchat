@@ -6,9 +6,9 @@ import com.maodouchat.server.model.UserPrivacyResponse
 
 private val presenceExceptionRepo = PresenceExceptionRepository()
 
-fun UserRepository.getPrivacy(userId: String): UserPrivacyResponse? = privacyService.getPrivacy(userId)
+suspend fun UserRepository.getPrivacy(userId: String): UserPrivacyResponse? = privacyService.getPrivacy(userId)
 
-fun UserRepository.updatePrivacyWithTransitions(
+suspend fun UserRepository.updatePrivacyWithTransitions(
     userId: String,
     showOnline: Boolean? = null,
     showStatus: Boolean? = null,

@@ -42,7 +42,7 @@ internal data class AdminBulkClearSpec(
     val field: UserDispositionField,
     val auditAction: String,
     val auditDetail: (Int) -> String,
-    val apply: (UserDispositionService, String, List<String>) -> AdminBulkClearOutcome,
+    val apply: suspend (UserDispositionService, String, List<String>) -> AdminBulkClearOutcome,
 )
 
 private fun bulkClearSpec(

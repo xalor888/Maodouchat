@@ -9,6 +9,7 @@ import com.maodouchat.server.plugins.AdminBulkClearSpec
 import com.maodouchat.server.repository.UserDispositionField
 import com.maodouchat.server.repository.UserRepository
 import com.maodouchat.server.service.UserDispositionService
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -146,7 +147,7 @@ class AdminBulkClearRouteTableTest {
     }
 
     @Test
-    fun `each spec apply clears only its expected disposition field and writes exact audit entry`() {
+    fun `each spec apply clears only its expected disposition field and writes exact audit entry`() = runBlocking {
         setupDb()
         val service = UserDispositionService(UserRepository())
         val future = System.currentTimeMillis() + 7L * 86_400_000L

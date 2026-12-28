@@ -68,7 +68,7 @@ class UserRepository {
             }
         }
 
-        fun onlineVisibleToViewer(
+        suspend fun onlineVisibleToViewer(
             showOnline: Boolean,
             visibility: String?,
             targetId: String,
