@@ -1,6 +1,7 @@
 package com.maodouchat.data.repository
 
 import com.maodouchat.core.model.ApiException
+import com.maodouchat.core.model.ChannelStatisticsRemoteDto
 import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.domain.groups.ChannelStatisticsPolicy
@@ -12,10 +13,12 @@ data class ChannelStatisticsLoadResult(
     val snapshot: ChannelStatisticsSnapshot,
     val viewsLoadFailedCount: Int = 0,
     val discussionBound: Boolean? = null,
+    val serverAggregateApplied: Boolean = false,
 )
 
 internal class ChannelStatisticsRepository(
     private val resolveToken: () -> String? = { currentAccessToken().takeIf(String::isNotBlank) },
+    private val fetchRemoteStatistics: (suspend (token: String, chatId: String) -> Result<ChannelStatisticsRemoteDto>)? = null,
     private val loadMessages: suspend (chatId: String, limit: Int) -> List<Message> = { chatId, limit ->
         AppRepositories.messages.getRecentMessages(chatId, limit)
     },
@@ -53,7 +56,7 @@ internal class ChannelStatisticsRepository(
             val messages = loadMessages(chatId, sampleLimit)
             val eligiblePosts = messages.filter(ChannelStatisticsPolicy::isEligiblePost)
             val eligibleIds = eligiblePosts.map { it.id }.distinct()
-            val replyCounts = if (eligibleIds.isEmpty()) {
+            val localReplyCounts = if (eligibleIds.isEmpty()) {
                 emptyMap()
             } else {
                 try {
@@ -65,12 +68,29 @@ internal class ChannelStatisticsRepository(
                 }
             }
 
+            val token = resolveToken()?.takeIf(String::isNotBlank)
+            val remoteStatistics = if (token != null && fetchRemoteStatistics != null) {
+                try {
+                    fetchRemoteStatistics.invoke(token, chatId).getOrNull()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            val replyCounts = if (remoteStatistics != null) {
+                localReplyCounts + remoteStatistics.commentCountsByMessageId
+            } else {
+                localReplyCounts
+            }
+
             val viewCandidates = ChannelStatisticsPolicy.selectMessagesForViewLookup(
                 messages = eligiblePosts,
                 maxCount = maxViewFetches,
-            )
-            val token = resolveToken()?.takeIf(String::isNotBlank)
-            val viewCounts = mutableMapOf<String, Long>()
+            ).filter { message -> message.id !in remoteStatistics?.viewCountsByMessageId.orEmpty() }
+            val viewCounts = remoteStatistics?.viewCountsByMessageId.orEmpty().toMutableMap()
             var viewsFailedCount = 0
 
             if (token != null && viewCandidates.isNotEmpty()) {
@@ -118,7 +138,7 @@ internal class ChannelStatisticsRepository(
                 null
             }
 
-            val snapshot = ChannelStatisticsPolicy.compute(
+            val computedSnapshot = ChannelStatisticsPolicy.compute(
                 messages = messages,
                 viewCounts = viewCounts,
                 replyCountByMessageId = replyCounts,
@@ -126,13 +146,42 @@ internal class ChannelStatisticsRepository(
                 nowEpochMs = nowProvider(),
                 sampleLimit = sampleLimit,
                 zoneId = zoneIdProvider(),
-                viewCandidatePosts = viewCandidates.size,
+                viewCandidatePosts = maxOf(viewCandidates.size, remoteStatistics?.viewCountsByMessageId?.size ?: 0),
             )
+            val serverAggregateApplied = remoteStatistics != null && computedSnapshot.sampleTruncated
+            val snapshot = if (serverAggregateApplied) {
+                val totalViews = remoteStatistics.totalViews.coerceAtLeast(0L)
+                val averageViewsPerPost = remoteStatistics.averageViewsPerPost ?: if (remoteStatistics.postsWithViews > 0) {
+                    totalViews / remoteStatistics.postsWithViews
+                } else {
+                    null
+                }
+                computedSnapshot.copy(
+                    totalPosts = remoteStatistics.totalPosts.coerceAtLeast(0),
+                    postsLast7Days = remoteStatistics.postsLast7Days.coerceAtLeast(0),
+                    postsPrevious7Days = remoteStatistics.postsPrevious7Days.coerceAtLeast(0),
+                    postsLast30Days = remoteStatistics.postsLast30Days.coerceAtLeast(0),
+                    totalViews = totalViews,
+                    fetchedViewCountPosts = remoteStatistics.postsWithViews.coerceAtLeast(0),
+                    averageViewsPerPost = averageViewsPerPost,
+                    maxViews = remoteStatistics.maxViews,
+                    totalReplies = remoteStatistics.totalComments.coerceAtLeast(0),
+                    reachPercent = if (averageViewsPerPost != null && subscriberCount > 0) {
+                        averageViewsPerPost.toDouble() / subscriberCount.toDouble() * 100.0
+                    } else {
+                        computedSnapshot.reachPercent
+                    },
+                    engagementRatePercent = null,
+                )
+            } else {
+                computedSnapshot
+            }
             Result.success(
                 ChannelStatisticsLoadResult(
                     snapshot = snapshot,
                     viewsLoadFailedCount = viewsFailedCount,
                     discussionBound = discussionBound,
+                    serverAggregateApplied = serverAggregateApplied,
                 ),
             )
         } catch (cancelled: CancellationException) {

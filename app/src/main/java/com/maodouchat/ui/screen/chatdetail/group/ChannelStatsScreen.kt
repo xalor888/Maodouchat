@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maodouchat.R
 import com.maodouchat.data.repository.ChannelStatisticsLoadResult
 import com.maodouchat.data.repository.ChannelStatisticsRepository
+import com.maodouchat.network.api.HttpChannelStatisticsApiClient
 import com.maodouchat.ui.screen.chatdetail.GroupDetailViewModel
 import com.maodouchat.ui.theme.LocalChatPalette
 import com.maodouchat.ui.theme.MaodouDesign
@@ -59,7 +60,12 @@ fun ChannelStatsScreen(
 ) {
     val groupState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val repository = remember { ChannelStatisticsRepository() }
+    val repository = remember {
+        val api = HttpChannelStatisticsApiClient()
+        ChannelStatisticsRepository(
+            fetchRemoteStatistics = api::getStatistics,
+        )
+    }
     val savedUsername = remember(chatId) { ChannelUsernamePreferences.getUsername(context, chatId) }
     val subscriberCount = groupState.members.size
     val adminCount = remember(groupState.members) {

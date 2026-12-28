@@ -2,6 +2,7 @@ package com.maodouchat.channel
 
 import com.maodouchat.core.model.ApiException
 import com.maodouchat.core.model.ApiFailureKind
+import com.maodouchat.core.model.ChannelStatisticsRemoteDto
 import com.maodouchat.core.model.ChannelViewCountDto
 import com.maodouchat.core.model.Message
 import com.maodouchat.core.model.MessageType
@@ -122,6 +123,93 @@ class ChannelStatisticsRepositoryTest {
         assertEquals(1, result.snapshot.totalPosts)
         assertEquals(1, result.viewsLoadFailedCount)
         assertNull(result.discussionBound)
+    }
+
+    @Test
+    fun `server aggregate fills truncated totals and reuses per-post view and comment counts`() = runBlocking {
+        var viewCalls = 0
+        val messages = listOf(post("m1", 10), post("m2", 20), post("m3", 30))
+        val repo = ChannelStatisticsRepository(
+            resolveToken = { "tok" },
+            fetchRemoteStatistics = { _, _ ->
+                Result.success(
+                    ChannelStatisticsRemoteDto(
+                        channelId = "ch-1",
+                        totalPosts = 900,
+                        postsLast7Days = 12,
+                        postsPrevious7Days = 8,
+                        postsLast30Days = 40,
+                        totalViews = 5000L,
+                        postsWithViews = 100,
+                        averageViewsPerPost = 50L,
+                        maxViews = 300L,
+                        totalComments = 77,
+                        subscriberCount = 200,
+                        viewCountsByMessageId = mapOf("m1" to 80L, "m2" to 20L),
+                        commentCountsByMessageId = mapOf("m1" to 4, "m2" to 1),
+                    ),
+                )
+            },
+            loadMessages = { _, _ -> messages },
+            loadReplyCounts = { _, _ -> mapOf("m1" to 1) },
+            fetchViewCount = { _, _, _ ->
+                viewCalls++
+                error("server-provided view counts should not be fetched again")
+            },
+            loadDiscussionBound = { _, _ -> true },
+            nowProvider = { nowMs },
+            zoneIdProvider = { ZoneOffset.UTC },
+        )
+
+        val result = repo.load("ch-1", subscriberCount = 100, sampleLimit = 2, maxViewFetches = 2).getOrThrow()
+        val snapshot = result.snapshot
+        assertTrue(result.serverAggregateApplied)
+        assertEquals(0, viewCalls)
+        assertEquals(900, snapshot.totalPosts)
+        assertEquals(12, snapshot.postsLast7Days)
+        assertEquals(8, snapshot.postsPrevious7Days)
+        assertEquals(40, snapshot.postsLast30Days)
+        assertEquals(5000L, snapshot.totalViews)
+        assertEquals(100, snapshot.fetchedViewCountPosts)
+        assertEquals(50L, snapshot.averageViewsPerPost)
+        assertEquals(300L, snapshot.maxViews)
+        assertEquals(77, snapshot.totalReplies)
+        assertEquals(50.0, snapshot.reachPercent!!, 0.001)
+        assertNull(snapshot.engagementRatePercent)
+        assertEquals(80L, snapshot.topPosts.first { it.messageId == "m1" }.viewCount)
+        assertEquals(4, snapshot.topPosts.first { it.messageId == "m1" }.replyCount)
+    }
+
+    @Test
+    fun `server view counts skip only the posts already covered`() = runBlocking {
+        val requested = mutableListOf<String>()
+        val repo = ChannelStatisticsRepository(
+            resolveToken = { "tok" },
+            fetchRemoteStatistics = { _, _ ->
+                Result.success(
+                    ChannelStatisticsRemoteDto(
+                        channelId = "ch-1",
+                        totalPosts = 2,
+                        viewCountsByMessageId = mapOf("m1" to 80L),
+                    ),
+                )
+            },
+            loadMessages = { _, _ -> listOf(post("m1", 10), post("m2", 20)) },
+            loadReplyCounts = { _, _ -> emptyMap() },
+            fetchViewCount = { _, _, id ->
+                requested += id
+                Result.success(ChannelViewCountDto(ok = true, count = 20L))
+            },
+            loadDiscussionBound = { _, _ -> null },
+            nowProvider = { nowMs },
+            zoneIdProvider = { ZoneOffset.UTC },
+        )
+
+        val result = repo.load("ch-1", subscriberCount = 10).getOrThrow()
+        assertEquals(listOf("m2"), requested)
+        assertFalse(result.serverAggregateApplied)
+        assertEquals(2, result.snapshot.totalPosts)
+        assertEquals(100L, result.snapshot.totalViews)
     }
 
     @Test
