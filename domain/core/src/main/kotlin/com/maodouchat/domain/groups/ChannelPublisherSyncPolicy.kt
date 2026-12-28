@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 data class ChannelPublisherSyncEntry(
     val settings: ChannelPublisherSettings = ChannelPublisherSettings(),
@@ -129,7 +130,12 @@ class ChannelPublisherSettingsSyncCoordinator(
     private val sessionMayContinue: (ownerUserId: String) -> Boolean,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
-    private val locks = ConcurrentHashMap<String, Mutex>()
+    private class ChannelSyncSlot(
+        val mutex: Mutex = Mutex(),
+        val completedPulls: AtomicLong = AtomicLong(0L),
+    )
+
+    private val slots = ConcurrentHashMap<String, ChannelSyncSlot>()
 
     fun updateLocal(
         ownerUserId: String,
@@ -158,10 +164,15 @@ class ChannelPublisherSettingsSyncCoordinator(
         val cleanChannel = channelId.trim()
         if (cleanOwner.isEmpty() || cleanChannel.isEmpty()) return null
         if (!sessionMayContinue(cleanOwner)) return null
-        return mutexFor(cleanOwner, cleanChannel).withLock {
+        val slot = slotFor(cleanOwner, cleanChannel)
+        val seenCompletedPulls = slot.completedPulls.get()
+        return slot.mutex.withLock {
             if (!sessionMayContinue(cleanOwner)) return@withLock null
             val local = readLocal(cleanOwner, cleanChannel)
             if (!forcePull && eventVersion != null && !ChannelPublisherSyncPolicy.shouldPullForEvent(local, eventVersion)) {
+                return@withLock local
+            }
+            if (!forcePull && eventVersion == null && !local.dirty && slot.completedPulls.get() > seenCompletedPulls) {
                 return@withLock local
             }
             if (local.dirty && !forcePull && eventVersion == null) {
@@ -175,11 +186,15 @@ class ChannelPublisherSettingsSyncCoordinator(
             when (val decision = ChannelPublisherSyncPolicy.reconcileRemote(latestLocal, fetched)) {
                 is ChannelPublisherReconcileDecision.Persist -> {
                     writeLocal(cleanOwner, cleanChannel, decision.entry)
+                    slot.completedPulls.incrementAndGet()
                     decision.entry
                 }
                 is ChannelPublisherReconcileDecision.KeepAndPush ->
                     pushDirtyLocked(cleanOwner, cleanChannel, decision.entry)
-                ChannelPublisherReconcileDecision.Ignore -> latestLocal
+                ChannelPublisherReconcileDecision.Ignore -> {
+                    slot.completedPulls.incrementAndGet()
+                    latestLocal
+                }
             }
         }
     }
@@ -192,7 +207,7 @@ class ChannelPublisherSettingsSyncCoordinator(
         val cleanChannel = channelId.trim()
         if (cleanOwner.isEmpty() || cleanChannel.isEmpty()) return null
         if (!sessionMayContinue(cleanOwner)) return null
-        return mutexFor(cleanOwner, cleanChannel).withLock {
+        return slotFor(cleanOwner, cleanChannel).mutex.withLock {
             if (!sessionMayContinue(cleanOwner)) return@withLock null
             val local = readLocal(cleanOwner, cleanChannel)
             if (!local.dirty) return@withLock local
@@ -228,8 +243,9 @@ class ChannelPublisherSettingsSyncCoordinator(
             }
         }
         val error = pushResult.exceptionOrNull() ?: return readIfStillActive(ownerUserId, channelId)
-        if (ChannelPublisherSyncPolicy.isConflict(error) || ChannelPublisherSyncPolicy.isTerminalPushFailure(error)) {
-            val isTerminal = ChannelPublisherSyncPolicy.isTerminalPushFailure(error)
+        val isTerminal = ChannelPublisherSyncPolicy.isTerminalPushFailure(error)
+        val isConflict = !isTerminal && ChannelPublisherSyncPolicy.isConflict(error)
+        if (isConflict || isTerminal) {
             val fetched = runCancellable { fetchRemote(ownerUserId, channelId) }.getOrNull()
             if (!sessionMayContinue(ownerUserId)) return null
             if (fetched != null) {
@@ -260,8 +276,8 @@ class ChannelPublisherSettingsSyncCoordinator(
     private fun readIfStillActive(ownerUserId: String, channelId: String): ChannelPublisherSyncEntry? =
         if (sessionMayContinue(ownerUserId)) readLocal(ownerUserId, channelId) else null
 
-    private fun mutexFor(ownerUserId: String, channelId: String): Mutex =
-        locks.computeIfAbsent("${ownerUserId.length}:$ownerUserId:$channelId") { Mutex() }
+    private fun slotFor(ownerUserId: String, channelId: String): ChannelSyncSlot =
+        slots.computeIfAbsent("${ownerUserId.length}:$ownerUserId:$channelId") { ChannelSyncSlot() }
 
     private suspend inline fun <T> runCancellable(block: () -> Result<T>): Result<T> =
         try {

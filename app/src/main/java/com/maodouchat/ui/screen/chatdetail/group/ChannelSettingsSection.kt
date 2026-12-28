@@ -36,9 +36,11 @@ internal fun Modifier.channelSettingsCard(): Modifier = this
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChannelSettingsActionRow(
+    modifier: Modifier = Modifier,
     content: @Composable FlowRowScope.() -> Unit,
 ) {
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xs),
         verticalArrangement = Arrangement.spacedBy(MaodouDesign.Spacing.xxs),
         content = content,

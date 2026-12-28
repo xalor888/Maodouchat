@@ -74,8 +74,11 @@ internal class ChannelPublisherSettingsRepository(
     suspend fun pushPending(
         channelId: String,
         ownerUserId: String = currentOwnerUserId(),
-    ): ChannelPublisherSettings? =
-        coordinator.pushPending(ownerUserId, channelId)?.settings
+    ): ChannelPublisherSettings? {
+        val cleanOwner = ownerUserId.trim()
+        if (cleanOwner.isEmpty()) return null
+        return coordinator.pushPending(cleanOwner, channelId)?.settings
+    }
 }
 
 internal object ChannelPublisherSettingsSyncRuntime {
@@ -104,25 +107,30 @@ internal object ChannelPublisherSettingsSyncRuntime {
             ChannelPublisherPreferences.setSyncEntry(appContext, channelId, entry, userId = ownerUserId)
         },
         fetchRemote = { ownerUserId, channelId ->
-            val snapshot = CurrentSession.snapshot()
-            if (!BackgroundSessionGate.mayContinue(ownerUserId, snapshot.token, snapshot.userId)) {
-                return@ChannelPublisherSettingsRepository Result.failure(IllegalStateException("session changed"))
+            withSessionToken(ownerUserId) { token ->
+                api.getSettings(token, channelId)
             }
-            val token = snapshot.token?.takeIf { it.isNotBlank() }
-                ?: return@ChannelPublisherSettingsRepository Result.failure(IllegalStateException("missing session token"))
-            api.getSettings(token, channelId)
         },
         pushRemote = { ownerUserId, channelId, request ->
-            val snapshot = CurrentSession.snapshot()
-            if (!BackgroundSessionGate.mayContinue(ownerUserId, snapshot.token, snapshot.userId)) {
-                return@ChannelPublisherSettingsRepository Result.failure(IllegalStateException("session changed"))
+            withSessionToken(ownerUserId) { token ->
+                api.updateSettings(token, channelId, request)
             }
-            val token = snapshot.token?.takeIf { it.isNotBlank() }
-                ?: return@ChannelPublisherSettingsRepository Result.failure(IllegalStateException("missing session token"))
-            api.updateSettings(token, channelId, request)
         },
         ownerUserIdProvider = { CurrentSession.ownerUserId() },
         sessionMayContinue = { owner -> BackgroundSessionGate.mayContinue(owner) },
         backgroundScope = scope,
     )
+
+    private suspend fun <T> withSessionToken(
+        ownerUserId: String,
+        block: suspend (token: String) -> Result<T>,
+    ): Result<T> {
+        val snapshot = CurrentSession.snapshot()
+        if (!BackgroundSessionGate.mayContinue(ownerUserId, snapshot.token, snapshot.userId)) {
+            return Result.failure(IllegalStateException("session changed"))
+        }
+        val token = snapshot.token?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("missing session token"))
+        return block(token)
+    }
 }

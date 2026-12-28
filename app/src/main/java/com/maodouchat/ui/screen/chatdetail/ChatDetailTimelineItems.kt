@@ -185,32 +185,14 @@ internal fun LazyItemScope.ChatDetailTimelineItem(
         }
         Column(Modifier.fillMaxWidth()) {
         val resolvedSenderName = callbacks.resolveSenderName(message, isOwn)
-        val channelPostSignature = if (
-            com.maodouchat.domain.groups.ChannelPublisherPolicy.shouldShowPostSignature(
-                isChannel = row.isChannelChat,
-                signMessages = row.channelSignMessages,
-                authorName = resolvedSenderName,
-            )
-        ) {
-            val authorRoleLabel = if (row.channelIncludeCustomTitle) {
-                when (com.maodouchat.domain.groups.ChannelPublisherPolicy.roleOf(row.memberRoleByUser[message.senderId])) {
-                    com.maodouchat.domain.groups.ChannelPublisherRole.OWNER ->
-                        resources.getString(R.string.group_detail_role_owner)
-                    com.maodouchat.domain.groups.ChannelPublisherRole.ADMIN ->
-                        resources.getString(R.string.group_detail_role_admin)
-                    com.maodouchat.domain.groups.ChannelPublisherRole.SUBSCRIBER -> null
-                }
-            } else {
-                null
-            }
-            com.maodouchat.domain.groups.ChannelPublisherPolicy.formatPostSignature(
-                authorName = resolvedSenderName,
-                authorTitle = authorRoleLabel,
-                includeCustomTitle = row.channelIncludeCustomTitle,
-            )
-        } else {
-            null
-        }
+        val channelPostSignature = resolveChannelPostSignature(
+            isChannel = row.isChannelChat,
+            signMessages = row.channelSignMessages,
+            includeCustomTitle = row.channelIncludeCustomTitle,
+            authorName = resolvedSenderName,
+            authorRole = row.memberRoleByUser[message.senderId],
+            resolveRoleLabel = resources::getString,
+        )
         ChatMessageRow(
             state = ChatMessageRowState(
                 message = displayMessage,

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,5 +55,47 @@ class ChannelPublisherSettingsRepositoryTest {
 
         activeUser = "u2"
         assertEquals(ChannelPublisherSettings(), repo.getLocalSettings("ch_1"))
+    }
+
+    @Test
+    fun `blank owner short circuits sync and pushPending trims owner and respects session gate`() = runTest {
+        val store = mutableMapOf(
+            "u1:ch_1" to ChannelPublisherSyncEntry(
+                settings = ChannelPublisherSettings(signMessages = true, includeCustomTitle = false),
+                syncedVersion = 0L,
+                dirty = true,
+            ),
+        )
+        var fetchCalls = 0
+        var pushCalls = 0
+        var allowSession = false
+        val repo = ChannelPublisherSettingsRepository(
+            readLocalEntry = { owner, ch -> store["$owner:$ch"] ?: ChannelPublisherSyncEntry() },
+            writeLocalEntry = { owner, ch, entry -> store["$owner:$ch"] = entry },
+            fetchRemote = { _, ch ->
+                fetchCalls++
+                Result.success(ChannelPublisherSettingsDto(ch))
+            },
+            pushRemote = { _, ch, req ->
+                pushCalls++
+                Result.success(ChannelPublisherSettingsDto(ch, req.signMessages, req.includeCustomTitle, 1L))
+            },
+            ownerUserIdProvider = { " " },
+            sessionMayContinue = { allowSession },
+        )
+
+        assertNull(repo.syncChannel("ch_1"))
+        assertNull(repo.pushPending("ch_1"))
+        assertEquals(0, fetchCalls)
+        assertEquals(0, pushCalls)
+
+        assertNull(repo.pushPending("ch_1", ownerUserId = " u1 "))
+        assertEquals(0, pushCalls)
+
+        allowSession = true
+        val pushed = repo.pushPending("ch_1", ownerUserId = " u1 ")
+        assertEquals(ChannelPublisherSettings(signMessages = true, includeCustomTitle = false), pushed)
+        assertEquals(1, pushCalls)
+        assertFalse(store["u1:ch_1"]!!.dirty)
     }
 }
