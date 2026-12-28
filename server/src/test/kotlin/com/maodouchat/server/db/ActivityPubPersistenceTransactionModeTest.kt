@@ -110,30 +110,30 @@ class ActivityPubPersistenceTransactionModeTest {
     private fun stripComments(text: String): String {
         val out = StringBuilder(text.length)
         var state = 0
-        var index = 0
-        while (index < text.length) {
-            val current = text[index]
-            val next = if (index + 1 < text.length) text[index + 1] else ' '
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            val n = if (i + 1 < text.length) text[i + 1] else ' '
             when (state) {
                 0 -> when {
-                    current == '/' && next == '/' -> { state = 1; index++ }
-                    current == '/' && next == '*' -> { state = 2; index++ }
-                    current == '"' -> { state = 3; out.append(current) }
-                    current == '\'' -> { state = 4; out.append(current) }
-                    else -> out.append(current)
+                    c == '/' && n == '/' -> { state = 1; i++ }
+                    c == '/' && n == '*' -> { state = 2; i++ }
+                    c == '"' -> { state = 3; out.append(c) }
+                    c == '\'' -> { state = 4; out.append(c) }
+                    else -> out.append(c)
                 }
-                1 -> if (current == '\n') { state = 0; out.append(current) }
-                2 -> if (current == '*' && next == '/') { state = 0; index++ }
+                1 -> if (c == '\n') { state = 0; out.append(c) }
+                2 -> if (c == '*' && n == '/') { state = 0; i++ }
                 3 -> {
-                    out.append(current)
-                    if (current == '\\') { out.append(next); index++ } else if (current == '"') state = 0
+                    out.append(c)
+                    if (c == '\\') { out.append(n); i++ } else if (c == '"') state = 0
                 }
                 4 -> {
-                    out.append(current)
-                    if (current == '\\') { out.append(next); index++ } else if (current == '\'') state = 0
+                    out.append(c)
+                    if (c == '\\') { out.append(n); i++ } else if (c == '\'') state = 0
                 }
             }
-            index++
+            i++
         }
         return out.toString()
     }
