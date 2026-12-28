@@ -3,42 +3,28 @@ package com.maodouchat.messaging.v2
 import android.util.Log
 import com.maodouchat.MaodouchatApp
 import com.maodouchat.core.model.MessageStatus
-import com.maodouchat.core.realtime.RealtimeConnectionState
 import com.maodouchat.core.realtime.RealtimeDomainEvent
+import com.maodouchat.core.realtime.RealtimeEventDispatcher
 import com.maodouchat.core.realtime.SyncCoordinator
 import com.maodouchat.data.repository.ChannelPublisherSettingsSyncRuntime
 import com.maodouchat.data.repository.LocalMessageStore
 import com.maodouchat.domain.conversation.ChatTopicSendEvent
-import com.maodouchat.domain.groups.ChannelPublisherSyncPolicy
+import com.maodouchat.domain.messaging.InboxSyncLimits
 import com.maodouchat.domain.messaging.OutboxKind
-import com.maodouchat.domain.messaging.SenderKeyRetrySessionPolicy
+import com.maodouchat.domain.messaging.OutboxState
 import com.maodouchat.domain.messaging.outboxTopicId
 import com.maodouchat.network.ApiService
 import com.maodouchat.network.TokenManager
 import com.maodouchat.network.WebSocketClient
 import com.maodouchat.network.api.SyncApiClient
-import com.maodouchat.core.model.WebSocketEvent
 import com.maodouchat.security.SecureSessionManager
-import com.maodouchat.sync.AppSyncEventListener
 import com.maodouchat.sync.ChannelCommentEventBus
 import com.maodouchat.sync.SharedPrefsSyncCursorStore
 import com.maodouchat.watermark.InboundWatermarkBadgeResolver
 import com.maodouchat.watermark.WatermarkKeyStore
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
-import com.maodouchat.domain.messaging.InboxSyncLimits
-import com.maodouchat.domain.messaging.OutboxState
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Process-scoped lifecycle owner for durable v2 transport convergence.
@@ -49,11 +35,13 @@ import kotlinx.coroutines.sync.withLock
 class MessagingV2Runtime(
     private val app: MaodouchatApp,
     private val scope: CoroutineScope,
-    private val realtimeDispatcher: com.maodouchat.core.realtime.RealtimeEventDispatcher? = null,
+    private val realtimeDispatcher: RealtimeEventDispatcher? = null,
 ) : com.maodouchat.domain.messaging.MessagingV2Runtime {
     private val tokenManager = TokenManager.getInstance(app)
     private val messageStore = LocalMessageStore(app.database.messageDao(), app.database)
     private val dao = app.database.messagingV2Dao()
+    private val snapshotCache = MessagingV2ConversationSnapshotCache()
+
     /** domain 端口 `outbox` 状态流。 */
     override val outbox = sessionScopedFlow(
         contexts = tokenManager.sessionContexts,
@@ -64,6 +52,7 @@ class MessagingV2Runtime(
             dao.observeRetryingOutboxCount(ownerUserId),
         ) { pending, retrying -> OutboxState(pendingCount = pending, retryingCount = retrying) }
     }
+
     val outboxWriter = MessagingV2Outbox(
         database = app.database,
         dao = app.database.messagingV2Dao(),
@@ -71,6 +60,46 @@ class MessagingV2Runtime(
         deviceId = app.signalProtocol::getDeviceId,
         wakeTransport = ::wakeTransport,
     )
+
+    private val userEventSyncHost: MessagingV2UserEventSyncHost = MessagingV2UserEventSyncHost(
+        coordinatorFactory = { ownerUserId, listener ->
+            SyncCoordinator(
+                api = SyncApiClient,
+                cursorStore = SharedPrefsSyncCursorStore(
+                    context = app,
+                    userId = ownerUserId,
+                ),
+                listener = listener,
+            )
+        },
+        onInvalidateConversationSnapshot = snapshotCache::invalidate,
+        // 频道新评论：向评论面板发送提示（不解密、不写库——评论正文仍由频道评论 API 拉取）。
+        onChannelComment = ChannelCommentEventBus::publish,
+        onChannelPublisherSettings = { ownerUserId, channelId, eventVersion ->
+            lifecycle.activeGeneration()?.let { generation ->
+                lifecycle.launchScoped(generation) {
+                    ChannelPublisherSettingsSyncRuntime.get(app).syncChannel(
+                        channelId = channelId,
+                        ownerUserId = ownerUserId,
+                        eventVersion = eventVersion,
+                    )
+                }
+            }
+        },
+    )
+
+    private val lifecycle: MessagingV2RuntimeLifecycle = MessagingV2RuntimeLifecycle(
+        scope = scope,
+        pollIntervalMs = InboxSyncLimits.POLL_INTERVAL_MS,
+        onSync = { performSync() },
+        onResetState = {
+            userEventSyncHost.reset()
+            snapshotCache.clear()
+        },
+        onStarted = { generation -> Log.i(TAG, "started generation=$generation") },
+        onSyncSkipped = { Log.w(TAG, "syncNow skipped: runtime not started") },
+    )
+
     private val notifier by lazy {
         MessagingV2ArrivalNotifier(
             app = app,
@@ -109,6 +138,36 @@ class MessagingV2Runtime(
     private val groupMessagingCoordinator by lazy {
         createAndroidGroupMessagingCoordinator(app, app.signalProtocol, tokenManager)
     }
+    private val groupEpochRefresher by lazy {
+        MessagingV2GroupEpochRefresher(
+            currentOwnerUserId = tokenManager::getUserId,
+            currentToken = tokenManager::getToken,
+            isPurgeInProgress = SecureSessionManager::isPurgeInProgress,
+            fetchSnapshot = { token, conversationId ->
+                ApiService.getConversationSnapshotV2(token, conversationId)
+                    .map { snapshot ->
+                        GroupEpochSnapshot(
+                            isGroup = snapshot.isGroup,
+                            memberRevision = snapshot.memberRevision,
+                        )
+                    }
+            },
+            advanceMemberRevision = { conversationId, newRevision ->
+                app.database.chatDao().advanceMemberRevision(conversationId, newRevision)
+            },
+            invalidateSnapshot = snapshotCache::invalidate,
+            invalidateSenderKey = { conversationId, owner, newRevision ->
+                groupMessagingCoordinator.invalidateSenderKey(
+                    chatId = conversationId,
+                    ownerUserId = owner,
+                    newRevision = newRevision,
+                )
+            },
+            onFailure = { conversationId, error ->
+                Log.w(TAG, "v2 future epoch snapshot refresh failed for $conversationId: ${error.message}")
+            },
+        )
+    }
     private val inboxSynchronizer by lazy {
         MessagingV2InboxSynchronizer(
             dao = app.database.messagingV2Dao(),
@@ -128,7 +187,7 @@ class MessagingV2Runtime(
                     )
                 },
                 onFutureGroupEpoch = { envelope, _ ->
-                    refreshGroupRevisionForFutureEpoch(envelope.conversationId)
+                    groupEpochRefresher.refresh(envelope.conversationId)
                 },
                 onContentRejected = { envelope, reason ->
                     Log.w(
@@ -145,7 +204,6 @@ class MessagingV2Runtime(
             ),
         )
     }
-    private val snapshotCache = MessagingV2ConversationSnapshotCache()
     private val envelopePreparer by lazy {
         SignalMessagingV2EnvelopePreparer(
             signalProtocol = app.signalProtocol,
@@ -208,132 +266,38 @@ class MessagingV2Runtime(
             },
         )
     }
-    private var started = false
-    private var lifecycleGeneration = 0L
-    private var eventJob: Job? = null
-    private var revisionEventJob: Job? = null
-    private var connectionStateJob: Job? = null
-    private var pollJob: Job? = null
-    private val wakeJobs = mutableSetOf<Job>()
-    private val syncMutex = Mutex()
-    private val pendingSyncInboxWake = AtomicBoolean(false)
-    private var syncCoordinatorOwner: String? = null
-    private var syncCoordinator: SyncCoordinator? = null
 
-    @Synchronized
     internal fun start() {
-        if (started) return
-        started = true
-        val generation = ++lifecycleGeneration
-        Log.i(TAG, "started generation=$generation")
-        val dispatcher = realtimeDispatcher
-        if (dispatcher != null) {
-            eventJob = scope.launch {
-                dispatcher.wakeEvents.collect { wake ->
-                    if (!isActiveGeneration(generation)) return@collect
-                    wake.serverPts?.let { pts ->
-                        tokenManager.getUserId()?.takeIf(String::isNotBlank)?.let { owner ->
-                            syncCoordinatorFor(owner).recordServerPtsHint(pts)
-                        }
-                    }
-                    syncOnce(generation)
-                }
-            }
-            revisionEventJob = scope.launch {
-                dispatcher.groupRevisionEvents.collect { event ->
-                    snapshotCache.invalidateConversation(event.chatId)
-                }
-            }
-            connectionStateJob = scope.launch {
-                dispatcher.connectionState.collect { state ->
-                    if (state == RealtimeConnectionState.CONNECTED) {
-                        snapshotCache.clear()
-                    }
-                }
-            }
-        } else {
-            eventJob = scope.launch {
-                WebSocketClient.events.collect { event ->
-                    when (event) {
-                        is WebSocketEvent.InboxAvailableV2 -> syncOnce(generation)
-                        is WebSocketEvent.InboxAvailableV2WithPts -> {
-                            if (isActiveGeneration(generation)) {
-                                tokenManager.getUserId()?.takeIf(String::isNotBlank)?.let { owner ->
-                                    syncCoordinatorFor(owner).recordServerPtsHint(event.pts)
-                                }
-                            }
-                            syncOnce(generation)
-                        }
-                        is WebSocketEvent.GroupRevisionChanged ->
-                            snapshotCache.invalidateConversation(event.chatId)
-                        is WebSocketEvent.Connected ->
-                            if (event.success) snapshotCache.clear()
-                        else -> Unit
-                    }
-                }
-            }
-        }
-        pollJob = scope.launch {
-            while (isActive) {
-                syncOnce(generation)
-                delay(InboxSyncLimits.POLL_INTERVAL_MS)
-            }
+        lifecycle.start { generation ->
+            bindMessagingV2Events(
+                registrar = this,
+                generation = generation,
+                realtimeDispatcher = realtimeDispatcher,
+                webSocketEvents = WebSocketClient.events,
+                isActiveGeneration = lifecycle::isActiveGeneration,
+                currentOwnerUserId = tokenManager::getUserId,
+                onServerPtsHint = userEventSyncHost::recordServerPtsHint,
+                onSync = lifecycle::syncOnce,
+                onGroupRevisionChanged = snapshotCache::invalidateConversation,
+                onConnected = snapshotCache::clear,
+            )
         }
     }
 
     /**
      * Cancels every job that captured the current database-backed collaborators and waits for any
-     * in-flight convergence to leave [syncMutex]. A subsequent [start] binds fresh jobs only.
+     * in-flight convergence to leave the exclusive sync gate. A subsequent [start] binds fresh jobs only.
      */
-    internal suspend fun stop() {
-        val jobs = synchronized(this) {
-            syncCoordinatorOwner = null
-            syncCoordinator = null
-            pendingSyncInboxWake.set(false)
-            if (
-                !started &&
-                eventJob == null &&
-                revisionEventJob == null &&
-                connectionStateJob == null &&
-                pollJob == null &&
-                wakeJobs.isEmpty()
-            ) {
-                snapshotCache.clear()
-                return
-            }
-            started = false
-            lifecycleGeneration++
-            buildList {
-                eventJob?.let(::add)
-                revisionEventJob?.let(::add)
-                connectionStateJob?.let(::add)
-                pollJob?.let(::add)
-                addAll(wakeJobs)
-            }.also {
-                eventJob = null
-                revisionEventJob = null
-                connectionStateJob = null
-                pollJob = null
-                wakeJobs.clear()
-            }
-        }
-        snapshotCache.clear()
-        jobs.forEach(Job::cancel)
-        jobs.joinAll()
-        syncMutex.withLock { /* wait for a cancelled transport call that was already claimed */ }
-    }
+    internal suspend fun stop() = lifecycle.stop()
 
     /** 删库重建后的运行状态观测点（也供 instrumented 回归断言）。 */
-    fun isStarted(): Boolean = synchronized(this) { started }
+    fun isStarted(): Boolean = lifecycle.isStarted()
 
     internal suspend fun syncNow() {
-        val generation = synchronized(this) { lifecycleGeneration.takeIf { started } }
-        if (generation == null) {
-            Log.w(TAG, "syncNow skipped: runtime not started")
-            return
+        lifecycle.activeGeneration()?.let { generation ->
+            Log.d(TAG, "syncNow generation=$generation")
         }
-        Log.d(TAG, "syncNow generation=$generation")
-        syncOnce(generation)
+        lifecycle.syncNow()
     }
 
     /** domain 端口别名，对外暴露 `syncInbox`，与 [com.maodouchat.domain.messaging.MessagingV2Runtime] 契约一致。 */
@@ -363,11 +327,11 @@ class MessagingV2Runtime(
         sessionGeneration: Long,
         conversationId: String,
         serverParticipantStateDeleted: Boolean,
-    ) = syncMutex.withLock {
+    ) = lifecycle.runExclusive {
         if (
             tokenManager.getUserId() != ownerUserId ||
             MaodouchatApp.currentSessionGeneration() != sessionGeneration ||
-            com.maodouchat.security.SecureSessionManager.isPurgeInProgress()
+            SecureSessionManager.isPurgeInProgress()
         ) {
             throw CancellationException("messaging_v2_cleanup_session_changed")
         }
@@ -381,14 +345,12 @@ class MessagingV2Runtime(
         if (!serverParticipantStateDeleted) wakeTransport()
     }
 
-    private suspend fun syncOnce(generation: Long) = syncMutex.withLock {
-        if (!isActiveGeneration(generation)) return@withLock
-        val token = tokenManager.getToken()?.takeIf(String::isNotBlank) ?: return@withLock
-        val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return@withLock
-        if (!app.signalProtocol.isLocalCryptoReadyFor(owner)) return@withLock
+    private suspend fun performSync(): Boolean {
+        val token = tokenManager.getToken()?.takeIf(String::isNotBlank) ?: return false
+        val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return false
+        if (!app.signalProtocol.isLocalCryptoReadyFor(owner)) return false
         val deviceId = app.signalProtocol.getDeviceId()
-        pendingSyncInboxWake.set(false)
-        var userEventsSucceeded = false
+        var shouldWakeInbox = false
         convergeTransportStages(
             syncInbox = { inboxSynchronizer.sync(token, owner, deviceId) },
             flushOutbox = { outboxCoordinator.flush(token, owner) },
@@ -397,113 +359,14 @@ class MessagingV2Runtime(
             },
             syncUserEvents = {
                 if (deviceId > 0) {
-                    syncCoordinatorFor(owner).syncOnce(token).getOrThrow()
-                    userEventsSucceeded = true
+                    shouldWakeInbox = userEventSyncHost.syncOnce(owner, token)
                 }
             },
         )
-        val shouldWakeInbox = pendingSyncInboxWake.getAndSet(false)
-        if (userEventsSucceeded && shouldWakeInbox && isActiveGeneration(generation)) {
-            wakeTransport()
-        }
+        return shouldWakeInbox
     }
 
-    @Synchronized
-    private fun syncCoordinatorFor(ownerUserId: String): SyncCoordinator {
-        val current = syncCoordinator
-        if (current != null && syncCoordinatorOwner == ownerUserId) {
-            return current
-        }
-        return SyncCoordinator(
-            api = SyncApiClient,
-            cursorStore = SharedPrefsSyncCursorStore(
-                context = app,
-                userId = ownerUserId,
-            ),
-            listener = AppSyncEventListener(
-                onWakeInbox = { pendingSyncInboxWake.set(true) },
-                onConversationEvent = { event ->
-                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
-                        snapshotCache.invalidate(ownerUserId, conversationId)
-                    }
-                },
-                // 频道新评论：与 CONVERSATION 同样的轻量刷新（让频道会话的角标/预览能重算），
-                // 并向评论面板发送提示（不解密、不写库——评论正文仍由频道评论 API 拉取）。
-                onChannelCommentEvent = { event ->
-                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
-                        snapshotCache.invalidate(ownerUserId, conversationId)
-                        ChannelCommentEventBus.publish(conversationId)
-                    }
-                },
-                onChannelPublisherSettingsEvent = { event ->
-                    event.conversationId?.takeIf(String::isNotBlank)?.let { conversationId ->
-                        val eventVersion = ChannelPublisherSyncPolicy.parseEventVersion(event.payloadRef)
-                        scope.launch {
-                            ChannelPublisherSettingsSyncRuntime.get(app).syncChannel(
-                                channelId = conversationId,
-                                ownerUserId = ownerUserId,
-                                eventVersion = eventVersion,
-                            )
-                        }
-                    }
-                },
-            ),
-        ).also {
-            syncCoordinatorOwner = ownerUserId
-            syncCoordinator = it
-        }
-    }
-
-    private fun wakeTransport() {
-        synchronized(this) {
-            val generation = lifecycleGeneration.takeIf { started } ?: return
-            lateinit var job: Job
-            job = scope.launch(start = CoroutineStart.LAZY) {
-                try {
-                    syncOnce(generation)
-                } finally {
-                    synchronized(this@MessagingV2Runtime) { wakeJobs.remove(job) }
-                }
-            }
-            wakeJobs += job
-            job.start()
-        }
-    }
-
-    private suspend fun refreshGroupRevisionForFutureEpoch(conversationId: String): Long? {
-        val owner = tokenManager.getUserId()?.takeIf(String::isNotBlank) ?: return null
-        val token = tokenManager.getToken()?.takeIf(String::isNotBlank) ?: return null
-        val snapshot = ApiService.getConversationSnapshotV2(token, conversationId)
-            .onFailure { error ->
-                if (error is CancellationException) throw error
-                Log.w(TAG, "v2 future epoch snapshot refresh failed for $conversationId: ${error.message}")
-            }
-            .getOrNull() ?: return null
-        if (!snapshot.isGroup || snapshot.memberRevision <= 0L) return null
-        if (
-            !SenderKeyRetrySessionPolicy.mayContinueBatch(
-                owner,
-                tokenManager.getToken().orEmpty(),
-                tokenManager.getUserId(),
-                SecureSessionManager.isPurgeInProgress(),
-            )
-        ) {
-            return null
-        }
-        val advanced = app.database.chatDao().advanceMemberRevision(conversationId, snapshot.memberRevision) > 0
-        if (advanced) {
-            snapshotCache.invalidate(owner, conversationId)
-            groupMessagingCoordinator.invalidateSenderKey(
-                chatId = conversationId,
-                ownerUserId = owner,
-                newRevision = snapshot.memberRevision,
-            )
-        }
-        return snapshot.memberRevision
-    }
-
-    @Synchronized
-    private fun isActiveGeneration(generation: Long): Boolean = started && lifecycleGeneration == generation
+    private fun wakeTransport() = lifecycle.wake()
 
     private companion object {
         const val TAG = "MessagingV2Runtime"

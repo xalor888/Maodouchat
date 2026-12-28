@@ -526,4 +526,45 @@ class SignalMessagingV2EnvelopePreparerTest {
         assertEquals(listOf(7L, 7L, 8L), seenEpochs)
         assertEquals(8L, prepared.groupRevision)
     }
+
+    @Test
+    fun `requestForceRefresh issued during in-flight prepare is preserved for next send`() = runTest {
+        var fetchCount = 0
+        val caching = CachingMessagingV2ConversationSnapshotProvider(
+            delegate = { _, _ ->
+                fetchCount++
+                snapshot(targets = setOf(MessagingV2DeviceTarget("u2", 1)))
+            },
+            ownerUserId = { "u1" },
+        )
+        var encryptCalls = 0
+        val seenForceRefresh = mutableListOf<Boolean>()
+        val preparer = SignalMessagingV2EnvelopePreparer(protocol, caching)
+        coEvery {
+            protocol.encryptMultiRecipientContentEnvelopeForTargets(
+                token = any(),
+                recipientIds = any(),
+                plaintext = any(),
+                payloadType = any(),
+                includeCurrentUserDevices = any(),
+                requiredRecipientIds = any(),
+                expectedDeviceIdsByRecipient = any(),
+                forceRefreshSessions = capture(seenForceRefresh),
+            )
+        } answers {
+            encryptCalls++
+            if (encryptCalls == 1) {
+                preparer.requestForceRefresh("u1", "c1")
+            }
+            Result.success(directPayload(MessagingV2DeviceTarget("u2", 1)))
+        }
+
+        preparer.requestForceRefresh("u1", "c1")
+        preparer.prepare("t", outbox())
+        preparer.prepare("t", outbox())
+        preparer.prepare("t", outbox())
+
+        assertEquals(listOf(true, true, false), seenForceRefresh)
+        assertEquals(2, fetchCount)
+    }
 }

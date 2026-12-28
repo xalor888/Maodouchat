@@ -76,17 +76,27 @@ class MessagingV2Outbox(
         messageId: String,
     ) {
         val owner = requireOwner()
-        if (dao.isMessageTerminal(owner, messageId)) return
-        val existing = dao.getOutbox(messageId, owner)
-        val decision = OutboxRetryGuard.decide(existing?.conversationId, existing?.kind, conversationId)
-        require(decision != OutboxRetryGuard.Decision.CONVERSATION_MISMATCH) { "messaging_v2_retry_conversation_mismatch" }
-        require(decision != OutboxRetryGuard.Decision.KIND_MISMATCH) { "messaging_v2_retry_kind_mismatch" }
-        if (decision == OutboxRetryGuard.Decision.ENQUEUE) {
-            enqueueContent(conversationId, body, type, groupRevision, messageId)
-            return
+        val shouldWake = database.withTransaction {
+            if (dao.isMessageTerminal(owner, messageId)) {
+                false
+            } else {
+                retryInCurrentTransaction(
+                    owner = owner,
+                    conversationId = conversationId,
+                    messageId = messageId,
+                ) {
+                    enqueueContentInCurrentTransaction(
+                        conversationId = conversationId,
+                        body = body,
+                        type = type,
+                        groupRevision = groupRevision,
+                        messageId = messageId,
+                    )
+                }
+                true
+            }
         }
-        dao.retryOutbox(messageId, owner, clock())
-        wakeTransport()
+        if (shouldWake) wakeTransport()
     }
 
     internal suspend fun retryContentInCurrentTransaction(
@@ -96,16 +106,13 @@ class MessagingV2Outbox(
         groupRevision: Long?,
         messageId: String,
     ) {
-        val owner = requireOwner()
-        val existing = dao.getOutbox(messageId, owner)
-        val decision = OutboxRetryGuard.decide(existing?.conversationId, existing?.kind, conversationId)
-        require(decision != OutboxRetryGuard.Decision.CONVERSATION_MISMATCH) { "messaging_v2_retry_conversation_mismatch" }
-        require(decision != OutboxRetryGuard.Decision.KIND_MISMATCH) { "messaging_v2_retry_kind_mismatch" }
-        if (decision == OutboxRetryGuard.Decision.ENQUEUE) {
+        retryInCurrentTransaction(
+            owner = requireOwner(),
+            conversationId = conversationId,
+            messageId = messageId,
+        ) {
             enqueueContentInCurrentTransaction(conversationId, body, type, groupRevision, messageId)
-            return
         }
-        dao.retryOutbox(messageId, owner, clock())
     }
 
     suspend fun enqueueEvent(
@@ -131,41 +138,27 @@ class MessagingV2Outbox(
         conversationId: String,
         throughMessageId: String,
         groupRevision: Long? = null,
-    ): String {
-        val owner = requireOwner()
-        return enqueueEvent(
-            conversationId = conversationId,
-            event = readReceiptEvent(throughMessageId),
-            groupRevision = groupRevision,
-            messageId = receiptMessageId(
-                action = MessagingV2EventAction.READ_RECEIPT,
-                targetMessageId = throughMessageId,
-                owner = owner,
-                deviceId = deviceId(),
-            ),
-            kind = OutboxKind.RECEIPT,
-        )
-    }
+    ): String = enqueueReceipt(
+        owner = requireOwner(),
+        conversationId = conversationId,
+        action = MessagingV2EventAction.READ_RECEIPT,
+        targetMessageId = throughMessageId,
+        event = readReceiptEvent(throughMessageId),
+        groupRevision = groupRevision,
+    )
 
     suspend fun enqueuePlayReceipt(
         conversationId: String,
         messageId: String,
         groupRevision: Long? = null,
-    ): String {
-        val owner = requireOwner()
-        return enqueueEvent(
-            conversationId = conversationId,
-            event = playReceiptEvent(messageId),
-            groupRevision = groupRevision,
-            messageId = receiptMessageId(
-                action = MessagingV2EventAction.PLAY_RECEIPT,
-                targetMessageId = messageId,
-                owner = owner,
-                deviceId = deviceId(),
-            ),
-            kind = OutboxKind.RECEIPT,
-        )
-    }
+    ): String = enqueueReceipt(
+        owner = requireOwner(),
+        conversationId = conversationId,
+        action = MessagingV2EventAction.PLAY_RECEIPT,
+        targetMessageId = messageId,
+        event = playReceiptEvent(messageId),
+        groupRevision = groupRevision,
+    )
 
     suspend fun enqueueAttachmentReference(
         conversationId: String,
@@ -221,8 +214,7 @@ class MessagingV2Outbox(
         return enqueuePayload(
             owner = owner,
             conversationId = conversationId,
-            payload = json.encodeToString(
-                MessagingV2Content.serializer(),
+            payload = encodeContent(
                 senderKeyRequestContent(
                     requestedSenderUserId = requestedSenderUserId,
                     failedMessageId = failedMessageId,
@@ -244,19 +236,35 @@ class MessagingV2Outbox(
 
     internal suspend fun enqueueDeliveryReceipt(envelope: MessagingV2InboxEntity) {
         val owner = ownerUserId().takeIf(String::isNotBlank) ?: return
-        enqueueEvent(
+        enqueueReceipt(
+            owner = owner,
             conversationId = envelope.conversationId,
+            action = MessagingV2EventAction.DELIVERY_RECEIPT,
+            targetMessageId = envelope.messageId,
             event = deliveryReceiptEvent(envelope.messageId),
             groupRevision = envelope.groupRevision,
-            messageId = receiptMessageId(
-                action = MessagingV2EventAction.DELIVERY_RECEIPT,
-                targetMessageId = envelope.messageId,
-                owner = owner,
-                deviceId = deviceId(),
-            ),
-            kind = OutboxKind.RECEIPT,
         )
     }
+
+    private suspend fun enqueueReceipt(
+        owner: String,
+        conversationId: String,
+        action: String,
+        targetMessageId: String,
+        event: MessagingV2Event,
+        groupRevision: Long?,
+    ): String = enqueueEvent(
+        conversationId = conversationId,
+        event = event,
+        groupRevision = groupRevision,
+        messageId = receiptMessageId(
+            action = action,
+            targetMessageId = targetMessageId,
+            owner = owner,
+            deviceId = deviceId(),
+        ),
+        kind = OutboxKind.RECEIPT,
+    )
 
     private suspend fun enqueueContentPayload(
         conversationId: String,
@@ -268,7 +276,7 @@ class MessagingV2Outbox(
         terminalKind: String? = null,
     ): String {
         val owner = requireOwner()
-        val payload = json.encodeToString(MessagingV2Content.serializer(), content)
+        val payload = encodeContent(content)
         val timestamp = clock()
         val result = database.withTransaction {
             terminalTargetMessageId?.let { targetMessageId ->
@@ -302,16 +310,13 @@ class MessagingV2Outbox(
         groupRevision: Long?,
         messageId: String,
     ) {
-        val owner = requireOwner()
-        val existing = dao.getOutbox(messageId, owner)
-        val decision = OutboxRetryGuard.decide(existing?.conversationId, existing?.kind, conversationId)
-        require(decision != OutboxRetryGuard.Decision.CONVERSATION_MISMATCH) { "messaging_v2_retry_conversation_mismatch" }
-        require(decision != OutboxRetryGuard.Decision.KIND_MISMATCH) { "messaging_v2_retry_kind_mismatch" }
-        if (decision == OutboxRetryGuard.Decision.ENQUEUE) {
+        retryInCurrentTransaction(
+            owner = requireOwner(),
+            conversationId = conversationId,
+            messageId = messageId,
+        ) {
             enqueueContentPayloadInCurrentTransaction(conversationId, payload, groupRevision, messageId)
-            return
         }
-        dao.retryOutbox(messageId, owner, clock())
     }
 
     internal suspend fun enqueueContentInCurrentTransaction(
@@ -320,16 +325,10 @@ class MessagingV2Outbox(
         type: MessageType,
         groupRevision: Long?,
         messageId: String,
-    ): String = enqueuePayloadInCurrentTransaction(
-        owner = requireOwner(),
+    ): String = enqueueSerializedContentInCurrentTransaction(
         conversationId = conversationId,
-        payload = json.encodeToString(
-            MessagingV2Content.serializer(),
-            MessagingV2Content(type = type.name, body = body),
-        ),
-        clientTimestamp = clock(),
+        content = MessagingV2Content(type = type.name, body = body),
         groupRevision = groupRevision,
-        kind = OutboxKind.DATA,
         messageId = messageId,
     )
 
@@ -338,20 +337,49 @@ class MessagingV2Outbox(
         payload: DecodedContentPayload,
         groupRevision: Long?,
         messageId: String,
+    ): String = enqueueSerializedContentInCurrentTransaction(
+        conversationId = conversationId,
+        content = ContentPayloadCodec.encode(payload),
+        groupRevision = groupRevision,
+        messageId = messageId,
+    )
+
+    internal fun wakeAfterCommit() = wakeTransport()
+
+    private suspend fun retryInCurrentTransaction(
+        owner: String,
+        conversationId: String,
+        messageId: String,
+        enqueueIfMissing: suspend () -> Unit,
+    ) {
+        val existing = dao.getOutbox(messageId, owner)
+        val decision = OutboxRetryGuard.decide(existing?.conversationId, existing?.kind, conversationId)
+        require(decision != OutboxRetryGuard.Decision.CONVERSATION_MISMATCH) { "messaging_v2_retry_conversation_mismatch" }
+        require(decision != OutboxRetryGuard.Decision.KIND_MISMATCH) { "messaging_v2_retry_kind_mismatch" }
+        if (decision == OutboxRetryGuard.Decision.ENQUEUE) {
+            enqueueIfMissing()
+            return
+        }
+        dao.retryOutbox(messageId, owner, clock())
+    }
+
+    private suspend fun enqueueSerializedContentInCurrentTransaction(
+        conversationId: String,
+        content: MessagingV2Content,
+        groupRevision: Long?,
+        messageId: String,
     ): String = enqueuePayloadInCurrentTransaction(
         owner = requireOwner(),
         conversationId = conversationId,
-        payload = json.encodeToString(
-            MessagingV2Content.serializer(),
-            ContentPayloadCodec.encode(payload),
-        ),
+        payload = encodeContent(content),
         clientTimestamp = clock(),
         groupRevision = groupRevision,
         kind = OutboxKind.DATA,
         messageId = messageId,
     )
 
-    internal fun wakeAfterCommit() = wakeTransport()
+    private fun encodeContent(content: MessagingV2Content): String =
+        json.encodeToString(MessagingV2Content.serializer(), content)
 
     private suspend fun enqueuePayload(
         owner: String,
