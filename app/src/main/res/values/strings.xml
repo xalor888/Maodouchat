@@ -1112,7 +1112,7 @@
     <string name="about_security">安全</string>
     <string name="about_security_value">Signal Protocol + SQLCipher</string>
         <string name="about_tagline">端到端加密即时通讯</string>
-<string name="about_copyright">© 2026 毛豆聊天</string>
+<string name="about_copyright">© %1$s 毛豆聊天</string>
     <string name="chat_group_announcement_updated">群公告已更新</string>
     <string name="group_announcement_banner_title">群公告</string>
     <string name="group_announcement_dialog_title">群公告</string>

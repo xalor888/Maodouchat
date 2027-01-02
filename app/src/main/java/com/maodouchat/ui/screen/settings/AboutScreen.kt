@@ -56,6 +56,7 @@ import com.maodouchat.ui.theme.MaodouDesign
 import com.maodouchat.update.AppUpdateDownloadScheduler
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.time.Year
 
 /**
  * 关于 / 版本页 — 展示应用图标、名称、版本、版权与安全摘要。
@@ -252,7 +253,7 @@ fun AboutScreen(onBack: () -> Unit = {}) {
 
             Spacer(modifier = Modifier.height(MaodouDesign.Spacing.md))
             Text(
-                text = stringResource(R.string.about_copyright),
+                text = stringResource(R.string.about_copyright, Year.now().value.toString()),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )

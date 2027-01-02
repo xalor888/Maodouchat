@@ -1135,7 +1135,7 @@
     <string name="about_security">Security</string>
     <string name="about_security_value">Signal Protocol + SQLCipher</string>
         <string name="about_tagline">End-to-end encrypted messaging</string>
-<string name="about_copyright">© 2026 Maodouchat</string>
+<string name="about_copyright">© %1$s Maodouchat</string>
     <string name="chat_group_announcement_updated">Group announcement updated</string>
     <string name="group_announcement_banner_title">Group announcement</string>
     <string name="group_announcement_dialog_title">Group announcement</string>
